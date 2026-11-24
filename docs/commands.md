@@ -27,7 +27,7 @@ Every finding command accepts these properties; the widget must match **all** of
 | `match` | How `text` / `value` compare: `exact` (default), `contains`, `regex` |
 | `id` | `ValueKey` of the widget (or an ancestor close to the text) |
 | `type` | `button`, `input`, `text`, `image`, `checkbox` (also switches), `radio`, `dropdown` |
-| `icon` | Material icon name for icon-only buttons: `add`, `close`, `delete`, `edit`, `logout`, `menu`, `more_vert`, `search`, `send`, `settings`, … |
+| `icon` | Icon of icon-only buttons: Material icon name (`add`, `close`, `delete`, `edit`, `logout`, `menu`, `more_vert`, `search`, `send`, `settings`, …) or image / SVG icon file name without folder, extension and `ic_` prefix (`assets/icons/ic_save.svg` → `save`; SVG needs the app's provider: `BistProvider.iconOf`) |
 | `route` | Only inside the screen with this route |
 | `inside` | Only inside a block (card, list row, dialog) that contains this exact text |
 
@@ -79,7 +79,7 @@ matching widgets on screen), `checked` (checkbox / switch / radio), `selected` (
 | `getEnv(name, key)` | Environment value into `{{name}}` |
 
 Placeholders in every string: `{{now}}` (run start `HHmmss`, unique text to find data the run created), `{{date}}`,
-`{{date:+1}}`, `{{i}}`, `{{env:key}}`, `{{tc:group.field}}` (test data), `{{name}}` (variables). Secret-looking keys and
+`{{date:+1}}` (`dd/MM/yyyy`; other formats with `|`: `{{date:+1|d}}` = day number, `{{date|dd-MM-yyyy}}`; tokens `yyyy MM M dd d`; offset from a variable: `randInt('days', 30, 300)` then `{{date:+days}}` – a different day each run, e.g. so forms do not repeat a date), `{{i}}`, `{{env:key}}`, `{{tc:group.field}}` (test data), `{{name}}` (variables). Secret-looking keys and
 paths (token, password, cookie, authorization…) are refused.
 
 ## Print, ask the tester, developer tools

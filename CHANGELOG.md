@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+- `{{date}}` takes a format after `|`: `{{date:+1|d}}` (day number, e.g. to tap a day in a calendar),
+  `{{date|dd-MM-yyyy}}`; tokens `yyyy MM M dd d`. Default still `dd/MM/yyyy`. The offset can be a variable:
+  `randInt('days', 30, 300)` then `{{date:+days}}` (a different date each run).
+- `icon:` also finds image / SVG icons by file name (`assets/icons/ic_save.svg` → `icon: 'save'`): asset `Image`s built in,
+  other widgets through the new `BistProvider.iconOf(widget)` (helper `BistProvider.iconName(path)`).
+- Fix: the screen size and the keyboard were read from `View.maybeOf(rootContext)`, always null (the root element is
+  above the `View` widget): texts that take no touches were never "on screen" (`Covered`), and a keyboard covering a
+  button was never closed. Now read from the app window.
+- A widget found but off screen inside a scrollable (a tab of a scrolling `TabBar`, a row of a side list) is scrolled
+  into view (`Scrollable.ensureVisible`) before "Covered" is reported.
+- Fix: `selected` of a tab in a scrolling `TabBar` was `null` (the tab text is ~70 levels below the `TabBar`).
+- Texts of widgets extending `RichText` (e.g. an app's `Rich`) are found (a plain `RichText` still not: every `Text` draws one).
+- Fix: the text of a `CupertinoButton` (e.g. "Done" of a bottom sheet) was not a `button` (looked 12 levels up, needs ~15).
+- Fix: screenshots under a dialog / bottom sheet / pushed page were black (the bottom page of the Navigator was taken);
+  now the whole window.
+- Fix: `input` in a field under the keyboard closes the keyboard first, a field under something else (a bottom button bar
+  over the end of a form) is scrolled to the middle first (was "Covered, cannot tap").
+- Auto run (`BIST_RUN_IDS`): the app still not ready after 2 minutes (e.g. a system permission dialog at start) → one
+  error line, nothing run (was: every step failing on an empty screen, and a crash reading the screen texts).
+- `package:image` `>=3.0.2 <5.0.0` (apps still on image 3 can use BIST): screenshots are taken as PNG and turned into
+  JPEG with `decodePng` / `encodeJpg` only.
 - `BistLocalizationVi`: Vietnamese texts of the BIST UI (`localizations: const BistLocalizationVi()` or
   `BistLocalizationsDelegate({'vi': BistLocalizationVi()})`), moved from flutter_tlt.
 - Files: `lib/src/model.dart` renamed `lib/src/unit.dart` (script tree, validation; `lib/src/action.dart` is its part);

@@ -10,14 +10,20 @@ class _W {
       _p.textsOf(w) ??
       switch (w) {
         Text() => [w.data ?? w.textSpan?.toPlainText()],
+        RichText() when w.runtimeType != RichText => [w.text.toPlainText()],
         Tooltip() => [w.message],
         Semantics() => [w.properties.label],
         TextField() => [w.decoration?.labelText, w.decoration?.hintText],
         _ => const [],
       };
 
-  /// Visible text of a `Text` widget (also used for "inside" and screen dumps)
-  static String? textOf(Widget w) => w is Text ? (w.data ?? w.textSpan?.toPlainText()) : null;
+  /// Visible text of a `Text` widget, or of a widget extending `RichText` (e.g. an app's `Rich`) – not of a plain
+  /// `RichText`: every `Text` draws one, the text would be found twice (also used for "inside" and screen dumps)
+  static String? textOf(Widget w) => switch (w) {
+    Text() => w.data ?? w.textSpan?.toPlainText(),
+    RichText() when w.runtimeType != RichText => w.text.toPlainText(),
+    _ => null,
+  };
 
   static WidgetType? widgetOf(Widget w) => _p.widgetOf(w);
 

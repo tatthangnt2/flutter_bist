@@ -166,6 +166,11 @@ class Bist extends ChangeNotifier {
     while (!provider.isReady && DateTime.now().isBefore(until)) {
       await Future<void>.delayed(const Duration(milliseconds: 300));
     }
+    if (!provider.isReady) {
+      // e.g. a system permission dialog blocks the app start: every step would fail on an empty screen
+      _print({'run': BIST_RUN_IDS, 'ok': false, 'error': 'The app is not ready after 2 minutes – nothing run'});
+      return;
+    }
     await Future<void>.delayed(delay);
     for (final id in BIST_RUN_IDS.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty)) {
       final c = find(id);

@@ -129,7 +129,7 @@ final List<String> kTestCommands = List.unmodifiable(_fields.keys);
 /// - `{{i}}` – current iteration of [loop]
 /// - `{{env:<key>}}` – user / app / server info (see [getEnv]), used directly without a variable
 /// - `{{<name>}}` – variables created by [randInt] / [randText] / [getText] / [getLog] / [getEnv] / [ask]
-final kTestValuePattern = RegExp(r'\{\{(tc:[^{}]+|env:[^{}]+|date(?::[+-]\d+)?|[A-Za-z_][A-Za-z0-9_]*)\}\}');
+final kTestValuePattern = RegExp(r'\{\{(tc:[^{}]+|env:[^{}]+|date(?::[+-](?:\d+|[A-Za-z_][A-Za-z0-9_]*))?(?:\|[dMy/.\- ]+)?|[A-Za-z_][A-Za-z0-9_]*)\}\}');
 
 /// Secret-looking keys / paths – [getEnv], [getLog] and `{{env:...}}` refuse them (no tokens, passwords in results)
 final kSecretPattern = RegExp(

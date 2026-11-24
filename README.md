@@ -87,7 +87,7 @@ Three ways to write them – all produce the same JSON (`schema: 4`):
 3. **Dart** – `import 'package:flutter_bist/flutter_bist.dart';` has the same builders (in a test file: `hide expect`, it clashes with flutter_test); `script.printJson()` prints the JSON.
 
 Finding widgets: `text` (visible text, input label / hint, tooltip, semantics label), `id` (`ValueKey`), `type`
-(`button`, `input`, `text`, `image`), `icon` (Material icon name), `route`, `inside` (a card / row containing some text),
+(`button`, `input`, `text`, `image`), `icon` (Material icon name, or image / SVG icon file name: `ic_save.svg` → `save`), `route`, `inside` (a card / row containing some text),
 `match` (`exact`, `contains`, `regex`). A widget must match **all** given properties; BIST waits, scrolls and closes the
 keyboard while looking for it. Full list of commands: [docs/commands.md](docs/commands.md).
 

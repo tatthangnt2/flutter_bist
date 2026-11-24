@@ -67,7 +67,7 @@ export interface Find {
   id?: string;
   /** Widget kind */
   type?: WidgetType;
-  /** Material icon name of an icon-only button (`add`, `logout`, …) */
+  /** Icon of an icon-only button: Material icon name (`add`, `logout`, …) or image / SVG icon file name (`ic_save.svg` → `save`) */
   icon?: string;
   /** Only search on the screen with this route */
   route?: string;
@@ -152,8 +152,8 @@ const STRING_KEYS = [
 /** Secret-looking keys / paths – getEnv, getLog refuse them */
 export const SECRET_PATTERN = /token|password|passwd|secret|crypto|apikey|api_key|private|cookie|authorization|header|credential|mat_?khau/i;
 
-/** Placeholders replaced at run time: `{{tc:group.field}}`, `{{env:key}}`, `{{date:+1}}`, `{{now}}`, `{{i}}`, `{{variable}}` */
-export const VALUE_PATTERN = /\{\{(tc:[^{}]+|env:[^{}]+|date(?::[+-]\d+)?|[A-Za-z_][A-Za-z0-9_]*)\}\}/g;
+/** Placeholders replaced at run time: `{{tc:group.field}}`, `{{env:key}}`, `{{date:+1}}` (`dd/MM/yyyy`; other format: `{{date:+1|d}}`, `{{date|dd-MM-yyyy}}`), `{{now}}`, `{{i}}`, `{{variable}}` */
+export const VALUE_PATTERN = /\{\{(tc:[^{}]+|env:[^{}]+|date(?::[+-](?:\d+|[A-Za-z_][A-Za-z0-9_]*))?(?:\|[dMy/.\- ]+)?|[A-Za-z_][A-Za-z0-9_]*)\}\}/g;
 
 const FIELDS: Record<string, { main: string[]; extra: string[]; find: boolean }> = {
   // tap, input

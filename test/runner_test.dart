@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bist/flutter_bist.dart' hide expect;
 import 'package:flutter_bist/flutter_bist.dart' as b;
@@ -60,6 +61,9 @@ class _TestProvider extends BistProvider {
 
   @override
   WidgetType? widgetOf(Widget w) => w is _IconOnlyButton ? WidgetType.button : super.widgetOf(w);
+
+  @override
+  String? iconOf(Widget w) => w is _SvgIcon ? BistProvider.iconName(w.assetName) : super.iconOf(w);
 }
 
 final _provider = _TestProvider();
@@ -227,6 +231,42 @@ void main() {
       expect(r.status, BistStatus.passed, reason: firstError(r));
     });
 
+    testWidgets('a tab off screen in a scrolling TabBar: scrolled into view, then tapped', (tester) async {
+      final names = [for (var i = 1; i <= 12; i++) 'Department number $i'];
+      await setUpScreen(
+        tester,
+        DefaultTabController(
+          length: names.length,
+          child: TabBar(isScrollable: true, tabs: [for (final n in names) Tab(text: n)]),
+        ),
+      );
+      final r = await runSteps(tester, [
+        b.tap(text: 'Department number 12', timeout: 2000),
+        b.expect(text: 'Department number 12', selected: true, timeout: 1000),
+      ]);
+      expect(r.status, BistStatus.passed, reason: firstError(r));
+    });
+
+    testWidgets('text of a widget extending RichText (an app\'s Rich); a plain Text is found once', (tester) async {
+      await setUpScreen(
+        tester,
+        Column(children: [_Rich('Pending (3)'), const Text('Pending')]),
+      );
+      final r = await runSteps(tester, [
+        b.expect(text: 'Pending (', match: TextMatch.contains, timeout: 500),
+        b.expect(text: 'Pending', count: 1, timeout: 500),
+      ]);
+      expect(r.status, BistStatus.passed, reason: firstError(r));
+    });
+
+    testWidgets('type button: the text of a CupertinoButton (bottom sheet "Done")', (tester) async {
+      var taps = 0;
+      await setUpScreen(tester, Center(child: CupertinoButton(onPressed: () => taps++, child: const Text('Done'))));
+      final r = await runSteps(tester, [b.tap(text: 'Done', type: WidgetType.button, timeout: 1000)]);
+      expect(r.status, BistStatus.passed, reason: firstError(r));
+      expect(taps, 1);
+    });
+
     testWidgets('selected tab (TabBar)', (tester) async {
       await setUpScreen(
         tester,
@@ -286,6 +326,103 @@ void main() {
       expect(r.cases.map((u) => u.status).toList(), [BistStatus.failed, BistStatus.skipped]);
     });
 
+    testWidgets('a text that takes no touches (IgnorePointer) on screen is visible', (tester) async {
+      await setUpScreen(tester, const Center(child: IgnorePointer(child: Text('Personal'))));
+      final r = await runSteps(tester, [b.expect(text: 'Personal', timeout: 500)]);
+      expect(r.status, BistStatus.passed, reason: firstError(r));
+    });
+
+    testWidgets('a button pushed off screen by the keyboard: the keyboard closes, then the tap goes through', (tester) async {
+      var taps = 0;
+      final field = FocusNode();
+      await setUpScreen(
+        tester,
+        // The body shrinks above the keyboard; the button below its bottom is clipped (cannot be tapped)
+        SizedBox.expand(
+          child: Stack(
+            clipBehavior: Clip.hardEdge,
+            children: [
+              TextField(focusNode: field, autofocus: true),
+              Positioned(top: 450, child: ElevatedButton(onPressed: () => taps++, child: const Text('Login'))),
+            ],
+          ),
+        ),
+      );
+      // The keyboard (600 px of the 600 dp screen at ratio 3) is open while the field has focus
+      void keyboard() => field.hasFocus ? tester.view.viewInsets = const FakeViewPadding(bottom: 1200) : tester.view.resetViewInsets();
+      field.addListener(keyboard);
+      addTearDown(() {
+        field.dispose();
+        tester.view.resetViewInsets();
+      });
+      keyboard();
+      await tester.pump();
+      final r = await runSteps(tester, [b.tap(text: 'Login', timeout: 2000)]);
+      expect(r.status, BistStatus.passed, reason: firstError(r));
+      expect(taps, 1);
+    });
+
+    testWidgets('input in a field under the keyboard: the keyboard closes, then the text goes in', (tester) async {
+      final first = FocusNode();
+      final second = TextEditingController();
+      await setUpScreen(
+        tester,
+        SizedBox.expand(
+          child: Stack(
+            clipBehavior: Clip.hardEdge,
+            children: [
+              TextField(focusNode: first, autofocus: true),
+              Positioned(top: 450, left: 0, width: 300, child: TextField(controller: second, decoration: const InputDecoration(labelText: 'Repeat'))),
+            ],
+          ),
+        ),
+      );
+      void keyboard() => first.hasFocus ? tester.view.viewInsets = const FakeViewPadding(bottom: 1200) : tester.view.resetViewInsets();
+      first.addListener(keyboard);
+      addTearDown(() {
+        first.dispose();
+        second.dispose();
+        tester.view.resetViewInsets();
+      });
+      keyboard();
+      await tester.pump();
+      final r = await runSteps(tester, [b.input('abc', text: 'Repeat', timeout: 2000)]);
+      expect(r.status, BistStatus.passed, reason: firstError(r));
+      expect(second.text, 'abc');
+    });
+
+    testWidgets('input in a field under a bottom button bar: scrolled to the middle, then the text goes in', (tester) async {
+      final c = TextEditingController();
+      addTearDown(c.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Stack(
+              children: [
+                ListView(
+                  children: [
+                    const SizedBox(height: 520),
+                    TextField(controller: c, decoration: const InputDecoration(labelText: 'Details')),
+                    const SizedBox(height: 600),
+                  ],
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: 90,
+                  child: ColoredBox(color: Colors.white, child: Center(child: ElevatedButton(onPressed: () {}, child: const Text('Next')))),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      final r = await runSteps(tester, [b.input('abc', text: 'Details', timeout: 2000)]);
+      expect(r.status, BistStatus.passed, reason: firstError(r));
+      expect(c.text, 'abc');
+    });
+
     testWidgets('finds text above the Navigator (app notification layer)', (tester) async {
       await setUpScreen(
         tester,
@@ -343,6 +480,21 @@ void main() {
       Bist.instance.values['company'] = () => 'ACME';
       await setUpScreen(tester, const Center(child: Text('Alice · admin01 · ACME')));
       final r = await runSteps(tester, [b.expect(text: '{{env:user.name}} · {{tc:Admin.userName}} · {{env:company}}', timeout: 500)]);
+      expect(r.status, BistStatus.passed, reason: firstError(r));
+    });
+
+    testWidgets('date placeholder with a format', (tester) async {
+      final d = DateTime.now().add(const Duration(days: 1));
+      String two(int n) => n.toString().padLeft(2, '0');
+      await setUpScreen(tester, Center(child: Text('${d.day} · ${two(d.day)}-${two(d.month)}-${d.year}')));
+      final r = await runSteps(tester, [b.expect(text: '{{date:+1|d}} · {{date:+1|dd-MM-yyyy}}', timeout: 500)]);
+      expect(r.status, BistStatus.passed, reason: firstError(r));
+    });
+
+    testWidgets('date placeholder: offset from a variable (randInt)', (tester) async {
+      final d = DateTime.now().add(const Duration(days: 7));
+      await setUpScreen(tester, Center(child: Text('${d.day}')));
+      final r = await runSteps(tester, [b.randInt('days', 7, 7), b.expect(text: '{{date:+days|d}}', timeout: 500)]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
     });
 
@@ -439,6 +591,27 @@ void main() {
       final r = await runSteps(tester, [b.tap(text: 'Add order', type: WidgetType.button)]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
       expect(taps, 1);
+    });
+
+    testWidgets('icon: an SVG icon named by the provider (iconOf), by file name', (tester) async {
+      var taps = 0;
+      await setUpScreen(
+        tester,
+        Center(
+          child: IconButton(onPressed: () => taps++, icon: const _SvgIcon('assets/icons/ic_save.svg')),
+        ),
+      );
+      final r = await runSteps(tester, [b.tap(icon: 'save', type: WidgetType.button)]);
+      expect(r.status, BistStatus.passed, reason: firstError(r));
+      expect(taps, 1);
+    });
+
+    test('icon names of asset files; asset Images built in', () {
+      expect(BistProvider.iconName('packages/app/assets/icons/ic_save.svg'), 'save');
+      expect(BistProvider.iconName('icon_add_date.png'), 'add_date');
+      expect(BistProvider.iconName('logo'), 'logo');
+      expect(BistProvider().iconOf(Image.asset('assets/icons/ic_close.png')), 'close');
+      expect(BistProvider().iconOf(const Text('x')), isNull);
     });
 
     testWidgets('a feature the app does not support fails with a clear message', (tester) async {
@@ -602,6 +775,21 @@ class _DropdownState extends State<_Dropdown> {
 }
 
 /// Custom button that draws no text – the provider gives its label
+/// Like tlt's `Rich`: a RichText subclass
+class _Rich extends RichText {
+  _Rich(String text) : super(text: TextSpan(text: text, style: const TextStyle(color: Colors.black)));
+}
+
+/// Stands for an `SvgPicture.asset` (no flutter_svg in the tests)
+class _SvgIcon extends StatelessWidget {
+  final String assetName;
+
+  const _SvgIcon(this.assetName);
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.square(dimension: 24);
+}
+
 class _IconOnlyButton extends StatelessWidget {
   final String label;
   final VoidCallback onTap;

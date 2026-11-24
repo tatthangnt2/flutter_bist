@@ -168,6 +168,21 @@ class BistProvider {
 
   // ── Custom widgets: [widgetOf]; the others return `null` = not mine, the built-in Material / Cupertino reader decides ──
 
+  /// Name of the image / SVG icon [w] shows, for `icon:` (Material `Icon`s are known by name already). Default: an asset
+  /// `Image` → [iconName] of its file. Apps with SVG icons override it (`SvgPicture` → `iconName(assetName)`).
+  String? iconOf(Widget w) => switch (w) {
+    Image(image: AssetImage(:final assetName)) => iconName(assetName),
+    Image(image: ExactAssetImage(:final assetName)) => iconName(assetName),
+    _ => null,
+  };
+
+  /// Icon name of an asset file: `assets/icons/ic_save.svg` → `save` (no folder, extension, `ic_` / `icon_` prefix)
+  static String iconName(String path) {
+    final file = path.split('/').last;
+    final dot = file.lastIndexOf('.');
+    return (dot > 0 ? file.substring(0, dot) : file).replaceFirst(RegExp(r'^(ic|icon)_'), '');
+  }
+
   /// Texts used to find [w]: visible text, tooltip, label / hint of an input…
   List<String?>? textsOf(Widget w) => null;
 

@@ -75,7 +75,7 @@ export interface Find {
     id?: string;
     /** Widget kind */
     type?: WidgetType;
-    /** Material icon name of an icon-only button (`add`, `logout`, …) */
+    /** Icon of an icon-only button: Material icon name (`add`, `logout`, …) or image / SVG icon file name (`ic_save.svg` → `save`) */
     icon?: string;
     /** Only search on the screen with this route */
     route?: string;
@@ -141,7 +141,7 @@ export interface BistSuiteNode extends UnitProps {
 export type BistUnitNode = BistCaseNode | BistSuiteNode;
 /** Secret-looking keys / paths – getEnv, getLog refuse them */
 export declare const SECRET_PATTERN: RegExp;
-/** Placeholders replaced at run time: `{{tc:group.field}}`, `{{env:key}}`, `{{date:+1}}`, `{{now}}`, `{{i}}`, `{{variable}}` */
+/** Placeholders replaced at run time: `{{tc:group.field}}`, `{{env:key}}`, `{{date:+1}}` (`dd/MM/yyyy`; other format: `{{date:+1|d}}`, `{{date|dd-MM-yyyy}}`), `{{now}}`, `{{i}}`, `{{variable}}` */
 export declare const VALUE_PATTERN: RegExp;
 export declare const COMMANDS: string[];
 type Json = Record<string, unknown>;

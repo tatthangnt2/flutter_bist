@@ -522,6 +522,13 @@ class _BistExecutor {
       field = e;
     }
     final name = q.describe();
+    // A field under the keyboard (after typing in the one above): close it, the tap that focuses the field opens it again
+    await _hideKeyboardIfCovering(field);
+    // On screen but under something (a bottom button bar over the end of a form): bring it to the middle first
+    if (!BistTouch.isHittable(field) && Scrollable.maybeOf(field) != null) {
+      await Scrollable.ensureVisible(field, alignment: .5);
+      await BistTouch.wait(BistTouch.settle);
+    }
 
     final custom = _p.enterText(field, value);
     if (custom != null) return custom;
@@ -850,7 +857,8 @@ class _BistExecutor {
         return false;
       }
       chain.add(w);
-      return ++level < 60;
+      // A scrolling TabBar puts the tab text ~70 levels below it
+      return ++level < 150;
     });
     return r;
   }
@@ -879,8 +887,7 @@ class _BistExecutor {
 
   /// Elements matching **every** property of [q]
   List<Element> _match(_Query q) {
-    final icon = q.icon == null ? null : _W.icons[q.icon];
-    if (q.icon != null && icon == null) return const [];
+    final icon = q.icon;
     final key = q.id;
 
     // Start from the narrowest property, then filter by the others
@@ -890,7 +897,8 @@ class _BistExecutor {
     } else if (key != null) {
       base = _all((e) => _keyOf(e.widget) == key);
     } else if (icon != null) {
-      base = _all((e) => e.widget is Icon && (e.widget as Icon).icon?.codePoint == icon.codePoint);
+      // The button around the icon is what gets tapped (an image / SVG icon itself may take no touches)
+      base = _all((e) => _isIcon(e.widget, icon)).map((e) => _buttonOf(e) ?? e).toSet().toList();
     } else {
       base = _all((e) => _isType(e, q.type!));
     }
@@ -918,13 +926,19 @@ class _BistExecutor {
     return found;
   }
 
+  /// [w] shows icon [name]: a Material icon of that name, or an image / SVG icon named so by [BistProvider.iconOf]
+  bool _isIcon(Widget w, String name) {
+    if (w is Icon) return w.icon != null && w.icon!.codePoint == _W.icons[name]?.codePoint;
+    return _p.iconOf(w) == name;
+  }
+
   /// The button containing [e] (or [e]) has icon [icon]
-  static bool _hasIconAround(Element e, IconData icon) {
+  bool _hasIconAround(Element e, String icon) {
     final root = _buttonOf(e) ?? e;
     var found = false;
     void visit(Element c) {
       if (found) return;
-      if (c.widget is Icon && (c.widget as Icon).icon?.codePoint == icon.codePoint) {
+      if (_isIcon(c.widget, icon)) {
         found = true;
         return;
       }
@@ -981,9 +995,15 @@ class _BistExecutor {
     return parent != null && r.startsWith('$parent/') && _trimRoute(_route()) == r;
   }
 
+  /// The app's window. Not `View.maybeOf(rootContext)`: the root element is above the `View` widget, so that is null.
+  ui.FlutterView? get _view {
+    final d = WidgetsBinding.instance.platformDispatcher;
+    return d.implicitView ?? d.views.firstOrNull;
+  }
+
   /// Elements shown: hittable, or on screen and on the top route
   List<Element> _visible(List<Element> list, {bool hittable = false}) {
-    final view = View.maybeOf(_p.rootContext);
+    final view = _view;
     final screen = Offset.zero & (view == null ? Size.zero : view.physicalSize / view.devicePixelRatio);
     return list.where((e) {
       if (BistTouch.isHittable(e)) return true;
@@ -1009,6 +1029,7 @@ class _BistExecutor {
     var scrolls = 0;
     var rewound = false;
     var covered = false;
+    final revealed = <Element>{};
     while (true) {
       var all = _match(q);
       if (input) all = all.map((e) => _W.isField(e.widget) ? e : (_inputNear(e) ?? e)).toSet().toList();
@@ -1019,6 +1040,18 @@ class _BistExecutor {
         final ok = list.where(where);
         if (ok.isNotEmpty) return (ok.first, null);
         if (DateTime.now().isAfter(end)) return (null, '${whereLabel ?? 'Condition not met'}: ${q.describe()} (${_stateOf(list.first)})');
+      }
+      // Found but off screen inside a scrollable (a tab of a scrolling TabBar, a row of a side list): scroll it into view
+      if (list.isEmpty && all.isNotEmpty && !_keyboardOpen()) {
+        final e = all
+            .where((e) => !revealed.contains(e) && (ModalRoute.of(e)?.isCurrent ?? true) && Scrollable.maybeOf(e) != null)
+            .firstOrNull;
+        if (e != null) {
+          revealed.add(e);
+          await Scrollable.ensureVisible(e, alignment: .5);
+          await BistTouch.wait(BistTouch.settle);
+          continue;
+        }
       }
       // Covered / not found while the keyboard is open (button under the keyboard, overflowing screen, app hides buttons
       // while typing): close the keyboard like a user and look again
@@ -1076,7 +1109,8 @@ class _BistExecutor {
   }
 
   /// [e] or the closest ancestor (up to [levels]) whose widget passes [test]
-  static Element? _ancestorOrSelf(Element e, bool Function(Widget w) test, {int levels = 12}) {
+  // 24: a CupertinoButton puts its text ~15 levels below it
+  static Element? _ancestorOrSelf(Element e, bool Function(Widget w) test, {int levels = 24}) {
     if (test(e.widget)) return e;
     Element? rs;
     var level = 0;
@@ -1101,13 +1135,13 @@ class _BistExecutor {
   }
 
   bool _keyboardOpen() {
-    final view = View.maybeOf(_p.rootContext);
+    final view = _view;
     return FocusManager.instance.primaryFocus != null && view != null && view.viewInsets.bottom > 0;
   }
 
   Future<void> _hideKeyboardIfCovering(Element e) async {
     final focus = FocusManager.instance.primaryFocus;
-    final view = View.maybeOf(_p.rootContext);
+    final view = _view;
     if (focus == null || view == null || view.viewInsets.bottom <= 0) return;
     final r = BistTouch.rectOf(e);
     if (r != null && r.bottom > (view.physicalSize.height - view.viewInsets.bottom) / view.devicePixelRatio) {
@@ -1128,14 +1162,17 @@ class _BistExecutor {
   }
 
   /// Texts on screen (at most 40) – written with a failed step so agents know what the screen shows without the screenshot
+  /// (empty when the screen cannot be read, e.g. the app has no screen yet – never fails the run)
   List<String> _screenTexts() {
     final rs = <String>[];
-    for (final e in _all((e) => e.widget is Text)) {
-      final t = _W.textOf(e.widget)?.trim() ?? '';
-      if (t.isEmpty || rs.contains(t) || _visible([e]).isEmpty) continue;
-      rs.add(t.length > 40 ? '${t.substring(0, 40)}…' : t);
-      if (rs.length >= 40) break;
-    }
+    try {
+      for (final e in _all((e) => e.widget is Text)) {
+        final t = _W.textOf(e.widget)?.trim() ?? '';
+        if (t.isEmpty || rs.contains(t) || _visible([e]).isEmpty) continue;
+        rs.add(t.length > 40 ? '${t.substring(0, 40)}…' : t);
+        if (rs.length >= 40) break;
+      }
+    } catch (_) {}
     return rs;
   }
 
@@ -1143,28 +1180,21 @@ class _BistExecutor {
   /// path (`null` if it can't).
   Future<String?> _shot(BistResult? r, String name) async {
     try {
-      RenderRepaintBoundary? boundary;
-      void visit(RenderObject o) {
-        if (boundary != null) return;
-        if (o is RenderRepaintBoundary) {
-          boundary = o;
-          return;
-        }
-        o.visitChildren(visit);
-      }
-
-      for (final v in WidgetsBinding.instance.renderViews) {
-        v.visitChildren(visit);
-      }
-      if (boundary == null || boundary!.debugNeedsPaint) return null;
+      // The whole window (the root layer), not the first RepaintBoundary: that is the bottom page of the Navigator, not
+      // painted under a dialog or another page → a black picture
+      final view = WidgetsBinding.instance.renderViews.firstOrNull;
+      // ignore: invalid_use_of_protected_member
+      final layer = view?.layer;
+      if (view == null || layer is! OffsetLayer || view.debugNeedsPaint) return null;
+      final ratio = view.flutterView.devicePixelRatio;
       final dir = r == null ? _runDir : _caseDir(r);
       if (dir == null) return null;
-      final image = await boundary!.toImage(pixelRatio: 1);
-      final rgba = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-      final (w, h) = (image.width, image.height);
+      // The root layer draws in physical pixels: take all of them, scaled back to logical size (smaller file)
+      final image = await layer.toImage(Offset.zero & view.size * ratio, pixelRatio: 1 / ratio);
+      final png = await image.toByteData(format: ui.ImageByteFormat.png);
       image.dispose();
-      if (rgba == null) return null;
-      final jpg = await compute(_encodeJpg, (rgba.buffer.asUint8List(), w, h));
+      if (png == null) return null;
+      final jpg = await compute(_pngToJpg, png.buffer.asUint8List());
       var file = File('${dir.path}/$name');
       if (r == null) {
         file = File('${dir.path}/.pending_${_pendingShots.length}_$name');
@@ -1184,8 +1214,16 @@ class _BistExecutor {
     if (key == 'now') return _two(startTime.hour) + _two(startTime.minute) + _two(startTime.second);
     if (key.startsWith('env:')) return _env(key.substring(4)) ?? m[0]!;
     if (key.startsWith('date')) {
-      final n = key.length > 5 ? int.parse(key.substring(5)) : 0;
-      return _dmy(DateTime.now().add(Duration(days: n)));
+      // date[:±n][|format] – format tokens yyyy, MM, M, dd, d (default dd/MM/yyyy)
+      final bar = key.indexOf('|');
+      final head = bar < 0 ? key : key.substring(0, bar);
+      // offset: a number or a variable (`randInt`): {{date:+days}}
+      final off = head.length > 6 ? head.substring(6) : '0';
+      final v = int.tryParse(off) ?? int.tryParse(_vars[off] ?? '');
+      if (v == null) return m[0]!;
+      final n = head.length > 5 && head[5] == '-' ? -v : v;
+      final d = DateTime.now().add(Duration(days: n));
+      return bar < 0 ? _dmy(d) : _formatDate(d, key.substring(bar + 1));
     }
     if (!key.startsWith('tc:')) return _vars[key] ?? m[0]!;
     final dot = key.indexOf('.');
@@ -1195,6 +1233,14 @@ class _BistExecutor {
   });
 
   static String _two(int n) => n.toString().padLeft(2, '0');
+
+  static String _formatDate(DateTime d, String f) => f.replaceAllMapped(RegExp('yyyy|MM|M|dd|d'), (m) => switch (m[0]) {
+    'yyyy' => '${d.year}',
+    'MM' => _two(d.month),
+    'M' => '${d.month}',
+    'dd' => _two(d.day),
+    _ => '${d.day}',
+  });
 
   static String _dmy(DateTime d) => '${_two(d.day)}/${_two(d.month)}/${d.year}';
 
@@ -1248,9 +1294,6 @@ class _Query {
   ].join(' ');
 }
 
-/// RGBA → JPEG (in an isolate: encoding takes ~100 ms)
-Uint8List _encodeJpg((Uint8List, int, int) a) {
-  final (bytes, w, h) = a;
-  final image = img.Image.fromBytes(width: w, height: h, bytes: bytes.buffer, numChannels: 4, order: img.ChannelOrder.rgba);
-  return img.encodeJpg(image, quality: 80);
-}
+/// PNG → JPEG (in an isolate: ~100 ms). Only `decodePng` / `encodeJpg`, the same in package:image 3 and 4, so apps
+/// still on image 3 can use BIST.
+List<int> _pngToJpg(Uint8List png) => img.encodeJpg(img.decodePng(png)!, quality: 80);

@@ -99,7 +99,7 @@ class BistAction {
   /// Kind of widget (button, input, checkbox, …)
   WidgetType? get type => WidgetType.values.where((e) => e.name == _json['type']).firstOrNull;
 
-  /// Material icon name of an icon-only button (`add`, `logout`, …)
+  /// Icon of an icon-only button: Material icon name (`add`, `logout`, …) or image / SVG icon file name (`ic_save.svg` → `save`)
   String? get icon => _json['icon'] as String?;
 
   /// Only search in the screen with this route; alone in `expect` / `notExpect`: wait until that screen is (not) open
