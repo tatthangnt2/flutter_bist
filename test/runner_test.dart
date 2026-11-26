@@ -562,6 +562,28 @@ void main() {
       expect(relogin.status, BistStatus.passed, reason: firstError(relogin));
     });
 
+    testWidgets('runTest nests 4 levels (test → open profile → login → logout)', (tester) async {
+      await setUpScreen(tester, const Center(child: Text('Home')));
+      final root = BistSuite(
+        id: 'g${gid++}',
+        name: 'Nested',
+        units: [
+          BistCase(id: 'n.logout', name: 'Logout', steps: [b.expect(text: 'Home', timeout: 500)]),
+          BistCase(id: 'n.login', name: 'Login', steps: [b.runTest('n.logout')]),
+          BistCase(id: 'n.profile', name: 'Profile', steps: [b.runTest('n.login')]),
+          BistCase(id: 'n.test', name: 'Test', steps: [b.runTest('n.profile')]),
+        ],
+      );
+      Bist.instance.add(root);
+      BistResult? rs;
+      Bist.instance.run(root.units.last).then((r) => rs = r).ignore();
+      final until = DateTime.now().add(const Duration(seconds: 20));
+      while (rs == null && DateTime.now().isBefore(until)) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(rs?.status, BistStatus.passed, reason: rs == null ? 'did not finish' : firstError(rs!));
+    });
+
     testWidgets('logs: expectLog and getLog with a path', (tester) async {
       await setUpScreen(tester, Center(child: _LogButton(_provider)));
       final r = await runSteps(tester, [

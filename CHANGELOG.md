@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `runTest` nests up to 5 levels (was 3): a test → shared step → `login.<role>` (logs out first when another user is in)
+  → logout.
 - `getEnv(name, key, value:)`: fails (→ `onError`) when the value differs, case-insensitive – log in only when not
   already logged in as that user: `getEnv('u', 'user.userName', value: tc('Admin', 'userName'), onError: [logout, login…])`.
 - Closing the keyboard before a tap / input waits until it is really gone (its animation; was a fixed 350 ms – a field

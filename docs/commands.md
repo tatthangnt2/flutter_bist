@@ -63,7 +63,7 @@ matching widgets on screen), `checked` (checkbox / switch / radio), `selected` (
 | `back()` | Close the top dialog / screen |
 | `swipe(direction, find?)` | `up` = see what's below, `down` = pull down; inside the scrollable of the found widget, else the largest |
 | `wait(ms)` | Only when there is nothing to expect |
-| `runTest(id)` | Run another node (e.g. login) inline, up to 3 levels deep |
+| `runTest(id)` | Run another node (e.g. login) inline, up to 5 levels deep (test → open profile → login → logout) |
 | `nav(path)` | Open a route directly |
 | `server(name)` | Switch server (provider) |
 

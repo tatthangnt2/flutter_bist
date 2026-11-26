@@ -348,7 +348,8 @@ class _BistExecutor {
   Future<String?> _runTest(BistAction step, String label, int depth) async {
     final c = bist.find(step.script!);
     if (c == null) return 'No test: ${step.script}';
-    if (depth >= 3) return 'runTest nested more than 3 levels: ${step.script}';
+    // 5: test → shared step (open profile) → login.<role> → logout → … (guard against a runTest loop)
+    if (depth >= 5) return 'runTest nested more than 5 levels: ${step.script}';
     final ok = await _execInline(c, '$label.', depth + 1);
     return ok ? null : 'Failed in ${step.script}: $lastError';
   }
