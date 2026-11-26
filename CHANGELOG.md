@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `type: button` with several matches: the one whose button is smallest first – the button "SIGN IN", not the heading
+  "SIGN IN" that only sits inside a page-wide tap area (`GestureDetector` closing the keyboard).
 - `{{date}}` takes a format after `|`: `{{date:+1|d}}` (day number, e.g. to tap a day in a calendar),
   `{{date|dd-MM-yyyy}}`; tokens `yyyy MM M dd d`. Default still `dd/MM/yyyy`. The offset can be a variable:
   `randInt('days', 30, 300)` then `{{date:+days}}` (a different date each run).

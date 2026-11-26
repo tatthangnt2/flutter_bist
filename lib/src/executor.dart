@@ -952,6 +952,19 @@ class _BistExecutor {
   /// Closest button containing [e] (or [e]), up to 12 levels
   static Element? _buttonOf(Element e) => _ancestorOrSelf(e, _W.isButton);
 
+  /// [list] with the elements whose button is smallest first: the text of a real button before the same text in a heading
+  /// that only sits inside a page-wide tap area (`GestureDetector` closing the keyboard). Same size: original order.
+  static List<Element> _closestToButton(List<Element> list) {
+    double area(Element e) {
+      final r = BistTouch.rectOf(_buttonOf(e) ?? e);
+      return r == null ? double.infinity : r.width * r.height;
+    }
+
+    final areas = {for (final e in list) e: area(e)};
+    final order = {for (var i = 0; i < list.length; i++) list[i]: i};
+    return [...list]..sort((a, b) => areas[a] != areas[b] ? areas[a]!.compareTo(areas[b]!) : order[a]!.compareTo(order[b]!));
+  }
+
   static bool _isType(Element e, WidgetType type) => switch (type) {
     WidgetType.button => _buttonOf(e) != null,
     WidgetType.input => _ancestorOrSelf(e, _W.isInput) != null,
@@ -1036,8 +1049,9 @@ class _BistExecutor {
       final list = _visible(all, hittable: hittable);
       covered = all.isNotEmpty && list.isEmpty;
       if (list.isNotEmpty) {
-        if (where == null) return (list.first, null);
-        final ok = list.where(where);
+        final ranked = q.type == WidgetType.button && list.length > 1 ? _closestToButton(list) : list;
+        if (where == null) return (ranked.first, null);
+        final ok = ranked.where(where);
         if (ok.isNotEmpty) return (ok.first, null);
         if (DateTime.now().isAfter(end)) return (null, '${whereLabel ?? 'Condition not met'}: ${q.describe()} (${_stateOf(list.first)})');
       }

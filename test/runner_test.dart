@@ -259,6 +259,26 @@ void main() {
       expect(r.status, BistStatus.passed, reason: firstError(r));
     });
 
+    testWidgets('type button: the button, not the same text in a heading inside a page-wide tap area', (tester) async {
+      var taps = 0;
+      await setUpScreen(
+        tester,
+        GestureDetector(
+          onTap: () {}, // closes the keyboard, like many login pages
+          child: Column(
+            children: [
+              const Text('SIGN IN', style: TextStyle(fontSize: 32)),
+              const TextField(),
+              ElevatedButton(onPressed: () => taps++, child: const Text('SIGN IN')),
+            ],
+          ),
+        ),
+      );
+      final r = await runSteps(tester, [b.tap(text: 'SIGN IN', type: WidgetType.button, timeout: 1000)]);
+      expect(r.status, BistStatus.passed, reason: firstError(r));
+      expect(taps, 1);
+    });
+
     testWidgets('type button: the text of a CupertinoButton (bottom sheet "Done")', (tester) async {
       var taps = 0;
       await setUpScreen(tester, Center(child: CupertinoButton(onPressed: () => taps++, child: const Text('Done'))));
