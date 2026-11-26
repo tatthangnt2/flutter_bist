@@ -443,6 +443,38 @@ void main() {
       expect(c.text, 'abc');
     });
 
+    testWidgets('input under a keyboard that closes slowly (animation): waits until it is gone, then types', (tester) async {
+      final first = FocusNode();
+      final second = TextEditingController();
+      await setUpScreen(
+        tester,
+        SizedBox.expand(
+          child: Stack(
+            clipBehavior: Clip.hardEdge,
+            children: [
+              TextField(focusNode: first, autofocus: true),
+              Positioned(top: 450, left: 0, width: 300, child: TextField(controller: second, decoration: const InputDecoration(labelText: 'Repeat'))),
+            ],
+          ),
+        ),
+      );
+      // The keyboard goes away 800 ms after the field loses focus (longer than one settle)
+      void keyboard() => first.hasFocus
+          ? tester.view.viewInsets = const FakeViewPadding(bottom: 1200)
+          : Future<void>.delayed(const Duration(milliseconds: 800), tester.view.resetViewInsets);
+      first.addListener(keyboard);
+      addTearDown(() {
+        first.dispose();
+        second.dispose();
+        tester.view.resetViewInsets();
+      });
+      keyboard();
+      await tester.pump();
+      final r = await runSteps(tester, [b.input('abc', text: 'Repeat', timeout: 3000)]);
+      expect(r.status, BistStatus.passed, reason: firstError(r));
+      expect(second.text, 'abc');
+    });
+
     testWidgets('finds text above the Navigator (app notification layer)', (tester) async {
       await setUpScreen(
         tester,

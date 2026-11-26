@@ -1071,7 +1071,7 @@ class _BistExecutor {
       // while typing): close the keyboard like a user and look again
       if (list.isEmpty && (covered ? hittable : DateTime.now().difference(start) > const Duration(milliseconds: 500)) && _keyboardOpen()) {
         FocusManager.instance.primaryFocus?.unfocus();
-        await BistTouch.wait(BistTouch.settle);
+        await _waitKeyboardClosed();
         continue;
       }
       if (DateTime.now().isAfter(end)) break;
@@ -1153,6 +1153,16 @@ class _BistExecutor {
     return FocusManager.instance.primaryFocus != null && view != null && view.viewInsets.bottom > 0;
   }
 
+  /// After `unfocus`: wait until the keyboard is really gone (its animation takes ~300 ms; tapping before that still hits it),
+  /// at most 1.5 s, then let the layout settle
+  Future<void> _waitKeyboardClosed() async {
+    final until = DateTime.now().add(const Duration(milliseconds: 1500));
+    while ((_view?.viewInsets.bottom ?? 0) > 0 && DateTime.now().isBefore(until)) {
+      await BistTouch.wait(const Duration(milliseconds: 50));
+    }
+    await BistTouch.wait(BistTouch.settle);
+  }
+
   Future<void> _hideKeyboardIfCovering(Element e) async {
     final focus = FocusManager.instance.primaryFocus;
     final view = _view;
@@ -1160,7 +1170,7 @@ class _BistExecutor {
     final r = BistTouch.rectOf(e);
     if (r != null && r.bottom > (view.physicalSize.height - view.viewInsets.bottom) / view.devicePixelRatio) {
       focus.unfocus();
-      await BistTouch.wait(BistTouch.settle);
+      await _waitKeyboardClosed();
     }
   }
 
