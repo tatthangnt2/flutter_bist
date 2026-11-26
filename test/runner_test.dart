@@ -550,6 +550,18 @@ void main() {
       expect(r.status, BistStatus.passed, reason: firstError(r));
     });
 
+    testWidgets('getEnv with value: same (any case) passes; different fails and runs onError (log in only when needed)', (tester) async {
+      await setUpScreen(tester, const Center(child: Text('Home')));
+      final same = await runSteps(tester, [b.getEnv('u', 'user.name', value: 'alice')]);
+      expect(same.status, BistStatus.passed, reason: firstError(same));
+      final other = await runSteps(tester, [b.getEnv('u', 'user.name', value: 'Bob')]);
+      expect(firstError(other), contains('user.name = "Alice" ≠ "Bob"'));
+      final relogin = await runSteps(tester, [
+        b.getEnv('u', 'user.name', value: 'Bob', onError: [b.log('log out, log in as Bob')]),
+      ]);
+      expect(relogin.status, BistStatus.passed, reason: firstError(relogin));
+    });
+
     testWidgets('logs: expectLog and getLog with a path', (tester) async {
       await setUpScreen(tester, Center(child: _LogButton(_provider)));
       final r = await runSteps(tester, [

@@ -103,7 +103,7 @@ const _fields = <String, ({List<String> main, List<String> extra, bool find})>{
   // read values (screen, logs, environment) into variables
   'getText': (main: ['name'], extra: [], find: true),
   'getLog': (main: ['name', 'tag'], extra: ['path', 'level'], find: false),
-  'getEnv': (main: ['name', 'key'], extra: [], find: false),
+  'getEnv': (main: ['name', 'key'], extra: ['value'], find: false),
   // print, notify, ask the tester
   'log': (main: ['message'], extra: [], find: false),
   'toast': (main: ['message'], extra: [], find: false),

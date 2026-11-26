@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `getEnv(name, key, value:)`: fails (→ `onError`) when the value differs, case-insensitive – log in only when not
+  already logged in as that user: `getEnv('u', 'user.userName', value: tc('Admin', 'userName'), onError: [logout, login…])`.
 - Closing the keyboard before a tap / input waits until it is really gone (its animation; was a fixed 350 ms – a field
   half under the keyboard was still "Covered").
 - `type: button` with several matches: the one whose button is smallest first – the button "SIGN IN", not the heading

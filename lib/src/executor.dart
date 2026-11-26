@@ -400,7 +400,12 @@ class _BistExecutor {
       case 'getEnv':
         final key = _value(step.key!);
         final v = _env(key);
-        return v == null ? 'No value: $key' : _setVar(step, v);
+        if (v == null) return 'No value: $key';
+        if (step.value != null) {
+          final expected = _value(step.value!);
+          if (v.trim().toLowerCase() != expected.trim().toLowerCase()) return '$key = "$v" ≠ "$expected"';
+        }
+        return _setVar(step, v);
 
       case 'log':
         _info = _value(step.message!);

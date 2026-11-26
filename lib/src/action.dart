@@ -277,7 +277,7 @@ class BistAction {
       return 'getText {{$name}} ← ${[for (final k in kFindKeys)
         if (_json[k] != null) '$k "${_json[k]}"'].join(' ')}';
     if (cmd == 'getLog') return 'getLog {{$name}} ← log "$tag"${dataPath == null ? '' : ' $dataPath'}${level == null ? '' : ' (${level!.name})'}';
-    if (cmd == 'getEnv') return 'getEnv {{$name}} ← $key';
+    if (cmd == 'getEnv') return 'getEnv {{$name}} ← $key${value == null ? '' : ' = "$value"'}';
     if (cmd == 'mockApi')
       return 'mockApi ${method ?? ''}${method == null ? '' : ' '}"$api" → ${status ?? 200}${delay == null ? '' : ' after ${delay}ms'}${times == null ? '' : ' ($times times)'}';
     if (cmd == 'offline') return on ? 'offline (no network)' : 'offline off (network back)';
@@ -665,7 +665,10 @@ final getLog = GetLogBistAction.new;
 /// `app.version`, `server.name`; others come from the app (`Bist.values['<key>']`, `BistProvider.env`), e.g. `user.name`.
 /// Secret-looking keys (token, password…) are refused.
 class GetEnvBistAction extends BistAction {
-  GetEnvBistAction(String name, String key, {super.note, super.onError}) : super('getEnv', args: {'name': name, 'key': key});
+  /// [value]: the step fails (→ [onError]) when the value differs, case-insensitive – e.g. log in only when not already
+  /// logged in as that user: `getEnv('u', 'user.userName', value: tc('Admin', 'userName'), onError: [...])`
+  GetEnvBistAction(String name, String key, {String? value, super.note, super.onError})
+    : super('getEnv', args: {'name': name, 'key': key, 'value': ?value});
 }
 
 /// Command `getEnv` – see [GetEnvBistAction].

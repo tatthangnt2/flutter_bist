@@ -76,7 +76,7 @@ matching widgets on screen), `checked` (checkbox / switch / radio), `selected` (
 | `randInt(name, min, max, {format})` / `randText(name, minLength, maxLength, {chars, format})` | Random value into `{{name}}`; `format: 'Order {value}'` |
 | `getText(name, find)` | Text of a widget / input into `{{name}}` |
 | `getLog(name, tag, {path, level})` | Value from the newest app log into `{{name}}` |
-| `getEnv(name, key)` | Environment value into `{{name}}` |
+| `getEnv(name, key, {value})` | Environment value into `{{name}}`; with `value`: fails (→ `onError`) when different, case-insensitive – e.g. log in only when not already that user |
 
 Placeholders in every string: `{{now}}` (run start `HHmmss`, unique text to find data the run created), `{{date}}`,
 `{{date:+1}}` (`dd/MM/yyyy`; other formats with `|`: `{{date:+1|d}}` = day number, `{{date|dd-MM-yyyy}}`; tokens `yyyy MM M dd d`; offset from a variable: `randInt('days', 30, 300)` then `{{date:+days}}` – a different day each run, e.g. so forms do not repeat a date), `{{i}}`, `{{env:key}}`, `{{tc:group.field}}` (test data), `{{name}}` (variables). Secret-looking keys and

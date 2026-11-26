@@ -180,7 +180,7 @@ const FIELDS: Record<string, { main: string[]; extra: string[]; find: boolean }>
   // read values
   getText: { main: ['name'], extra: [], find: true },
   getLog: { main: ['name', 'tag'], extra: ['path', 'level'], find: false },
-  getEnv: { main: ['name', 'key'], extra: [], find: false },
+  getEnv: { main: ['name', 'key'], extra: ['value'], find: false },
   // print, notify, ask the tester
   log: { main: ['message'], extra: [], find: false },
   toast: { main: ['message'], extra: [], find: false },
@@ -440,7 +440,13 @@ export const getText = (name: string, f: Find & Omit<Opt, 'shot'>) => build('get
 export const getLog = (name: string, tag: string, o: { path?: string; level?: LogLevel; timeout?: number; note?: string; onError?: BistAction[] } = {}) =>
   build('getLog', { name, tag, path: o.path, level: o.level, ...opt(o) });
 /** user.id, user.name, user.role, user.logged, app.id, app.name, app.version, env, server.name, server.url, route, setting:<name>, values provided by the app (`Bist.instance.values`, `BistProvider.env`) → {{name}} */
-export const getEnv = (name: string, key: string, o: { note?: string; onError?: BistAction[] } = {}) => build('getEnv', { name, key, ...opt(o) });
+/**
+ * Reads environment info [key] into variable [name]. With `value`: fails (→ `onError`) when the value differs (case-insensitive),
+ * e.g. log in only when not already logged in as that user:
+ * `getEnv('u', 'user.userName', { value: tc('Admin', 'userName'), onError: [runTest('logout'), ...loginSteps] })`
+ */
+export const getEnv = (name: string, key: string, o: { value?: string; note?: string; onError?: BistAction[] } = {}) =>
+  build('getEnv', { name, key, value: o.value, ...opt(o) });
 
 // Print, notify, ask the tester
 /** Writes to the step log and the BIST| log */

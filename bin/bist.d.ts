@@ -224,7 +224,13 @@ export declare const getLog: (name: string, tag: string, o?: {
     onError?: BistAction[];
 }) => BistAction;
 /** user.id, user.name, user.role, user.logged, app.id, app.name, app.version, env, server.name, server.url, route, setting:<name>, values provided by the app (`Bist.instance.values`, `BistProvider.env`) → {{name}} */
+/**
+ * Reads environment info [key] into variable [name]. With `value`: fails (→ `onError`) when the value differs (case-insensitive),
+ * e.g. log in only when not already logged in as that user:
+ * `getEnv('u', 'user.userName', { value: tc('Admin', 'userName'), onError: [runTest('logout'), ...loginSteps] })`
+ */
 export declare const getEnv: (name: string, key: string, o?: {
+    value?: string;
     note?: string;
     onError?: BistAction[];
 }) => BistAction;
