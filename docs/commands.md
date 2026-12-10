@@ -94,3 +94,4 @@ paths (token, password, cookie, authorization…) are refused.
 | `mockApi(api, {status, body, delay, times, method})` | Fake response for requests whose URL contains `api` |
 | `offline({on})` | Every request fails like no network |
 | `resetApi()` | Remove mocks; everything is removed anyway when the run ends |
+| `perf('start')` … `perf('stop', {budgetMs, maxSlowPercent, maxP90Ms})` | Frame timing of the steps in between (also in a release build): count, build / raster p50 / p90 / p99, slow frames, worst. Into the step log and `{{perf}}`; fails "Too slow" past a limit |

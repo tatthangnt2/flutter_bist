@@ -83,6 +83,9 @@ claude mcp add --transport http bist http://192.168.1.20:7357/mcp --header "Auth
 | `read_file` | `path` | A `.log` as text, a `.jpg` as an image. Only files under `tempDir()/bist` |
 | `screenshot` | – | The screen now (JPEG) |
 | `screen` | – | Texts on screen now (at most 40) and the route |
+| `snapshot` | `max?` (60) | What is on screen as short lines, one per element: `e3 button "Save" disabled @x,y` (ref, kind, text, state, centre). Text inside a listed button is not repeated, password fields show `***`. Far fewer tokens than a screenshot |
+| `tap_ref` | `ref` | Taps the element with this ref from the last `snapshot`, then gives a new snapshot. Refs are only valid until the next snapshot |
+| `logs` | `errors?`, `tag?`, `limit?` (30) | Newest app logs (API calls, errors), one short line each, oldest first; values of secret-looking keys hidden |
 
 A node is a number (`1.2.3`) or an id. Only one run at a time: a second `run` while one is going gives an error. Use
 `wait: false` and then `results` for long suites, because some agents stop waiting after about a minute.
@@ -96,3 +99,5 @@ A node is a number (`1.2.3`) or an id. Only one run at a time: a second `run` wh
   tester runs them. `app_info` tells the agent which server the app uses. The server's instructions ask the agent to
   check it first and only read on production.
 - `read_file` reads only the files BIST wrote.
+- What a test types into a password field (`obscureText`) is shown as `***` in step logs, `BIST|` lines, errors,
+  `snapshot` and `screen`.

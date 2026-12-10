@@ -86,6 +86,8 @@ const FIELDS = {
     mockApi: { main: ['api'], extra: ['status', 'body', 'delay', 'times', 'method'], find: false },
     offline: { main: [], extra: ['on'], find: false },
     resetApi: { main: [], extra: [], find: false },
+    // frame timing
+    perf: { main: ['mode'], extra: ['budgetMs', 'maxSlowPercent', 'maxP90Ms'], find: false },
 };
 export const COMMANDS = Object.keys(FIELDS);
 const isInt = (v) => typeof v === 'number' && Number.isInteger(v);
@@ -408,6 +410,10 @@ export const mockApi = (api, o = {}) => build('mockApi', { api, status: o.status
 export const offline = (o = {}) => build('offline', { on: o.on ?? true, note: o.note });
 /** Removes every active mockApi / offline */
 export const resetApi = (o = {}) => build('resetApi', { note: o.note });
+/** Frame timing of the steps in between: `perf('start')`, the steps, then `perf('stop', { maxSlowPercent: 5, maxP90Ms: 16 })`.
+ * Works in release builds (Flutter `FrameTiming`); the summary goes to the step log, the `BIST|` line and `{{perf}}` (JSON).
+ * Numbers from a debug build or a simulator only compare before / after. */
+export const perf = (mode, o = {}) => build('perf', { mode, budgetMs: o.budgetMs, maxSlowPercent: o.maxSlowPercent, maxP90Ms: o.maxP90Ms, note: o.note });
 // ==== Script tree ====
 function node(type, p, body) {
     return {

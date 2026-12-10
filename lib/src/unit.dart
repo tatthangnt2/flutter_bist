@@ -94,6 +94,7 @@ const _fields = <String, ({List<String> main, List<String> extra, bool find})>{
   'back': (main: [], extra: [], find: false),
   'swipe': (main: ['direction'], extra: [], find: true),
   'wait': (main: ['ms'], extra: [], find: false),
+  'perf': (main: ['mode'], extra: ['budgetMs', 'maxSlowPercent', 'maxP90Ms'], find: false),
   'runTest': (main: ['script'], extra: [], find: false),
   // loops, generated data
   'loop': (main: ['from', 'to', 'steps'], extra: [], find: false),

@@ -292,6 +292,15 @@ export declare const offline: (o?: {
 export declare const resetApi: (o?: {
     note?: string;
 }) => BistAction;
+/** Frame timing of the steps in between: `perf('start')`, the steps, then `perf('stop', { maxSlowPercent: 5, maxP90Ms: 16 })`.
+ * Works in release builds (Flutter `FrameTiming`); the summary goes to the step log, the `BIST|` line and `{{perf}}` (JSON).
+ * Numbers from a debug build or a simulator only compare before / after. */
+export declare const perf: (mode: "start" | "stop", o?: {
+    budgetMs?: number;
+    maxSlowPercent?: number;
+    maxP90Ms?: number;
+    note?: string;
+}) => BistAction;
 /** One test: the actions in steps */
 export declare const BistCase: (p: UnitProps & {
     steps?: BistAction[];

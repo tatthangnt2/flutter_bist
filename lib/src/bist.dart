@@ -52,6 +52,7 @@ class Bist extends ChangeNotifier {
   static Future<int> init({BistProvider? provider, String? scriptAssets, bool dartDefine = true, AssetBundle? bundle}) async {
     instance.provider = provider ?? BistProvider();
     final count = scriptAssets == null ? 0 : await instance.loadAssets(scriptAssets, bundle: bundle);
+    if (dartDefine) unawaited(instance.reportInterrupted());
     if (dartDefine) unawaited(instance.runFromEnvironment());
     if (dartDefine && BIST_MCP_PORT > 0 && !kIsWeb && instance.mcp == null) {
       unawaited(
@@ -232,6 +233,33 @@ class Bist extends ChangeNotifier {
   }
 
   /// Runs [c]: preconditions of its parent groups, the nodes before it inside a `BistSequence`, then [c]
+  /// Runs that never ended – the app stopped (crash, killed by the system or the tester) while a script ran. Each is
+  /// reported once as a `BIST|{"run":…,"status":"interrupted","lastStep":…}` line and returned (newest first), with the last
+  /// step logged before the stop. [init] calls it.
+  Future<List<Map<String, Object?>>> reportInterrupted() async {
+    final rs = <Map<String, Object?>>[];
+    try {
+      final root = Directory('${(await provider.tempDir()).path}/bist');
+      if (!root.existsSync()) return rs;
+      for (final dir in root.listSync().whereType<Directory>()) {
+        final marker = File('${dir.path}/$kBistRunningMarker');
+        if (!marker.existsSync()) continue;
+        final info = jsonDecode(marker.readAsStringSync()) as Map<String, Object?>;
+        // Last step written before the stop: newest line of the newest .log of the run
+        final logs = dir.listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.log')).toList()
+          ..sort((a, b) => b.lastModifiedSync().compareTo(a.lastModifiedSync()));
+        final last = logs.isEmpty ? null : logs.first.readAsLinesSync().lastWhere((l) => l.trim().isNotEmpty && !l.startsWith(' '), orElse: () => '');
+        final line = {...info, 'status': 'interrupted', 'lastStep': ?last, 'dir': dir.path};
+        _print(line);
+        rs.add(line);
+        marker.renameSync('${dir.path}/interrupted');
+      }
+    } catch (e) {
+      debugPrint('[BIST] cannot read old runs: $e');
+    }
+    return rs;
+  }
+
   Future<BistResult> run(BistUnit c) async {
     final result = BistResult(c.path.first, numberOf(c.path.first), target: c);
     result.node(c, numberOf).fill(numberOf);
@@ -255,6 +283,12 @@ class Bist extends ChangeNotifier {
       ..done = true
       ..duration = DateTime.now().difference(result.time)
       ..changed();
+    // CI reads the run as JUnit: `<run folder>/junit.xml`
+    if (result.dir != null) {
+      try {
+        File('${result.dir}/junit.xml').writeAsStringSync(result.toJUnit());
+      } catch (_) {}
+    }
     _print({
       'run': numberOf(c),
       'name': c.name,
