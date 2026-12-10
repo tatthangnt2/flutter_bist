@@ -747,14 +747,14 @@ class _BistExecutor {
   // ==== Finding elements ====
 
   /// Every element on screen (from [BistProvider.rootContext]) that passes [test]
-  List<Element> _all(bool Function(Element e) test) {
+  static List<Element> _all(bool Function(Element e) test) {
     final rs = <Element>[];
     void visit(Element e) {
       if (test(e)) rs.add(e);
       e.visitChildren(visit);
     }
 
-    _p.rootContext.visitChildElements(visit);
+    Bist.instance.provider.rootContext.visitChildElements(visit);
     return rs;
   }
 
@@ -1015,13 +1015,13 @@ class _BistExecutor {
   }
 
   /// The app's window. Not `View.maybeOf(rootContext)`: the root element is above the `View` widget, so that is null.
-  ui.FlutterView? get _view {
+  static ui.FlutterView? get _view {
     final d = WidgetsBinding.instance.platformDispatcher;
     return d.implicitView ?? d.views.firstOrNull;
   }
 
   /// Elements shown: hittable, or on screen and on the top route
-  List<Element> _visible(List<Element> list, {bool hittable = false}) {
+  static List<Element> _visible(List<Element> list, {bool hittable = false}) {
     final view = _view;
     final screen = Offset.zero & (view == null ? Size.zero : view.physicalSize / view.devicePixelRatio);
     return list.where((e) {
@@ -1193,7 +1193,7 @@ class _BistExecutor {
 
   /// Texts on screen (at most 40) – written with a failed step so agents know what the screen shows without the screenshot
   /// (empty when the screen cannot be read, e.g. the app has no screen yet – never fails the run)
-  List<String> _screenTexts() {
+  static List<String> _screenTexts() {
     final rs = <String>[];
     try {
       for (final e in _all((e) => e.widget is Text)) {
@@ -1210,21 +1210,10 @@ class _BistExecutor {
   /// path (`null` if it can't).
   Future<String?> _shot(BistResult? r, String name) async {
     try {
-      // The whole window (the root layer), not the first RepaintBoundary: that is the bottom page of the Navigator, not
-      // painted under a dialog or another page → a black picture
-      final view = WidgetsBinding.instance.renderViews.firstOrNull;
-      // ignore: invalid_use_of_protected_member
-      final layer = view?.layer;
-      if (view == null || layer is! OffsetLayer || view.debugNeedsPaint) return null;
-      final ratio = view.flutterView.devicePixelRatio;
       final dir = r == null ? _runDir : _caseDir(r);
       if (dir == null) return null;
-      // The root layer draws in physical pixels: take all of them, scaled back to logical size (smaller file)
-      final image = await layer.toImage(Offset.zero & view.size * ratio, pixelRatio: 1 / ratio);
-      final png = await image.toByteData(format: ui.ImageByteFormat.png);
-      image.dispose();
-      if (png == null) return null;
-      final jpg = await compute(_pngToJpg, png.buffer.asUint8List());
+      final jpg = await _captureJpg();
+      if (jpg == null) return null;
       var file = File('${dir.path}/$name');
       if (r == null) {
         file = File('${dir.path}/.pending_${_pendingShots.length}_$name');
@@ -1235,6 +1224,23 @@ class _BistExecutor {
     } catch (_) {
       return null;
     }
+  }
+
+  /// JPEG of the whole window now, at logical size (`null` if it can't, e.g. nothing painted yet)
+  static Future<List<int>?> _captureJpg() async {
+    // The whole window (the root layer), not the first RepaintBoundary: that is the bottom page of the Navigator, not
+    // painted under a dialog or another page → a black picture
+    final view = WidgetsBinding.instance.renderViews.firstOrNull;
+    // ignore: invalid_use_of_protected_member
+    final layer = view?.layer;
+    if (view == null || layer is! OffsetLayer || view.debugNeedsPaint) return null;
+    final ratio = view.flutterView.devicePixelRatio;
+    // The root layer draws in physical pixels: take all of them, scaled back to logical size (smaller file)
+    final image = await layer.toImage(Offset.zero & view.size * ratio, pixelRatio: 1 / ratio);
+    final png = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    if (png == null) return null;
+    return compute(_pngToJpg, png.buffer.asUint8List());
   }
 
   // ==== Placeholders ====

@@ -11,6 +11,7 @@
 ///
 /// Scripts (`.bist` / `.json`, see the script model below and `bin/editor.html`) are loaded with
 /// [Bist.init] (`scriptAssets:`), [Bist.add] / [Bist.loadAssets] and run with [Bist.run] or `--dart-define=BIST_RUN_IDS=<id>`.
+/// AI agents can also drive BIST over MCP: [Bist.serveMcp] / `--dart-define=BIST_MCP_PORT=7357` ([BistMcpServer]).
 library;
 
 import 'dart:async';
@@ -43,3 +44,4 @@ part 'src/bist.dart';
 part 'src/executor.dart';
 part 'src/widgets.dart';
 part 'src/network.dart';
+part 'src/mcp.dart';

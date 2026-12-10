@@ -1,0 +1,225 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_bist/flutter_bist.dart' hide expect;
+import 'package:flutter_bist/flutter_bist.dart' as b;
+import 'package:flutter_test/flutter_test.dart';
+
+class _Provider extends BistProvider {
+  final tmp = Directory.systemTemp.createTempSync('bist_mcp_test');
+  bool production = false;
+
+  @override
+  Future<Directory> tempDir() async => tmp;
+
+  @override
+  String? get appName => 'Demo';
+
+  @override
+  bool get isProduction => production;
+
+  @override
+  String? get serverName => production ? 'PROD' : 'DEV';
+}
+
+class _RealHttp extends HttpOverrides {}
+
+final _provider = _Provider();
+late BistMcpServer _mcp;
+var _id = 0;
+
+/// Calls [method] through the JSON-RPC handler
+Future<Map<String, Object?>?> _rpc(String method, [Map<String, Object?>? params]) =>
+    _mcp.handle({'jsonrpc': '2.0', 'id': ++_id, 'method': method, 'params': ?params});
+
+/// Calls tool [name], pumping frames until it answers (a run needs frames)
+Future<Map<String, Object?>> _call(WidgetTester tester, String name, [Map<String, Object?> args = const {}]) async {
+  Map<String, Object?>? out;
+  _rpc('tools/call', {'name': name, 'arguments': args}).then((r) => out = r).ignore();
+  final until = DateTime.now().add(const Duration(seconds: 20));
+  while (out == null && DateTime.now().isBefore(until)) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  expect(out, isNotNull, reason: 'no answer');
+  return out!['result']! as Map<String, Object?>;
+}
+
+String _textOf(Map<String, Object?> result) => ((result['content']! as List).first as Map)['text'] as String;
+
+Map<String, Object?> _jsonOf(Map<String, Object?> result) => jsonDecode(_textOf(result)) as Map<String, Object?>;
+
+void main() {
+  setUpAll(() async {
+    _mcp = await BistMcpServer.start(Bist.instance, port: 0);
+  });
+
+  tearDownAll(() => _mcp.close());
+
+  setUp(() {
+    Bist.init(provider: _provider);
+    Bist.instance
+      ..clear()
+      ..clearResults()
+      ..screenshots = false;
+    _provider.production = false;
+    BistTouch.wait = (d) => Future<void>.delayed(d);
+    Bist.instance.add(
+      BistSuite(
+        id: 'demo',
+        name: 'Demo',
+        units: [
+          BistCase(id: 'hello', name: 'Hello shown', steps: [b.expect(text: 'Hello', timeout: 500)]),
+          BistCase(id: 'missing', name: 'Missing text', steps: [b.expect(text: 'Nope', timeout: 300)]),
+          BistCase(id: 'save', name: 'Saves', writes: true, steps: [tap(text: 'Hello')]),
+        ],
+      ),
+    );
+  });
+
+  Future<void> screen(WidgetTester tester) => tester.pumpWidget(
+    MaterialApp(
+      navigatorObservers: [Bist.navigatorObserver],
+      home: const Scaffold(body: Center(child: Text('Hello'))),
+    ),
+  );
+
+  group('Protocol', () {
+    test('initialize: the client version when supported, else the newest', () async {
+      final r = (await _rpc('initialize', {'protocolVersion': '2025-06-18'}))!['result']! as Map;
+      expect(r['protocolVersion'], '2025-06-18');
+      expect((r['serverInfo']! as Map)['version'], kBistVersion);
+      expect((r['capabilities']! as Map).containsKey('tools'), isTrue);
+      final old = (await _rpc('initialize', {'protocolVersion': '2024-11-05'}))!['result']! as Map;
+      expect(old['protocolVersion'], BistMcpServer.protocolVersions.first);
+    });
+
+    test('tools/list, notifications, unknown method / tool', () async {
+      final tools = ((await _rpc('tools/list'))!['result']! as Map)['tools']! as List;
+      expect(tools.map((t) => (t as Map)['name']), containsAll(['app_info', 'list_scripts', 'run', 'run_steps', 'read_file', 'screenshot']));
+      expect(await _mcp.handle({'jsonrpc': '2.0', 'method': 'notifications/initialized'}), isNull);
+      expect(((await _rpc('nope'))!['error']! as Map)['code'], -32601);
+      expect(((await _rpc('tools/call', {'name': 'nope'}))!['error']! as Map)['code'], -32602);
+      expect(((await _mcp.handle('x'))!['error']! as Map)['code'], -32600);
+    });
+  });
+
+  group('Tools', () {
+    testWidgets('app_info, list_scripts, get_script', (tester) async {
+      await screen(tester);
+      final info = _jsonOf(await _call(tester, 'app_info'));
+      expect(info['app'], 'Demo');
+      expect(info['production'], isFalse);
+      final outline = _textOf(await _call(tester, 'list_scripts'));
+      expect(outline, contains('1 [suite] Demo (id: demo)'));
+      expect(outline, contains('  1.3 [case] Saves (id: save) {writes}'));
+      final one = _textOf(await _call(tester, 'list_scripts', {'node': '1', 'depth': 0}));
+      expect(one.split('\n'), hasLength(1));
+      final json = _jsonOf(await _call(tester, 'get_script', {'node': 'hello'}));
+      expect(json['steps'], isA<List<Object?>>());
+      final bad = await _call(tester, 'get_script', {'node': '9.9'});
+      expect(bad['isError'], isTrue);
+    });
+
+    testWidgets('run: passed / failed with the error and files; read_file', (tester) async {
+      await screen(tester);
+      final ok = _jsonOf(await _call(tester, 'run', {'node': '1.1'}));
+      expect(ok['status'], 'passed');
+      expect(ok['done'], isTrue);
+
+      final failed = _jsonOf(await _call(tester, 'run', {'node': 'missing'}));
+      expect(failed['status'], 'failed');
+      final c = (failed['children']! as List).cast<Map<String, Object?>>().singleWhere((e) => e['number'] == '1.2');
+      expect(c['error'], contains('Nope'));
+      expect(c['files'], containsAll(['error.log', 'step.log']));
+      // Tests outside the target are left out of the tree
+      expect((failed['children']! as List).length, 1);
+
+      final log = _textOf(await _call(tester, 'read_file', {'path': '${c['dir']}/error.log'}));
+      expect(log, contains('Nope'));
+      final outside = await _call(tester, 'read_file', {'path': '/etc/hosts'});
+      expect(outside['isError'], isTrue);
+
+      final runs = jsonDecode(_textOf(await _call(tester, 'results'))) as List;
+      expect(runs, hasLength(2));
+      expect((runs.first as Map)['status'], 'failed');
+      expect(_jsonOf(await _call(tester, 'results', {'run': 1}))['status'], 'passed');
+    });
+
+    testWidgets('run_steps: steps written by the agent; invalid steps', (tester) async {
+      await screen(tester);
+      final r = _jsonOf(
+        await _call(tester, 'run_steps', {
+          'steps': [
+            {'cmd': 'expect', 'text': 'Hello', 'timeout': 500},
+            {'cmd': 'tap', 'text': 'Hello'},
+          ],
+        }),
+      );
+      expect(r['status'], 'passed');
+      final bad = await _call(tester, 'run_steps', {
+        'steps': [
+          {'cmd': 'fly'},
+        ],
+      });
+      expect(bad['isError'], isTrue);
+      expect(_textOf(bad), contains('Invalid steps'));
+    });
+
+    testWidgets('writes are refused on production', (tester) async {
+      await screen(tester);
+      _provider.production = true;
+      final r = _jsonOf(await _call(tester, 'run', {'node': 'save'}));
+      expect(r['status'], isNot('passed'));
+    });
+
+    testWidgets('screen: texts on screen', (tester) async {
+      await screen(tester);
+      final s = _jsonOf(await _call(tester, 'screen'));
+      expect(s['texts'], contains('Hello'));
+    });
+  });
+
+  group('HTTP', () {
+    // The test binding replaces HttpClient (every request → 400): use a real one
+    test('token, origin, methods, notifications', () async {
+      await HttpOverrides.runWithHttpOverrides(() async {
+        final server = await BistMcpServer.start(Bist.instance, port: 0, token: 'secret');
+        final client = HttpClient();
+        Future<(int, String)> post(Object body, {String? token, String? origin, String method = 'POST'}) async {
+          final req = await client.openUrl(method, server.url);
+          req.headers.contentType = ContentType.json;
+          if (token != null) req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+          if (origin != null) req.headers.set('origin', origin);
+          if (method == 'POST') req.write(jsonEncode(body));
+          final res = await req.close();
+          return (res.statusCode, await utf8.decoder.bind(res).join());
+        }
+
+        final init = {'jsonrpc': '2.0', 'id': 1, 'method': 'initialize', 'params': <String, Object?>{}};
+        try {
+          expect((await post(init)).$1, HttpStatus.unauthorized);
+          final (code, body) = await post(init, token: 'secret');
+          expect(code, HttpStatus.ok);
+          expect((jsonDecode(body) as Map)['result'], isNotNull);
+          expect((await post(init, token: 'secret', origin: 'https://evil.example')).$1, HttpStatus.forbidden);
+          expect((await post(init, token: 'secret', origin: 'http://localhost:3000')).$1, HttpStatus.ok);
+          expect((await post(init, token: 'secret', method: 'GET')).$1, HttpStatus.methodNotAllowed);
+          expect((await post({'jsonrpc': '2.0', 'method': 'notifications/initialized'}, token: 'secret')).$1, HttpStatus.accepted);
+        } finally {
+          client.close(force: true);
+          await server.close();
+        }
+      }, _RealHttp());
+    });
+
+    test('shared without a token makes one', () async {
+      final server = await BistMcpServer.start(Bist.instance, port: 0, shared: true);
+      try {
+        expect(server.token, hasLength(32));
+      } finally {
+        await server.close();
+      }
+    });
+  });
+}

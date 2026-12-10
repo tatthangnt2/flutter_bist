@@ -1,0 +1,408 @@
+part of '../flutter_bist.dart';
+
+/// MCP server inside the app ([Model Context Protocol](https://modelcontextprotocol.io), Streamable HTTP transport, JSON
+/// responses): AI agents (Claude Code, Cursor, Codex…) list the scripts, run them, run steps they write on the fly, read
+/// the results, logs and screenshots, and look at the screen – on a real device and in a release build.
+///
+/// Start it with [Bist.serveMcp] or `--dart-define=BIST_MCP_PORT=7357` (see [Bist.init]). The agent connects to
+/// [url] (`http://localhost:7357/mcp`):
+/// - iOS simulator, desktop: as is (same machine);
+/// - Android (emulator or USB device): `adb forward tcp:7357 tcp:7357` first;
+/// - a device on Wi-Fi: start with `shared: true` (listens on every network interface, needs a [token]) and use the
+///   device IP.
+///
+/// Claude Code: `claude mcp add bist -- dart run flutter_bist:bist_mcp` (bridge `bin/bist_mcp.dart`, runs `adb forward`
+/// itself), or straight over HTTP: `claude mcp add --transport http bist http://localhost:7357/mcp` (with a token: `--header "Authorization: Bearer TOKEN"`).
+/// Not on the web (a browser cannot listen on a port).
+class BistMcpServer {
+  /// MCP versions this server speaks, newest first (the client's version is used when listed, else the newest)
+  static const protocolVersions = ['2025-11-25', '2025-06-18', '2025-03-26'];
+
+  /// Port used when none is given
+  static const defaultPort = 7357;
+
+  final Bist bist;
+  final HttpServer _server;
+
+  /// Required as `Authorization: Bearer <token>` when set
+  final String? token;
+
+  BistMcpServer._(this.bist, this._server, this.token);
+
+  /// Starts listening on [port] (`0`: any free port) – loopback only unless [shared]. [shared] without [token] makes a
+  /// random token (printed in the `BIST|` line).
+  static Future<BistMcpServer> start(Bist bist, {int port = defaultPort, bool shared = false, String? token}) async {
+    if (kIsWeb) throw UnsupportedError('The BIST MCP server does not run on the web');
+    if (shared && (token == null || token.isEmpty)) {
+      final r = math.Random.secure();
+      token = List.generate(16, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+    }
+    final server = await HttpServer.bind(shared ? InternetAddress.anyIPv4 : InternetAddress.loopbackIPv4, port);
+    final mcp = BistMcpServer._(bist, server, token == null || token.isEmpty ? null : token);
+    server.listen(mcp._serve, onError: (Object e) => debugPrint('[BIST] MCP: $e'));
+    return mcp;
+  }
+
+  int get port => _server.port;
+
+  /// Address the agent connects to
+  Uri get url => Uri(scheme: 'http', host: _server.address.isLoopback ? 'localhost' : _server.address.address, port: port, path: '/mcp');
+
+  Future<void> close() => _server.close(force: true);
+
+  // ==== HTTP ====
+
+  Future<void> _serve(HttpRequest req) async {
+    final res = req.response;
+    try {
+      if (req.uri.path != '/mcp') return await _reply(res, HttpStatus.notFound);
+      // DNS rebinding: a web page in a browser on the same machine must not reach the server
+      final origin = req.headers.value('origin');
+      if (origin != null && !const {'localhost', '127.0.0.1', '::1', '[::1]'}.contains(Uri.tryParse(origin)?.host)) {
+        return await _reply(res, HttpStatus.forbidden);
+      }
+      if (token != null && req.headers.value(HttpHeaders.authorizationHeader) != 'Bearer $token') {
+        return await _reply(res, HttpStatus.unauthorized);
+      }
+      if (req.method != 'POST') {
+        // No server → client stream (GET) and no sessions (DELETE)
+        res.headers.set(HttpHeaders.allowHeader, 'POST');
+        return await _reply(res, HttpStatus.methodNotAllowed);
+      }
+      Object? body;
+      try {
+        body = jsonDecode(await utf8.decoder.bind(req).join());
+      } on FormatException {
+        return await _reply(res, HttpStatus.badRequest, _error(null, -32700, 'Parse error'));
+      }
+      final Object? out;
+      if (body is List) {
+        final all = [for (final m in body) await handle(m)].nonNulls.toList();
+        out = all.isEmpty ? null : all;
+      } else {
+        out = await handle(body);
+      }
+      return await _reply(res, out == null ? HttpStatus.accepted : HttpStatus.ok, out);
+    } catch (e) {
+      debugPrint('[BIST] MCP: $e');
+      try {
+        await _reply(res, HttpStatus.internalServerError);
+      } catch (_) {}
+    }
+  }
+
+  static Future<void> _reply(HttpResponse res, int status, [Object? json]) async {
+    res.statusCode = status;
+    if (json != null) {
+      res.headers.contentType = ContentType.json;
+      res.write(jsonEncode(json));
+    }
+    await res.close();
+  }
+
+  // ==== JSON-RPC ====
+
+  /// Answers one JSON-RPC message (`null` for a notification or a response: nothing to send back)
+  @visibleForTesting
+  Future<Map<String, Object?>?> handle(Object? message) async {
+    if (message is! Map || message['jsonrpc'] != '2.0') return _error(null, -32600, 'Invalid request');
+    final id = message['id'];
+    final method = message['method'];
+    if (method is! String) return null; // a response from the client
+    if (id == null) return null; // a notification (notifications/initialized, cancelled…)
+    final params = message['params'] is Map ? Map<String, Object?>.from(message['params'] as Map) : const <String, Object?>{};
+    switch (method) {
+      case 'initialize':
+        final asked = params['protocolVersion'];
+        return _ok(id, {
+          'protocolVersion': protocolVersions.contains(asked) ? asked : protocolVersions.first,
+          'capabilities': {'tools': <String, Object?>{}},
+          'serverInfo': {'name': 'flutter_bist', 'title': 'BIST – ${bist.provider.appName ?? 'app'}', 'version': kBistVersion},
+          'instructions': _instructions,
+        });
+      case 'ping':
+        return _ok(id, <String, Object?>{});
+      case 'tools/list':
+        return _ok(id, {'tools': _tools});
+      case 'tools/call':
+        final name = params['name'];
+        if (!_tools.any((t) => t['name'] == name)) return _error(id, -32602, 'Unknown tool: $name');
+        final args = params['arguments'] is Map ? Map<String, Object?>.from(params['arguments'] as Map) : <String, Object?>{};
+        try {
+          return _ok(id, await _call(name as String, args));
+        } on _ToolError catch (e) {
+          return _ok(id, _text(e.message, error: true));
+        } catch (e) {
+          return _ok(id, _text('$e', error: true));
+        }
+      default:
+        return _error(id, -32601, 'Method not found: $method');
+    }
+  }
+
+  static Map<String, Object?> _ok(Object? id, Object? result) => {'jsonrpc': '2.0', 'id': id, 'result': result};
+
+  static Map<String, Object?> _error(Object? id, int code, String message) => {
+    'jsonrpc': '2.0',
+    'id': id,
+    'error': {'code': code, 'message': message},
+  };
+
+  static Map<String, Object?> _text(String text, {bool error = false}) => {
+    'content': [
+      {'type': 'text', 'text': text},
+    ],
+    if (error) 'isError': true,
+  };
+
+  static Map<String, Object?> _json(Object? json) => _text(const JsonEncoder.withIndent(' ').convert(json));
+
+  static Map<String, Object?> _image(List<int> jpg, [String? note]) => {
+    'content': [
+      if (note != null) {'type': 'text', 'text': note},
+      {'type': 'image', 'data': base64Encode(jpg), 'mimeType': 'image/jpeg'},
+    ],
+  };
+
+  // ==== Tools ====
+
+  static const _instructions =
+      'BIST runs test scripts inside this Flutter app and drives its UI like a finger. '
+      'Call app_info first: when production is true the app talks to the real server – only read (no steps that create, '
+      'change or delete data; nodes marked writes are refused there). '
+      'list_scripts shows the scripts (number, id, last status); run runs a node by number or id with its preconditions; '
+      'run_steps runs steps you write (same JSON as the script steps, e.g. {"cmd":"tap","text":"Save"}). '
+      'A failed test gives the error and the texts on screen; read_file reads its logs / screenshots (paths from the '
+      'result), screenshot and screen show the app now. One run at a time.';
+
+  static Map<String, Object?> _tool(String name, String description, [Map<String, Object?> props = const {}, List<String> required = const []]) => {
+    'name': name,
+    'description': description,
+    'inputSchema': {'type': 'object', 'properties': props, if (required.isNotEmpty) 'required': required},
+  };
+
+  static const _node = {'type': 'string', 'description': 'Node number (e.g. "1.2.3") or id'};
+
+  static final _tools = [
+    _tool('app_info', 'The app: name, version, device, server (production or not), current route, whether a run is in progress.'),
+    _tool('list_scripts', 'Outline of the loaded scripts: number, type, name, id, last status, flags (writes, tester, manual).', {
+      'node': {..._node, 'description': 'Only this node (number or id); default: every script'},
+      'depth': {'type': 'integer', 'description': 'Levels below the node to show (default: all)'},
+    }),
+    _tool('get_script', 'The JSON of one node (its steps, pre / after actions, children).', {'node': _node}, ['node']),
+    _tool(
+      'run',
+      'Runs a node (a test or a suite) with the preconditions of its suites and the items before it in a sequence. '
+          'Waits for the end and returns the result tree (status, error, screen texts, folder and files of each test).',
+      {
+        'node': _node,
+        'wait': {'type': 'boolean', 'description': 'Wait for the end (default true); false: start and return, then call results'},
+        'skipTester': {'type': 'boolean', 'description': 'Skip tests that need a tester (confirm / ask), default true'},
+      },
+      ['node'],
+    ),
+    _tool(
+      'run_steps',
+      'Runs steps written now as one test (not saved). Steps use the script JSON: {"cmd":"tap","text":"Login"}, '
+          '{"cmd":"input","text":"Phone","value":"0900000000"}, {"cmd":"expect","text":"Home"}… (see get_script for examples). '
+          'Returns the result like run.',
+      {
+        'steps': {
+          'type': 'array',
+          'items': {'type': 'object'},
+          'description': 'Actions in script JSON',
+        },
+        'name': {'type': 'string', 'description': 'Name of the test (default "MCP")'},
+        'writes': {'type': 'boolean', 'description': 'The steps create / change / delete data (refused on production)'},
+      },
+      ['steps'],
+    ),
+    _tool('results', 'Runs so far (newest first, index 0), or the result tree of one run.', {
+      'run': {'type': 'integer', 'description': 'Index of the run (0 = newest); omit for the list'},
+    }),
+    _tool('read_file', 'Reads a file of a run: a .log as text, a .jpg screenshot as an image. Path from a result (dir + file).', {
+      'path': {'type': 'string', 'description': 'Absolute path, or relative to the BIST folder (e.g. "2026-11-25 20-50-01/1.2/step.log")'},
+    }, ['path']),
+    _tool('screenshot', 'Screenshot of the app now (JPEG).'),
+    _tool('screen', 'Texts shown on the screen now (at most 40) and the current route.'),
+  ];
+
+  Future<Map<String, Object?>> _call(String name, Map<String, Object?> a) async {
+    final p = bist.provider;
+    switch (name) {
+      case 'app_info':
+        return _json({
+          'app': p.appName,
+          'version': p.appVersion,
+          'device': p.deviceName,
+          'server': p.serverName,
+          'production': p.isProduction,
+          'route': p.currentRoute,
+          'ready': p.isReady,
+          'running': bist.isRunning,
+          'scripts': bist.scripts.length,
+          'results': bist.results.length,
+          'bist': kBistVersion,
+        });
+      case 'list_scripts':
+        final depth = a['depth'] is int ? a['depth'] as int : 1 << 20;
+        final roots = a['node'] == null ? bist.scripts : [_find(a['node'])];
+        final lines = <String>[];
+        for (final r in roots) {
+          _outline(r, 0, depth, lines);
+        }
+        return _text(lines.isEmpty ? 'No scripts loaded' : lines.join('\n'));
+      case 'get_script':
+        return _json(_find(a['node']).toJson());
+      case 'run':
+        final node = _find(a['node']);
+        return _run(node, wait: a['wait'] != false, skipTester: a['skipTester'] != false);
+      case 'run_steps':
+        final steps = a['steps'];
+        if (steps is! List || steps.isEmpty) throw const _ToolError('steps: a non-empty list of actions');
+        final BistSuite root;
+        try {
+          root = BistSuite.fromJson({
+            'schema': kTestScriptSchema,
+            'type': 'suite',
+            'id': 'mcp',
+            'name': 'MCP',
+            'units': [
+              {'type': 'case', 'name': a['name'] is String ? a['name'] : 'MCP', 'writes': a['writes'] == true, 'steps': steps},
+            ],
+          });
+        } on FormatException catch (e) {
+          throw _ToolError('Invalid steps: ${e.message}');
+        }
+        return _run(root.units.single, wait: true, skipTester: false);
+      case 'results':
+        final i = a['run'];
+        if (i == null) {
+          return _json([for (final (n, r) in bist.results.indexed) _runSummary(r, n)]);
+        }
+        if (i is! int || i < 0 || i >= bist.results.length) throw _ToolError('No run $i (${bist.results.length} runs)');
+        return _json(_resultJson(bist.results[i], root: true));
+      case 'read_file':
+        return _read(a['path']);
+      case 'screenshot':
+        final jpg = await _BistExecutor._captureJpg();
+        if (jpg == null) throw const _ToolError('Cannot take a screenshot now (nothing painted yet)');
+        return _image(jpg);
+      case 'screen':
+        return _json({'route': p.currentRoute, 'texts': _BistExecutor._screenTexts()});
+    }
+    throw _ToolError('Unknown tool: $name');
+  }
+
+  BistUnit _find(Object? idOrNumber) {
+    if (idOrNumber is! String || idOrNumber.isEmpty) throw const _ToolError('node: a number (e.g. "1.2") or an id');
+    return bist.find(idOrNumber) ?? (throw _ToolError('No such node: $idOrNumber (see list_scripts)'));
+  }
+
+  void _outline(BistUnit u, int level, int depth, List<String> lines) {
+    final type = switch (u) {
+      BistSequence() => 'sequence',
+      BistSuite() => 'suite',
+      _ => 'case',
+    };
+    final last = bist.lastStatus(u);
+    final flags = [
+      if (u.writes) 'writes',
+      if (u is BistCase && u.needsTester) 'tester',
+      if (u.manual != null) 'manual',
+      if (u.minVersion != null || u.maxVersion != null) 'version ${u.minVersion ?? ''}..${u.maxVersion ?? ''}',
+    ];
+    lines.add(
+      '${'  ' * level}${bist.numberOf(u)} [$type] ${u.name}'
+      '${u.id == null ? '' : ' (id: ${u.id})'}'
+      '${last == BistStatus.none ? '' : ' – ${last.name}'}'
+      '${flags.isEmpty ? '' : ' {${flags.join(', ')}}'}',
+    );
+    if (u is BistSuite && level < depth) {
+      for (final c in u.units) {
+        _outline(c, level + 1, depth, lines);
+      }
+    }
+  }
+
+  Future<Map<String, Object?>> _run(BistUnit node, {required bool wait, required bool skipTester}) async {
+    if (bist.isRunning) throw const _ToolError('Another run is in progress – wait for it (results) and try again');
+    final before = bist.skipTester;
+    bist.skipTester = skipTester;
+    final future = bist.run(node).whenComplete(() => bist.skipTester = before);
+    if (!wait) {
+      unawaited(future);
+      return _text('Started ${bist.numberOf(node)} "${node.name}" – call results (run 0) to follow it');
+    }
+    final r = await future;
+    return _json(_resultJson(r, root: true));
+  }
+
+  Map<String, Object?> _runSummary(BistResult r, int index) => {
+    'run': index,
+    'target': '${bist.numberOf(r.target)} ${r.target.name}',
+    'time': r.time.toIso8601String(),
+    'status': r.status.name,
+    'counts': _counts(r),
+    'ms': r.duration.inMilliseconds,
+    'dir': ?r.dir,
+  };
+
+  static Map<String, int> _counts(BistResult r) => {
+    for (final s in BistStatus.values)
+      if (s != BistStatus.none && r.count(s) > 0) s.name: r.count(s),
+  };
+
+  Map<String, Object?> _resultJson(BistResult r, {bool root = false}) {
+    List<String>? files;
+    final dir = r.dir;
+    if (r.isCase && dir != null) {
+      try {
+        files = Directory(dir).listSync().whereType<File>().map((f) => f.uri.pathSegments.last).toList()..sort();
+      } catch (_) {}
+    }
+    return {
+      if (root) ...{'target': bist.numberOf(r.target), 'done': r.done, 'counts': _counts(r)},
+      'number': r.number,
+      'name': r.unit.name,
+      'id': ?r.unit.id,
+      'status': r.status.name,
+      'error': ?r.error,
+      if (r.duration > Duration.zero) 'ms': r.duration.inMilliseconds,
+      'dir': ?dir,
+      'files': ?files,
+      // Tests not run (outside the target) are left out: they only make the tree longer
+      if (r.children.isNotEmpty)
+        'children': [
+          for (final c in r.children)
+            if (c.status != BistStatus.none || identical(c.unit, r.target)) _resultJson(c),
+        ],
+    };
+  }
+
+  Future<Map<String, Object?>> _read(Object? path) async {
+    if (path is! String || path.isEmpty) throw const _ToolError('path: a file of a run');
+    final base = Directory('${(await bist.provider.tempDir()).path}/bist');
+    final file = File(path.startsWith('/') ? path : '${base.path}/$path');
+    final String real, root;
+    try {
+      real = file.resolveSymbolicLinksSync();
+      root = base.resolveSymbolicLinksSync();
+    } on FileSystemException {
+      throw _ToolError('No such file: $path');
+    }
+    // Only files BIST wrote
+    if (!real.startsWith('$root/')) throw _ToolError('Not a BIST file: $path');
+    final lower = real.toLowerCase();
+    if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return _image(File(real).readAsBytesSync(), real);
+    // Sync: small files, and async file reads do not finish in widget tests (fake time)
+    final text = File(real).readAsStringSync();
+    return _text(text.length > 100000 ? '${text.substring(0, 100000)}\n… (cut, ${text.length} characters)' : text);
+  }
+}
+
+class _ToolError {
+  final String message;
+
+  const _ToolError(this.message);
+}

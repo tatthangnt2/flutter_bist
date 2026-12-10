@@ -18,6 +18,18 @@ class Bist extends ChangeNotifier {
   // ignore: constant_identifier_names – same name as the --dart-define key
   static const BIST_RUN_IDS = String.fromEnvironment('BIST_RUN_IDS');
 
+  /// Port of the MCP server started by [init] (`--dart-define=BIST_MCP_PORT=7357`, any build mode; 0 = none)
+  // ignore: constant_identifier_names – same name as the --dart-define key
+  static const BIST_MCP_PORT = int.fromEnvironment('BIST_MCP_PORT');
+
+  /// Listen on every network interface (`--dart-define=BIST_MCP_SHARED=true`), see [serveMcp]
+  // ignore: constant_identifier_names – same name as the --dart-define key
+  static const BIST_MCP_SHARED = bool.fromEnvironment('BIST_MCP_SHARED');
+
+  /// Token of the MCP server (`--dart-define=BIST_MCP_TOKEN=...`), see [serveMcp]
+  // ignore: constant_identifier_names – same name as the --dart-define key
+  static const BIST_MCP_TOKEN = String.fromEnvironment('BIST_MCP_TOKEN');
+
   /// Connects BIST to the app; replace it with [init]
   BistProvider provider = BistProvider();
 
@@ -27,7 +39,8 @@ class Bist extends ChangeNotifier {
   /// - [scriptAssets]: asset path prefix of the scripts, e.g. `'assets/bist/'` – loads every `*.bist` / `*.json` there
   ///   ([loadAssets]); `null` loads nothing (add scripts later with [add] / [loadAssets]).
   /// - [dartDefine]: run the scripts named by `--dart-define=BIST_RUN_IDS=<id or number>[,...]` once the app is ready
-  ///   ([runFromEnvironment], in the background; debug / profile builds only, nothing happens without `BIST_RUN_IDS`).
+  ///   ([runFromEnvironment], in the background; debug / profile builds only, nothing happens without `BIST_RUN_IDS`),
+  ///   and start the MCP server when `--dart-define=BIST_MCP_PORT=<port>` is set ([serveMcp], any build mode).
   ///
   /// Completes when the scripts are loaded (not when the auto-run ends), with the number of script files loaded:
   /// ```dart
@@ -40,7 +53,43 @@ class Bist extends ChangeNotifier {
     instance.provider = provider ?? BistProvider();
     final count = scriptAssets == null ? 0 : await instance.loadAssets(scriptAssets, bundle: bundle);
     if (dartDefine) unawaited(instance.runFromEnvironment());
+    if (dartDefine && BIST_MCP_PORT > 0 && !kIsWeb && instance.mcp == null) {
+      unawaited(
+        instance.serveMcp(port: BIST_MCP_PORT, shared: BIST_MCP_SHARED, token: BIST_MCP_TOKEN).then<void>(
+          (_) {},
+          onError: (Object e) => _print({'mcp': null, 'ok': false, 'error': 'MCP server: $e'}),
+        ),
+      );
+    }
     return count;
+  }
+
+  /// MCP server started by [serveMcp] (`null`: not started)
+  BistMcpServer? mcp;
+
+  /// Starts the MCP server so AI agents can list / run scripts, run their own steps and read results over MCP
+  /// ([BistMcpServer]); returns the running one when already started. Prints `BIST|{"mcp":"http://localhost:7357/mcp"}`.
+  ///
+  /// - [port]: `0` = any free port ([BistMcpServer.url] tells which).
+  /// - [shared]: listen on every network interface (a device on Wi-Fi) instead of loopback only; needs a [token] (made
+  ///   up and printed when missing).
+  /// - [token]: required from the agent as `Authorization: Bearer <token>`.
+  ///
+  /// Only start it in builds for testing: anything on the device (or, with [shared], on the network with the token) can
+  /// then drive the app.
+  Future<BistMcpServer> serveMcp({int port = BistMcpServer.defaultPort, bool shared = false, String? token}) async {
+    final running = mcp;
+    if (running != null) return running;
+    final server = mcp = await BistMcpServer.start(this, port: port, shared: shared, token: token);
+    _print({'mcp': server.url.toString(), if (shared && server.token != null && (token == null || token.isEmpty)) 'token': server.token});
+    return server;
+  }
+
+  /// Stops the MCP server
+  Future<void> stopMcp() async {
+    final server = mcp;
+    mcp = null;
+    await server?.close();
   }
 
   final _scripts = <BistSuite>[];

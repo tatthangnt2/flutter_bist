@@ -10,6 +10,14 @@
   half under the keyboard was still "Covered").
 - `type: button` with several matches: the one whose button is smallest first – the button "SIGN IN", not the heading
   "SIGN IN" that only sits inside a page-wide tap area (`GestureDetector` closing the keyboard).
+- MCP server inside the app (`BistMcpServer`, Streamable HTTP, no extra package): `Bist.instance.serveMcp(port:, shared:,
+  token:)` / `stopMcp()`, or `--dart-define=BIST_MCP_PORT=7357` (+ `BIST_MCP_SHARED`, `BIST_MCP_TOKEN`) read by
+  `Bist.init`. Tools: `app_info`, `list_scripts`, `get_script`, `run`, `run_steps` (steps written by the agent),
+  `results`, `read_file` (logs, screenshots under `tempDir()/bist` only), `screenshot`, `screen`. Loopback only unless
+  `shared` (then a token is required, made up when missing); non-localhost `Origin` refused. See `docs/mcp.md`.
+- `bin/bist_mcp.dart` – stdio MCP bridge for agents (`claude mcp add bist -- dart run flutter_bist:bist_mcp`): forwards
+  to the app's MCP server, runs `adb forward` itself (`--device`, `--port`, `--token`, `--host`, `--no-adb`), answers
+  `initialize` while the app is not up and sends `tools/list_changed` once it is, re-forwards after an emulator restart.
 - `{{date}}` takes a format after `|`: `{{date:+1|d}}` (day number, e.g. to tap a day in a calendar),
   `{{date|dd-MM-yyyy}}`; tokens `yyyy MM M dd d`. Default still `dd/MM/yyyy`. The offset can be a variable:
   `randInt('days', 30, 300)` then `{{date:+days}}` (a different date each run).

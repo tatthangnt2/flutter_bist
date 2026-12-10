@@ -1,0 +1,98 @@
+# BIST over MCP – let an AI agent drive the app
+
+The app can run an [MCP](https://modelcontextprotocol.io) server (Streamable HTTP, JSON answers, no extra package).
+Through it, an agent such as Claude Code, Cursor or Codex can list the scripts, run them, run steps it writes on the fly,
+read results / logs / screenshots and look at the screen. It works on a real device and in a release build.
+
+## Start the server
+
+Start it in the code (only in builds for testing):
+
+```dart
+await Bist.init(scriptAssets: 'assets/bist/');
+if (isTestBuild) await Bist.instance.serveMcp(); // port 7357, loopback only
+```
+
+Or start it at build time, without touching the code (`Bist.init` starts it):
+
+```bash
+flutter run --dart-define=BIST_MCP_PORT=7357
+flutter build apk --dart-define=BIST_MCP_PORT=7357 --dart-define=BIST_MCP_TOKEN=<token>
+```
+
+| Option | `serveMcp` | `--dart-define` | Meaning |
+|---|---|---|---|
+| Port | `port:` (default 7357, `0` = any free) | `BIST_MCP_PORT` | `0` / missing = no server |
+| Every network interface | `shared: true` | `BIST_MCP_SHARED=true` | For a device on Wi-Fi. Without it the server listens on loopback only |
+| Token | `token:` | `BIST_MCP_TOKEN` | The agent sends `Authorization: Bearer <token>`. When `shared` is on and no token is given, one is made up and printed |
+
+When it starts, the app prints `BIST|{"mcp":"http://localhost:7357/mcp"}`. `Bist.instance.stopMcp()` stops it. It does not
+run on the web.
+
+## Connect the agent
+
+### With the bridge (recommended)
+
+`bin/bist_mcp.dart` is a small stdio MCP server that the agent starts itself. It forwards every message to the server
+inside the app and, for Android, runs `adb forward` on its own. Run this once in the app project (it depends on
+flutter_bist):
+
+```bash
+claude mcp add bist -- dart run flutter_bist:bist_mcp
+```
+
+Other agents: `.mcp.json` → `{"mcpServers": {"bist": {"command": "dart", "args": ["run", "flutter_bist:bist_mcp"]}}}`.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--port <n>` | `$BIST_MCP_PORT` or 7357 | Port of the app's server |
+| `--device <id>` | `$ANDROID_SERIAL`, else the only device in `adb devices` (the first one when there are several) | Android device to forward to |
+| `--token <t>` | `$BIST_MCP_TOKEN` | Token of the app's server |
+| `--host <h>` | `localhost` | Device on Wi-Fi: its IP (then no adb forward) |
+| `--no-adb` | – | iOS simulator, desktop app |
+
+What the bridge handles for you:
+- **The app is not running yet**: it answers the agent itself (no tools yet), checks every 2 s, and when the app is up it
+  sends `notifications/tools/list_changed`. The tools then appear without restarting the agent.
+- **The emulator restarted or the app was reinstalled**: a failed request runs `adb forward` again and is retried once.
+- adb is found in `ANDROID_HOME` / `ANDROID_SDK_ROOT` / `PATH`. Logs go to stderr; stdout carries only MCP messages.
+
+### Directly over HTTP
+
+| Where the app runs | What to do |
+|---|---|
+| iOS simulator, macOS / Windows / Linux app | Nothing: `http://localhost:7357/mcp` |
+| Android emulator or USB device | `adb forward tcp:7357 tcp:7357`, then `http://localhost:7357/mcp` |
+| Device on Wi-Fi | `shared: true` + token, then `http://<device IP>:7357/mcp` |
+
+```bash
+claude mcp add --transport http bist http://localhost:7357/mcp
+claude mcp add --transport http bist http://192.168.1.20:7357/mcp --header "Authorization: Bearer <token>"
+```
+
+## Tools
+
+| Tool | Arguments | Gives |
+|---|---|---|
+| `app_info` | – | App, version, device, server, `production`, route, whether a run is in progress |
+| `list_scripts` | `node?`, `depth?` | Outline: `1.2.3 [case] Name (id: …) – last status {writes, tester, manual}` |
+| `get_script` | `node` | JSON of the node (steps, `pre` / `after`, children) |
+| `run` | `node`, `wait?` (true), `skipTester?` (true) | Runs the node with its preconditions, then gives the result tree: status, `error`, `dir` and `files` of each test. Tests outside the target are left out |
+| `run_steps` | `steps`, `name?`, `writes?` | Runs steps written now (script JSON, e.g. `{"cmd":"tap","text":"Save"}`) as one test that is not saved |
+| `results` | `run?` | Runs so far (0 = newest), or the tree of one run |
+| `read_file` | `path` | A `.log` as text, a `.jpg` as an image. Only files under `tempDir()/bist` |
+| `screenshot` | – | The screen now (JPEG) |
+| `screen` | – | Texts on screen now (at most 40) and the route |
+
+A node is a number (`1.2.3`) or an id. Only one run at a time: a second `run` while one is going gives an error. Use
+`wait: false` and then `results` for long suites, because some agents stop waiting after about a minute.
+
+## Safety
+
+- Anything that reaches the port can drive the app, so only turn the server on in test builds. Keep it on loopback
+  (the default), or use a token when it is `shared`.
+- Requests whose `Origin` header is not localhost are refused, so a web page open on the same machine cannot reach it.
+- On a production server (`BistProvider.isProduction`), tests and steps marked `writes` are refused, the same as when a
+  tester runs them. `app_info` tells the agent which server the app uses. The server's instructions ask the agent to
+  check it first and only read on production.
+- `read_file` reads only the files BIST wrote.
