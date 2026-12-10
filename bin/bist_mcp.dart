@@ -19,6 +19,7 @@ Usage: dart run flutter_bist:bist_mcp [options]
   --token <t>      Token of the app's server (default: \$BIST_MCP_TOKEN)
   --device <id>    Android device for adb (default: \$ANDROID_SERIAL, or the only device connected)
   --no-adb         Do not run adb forward (iOS simulator, desktop app)
+  --simulator <id> iOS simulator for the device_* tools (default: booted)
   -h, --help       This text
 
 Claude Code:  claude mcp add bist -- dart run flutter_bist:bist_mcp
@@ -28,6 +29,7 @@ late final Uri _url;
 String? _token;
 String? _device;
 bool _adb = true;
+String _simulator = 'booted';
 
 /// Protocol version agreed in `initialize` (sent as MCP-Protocol-Version)
 String? _protocol;
@@ -58,6 +60,8 @@ Future<void> main(List<String> args) async {
         _device = next();
       case '--no-adb':
         _adb = false;
+      case '--simulator':
+        _simulator = next();
       case '-h' || '--help':
         stdout.write(_usage);
         return;
@@ -103,6 +107,14 @@ Future<void> _handle(String line) async {
   }
   final id = msg is Map ? msg['id'] : null;
   final method = msg is Map ? msg['method'] : null;
+  final params = msg is Map && msg['params'] is Map ? msg['params'] as Map : const {};
+  final tool = params['name'];
+  if (method == 'tools/call' && tool is String && tool.startsWith('device_')) {
+    // Outside the app: run here, on the computer
+    final args = params['arguments'] is Map ? params['arguments'] as Map : const {};
+    _send({'jsonrpc': '2.0', 'id': id, 'result': await _runDeviceTool(tool, args)});
+    return;
+  }
   final (status, body) = await _post(line, retry: true);
   if (status == null) {
     // App not reachable
@@ -127,10 +139,11 @@ Future<void> _handle(String line) async {
         });
         _waitForApp();
       case 'tools/list':
+        // Only the device tools: e.g. grant a permission before the app starts
         _send({
           'jsonrpc': '2.0',
           'id': id,
-          'result': {'tools': <Object>[]},
+          'result': {'tools': _deviceTools},
         });
       case 'ping':
         _send({'jsonrpc': '2.0', 'id': id, 'result': <String, Object?>{}});
@@ -145,6 +158,9 @@ Future<void> _handle(String line) async {
     // The proxy speaks for the app, which may come and go: say tools can change
     final caps = (body['result'] as Map)['capabilities'];
     if (caps is Map && caps['tools'] is Map) (caps['tools'] as Map)['listChanged'] = true;
+  }
+  if (method == 'tools/list' && body is Map && body['result'] is Map && (body['result'] as Map)['tools'] is List) {
+    ((body['result'] as Map)['tools'] as List).addAll(_deviceTools);
   }
   if (body != null) {
     _send(body);
@@ -269,4 +285,188 @@ String? _findAdb() {
     if (f.existsSync()) return f.path;
   }
   return null;
+}
+
+// ==== Device tools: outside the app (system permissions, links, push, text in a screenshot) ====
+// Run on this computer with `xcrun simctl` (iOS simulator) or `adb` (Android). BIST_MCP_DRY_RUN=1: give the command
+// instead of running it (tests).
+
+const _platformArg = {
+  'type': 'string',
+  'enum': ['ios', 'android'],
+  'description': 'Default: android when an Android device is forwarded, else ios (simulator)',
+};
+
+final _deviceTools = <Map<String, Object?>>[
+  _deviceTool(
+    'device_permission',
+    'Grants / revokes / resets a system permission of the app, so its dialog does not block a test. Do it before the app '
+        'starts: on iOS the system may restart the app. iOS simulator has no camera / notifications permission here.',
+    {
+      'app': {'type': 'string', 'description': 'Bundle id (iOS) / package (Android)'},
+      'permission': {
+        'type': 'string',
+        'enum': [..._iosPermissions.keys],
+        'description': 'Permission',
+      },
+      'action': {
+        'type': 'string',
+        'enum': ['grant', 'revoke', 'reset'],
+        'description': 'Default grant',
+      },
+      'platform': _platformArg,
+    },
+    ['app', 'permission'],
+  ),
+  _deviceTool(
+    'device_open_url',
+    'Opens a link (deep link, universal link, web page) on the device.',
+    {
+      'url': {'type': 'string'},
+      'platform': _platformArg,
+    },
+    ['url'],
+  ),
+  _deviceTool(
+    'device_push',
+    'Sends a push notification to the app (iOS simulator only).',
+    {
+      'app': {'type': 'string', 'description': 'Bundle id'},
+      'payload': {'type': 'object', 'description': 'APNs payload, e.g. {"aps":{"alert":{"title":"…","body":"…"}}}'},
+    },
+    ['app', 'payload'],
+  ),
+  _deviceTool(
+    'device_ocr',
+    'Text on the whole device screen read from a screenshot (macOS Vision, Vietnamese + English): one line per text with '
+        'its centre in pixels. For what BIST cannot see: system dialogs, 3D scenes, video, maps. The first call can take a minute.',
+    {
+      'find': {'type': 'string', 'description': 'Only texts containing this (case-insensitive)'},
+      'platform': _platformArg,
+    },
+    const [],
+  ),
+];
+
+Map<String, Object?> _deviceTool(String name, String description, Map<String, Object?> props, List<String> required) => {
+  'name': name,
+  'description': description,
+  'inputSchema': {'type': 'object', 'properties': props, 'required': required},
+};
+
+/// Name → simctl privacy service; the Android permission(s)
+const _iosPermissions = {
+  'photos': ['android.permission.READ_MEDIA_IMAGES', 'android.permission.READ_EXTERNAL_STORAGE'],
+  'photos-add': ['android.permission.WRITE_EXTERNAL_STORAGE'],
+  'camera': ['android.permission.CAMERA'],
+  'microphone': ['android.permission.RECORD_AUDIO'],
+  'location': ['android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_COARSE_LOCATION'],
+  'location-always': ['android.permission.ACCESS_BACKGROUND_LOCATION'],
+  'contacts': ['android.permission.READ_CONTACTS'],
+  'calendar': ['android.permission.READ_CALENDAR', 'android.permission.WRITE_CALENDAR'],
+  'notifications': ['android.permission.POST_NOTIFICATIONS'],
+  'motion': ['android.permission.ACTIVITY_RECOGNITION'],
+  'media-library': ['android.permission.READ_MEDIA_AUDIO'],
+};
+
+/// Not in `simctl privacy`
+const _iosMissing = {'camera', 'notifications'};
+
+bool get _dryRun => Platform.environment['BIST_MCP_DRY_RUN'] == '1';
+
+Map<String, Object?> _text(String s, {bool error = false}) => {
+  'content': [
+    {'type': 'text', 'text': s},
+  ],
+  if (error) 'isError': true,
+};
+
+Future<Map<String, Object?>> _runDeviceTool(String tool, Map args) async {
+  final platform = args['platform'] ?? (_lastForward != null ? 'android' : 'ios');
+  final android = platform == 'android';
+  String? s(String k) => args[k] is String && (args[k] as String).isNotEmpty ? args[k] as String : null;
+  try {
+    switch (tool) {
+      case 'device_permission':
+        final app = s('app'), perm = s('permission'), action = s('action') ?? 'grant';
+        if (app == null || perm == null || !_iosPermissions.containsKey(perm)) return _text('Needs app and a known permission', error: true);
+        if (android) {
+          if (action == 'reset') return _run(['adb', '-s', '$_lastForward', 'shell', 'pm', 'reset-permissions', app]);
+          final out = StringBuffer();
+          for (final p in _iosPermissions[perm]!) {
+            final r = await _run(['adb', '-s', '$_lastForward', 'shell', 'pm', action, app, p]);
+            out.writeln((r['content'] as List).first['text']);
+          }
+          return _text(out.toString().trim());
+        }
+        if (_iosMissing.contains(perm)) {
+          return _text('The iOS simulator cannot set "$perm" from the command line: tap the dialog (BIST tap / device_ocr) or test by hand', error: true);
+        }
+        return _run(['xcrun', 'simctl', 'privacy', _simulator, action, perm, app]);
+      case 'device_open_url':
+        final url = s('url');
+        if (url == null) return _text('Needs url', error: true);
+        return android
+            ? _run(['adb', '-s', '$_lastForward', 'shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', url])
+            : _run(['xcrun', 'simctl', 'openurl', _simulator, url]);
+      case 'device_push':
+        final app = s('app');
+        if (app == null || args['payload'] is! Map) return _text('Needs app and payload', error: true);
+        if (android) return _text('Push on Android needs the app\'s FCM server: not supported here', error: true);
+        final f = File('${Directory.systemTemp.createTempSync('bist_push').path}/push.json')..writeAsStringSync(jsonEncode(args['payload']));
+        return _run(['xcrun', 'simctl', 'push', _simulator, app, f.path]);
+      case 'device_ocr':
+        return _ocr(android, s('find'));
+    }
+    return _text('Unknown tool $tool', error: true);
+  } on Object catch (e) {
+    return _text('$tool failed: $e', error: true);
+  }
+}
+
+/// Runs [cmd] (`adb` resolved like for forwarding); the output as the tool result
+Future<Map<String, Object?>> _run(List<String> cmd) async {
+  if (_dryRun) return _text(cmd.join(' '));
+  if (cmd.first == 'adb') {
+    final adb = _adbPath ??= _findAdb();
+    if (adb == null || _lastForward == null) return _text('No Android device (adb devices)', error: true);
+    cmd = [adb, ...cmd.skip(1)];
+  }
+  final r = await Process.run(cmd.first, cmd.skip(1).toList()).timeout(const Duration(seconds: 60));
+  final out = '${r.stdout}${r.stderr}'.trim();
+  return _text(r.exitCode == 0 ? (out.isEmpty ? 'Done' : out) : 'Exit ${r.exitCode}: $out', error: r.exitCode != 0);
+}
+
+/// Swift source of the OCR helper (compiled once into the temp folder)
+const _ocrSwift = r"""
+import Vision; import AppKit
+let a = CommandLine.arguments; let find = a.count > 2 ? a[2].lowercased() : nil
+guard let img = NSImage(contentsOf: URL(fileURLWithPath: a[1])), let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil) else { print("Cannot open the image"); exit(1) }
+let r = VNRecognizeTextRequest(); r.recognitionLevel = .accurate; r.recognitionLanguages = ["vi-VT", "en-US"]; r.usesLanguageCorrection = true
+try VNImageRequestHandler(cgImage: cg).perform([r])
+let W = Double(cg.width), H = Double(cg.height)
+for o in r.results ?? [] { guard let t = o.topCandidates(1).first else { continue }
+  if let f = find, !t.string.lowercased().contains(f) { continue }
+  let b = o.boundingBox; print("\(t.string) @\(Int(b.midX * W)),\(Int((1 - b.midY) * H))") }
+""";
+
+Future<Map<String, Object?>> _ocr(bool android, String? find) async {
+  if (!Platform.isMacOS) return _text('device_ocr needs macOS (Vision)', error: true);
+  final dir = Directory('${Directory.systemTemp.path}/flutter_bist_ocr')..createSync(recursive: true);
+  final png = '${dir.path}/screen.png';
+  final shot = android
+      ? ['sh', '-c', '"${_adbPath ??= _findAdb() ?? 'adb'}" -s $_lastForward exec-out screencap -p > "$png"']
+      : ['xcrun', 'simctl', 'io', _simulator, 'screenshot', png];
+  if (_dryRun) return _text(shot.join(' '));
+  final r = await Process.run(shot.first, shot.skip(1).toList());
+  if (r.exitCode != 0) return _text('Screenshot failed: ${r.stderr}', error: true);
+  final bin = File('${dir.path}/ocr-${_ocrSwift.hashCode.toRadixString(16)}');
+  if (!bin.existsSync()) {
+    final src = File('${dir.path}/ocr.swift')..writeAsStringSync(_ocrSwift);
+    final c = await Process.run('xcrun', ['swiftc', '-O', '-o', bin.path, src.path]);
+    if (c.exitCode != 0) return _text('Could not build the OCR helper (Xcode command line tools): ${c.stderr}', error: true);
+  }
+  final o = await Process.run(bin.path, [png, ?find]).timeout(const Duration(minutes: 3));
+  final text = '${o.stdout}'.trim();
+  return _text(text.isEmpty ? (find == null ? 'No text found' : 'No text containing "$find"') : text, error: o.exitCode != 0);
 }

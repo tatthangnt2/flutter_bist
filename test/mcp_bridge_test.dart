@@ -21,7 +21,7 @@ class _Bridge {
     process.stderr.transform(utf8.decoder).listen(stderrText.write);
   }
 
-  static Future<_Bridge> start(int port, {String? token}) async => _Bridge(
+  static Future<_Bridge> start(int port, {String? token, Map<String, String>? env}) async => _Bridge(
     await Process.start('dart', [
       'run',
       'bin/bist_mcp.dart',
@@ -29,7 +29,7 @@ class _Bridge {
       '--port',
       '$port',
       if (token != null) ...['--token', token],
-    ]),
+    ], environment: env),
   );
 
   void send(Map<String, Object?> m) => process.stdin.writeln(jsonEncode({'jsonrpc': '2.0', ...m}));
@@ -75,7 +75,7 @@ void main() {
       expect(((init['capabilities']! as Map)['tools']! as Map)['listChanged'], isTrue);
       bridge.send({'method': 'notifications/initialized'});
       final tools = ((await bridge.call(2, 'tools/list'))['result']! as Map)['tools']! as List;
-      expect(tools.map((t) => (t as Map)['name']), contains('run_steps'));
+      expect(tools.map((t) => (t as Map)['name']), containsAll(['run_steps', 'device_permission', 'device_ocr']));
       final r = (await bridge.call(3, 'tools/call', {'name': 'results', 'arguments': <String, Object?>{}}))['result']! as Map;
       expect(r['isError'], isNull);
       expect(await bridge.stop(), 0);
@@ -104,8 +104,8 @@ void main() {
     try {
       final init = (await bridge.call(1, 'initialize', {'protocolVersion': '2025-06-18'}))['result']! as Map;
       expect(init['instructions'], contains('not reachable'));
-      final empty = ((await bridge.call(2, 'tools/list'))['result']! as Map)['tools']! as List;
-      expect(empty, isEmpty);
+      final only = ((await bridge.call(2, 'tools/list'))['result']! as Map)['tools']! as List;
+      expect(only.map((t) => (t as Map)['name']), everyElement(startsWith('device_')));
       final call = await bridge.call(3, 'tools/call', {'name': 'app_info'});
       expect(call['error'], isNotNull);
 
@@ -116,6 +116,34 @@ void main() {
     } finally {
       bridge.process.kill();
       await server?.close();
+    }
+  }, timeout: const Timeout(Duration(minutes: 2)));
+
+  test('device tools run on the computer, also without the app (simctl / adb commands)', () async {
+    final bridge = await _Bridge.start(await _freePort(), env: {'BIST_MCP_DRY_RUN': '1'});
+    String text(Map<String, Object?> r) => (((r['result']! as Map)['content']! as List).first as Map)['text']! as String;
+    Future<Map<String, Object?>> call(int id, String name, Map<String, Object?> args) => bridge.call(id, 'tools/call', {'name': name, 'arguments': args});
+    try {
+      expect(text(await call(1, 'device_permission', {'app': 'vn.a', 'permission': 'photos'})), 'xcrun simctl privacy booted grant photos vn.a');
+      final cam = await call(2, 'device_permission', {'app': 'vn.a', 'permission': 'camera'});
+      expect((cam['result']! as Map)['isError'], isTrue);
+      expect(text(await call(3, 'device_open_url', {'url': 'butta://post/1'})), 'xcrun simctl openurl booted butta://post/1');
+      expect(
+        text(await call(4, 'device_open_url', {'url': 'https://x.vn', 'platform': 'android'})),
+        contains('am start -a android.intent.action.VIEW -d https://x.vn'),
+      );
+      expect(
+        text(
+          await call(5, 'device_push', {
+            'app': 'vn.a',
+            'payload': {'aps': <String, Object?>{}},
+          }),
+        ),
+        startsWith('xcrun simctl push booted vn.a '),
+      );
+      expect(text(await call(6, 'device_ocr', {})), startsWith('xcrun simctl io booted screenshot '));
+    } finally {
+      bridge.process.kill();
     }
   }, timeout: const Timeout(Duration(minutes: 2)));
 }
