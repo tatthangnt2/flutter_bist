@@ -247,7 +247,10 @@ function validateCase(raw, p, ids, e, root = false) {
         e.push(`${where}: manual must be a string (the reason)`);
     if (c.writes != null && typeof c.writes !== 'boolean')
         e.push(`${where}: writes must be true | false`);
-    const allowed = ['type', 'id', 'name', 'minVersion', 'maxVersion', 'manual', 'writes', 'pre', 'after', ...(root ? ['schema'] : []), c.type === 'case' ? 'steps' : 'units'];
+    if (c.tags != null && (!Array.isArray(c.tags) || c.tags.some((t) => typeof t !== 'string' || !/^[^\s,]+$/.test(t)))) {
+        e.push(`${where}: tags must be a list of words without spaces or commas`);
+    }
+    const allowed = ['type', 'id', 'name', 'minVersion', 'maxVersion', 'manual', 'writes', 'tags', 'pre', 'after', ...(root ? ['schema'] : []), c.type === 'case' ? 'steps' : 'units'];
     for (const k of Object.keys(c))
         if (!allowed.includes(k))
             e.push(`${where}: unknown field "${k}"`);
@@ -424,6 +427,7 @@ function node(type, p, body) {
         ...(p.maxVersion != null && { maxVersion: p.maxVersion }),
         ...(p.manual != null && { manual: p.manual }),
         ...(p.writes && { writes: true }),
+        ...(p.tags?.length && { tags: p.tags }),
         ...(p.pre?.length && { pre: p.pre }),
         ...(p.after?.length && { after: p.after }),
         ...body,

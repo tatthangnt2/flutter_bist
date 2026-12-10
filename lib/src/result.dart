@@ -156,19 +156,17 @@ class BistResult extends ChangeNotifier {
 /// JUnit XML of a run, for CI (Jenkins, GitLab, GitHub Actions read it): one `<testcase>` per test of the run
 extension BistJUnit on BistResult {
   String toJUnit() {
-    String esc(String s) => s
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;');
+    String esc(String s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
     String secs(Duration d) => (d.inMilliseconds / 1000).toStringAsFixed(3);
     final all = cases.where((c) => c.status != BistStatus.none).toList();
     final failures = all.where((c) => c.status.isFailure).length;
     final skipped = all.where((c) => !c.status.isFailure && c.status != BistStatus.passed).length;
     final b = StringBuffer('<?xml version="1.0" encoding="UTF-8"?>\n')
       ..writeln('<testsuites name="BIST" tests="${all.length}" failures="$failures" skipped="$skipped" time="${secs(duration)}">')
-      ..writeln('  <testsuite name="${esc('$number ${unit.name}')}" tests="${all.length}" failures="$failures" skipped="$skipped" '
-          'time="${secs(duration)}" timestamp="${time.toIso8601String()}">');
+      ..writeln(
+        '  <testsuite name="${esc('$number ${unit.name}')}" tests="${all.length}" failures="$failures" skipped="$skipped" '
+        'time="${secs(duration)}" timestamp="${time.toIso8601String()}">',
+      );
     for (final c in all) {
       final path = <String>[];
       for (var p = c.parent; p != null; p = p.parent) {
@@ -176,9 +174,12 @@ extension BistJUnit on BistResult {
       }
       final u = c.unit;
       b.write('    <testcase classname="${esc(path.join(' / '))}" name="${esc('${c.number} ${u.name}')}" time="${secs(c.duration)}">');
-      b.write('<properties><property name="id" value="${esc(u.id ?? '')}"/>'
-          '<property name="writes" value="${u.writes}"/>'
-          '${c.dir == null ? '' : '<property name="dir" value="${esc(c.dir!)}"/>'}</properties>');
+      b.write(
+        '<properties><property name="id" value="${esc(u.id ?? '')}"/>'
+        '<property name="writes" value="${u.writes}"/>'
+        '${u.allTags.isEmpty ? '' : '<property name="tags" value="${esc(u.allTags.join(','))}"/>'}'
+        '${c.dir == null ? '' : '<property name="dir" value="${esc(c.dir!)}"/>'}</properties>',
+      );
       if (c.status.isFailure) {
         b.write('<failure message="${esc(c.error ?? c.status.label)}" type="${c.status.name}"/>');
       } else if (c.status != BistStatus.passed) {

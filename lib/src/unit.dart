@@ -161,15 +161,20 @@ abstract class BistUnit {
   /// Creates / changes data: only runs on non-production servers. Set on a suite, every child counts as writing.
   final bool writes;
 
+  /// Labels: ids of the test cases this node covers in a case store (`DN-001`), or groups such as `smoke`. Run every
+  /// test with a tag by `--dart-define=BIST_RUN_TAGS=smoke` ([Bist.findTagged]); written to `junit.xml`.
+  final List<String> tags;
+
   /// Preconditions (best written as "check first, act only if missing") and cleanup (runs even after a failure).
   /// On a [BistSuite]: before / after **each** child; on a [BistSequence]: once before / after the whole sequence.
   final List<BistAction> pre, after;
 
   BistSuite? _parent;
 
-  BistUnit._(this.name, this.id, this.minVersion, this.maxVersion, this.manual, this.writes, List<BistAction>? pre, List<BistAction>? after)
+  BistUnit._(this.name, this.id, this.minVersion, this.maxVersion, this.manual, this.writes, List<BistAction>? pre, List<BistAction>? after, List<String>? tags)
     : pre = List.unmodifiable(pre ?? const []),
-      after = List.unmodifiable(after ?? const []);
+      after = List.unmodifiable(after ?? const []),
+      tags = List.unmodifiable(tags ?? const []);
 
   BistSuite? get parent => _parent;
 
@@ -186,6 +191,9 @@ abstract class BistUnit {
 
   /// [writes] of this node or a parent suite
   bool get isWrites => writes || (_parent?.isWrites ?? false);
+
+  /// [tags] of this node and every parent
+  Set<String> get allTags => {...?_parent?.allTags, ...tags};
 
   /// Whether [version] is within the version range of this node and every parent
   bool appliesTo(TestVersion version) {
@@ -210,6 +218,7 @@ abstract class BistUnit {
     if (maxVersion != null) 'maxVersion': maxVersion,
     if (manual != null) 'manual': manual,
     if (writes) 'writes': true,
+    if (tags.isNotEmpty) 'tags': tags,
     if (pre.isNotEmpty) 'pre': pre.map((e) => e.toJson()).toList(),
     if (after.isNotEmpty) 'after': after.map((e) => e.toJson()).toList(),
   };
@@ -220,6 +229,7 @@ abstract class BistUnit {
     final type = json['type'];
     final name = json['name'] as String, id = json['id'] as String?, minV = json['minVersion'] as String?, maxV = json['maxVersion'] as String?;
     final manual = json['manual'] as String?, writes = json['writes'] == true;
+    final tags = (json['tags'] as List?)?.cast<String>();
     if (type == 'case') {
       return BistCase(
         name: name,
@@ -228,6 +238,7 @@ abstract class BistUnit {
         maxVersion: maxV,
         manual: manual,
         writes: writes,
+        tags: tags,
         pre: actions('pre'),
         after: actions('after'),
         steps: actions('steps') ?? const [],
@@ -242,6 +253,7 @@ abstract class BistUnit {
             maxVersion: maxV,
             manual: manual,
             writes: writes,
+            tags: tags,
             pre: actions('pre'),
             after: actions('after'),
             units: units,
@@ -253,6 +265,7 @@ abstract class BistUnit {
             maxVersion: maxV,
             manual: manual,
             writes: writes,
+            tags: tags,
             pre: actions('pre'),
             after: actions('after'),
             units: units,
@@ -282,11 +295,12 @@ class BistCase extends BistUnit {
     String? maxVersion,
     String? manual,
     bool writes = false,
+    List<String>? tags,
     List<BistAction>? pre,
     List<BistAction>? after,
     List<BistAction> steps = const [],
   }) : steps = List.unmodifiable(steps),
-       super._(name, id, minVersion, maxVersion, manual, writes, pre, after);
+       super._(name, id, minVersion, maxVersion, manual, writes, pre, after, tags);
 
   @override
   String get _type => 'case';
@@ -313,11 +327,12 @@ class BistSuite extends BistUnit {
     String? maxVersion,
     String? manual,
     bool writes = false,
+    List<String>? tags,
     List<BistAction>? pre,
     List<BistAction>? after,
     required List<BistUnit> units,
   }) : units = List.unmodifiable(units),
-       super._(name, id, minVersion, maxVersion, manual, writes, pre, after) {
+       super._(name, id, minVersion, maxVersion, manual, writes, pre, after, tags) {
     for (final c in units) {
       c._parent = this;
     }
@@ -429,7 +444,18 @@ class BistSuite extends BistUnit {
 /// Group that runs **in order**: a child relies on the previous ones (same `{{now}}`); after a failure the remaining
 /// children are skipped. Running one child alone runs the children before it first. [pre] / [after] run once.
 class BistSequence extends BistSuite {
-  BistSequence({required super.name, super.id, super.minVersion, super.maxVersion, super.manual, super.writes, super.pre, super.after, required super.units});
+  BistSequence({
+    required super.name,
+    super.id,
+    super.minVersion,
+    super.maxVersion,
+    super.manual,
+    super.writes,
+    super.tags,
+    super.pre,
+    super.after,
+    required super.units,
+  });
 
   @override
   String get _type => 'sequence';
@@ -458,6 +484,10 @@ void _validateCase(Object? raw, String p, Set<String> ids, List<String> e, {bool
   }
   if (raw['manual'] != null && raw['manual'] is! String) e.add('$where: manual must be a string (the reason)');
   if (raw['writes'] != null && raw['writes'] is! bool) e.add('$where: writes must be true | false');
+  final tags = raw['tags'];
+  if (tags != null && (tags is! List || tags.any((t) => t is! String || !RegExp(r'^[^\s,]+$').hasMatch(t)))) {
+    e.add('$where: tags must be a list of words without spaces or commas');
+  }
   final allowed = {
     'type',
     'id',
@@ -466,6 +496,7 @@ void _validateCase(Object? raw, String p, Set<String> ids, List<String> e, {bool
     'maxVersion',
     'manual',
     'writes',
+    'tags',
     'pre',
     'after',
     if (root) 'schema',

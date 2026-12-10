@@ -15,7 +15,9 @@ command name is its constructor: `final tap = TapBistAction.new;` – `tap(...)`
 
 Every node (`BistUnit`, the base of the three): `name`, `id` (unique, `[A-Za-z0-9._-]`, for `runTest` and `BIST_RUN_IDS`), `minVersion` / `maxVersion`
 (`1.0.0+10`, outside the range → "Not for this version"), `manual` (reason it can't be automated → "Needs a tester",
-not a failure), `writes` (creates / changes data → refused on production servers).
+not a failure), `writes` (creates / changes data → refused on production servers), `tags` (ids of the cases it covers in a
+case store, or groups such as `smoke`; inherited by the children; `--dart-define=BIST_RUN_TAGS=smoke` runs every test with one
+of them; written to `junit.xml`).
 
 ## Finding widgets
 

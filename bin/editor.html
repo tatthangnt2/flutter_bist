@@ -668,6 +668,8 @@ export interface UnitProps {
   manual?: string;
   /** Creates / changes data – only runs on non-Production servers */
   writes?: boolean;
+  /** Labels: ids of the test cases it covers in a case store (`DN-001`) or groups (`smoke`); run with `BIST_RUN_TAGS` */
+  tags?: string[];
   /** Setup / cleanup (BistSuite: around each child; BistSequence: once) */
   pre?: BistAction[];
   after?: BistAction[];
@@ -856,7 +858,10 @@ function validateCase(raw: unknown, p: string, ids: Set<string>, e: string[], ro
   for (const k of ['minVersion', 'maxVersion']) if (c[k] != null && (typeof c[k] !== 'string' || !VERSION.test(c[k] as string))) e.push(`${where}: ${k} must look like 1.0.0+10`);
   if (c.manual != null && typeof c.manual !== 'string') e.push(`${where}: manual must be a string (the reason)`);
   if (c.writes != null && typeof c.writes !== 'boolean') e.push(`${where}: writes must be true | false`);
-  const allowed = ['type', 'id', 'name', 'minVersion', 'maxVersion', 'manual', 'writes', 'pre', 'after', ...(root ? ['schema'] : []), c.type === 'case' ? 'steps' : 'units'];
+  if (c.tags != null && (!Array.isArray(c.tags) || c.tags.some((t: unknown) => typeof t !== 'string' || !/^[^\s,]+$/.test(t)))) {
+    e.push(`${where}: tags must be a list of words without spaces or commas`);
+  }
+  const allowed = ['type', 'id', 'name', 'minVersion', 'maxVersion', 'manual', 'writes', 'tags', 'pre', 'after', ...(root ? ['schema'] : []), c.type === 'case' ? 'steps' : 'units'];
   for (const k of Object.keys(c)) if (!allowed.includes(k)) e.push(`${where}: unknown field "${k}"`);
   const actions = (k: string, required = false) => {
     const list = c[k];
@@ -1046,6 +1051,7 @@ function node<T extends BistUnitNode>(type: T['type'], p: UnitProps, body: Recor
     ...(p.maxVersion != null && { maxVersion: p.maxVersion }),
     ...(p.manual != null && { manual: p.manual }),
     ...(p.writes && { writes: true }),
+    ...(p.tags?.length && { tags: p.tags }),
     ...(p.pre?.length && { pre: p.pre }),
     ...(p.after?.length && { after: p.after }),
     ...body,

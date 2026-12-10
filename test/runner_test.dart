@@ -115,10 +115,6 @@ void main() {
   /// Content of `<phase>.log` in the folder of the only test of [r]
   String log(BistResult r, String phase) => File('${r.cases.single.dir}/$phase.log').readAsStringSync();
 
-
-
-
-
   group('JUnit', () {
     testWidgets('one testcase per test: passed, failure with the error, skipped for a tester test', (tester) async {
       await setUpScreen(tester, const Center(child: Text('Home <1>')));
@@ -127,8 +123,16 @@ void main() {
         id: 'ju${gid++}',
         name: 'Orders & co',
         units: [
-          BistCase(id: 'ok', name: 'Shown', steps: [b.expect(text: 'Home <1>', timeout: 500)]),
-          BistCase(id: 'bad', name: 'Missing', steps: [b.expect(text: 'Nope', timeout: 300)]),
+          BistCase(
+            id: 'ok',
+            name: 'Shown',
+            steps: [b.expect(text: 'Home <1>', timeout: 500)],
+          ),
+          BistCase(
+            id: 'bad',
+            name: 'Missing',
+            steps: [b.expect(text: 'Nope', timeout: 300)],
+          ),
           BistCase(id: 'man', name: 'Face ID', manual: 'Needs a face'),
         ],
       );
@@ -175,13 +179,12 @@ void main() {
       final lines = <String>[];
       await setUpScreen(
         tester,
-        const Column(children: [TextField(obscureText: true, decoration: InputDecoration(labelText: 'Password'))]),
+        const Column(
+          children: [TextField(obscureText: true, decoration: InputDecoration(labelText: 'Password'))],
+        ),
       );
       final r = await runZoned(
-        () => runSteps(tester, [
-          b.input('Secret#123', text: 'Password'),
-          b.expect(text: 'Password', value: 'wrong', timeout: 300),
-        ]),
+        () => runSteps(tester, [b.input('Secret#123', text: 'Password'), b.expect(text: 'Password', value: 'wrong', timeout: 300)]),
         zoneSpecification: ZoneSpecification(print: (self, parent, zone, line) => lines.add(line)),
       );
       expect(r.status, BistStatus.failed);
@@ -374,10 +377,7 @@ void main() {
     });
 
     testWidgets('text of a widget extending RichText (an app\'s Rich); a plain Text is found once', (tester) async {
-      await setUpScreen(
-        tester,
-        Column(children: [_Rich('Pending (3)'), const Text('Pending')]),
-      );
+      await setUpScreen(tester, Column(children: [_Rich('Pending (3)'), const Text('Pending')]));
       final r = await runSteps(tester, [
         b.expect(text: 'Pending (', match: TextMatch.contains, timeout: 500),
         b.expect(text: 'Pending', count: 1, timeout: 500),
@@ -407,7 +407,12 @@ void main() {
 
     testWidgets('type button: the text of a CupertinoButton (bottom sheet "Done")', (tester) async {
       var taps = 0;
-      await setUpScreen(tester, Center(child: CupertinoButton(onPressed: () => taps++, child: const Text('Done'))));
+      await setUpScreen(
+        tester,
+        Center(
+          child: CupertinoButton(onPressed: () => taps++, child: const Text('Done')),
+        ),
+      );
       final r = await runSteps(tester, [b.tap(text: 'Done', type: WidgetType.button, timeout: 1000)]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
       expect(taps, 1);
@@ -489,7 +494,10 @@ void main() {
             clipBehavior: Clip.hardEdge,
             children: [
               TextField(focusNode: field, autofocus: true),
-              Positioned(top: 450, child: ElevatedButton(onPressed: () => taps++, child: const Text('Login'))),
+              Positioned(
+                top: 450,
+                child: ElevatedButton(onPressed: () => taps++, child: const Text('Login')),
+              ),
             ],
           ),
         ),
@@ -518,7 +526,15 @@ void main() {
             clipBehavior: Clip.hardEdge,
             children: [
               TextField(focusNode: first, autofocus: true),
-              Positioned(top: 450, left: 0, width: 300, child: TextField(controller: second, decoration: const InputDecoration(labelText: 'Repeat'))),
+              Positioned(
+                top: 450,
+                left: 0,
+                width: 300,
+                child: TextField(
+                  controller: second,
+                  decoration: const InputDecoration(labelText: 'Repeat'),
+                ),
+              ),
             ],
           ),
         ),
@@ -548,7 +564,10 @@ void main() {
                 ListView(
                   children: [
                     const SizedBox(height: 520),
-                    TextField(controller: c, decoration: const InputDecoration(labelText: 'Details')),
+                    TextField(
+                      controller: c,
+                      decoration: const InputDecoration(labelText: 'Details'),
+                    ),
                     const SizedBox(height: 600),
                   ],
                 ),
@@ -557,7 +576,12 @@ void main() {
                   right: 0,
                   bottom: 0,
                   height: 90,
-                  child: ColoredBox(color: Colors.white, child: Center(child: ElevatedButton(onPressed: () {}, child: const Text('Next')))),
+                  child: ColoredBox(
+                    color: Colors.white,
+                    child: Center(
+                      child: ElevatedButton(onPressed: () {}, child: const Text('Next')),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -579,7 +603,15 @@ void main() {
             clipBehavior: Clip.hardEdge,
             children: [
               TextField(focusNode: first, autofocus: true),
-              Positioned(top: 450, left: 0, width: 300, child: TextField(controller: second, decoration: const InputDecoration(labelText: 'Repeat'))),
+              Positioned(
+                top: 450,
+                left: 0,
+                width: 300,
+                child: TextField(
+                  controller: second,
+                  decoration: const InputDecoration(labelText: 'Repeat'),
+                ),
+              ),
             ],
           ),
         ),
@@ -694,7 +726,11 @@ void main() {
         id: 'g${gid++}',
         name: 'Nested',
         units: [
-          BistCase(id: 'n.logout', name: 'Logout', steps: [b.expect(text: 'Home', timeout: 500)]),
+          BistCase(
+            id: 'n.logout',
+            name: 'Logout',
+            steps: [b.expect(text: 'Home', timeout: 500)],
+          ),
           BistCase(id: 'n.login', name: 'Login', steps: [b.runTest('n.logout')]),
           BistCase(id: 'n.profile', name: 'Profile', steps: [b.runTest('n.login')]),
           BistCase(id: 'n.test', name: 'Test', steps: [b.runTest('n.profile')]),
@@ -735,11 +771,21 @@ void main() {
         name: 'Inner',
         units: [
           BistCase(name: 'B', steps: [b.wait(10)]),
-          BistCase(name: 'C', steps: [b.expect(text: 'Missing', timeout: 200)]),
+          BistCase(
+            name: 'C',
+            steps: [b.expect(text: 'Missing', timeout: 200)],
+          ),
           BistCase(name: 'D', steps: [b.wait(10)]),
         ],
       );
-      final top = BistSequence(id: 'g${gid++}', name: 'Tree', units: [BistCase(name: 'A', steps: [b.wait(10)]), target]);
+      final top = BistSequence(
+        id: 'g${gid++}',
+        name: 'Tree',
+        units: [
+          BistCase(name: 'A', steps: [b.wait(10)]),
+          target,
+        ],
+      );
       Bist.instance.add(top);
       BistResult? rs;
       Bist.instance.run(target).then((x) => rs = x).ignore();
@@ -755,7 +801,9 @@ void main() {
       expect(r.find(target)!.status, BistStatus.failed);
       expect(r.status, BistStatus.failed);
       expect(r.progress, 1);
-      expect(r.find(target)!.children.map((c) => c.number), [for (final n in [1, 2, 3]) '${Bist.instance.numberOf(target)}.$n']);
+      expect(r.find(target)!.children.map((c) => c.number), [
+        for (final n in [1, 2, 3]) '${Bist.instance.numberOf(target)}.$n',
+      ]);
     });
 
     testWidgets('result folder: <run>/<number>/ with pre / step / after.log and error.log; a suite pre goes to the next test', (tester) async {
@@ -763,7 +811,10 @@ void main() {
       final c = BistCase(
         name: 'Fails',
         pre: [b.log('case pre')],
-        steps: [b.log('one'), b.expect(text: 'Missing', timeout: 200)],
+        steps: [
+          b.log('one'),
+          b.expect(text: 'Missing', timeout: 200),
+        ],
         after: [b.log('clean up')],
       );
       Bist.instance.add(BistSuite(id: 'g${gid++}', name: 'Folder', pre: [b.log('suite pre')], units: [c]));
@@ -894,6 +945,24 @@ void main() {
       expect(jsonDecode(g.encode()), jsonDecode(text));
     });
 
+    test('tags: JSON round trip, inherited from the parents, checked', () {
+      final g = BistSuite(
+        id: 't',
+        name: 't',
+        tags: ['smoke'],
+        units: [
+          BistCase(name: 'a', tags: ['DN-001', 'DN-002'], steps: [b.log('a')]),
+          BistCase(name: 'b', steps: [b.log('b')]),
+        ],
+      );
+      final back = BistSuite.decode(g.encode());
+      expect(back.encode(), g.encode());
+      expect(back.cases.first.allTags, {'smoke', 'DN-001', 'DN-002'});
+      expect(back.cases.last.allTags, {'smoke'});
+      final bad = BistSuite.validate(jsonDecode('{"type":"case","id":"x","name":"x","tags":["a b"],"steps":[{"cmd":"log","message":"m"}]}'));
+      expect(bad.join(), contains('tags must be'));
+    });
+
     test('invalid values are refused', () {
       expect(() => b.mockApi('api/x', status: 700), throwsArgumentError);
       expect(() => b.mockApi('api/x', method: 'FETCH'), throwsArgumentError);
@@ -989,7 +1058,13 @@ class _DropdownState extends State<_Dropdown> {
 /// Custom button that draws no text – the provider gives its label
 /// Like tlt's `Rich`: a RichText subclass
 class _Rich extends RichText {
-  _Rich(String text) : super(text: TextSpan(text: text, style: const TextStyle(color: Colors.black)));
+  _Rich(String text)
+    : super(
+        text: TextSpan(
+          text: text,
+          style: const TextStyle(color: Colors.black),
+        ),
+      );
 }
 
 /// Stands for an `SvgPicture.asset` (no flutter_svg in the tests)

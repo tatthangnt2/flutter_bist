@@ -126,6 +126,8 @@ export interface UnitProps {
     manual?: string;
     /** Creates / changes data – only runs on non-Production servers */
     writes?: boolean;
+    /** Labels: ids of the test cases it covers in a case store (`DN-001`) or groups (`smoke`); run with `BIST_RUN_TAGS` */
+    tags?: string[];
     /** Setup / cleanup (BistSuite: around each child; BistSequence: once) */
     pre?: BistAction[];
     after?: BistAction[];
@@ -327,6 +329,8 @@ export declare const toRootJson: (root: BistSuiteNode) => {
     manual?: string;
     /** Creates / changes data – only runs on non-Production servers */
     writes?: boolean;
+    /** Labels: ids of the test cases it covers in a case store (`DN-001`) or groups (`smoke`); run with `BIST_RUN_TAGS` */
+    tags?: string[];
     /** Setup / cleanup (BistSuite: around each child; BistSequence: once) */
     pre?: BistAction[];
     after?: BistAction[];
