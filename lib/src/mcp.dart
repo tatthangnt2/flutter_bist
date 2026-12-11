@@ -49,10 +49,7 @@ class BistMcpServer {
   static String _logLine(BistLog l) {
     String two(int v) => v.toString().padLeft(2, '0');
     var data = l.data == null ? '' : (l.data is String ? l.data! as String : jsonEncode(l.data));
-    data = data.replaceAllMapped(
-      RegExp(r'"([^"]*)"\s*:\s*("(?:[^"\\]|\\.)*"|[^,}\]]+)'),
-      (m) => kSecretPattern.hasMatch(m[1]!) ? '"${m[1]}":"***"' : m[0]!,
-    );
+    data = data.replaceAllMapped(RegExp(r'"([^"]*)"\s*:\s*("(?:[^"\\]|\\.)*"|[^,}\]]+)'), (m) => kSecretPattern.hasMatch(m[1]!) ? '"${m[1]}":"***"' : m[0]!);
     if (data.length > 200) data = '${data.substring(0, 200)}…';
     return '${two(l.time.hour)}:${two(l.time.minute)}:${two(l.time.second)} ${l.level} ${l.tag}${data.isEmpty ? '' : ' $data'}';
   }
@@ -252,9 +249,14 @@ class BistMcpServer {
     _tool('results', 'Runs so far (newest first, index 0), or the result tree of one run.', {
       'run': {'type': 'integer', 'description': 'Index of the run (0 = newest); omit for the list'},
     }),
-    _tool('read_file', 'Reads a file of a run: a .log as text, a .jpg screenshot as an image. Path from a result (dir + file).', {
-      'path': {'type': 'string', 'description': 'Absolute path, or relative to the BIST folder (e.g. "2026-11-25 20-50-01/1.2/step.log")'},
-    }, ['path']),
+    _tool(
+      'read_file',
+      'Reads a file of a run: a .log as text, a .jpg screenshot as an image. Path from a result (dir + file).',
+      {
+        'path': {'type': 'string', 'description': 'Absolute path, or relative to the BIST folder (e.g. "2026-11-25 20-50-01/1.2/step.log")'},
+      },
+      ['path'],
+    ),
     _tool('screenshot', 'Screenshot of the app now (JPEG).'),
     _tool('screen', 'Texts shown on the screen now (at most 40) and the current route.'),
     _tool(
@@ -262,16 +264,23 @@ class BistMcpServer {
       'What is on screen as short lines, cheaper than a screenshot: route, then `e3 button "Save" @x,y`, '
           '`e4 input "Phone" value "…"`, `e5 text "Total 120"` (buttons / inputs / checkboxes with their label and state, '
           'then other texts). Use a ref with tap_ref; refs change after every snapshot.',
-      {'max': {'type': 'integer', 'description': 'Most lines (default 60)'}},
+      {
+        'max': {'type': 'integer', 'description': 'Most lines (default 60)'},
+      },
     ),
     _tool('logs', 'Newest app logs (API calls, errors…), oldest first, one short line each; secret values hidden.', {
       'errors': {'type': 'boolean', 'description': 'Only errors (level error / damage)'},
       'tag': {'type': 'string', 'description': 'Only logs whose tag contains this'},
       'limit': {'type': 'integer', 'description': 'Most lines (default 30)'},
     }),
-    _tool('tap_ref', 'Taps the element with this ref from the last snapshot, then returns a new snapshot.', {
-      'ref': {'type': 'string', 'description': 'e.g. "e3"'},
-    }, ['ref']),
+    _tool(
+      'tap_ref',
+      'Taps the element with this ref from the last snapshot, then returns a new snapshot.',
+      {
+        'ref': {'type': 'string', 'description': 'e.g. "e3"'},
+      },
+      ['ref'],
+    ),
   ];
 
   Future<Map<String, Object?>> _call(String name, Map<String, Object?> a) async {
