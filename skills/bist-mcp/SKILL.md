@@ -1,0 +1,50 @@
+---
+name: bist-mcp
+description: Test a feature or a multi-step flow of a Flutter app that has flutter_bist, through the `bist` MCP server (bridge bin/bist_mcp.dart) – read the screen as text, run steps in one call, read app errors, time frames, grant system permissions, open deep links, read system dialogs by OCR – then report pass / fail with evidence. Use when asked to "check this feature on the simulator", "run the BIST script …", "test the flow …", or when debugging a screen of an app with BIST.
+---
+
+# bist-mcp – test a Flutter app through the BIST bridge
+
+Guide: `docs/bridge.md` of flutter_bist; tool reference: `docs/mcp.md`. Install: copy this folder to `.claude/skills/`
+of the project (or your agent's skills folder).
+
+## Before you start
+1. The `bist` MCP server must be connected. If it is missing, tell the user to run in the app project
+   `claude mcp add bist -- dart run flutter_bist:bist_mcp` (iOS simulator: add `--no-adb`) and restart the session.
+2. If only `device_*` tools are listed, the app is not up: ask the user to start it with
+   `--dart-define=BIST_MCP_PORT=7357` (or start it yourself if allowed). The other tools then appear by themselves.
+3. Call `app_info`. If `production` is true: do not run steps that create or change data; tell the user.
+4. If the feature needs a system permission (photos, location, microphone, contacts…), call `device_permission`
+   **before** the app starts – BIST cannot tap system dialogs. On the iOS simulator camera / notifications cannot be set
+   this way: read the dialog with `device_ocr`, ask the user to answer it, or mark that part "tested by hand".
+
+## Steps
+1. **Existing script**: `list_scripts` → `run` (long suite: `wait: false`, then `results`). Report each test's status and error.
+2. **A flow described in words**:
+   - `snapshot` – the screen as lines with refs, e.g. `e3 button "Save" @120,640`. Read this, not a screenshot.
+   - Act: `tap_ref` (returns the new snapshot) or `run_steps` with several steps at once, e.g.
+     `[{"cmd":"tap","text":"Diary"},{"cmd":"input","text":"Title","value":"Hi"},{"cmd":"tap","text":"Save"},{"cmd":"expect","text":"Saved"}]`.
+     Steps that create / change data: `writes: true`.
+   - Check every expected result with `expect` (or a new `snapshot`).
+   - On a failure: `logs` with `errors: true` (API errors, exceptions), then `read_file` on the step log. Stop the flow.
+3. **Outside the app**:
+   - System dialog, 3D scene, video, map: `device_ocr` (optionally `find`) reads the text of the whole device screen.
+   - Deep link: `device_open_url`. Push on the iOS simulator: `device_push`.
+4. **Smoothness**: `run_steps` with `{"cmd":"perf","mode":"start"}`, the scroll / open steps, then
+   `{"cmd":"perf","mode":"stop","maxP90Ms":16}`. Numbers from a simulator or a debug build only compare before / after.
+5. **Screenshot** (`screenshot`) only as evidence of a visual bug or when the user wants to see the screen (~2,600 tokens each).
+
+## Report
+One row per check; no logs or trees pasted:
+
+| Check | Result | Notes (failed step, error, numbers) |
+|---|---|---|
+
+Add: the server from `app_info`, the BIST run folder (`results`), and screenshots as files if any. A flow that passed
+and will be reused: suggest saving its steps as a BIST script, with the case ids in `tags`.
+
+## Rules
+- Text before images: `snapshot` / `screen` / `device_ocr` first.
+- Never type real passwords or tokens; use the app's test data (`{{tc:…}}`) or what the user gives for test accounts.
+- Do not change app code, open issues or commit unless asked.
+- Long sessions: run the testing in a subagent so screenshots and logs stay out of the main context; it returns only the report table.

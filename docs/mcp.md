@@ -34,8 +34,9 @@ run on the web.
 ### With the bridge (recommended)
 
 `bin/bist_mcp.dart` is a small stdio MCP server that the agent starts itself. It forwards every message to the server
-inside the app and, for Android, runs `adb forward` on its own. Run this once in the app project (it depends on
-flutter_bist):
+inside the app and, for Android, runs `adb forward` on its own. It also adds `device_*` tools that run on the computer.
+Full guide: [bridge.md](bridge.md); agent skill: [skills/bist-mcp](../skills/bist-mcp/SKILL.md). Run this once in the app
+project (it depends on flutter_bist):
 
 ```bash
 claude mcp add bist -- dart run flutter_bist:bist_mcp
@@ -53,7 +54,7 @@ Other agents: `.mcp.json` → `{"mcpServers": {"bist": {"command": "dart", "args
 | `--simulator <id>` | `booted` | iOS simulator for the `device_*` tools |
 
 What the bridge handles for you:
-- **The app is not running yet**: it answers the agent itself (no tools yet), checks every 2 s, and when the app is up it
+- **The app is not running yet**: it answers the agent itself (only the `device_*` tools), checks every 2 s, and when the app is up it
   sends `notifications/tools/list_changed`. The tools then appear without restarting the agent.
 - **The emulator restarted or the app was reinstalled**: a failed request runs `adb forward` again and is retried once.
 - adb is found in `ANDROID_HOME` / `ANDROID_SDK_ROOT` / `PATH`. Logs go to stderr; stdout carries only MCP messages.
@@ -103,7 +104,8 @@ e.g. to grant a permission before the first start.
 | `device_push` | `app`, `payload` | Push notification to the app on the iOS simulator (`simctl push`) |
 | `device_ocr` | `find?`, `platform?` | Screenshot of the whole device, text read by macOS Vision (Vietnamese + English), one line per text with its centre in pixels. For system dialogs, 3D scenes, video, maps. macOS only; the first call compiles a small helper and loads the model (about a minute) |
 
-`platform` defaults to `android` when the bridge forwards to an Android device, else `ios`.
+`platform` defaults to `android` when the bridge forwards to an Android device, else `ios`. Examples and limits:
+[bridge.md](bridge.md#31-device-tools).
 
 ## Safety
 

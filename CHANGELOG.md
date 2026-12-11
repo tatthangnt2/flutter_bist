@@ -17,6 +17,7 @@
 - Bridge (`bin/bist_mcp.dart`) device tools, run on the computer even before the app is up: `device_permission`
   (`simctl privacy` / `pm grant`), `device_open_url`, `device_push` (iOS simulator), `device_ocr` (text of the whole
   device screen by macOS Vision, also system dialogs); `--simulator <id>`.
+- `docs/bridge.md` (what the bridge is, setup, use, troubleshooting) and the agent skill `skills/bist-mcp/SKILL.md`.
 - `runTest` nests up to 5 levels (was 3): a test → shared step → `login.<role>` (logs out first when another user is in)
   → logout.
 - `getEnv(name, key, value:)`: fails (→ `onError`) when the value differs, case-insensitive – log in only when not
