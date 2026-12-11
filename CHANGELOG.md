@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Example adapters (`test/adapters/bist_adapters.dart`): a mocked 4xx / 5xx follows the request's `validateStatus` (an app
+  with `validateStatus: (_) => true` gets the answer, as from a real server, instead of an error);
+  `BistGoRouterDioProvider.of(() => router)` reads the router on each use (apps that make a new router, e.g. when the
+  server changes).
 - `perf('start')` / `perf('stop', budgetMs:, maxSlowPercent:, maxP90Ms:)`: frame timing (Flutter `FrameTiming`, also in
   release builds) of the steps in between; summary in the step log, the `BIST|` line and `{{perf}}`; fails past a limit.
   `BistFrameStats` for the numbers.
