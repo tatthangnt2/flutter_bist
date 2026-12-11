@@ -27,7 +27,9 @@ class BistDioInterceptor extends Interceptor {
           data = body;
         }
         final res = Response<Object?>(requestOptions: o, statusCode: status, data: data);
-        if (status >= 400) {
+        // Same as a real answer: an error only when the request's validateStatus says so (default: not 2xx). An app with
+        // `validateStatus: (_) => true` reads the status itself, so it gets the 500 as an answer.
+        if (!o.validateStatus(status)) {
           return handler.reject(DioException.badResponse(statusCode: status, requestOptions: o, response: res), true);
         }
         return handler.resolve(res, true);
@@ -38,10 +40,18 @@ class BistDioInterceptor extends Interceptor {
 /// Provider for an app on [GoRouter] + [Dio]: screen route and `nav` from the router, `mockApi` / `offline` through
 /// [dioInterceptor]. Extend it for the rest (logs, servers, test data).
 class BistGoRouterDioProvider extends BistProvider {
-  final GoRouter router;
+  /// The router in use now: an app that makes a new router (e.g. a Riverpod container made again when the server
+  /// changes) passes a function that reads the current one ([BistGoRouterDioProvider.of])
+  final GoRouter Function() routerOf;
   final BistDioInterceptor dioInterceptor;
 
-  BistGoRouterDioProvider(this.router, this.dioInterceptor);
+  /// One router for the whole life of the app
+  BistGoRouterDioProvider(GoRouter router, this.dioInterceptor) : routerOf = (() => router);
+
+  /// The router read on each use, e.g. `BistGoRouterDioProvider.of(() => container.read(appRouterProvider), interceptor)`
+  BistGoRouterDioProvider.of(this.routerOf, this.dioInterceptor);
+
+  GoRouter get router => routerOf();
 
   @override
   String? get currentRoute => router.routerDelegate.currentConfiguration.uri.toString();
