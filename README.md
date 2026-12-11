@@ -1,5 +1,7 @@
 # flutter_bist
 
+English · [Tiếng Việt](README.vi.md)
+
 **Built-in self-test for Flutter apps.** Test scripts that run *inside* your app – on a real phone, in a release build, in
 front of a tester – and drive the UI like a finger: tap, type, scroll, check what's on screen, fake API errors, ask the
 tester to confirm what only a human can judge.
@@ -158,6 +160,9 @@ flows testers repeat on every build.
 | `lib/src/localizations.dart` | `BistLocalizations` (texts of `BistView`), `BistLocalizationsDelegate` |
 | `tools/editor/` | Sources of the editor and the TS library: `editor.html`, `bist.ts`. `npm run build` writes `bin/` |
 | `bin/` | Built editor (`editor.html`), command line (`bist.mjs`), types (`bist.d.ts`) – committed, CI checks they match the sources |
+| `bin/bist_mcp.dart` | MCP bridge for agents (stdio → the app's MCP server) with the `device_*` tools |
+| `skills/bist-mcp/` | Agent skill: testing an app through the bridge |
+| `docs/vi/` | Vietnamese translation of the docs |
 | `example/` | Demo app and script |
 
 ## License

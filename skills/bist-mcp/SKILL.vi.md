@@ -1,0 +1,45 @@
+---
+name: bist-mcp
+description: Kiểm thử một tính năng hoặc một luồng nhiều bước của ứng dụng Flutter có flutter_bist, thông qua MCP server `bist` (cầu nối bin/bist_mcp.dart) – đọc màn hình dưới dạng văn bản, chạy nhiều bước trong một lần gọi, đọc lỗi của ứng dụng, đo khung hình, cấp quyền hệ thống, mở deep link, đọc hộp thoại hệ thống bằng OCR – rồi báo cáo đạt / lỗi kèm bằng chứng. Dùng khi được yêu cầu "kiểm tra tính năng này trên máy ảo", "chạy kịch bản BIST …", "test luồng …", hoặc khi debug một màn hình của ứng dụng có BIST.
+---
+
+# bist-mcp – kiểm thử ứng dụng Flutter qua cầu nối BIST
+
+[English](SKILL.md) · Tiếng Việt
+
+Hướng dẫn: `docs/vi/bridge.vi.md` của flutter_bist; danh sách công cụ: `docs/vi/mcp.vi.md`. Cài đặt: chép thư mục này vào `.claude/skills/` của dự án (hoặc thư mục skill của AI Agent đang dùng). Muốn AI Agent dùng bản tiếng Việt thì đổi tên tệp này thành `SKILL.md` (thay cho bản tiếng Anh).
+
+## Trước khi bắt đầu
+1. MCP server `bist` phải đang kết nối. Nếu chưa có, đề nghị người dùng chạy trong dự án ứng dụng `claude mcp add bist -- dart run flutter_bist:bist_mcp` (iOS Simulator: thêm `--no-adb`) rồi khởi động lại phiên.
+2. Nếu chỉ thấy các công cụ `device_*`, nghĩa là ứng dụng chưa chạy: đề nghị người dùng khởi chạy ứng dụng với `--dart-define=BIST_MCP_PORT=7357` (hoặc tự khởi chạy nếu được phép). Các công cụ còn lại sẽ tự xuất hiện.
+3. Gọi `app_info`. Nếu `production` là true: không chạy bước nào tạo mới hoặc thay đổi dữ liệu; báo cho người dùng.
+4. Nếu tính năng cần quyền hệ thống (ảnh, vị trí, micro, danh bạ…), gọi `device_permission` **trước khi** ứng dụng chạy – BIST không chạm được vào hộp thoại của hệ thống. Trên iOS Simulator không cấp được quyền camera / thông báo theo cách này: đọc hộp thoại bằng `device_ocr`, nhờ người dùng trả lời, hoặc ghi phần đó là "kiểm thử thủ công".
+
+## Các bước
+1. **Kịch bản có sẵn**: `list_scripts` → `run` (bộ kiểm thử dài: `wait: false`, sau đó `results`). Báo trạng thái và lỗi của từng bài kiểm thử.
+2. **Một luồng được mô tả bằng lời**:
+   - `snapshot` – màn hình dưới dạng các dòng kèm mã ref, ví dụ `e3 button "Save" @120,640`. Đọc cái này, không chụp ảnh màn hình.
+   - Thao tác: `tap_ref` (trả về snapshot mới) hoặc `run_steps` với nhiều bước một lần, ví dụ
+     `[{"cmd":"tap","text":"Diary"},{"cmd":"input","text":"Title","value":"Hi"},{"cmd":"tap","text":"Save"},{"cmd":"expect","text":"Saved"}]`.
+     Bước tạo mới / thay đổi dữ liệu: `writes: true`.
+   - Kiểm tra từng kết quả mong đợi bằng `expect` (hoặc một `snapshot` mới).
+   - Khi thất bại: `logs` với `errors: true` (lỗi API, exception), sau đó `read_file` để đọc log của bước. Dừng luồng.
+3. **Bên ngoài ứng dụng**:
+   - Hộp thoại hệ thống, cảnh 3D, video, bản đồ: `device_ocr` (có thể kèm `find`) đọc chữ trên toàn bộ màn hình thiết bị.
+   - Deep link: `device_open_url`. Thông báo đẩy trên iOS Simulator: `device_push`.
+4. **Độ mượt**: `run_steps` với `{"cmd":"perf","mode":"start"}`, các bước cuộn / mở màn hình, rồi `{"cmd":"perf","mode":"stop","maxP90Ms":16}`. Số đo trên máy ảo hoặc bản Debug chỉ dùng để so sánh trước và sau.
+5. **Ảnh chụp màn hình** (`screenshot`) chỉ dùng làm bằng chứng cho lỗi giao diện hoặc khi người dùng muốn xem màn hình (mỗi ảnh khoảng 2.600 token).
+
+## Báo cáo
+Mỗi mục kiểm tra một dòng; không dán log hay cây giao diện:
+
+| Mục kiểm tra | Kết quả | Ghi chú (bước thất bại, lỗi, số đo) |
+|---|---|---|
+
+Kèm theo: máy chủ lấy từ `app_info`, thư mục kết quả của lần chạy BIST (`results`), và ảnh chụp màn hình dạng tệp nếu có. Luồng đã đạt và sẽ dùng lại: đề xuất lưu các bước thành kịch bản BIST, ghi mã ca kiểm thử vào `tags`.
+
+## Quy tắc
+- Văn bản trước ảnh: dùng `snapshot` / `screen` / `device_ocr` trước.
+- Không bao giờ nhập mật khẩu hoặc token thật; dùng dữ liệu kiểm thử của ứng dụng (`{{tc:…}}`) hoặc dữ liệu người dùng cung cấp cho tài khoản kiểm thử.
+- Không sửa mã nguồn ứng dụng, không tạo issue, không commit khi chưa được yêu cầu.
+- Phiên dài: chạy phần kiểm thử trong một subagent để ảnh chụp và log không làm phình ngữ cảnh chính; subagent chỉ gửi về bảng báo cáo.

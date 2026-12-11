@@ -5,6 +5,8 @@ description: Test a feature or a multi-step flow of a Flutter app that has flutt
 
 # bist-mcp – test a Flutter app through the BIST bridge
 
+English · [Tiếng Việt](SKILL.vi.md)
+
 Guide: `docs/bridge.md` of flutter_bist; tool reference: `docs/mcp.md`. Install: copy this folder to `.claude/skills/`
 of the project (or your agent's skills folder).
 

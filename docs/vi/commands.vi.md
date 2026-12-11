@@ -1,0 +1,160 @@
+# Danh sách lệnh
+
+[English](../commands.md) · Tiếng Việt
+
+Kịch bản sử dụng định dạng JSON `schema: 4`. Các hàm khởi tạo (Builder) có cùng tên trong TypeScript (`import … from 'flutter_bist'`, truyền tùy chọn bằng object: `tap({ text: 'Send' }`) và Dart (`package:flutter_bist/flutter_bist.dart`, sử dụng named parameters: `tap(text: 'Send')`).
+
+Trong Dart, mỗi lệnh là một class kế thừa `BistAction` (`<Command>BistAction`: `TapBistAction`, `InputBistAction`, …). Tên lệnh chính là hàm khởi tạo của class: `final tap = TapBistAction.new;` – `tap(...)` và `TapBistAction(...)` có cách hoạt động tương đương.
+
+## Cấu trúc kịch bản
+
+| Thành phần | Ý nghĩa |
+|---|---|
+| `BistSuite` | Các phần tử con hoạt động độc lập: một phần tử bị lỗi không làm dừng các phần tử còn lại. `pre` / `after` được thực hiện trước / sau **mỗi** phần tử con. Một file kịch bản là một suite gốc, có `id` trùng với tên file. |
+| `BistSequence` | Các phần tử con chạy tuần tự (dùng chung `{{now}}` và các biến). Khi một phần tử bị lỗi, các phần tử còn lại sẽ bị bỏ qua. Khi chạy riêng một phần tử con, các phần tử đứng trước nó cũng sẽ được chạy trước. `pre` / `after` chỉ chạy một lần. |
+| `BistCase` | Một bài kiểm thử, bao gồm `steps` và các hành động `pre` / `after` riêng. |
+
+Mọi node (`BistUnit` là class cơ sở của cả ba thành phần trên) đều hỗ trợ các thuộc tính:
+
+| Thuộc tính | Ý nghĩa |
+|---|---|
+| `name` | Tên hiển thị. |
+| `id` | Mã định danh duy nhất, chỉ sử dụng các ký tự `[A-Za-z0-9._-]`. Dùng cho `runTest` và `BIST_RUN_IDS`. |
+| `minVersion` / `maxVersion` | Giới hạn phiên bản ứng dụng được phép chạy, ví dụ `1.0.0+10`. Nếu phiên bản hiện tại nằm ngoài phạm vi, kết quả là "Not for this version". |
+| `manual` | Lý do không thể tự động hóa kiểm thử. Kết quả hiển thị "Needs a tester", không được tính là lỗi. |
+| `writes` | Đánh dấu kịch bản có tạo mới hoặc thay đổi dữ liệu. Các kịch bản này sẽ bị từ chối chạy trên máy chủ Production. |
+| `tags` | Danh sách nhãn, ví dụ mã ca kiểm thử trong kho ca (`DN-001`) hoặc nhóm (`smoke`). Node con kế thừa nhãn của node cha. `--dart-define=BIST_RUN_TAGS=smoke` chạy mọi bài kiểm thử có một trong các nhãn đó. Nhãn được ghi vào `junit.xml`. Mỗi nhãn không chứa khoảng trắng hoặc dấu phẩy. |
+
+## Tìm kiếm widget
+
+Tất cả các lệnh tìm kiếm widget đều chấp nhận những thuộc tính dưới đây. Widget phải khớp với **tất cả** thuộc tính được cung cấp.
+
+| Thuộc tính | Ý nghĩa |
+|---|---|
+| `text` | Văn bản hiển thị, nhãn / gợi ý của ô nhập liệu, tooltip, nhãn Semantics (bao gồm cả nội dung được trả về từ `BistProvider.textsOf`). |
+| `match` | Cách so khớp `text` / `value`: `exact` (mặc định), `contains`, `regex`. |
+| `id` | `ValueKey` của widget (hoặc một widget cha nằm gần phần văn bản). |
+| `type` | Loại widget: `button`, `input`, `text`, `image`, `checkbox` (bao gồm cả switch), `radio`, `dropdown`. |
+| `icon` | Biểu tượng của các nút chỉ có icon: tên Material icon (`add`, `close`, `delete`, `edit`, `logout`, `menu`, `more_vert`, `search`, `send`, `settings`, …) hoặc tên file ảnh / SVG icon, không bao gồm thư mục, phần mở rộng và tiền tố `ic_`. Ví dụ: `assets/icons/ic_save.svg` → `save`. SVG cần được ứng dụng hỗ trợ thông qua provider: `BistProvider.iconOf`. |
+| `route` | Chỉ tìm kiếm bên trong màn hình có route tương ứng. |
+| `inside` | Chỉ tìm kiếm bên trong một khối giao diện (card, dòng trong danh sách, dialog) có chứa chính xác nội dung văn bản này. |
+
+Bộ thực thi sẽ chờ tối đa `timeout` (mặc định 5000 ms). Nếu widget không nằm trong vùng hiển thị, BIST sẽ tự động cuộn danh sách lớn nhất. Nếu bàn phím đang che khuất widget, BIST sẽ tự động đóng bàn phím.
+
+**Các tùy chọn dùng chung cho mọi bước:**
+
+| Tùy chọn | Ý nghĩa |
+|---|---|
+| `timeout` | Thời gian chờ tối đa (ms). |
+| `note` | Ghi chú, hiển thị trong kết quả kiểm thử và log. |
+| `shot` | Chụp ảnh màn hình ngay cả khi bước kiểm thử thành công. |
+| `onError` | Các hành động thực hiện khi bước kiểm thử thất bại. Nếu các hành động này thành công, bước kiểm thử được tính là thành công. Chỉ hỗ trợ một cấp lồng nhau. |
+
+## Chạm và nhập liệu
+
+| Lệnh | Ý nghĩa |
+|---|---|
+| `tap(find)` | Chạm vào widget. |
+| `tapLong(find)` | Nhấn giữ widget trong 700 ms. |
+| `tapDouble(find)` | Nhấn đúp vào widget. |
+| `input(value, find)` | Thay thế nội dung của ô nhập liệu (`''` để xóa). `text` có thể là nhãn / gợi ý hoặc văn bản nằm ngay phía trên / trước ô nhập liệu. Nếu không cung cấp thuộc tính tìm kiếm, thao tác sẽ thực hiện trên ô nhập liệu đang được focus. Với dropdown, lệnh sẽ chọn phần tử có giá trị tương ứng với `value`. |
+| `inputDate(value, find)` | Nhập ngày. Hỗ trợ định dạng `dd/MM/yyyy` hoặc `{{date:+1}}`. Widget đặc thù của ứng dụng cần triển khai `BistProvider.inputDate`; với ô nhập liệu văn bản thông thường, BIST sẽ nhập nội dung dưới dạng văn bản. |
+| `inputDateRange(start, end, find)` | Nhập khoảng ngày bắt đầu và kết thúc. Hỗ trợ định dạng `dd/MM/yyyy` hoặc các placeholder ngày tương ứng. |
+| `pickFile(url, {name})` | File / hình ảnh tiếp theo được mở từ trình chọn file sẽ trả về file này. Cần provider hỗ trợ. |
+
+## Kiểm tra điều kiện
+
+| Lệnh | Ý nghĩa |
+|---|---|
+| `expect(find, state)` | Chờ đến khi widget xuất hiện. Nếu chỉ cung cấp `route`, lệnh sẽ chờ đến khi màn hình tương ứng được mở. |
+| `notExpect(find, state)` | Chờ đến khi widget biến mất. Nếu có điều kiện trạng thái, widget vẫn tồn tại nhưng không thỏa mãn các điều kiện đó. |
+
+**Các điều kiện trạng thái (`state`):**
+
+| Thuộc tính | Ý nghĩa |
+|---|---|
+| `enabled: true` | Widget đang được kích hoạt. |
+| `value` | Giá trị hiện tại của ô nhập liệu (sử dụng `match` để so khớp). |
+| `focused` | Widget đang được focus. |
+| `obscured` | Nội dung đang được ẩn (ví dụ: ô nhập mật khẩu). |
+| `maxLength` | Độ dài tối đa của nội dung nhập. |
+| `count` | Số lượng widget khớp đang hiển thị trên màn hình. |
+| `checked` | Trạng thái được chọn của checkbox / switch / radio. |
+| `selected` | Trạng thái được chọn của tab / chip / phần tử trong danh sách. |
+
+## Điều hướng và chờ
+
+| Lệnh | Ý nghĩa |
+|---|---|
+| `back()` | Đóng dialog hoặc màn hình trên cùng. |
+| `swipe(direction, find?)` | Vuốt theo hướng chỉ định. `up` = xem nội dung phía dưới; `down` = kéo xuống. Nếu có widget được tìm thấy, thao tác vuốt thực hiện trong vùng cuộn chứa widget đó; nếu không, sử dụng vùng cuộn lớn nhất. |
+| `wait(ms)` | Chờ trong khoảng thời gian chỉ định. Chỉ sử dụng khi không có điều kiện nào khác để chờ. |
+| `runTest(id)` | Chạy một node kiểm thử khác (ví dụ: đăng nhập) ngay trong kịch bản hiện tại. Hỗ trợ tối đa 5 cấp lồng nhau (ví dụ: bài kiểm thử → mở trang cá nhân → đăng nhập → đăng xuất). |
+| `nav(path)` | Mở trực tiếp một route. |
+| `server(name)` | Chuyển đổi máy chủ (provider). |
+
+## Vòng lặp, dữ liệu và biến
+
+| Lệnh | Ý nghĩa |
+|---|---|
+| `loop(from, to, steps)` | Lặp các bước kiểm thử từ `from` đến `to`. Sử dụng `{{i}}` để lấy chỉ số vòng lặp. Tối đa 200 lần lặp. |
+| `loopWhile(condition, steps, {max})` | Lặp trong khi điều kiện `expect(...)` / `notExpect(...)` được thỏa mãn. Số lần lặp tối đa mặc định là 20. |
+| `randInt(name, min, max, {format})` | Tạo số nguyên ngẫu nhiên và lưu vào biến `{{name}}`. |
+| `randText(name, minLength, maxLength, {chars, format})` | Tạo chuỗi ngẫu nhiên và lưu vào biến `{{name}}`. |
+| `getText(name, find)` | Lấy văn bản của widget / ô nhập liệu và lưu vào biến `{{name}}`. |
+| `getLog(name, tag, {path, level})` | Lấy giá trị từ log ứng dụng mới nhất và lưu vào biến `{{name}}`. |
+| `getEnv(name, key, {value})` | Lấy giá trị từ biến môi trường và lưu vào biến `{{name}}`. Khi có `value`: bước thất bại (chạy `onError`) nếu giá trị khác `value`, không phân biệt hoa thường – ví dụ chỉ đăng nhập khi chưa đăng nhập đúng người dùng đó. |
+
+Đối với `randInt` và `randText`, có thể sử dụng `format` để định dạng giá trị, ví dụ: `format: 'Order {value}'`.
+
+**Các placeholder được hỗ trợ trong mọi chuỗi:**
+
+| Placeholder | Ý nghĩa |
+|---|---|
+| `{{now}}` | Thời điểm bắt đầu chạy kịch bản, định dạng `HHmmss`. Có thể dùng để tạo nội dung duy nhất nhằm tìm kiếm dữ liệu được tạo trong lần chạy hiện tại. |
+| `{{date}}` | Ngày hiện tại, định dạng `dd/MM/yyyy`. |
+| `{{date:+1}}` | Ngày hiện tại cộng thêm 1 ngày. |
+| `{{date:+days}}` | Cộng thêm số ngày được lưu trong biến `days`. |
+| `{{i}}` | Chỉ số vòng lặp hiện tại. |
+| `{{env:key}}` | Giá trị biến môi trường có khóa `key`. |
+| `{{tc:group.field}}` | Dữ liệu kiểm thử thuộc nhóm `group`, trường `field`. |
+| `{{name}}` | Giá trị của biến `name`. |
+
+**Tùy chỉnh định dạng ngày:**
+
+Có thể sử dụng ký tự `|` để chỉ định định dạng:
+
+- `{{date:+1|d}}`: Lấy số ngày trong tháng.
+- `{{date|dd-MM-yyyy}}`: Định dạng `dd-MM-yyyy`.
+
+Các token định dạng được hỗ trợ: `yyyy`, `MM`, `M`, `dd`, `d`.
+
+Có thể tạo ngày ngẫu nhiên khác nhau trong mỗi lần chạy bằng cách kết hợp biến:
+
+```ts
+randInt('days', 30, 300)
+```
+
+Sau đó sử dụng:
+
+```text
+{{date:+days}}
+```
+
+Cách này giúp các lần kiểm thử sử dụng ngày khác nhau, tránh lặp lại cùng một ngày trên các biểu mẫu.
+
+**Bảo mật:** Các khóa và đường dẫn có dấu hiệu chứa thông tin nhạy cảm như `token`, `password`, `cookie`, `authorization`, … sẽ bị từ chối truy xuất.
+
+## Ghi log, yêu cầu kiểm thử viên xác nhận và công cụ dành cho nhà phát triển
+
+| Lệnh | Ý nghĩa |
+|---|---|
+| `log(message)` | Ghi thông điệp vào log của bước kiểm thử và dòng console `BIST|`. |
+| `toast(message)` | Hiển thị thông báo ngắn trên màn hình. |
+| `confirm(message, {yes, no})` | Yêu cầu kiểm thử viên xác nhận. Nếu chọn "no", bước kiểm thử được đánh dấu thất bại. |
+| `ask(name, message, {initial, hint})` | Yêu cầu kiểm thử viên nhập một giá trị (ví dụ: mã OTP), sau đó lưu vào biến `{{name}}`. |
+| `expectLog(tag, {level})` | Chờ một log mới từ ứng dụng. |
+| `mockApi(api, {status, body, delay, times, method})` | Giả lập phản hồi cho các request có URL chứa chuỗi `api`. |
+| `offline({on})` | Bật / tắt chế độ ngoại tuyến. Khi bật, mọi request đều thất bại như khi không có kết nối mạng. |
+| `resetApi()` | Xóa toàn bộ cấu hình giả lập API. Các cấu hình này cũng tự động bị xóa khi kết thúc lần chạy kịch bản. |
+| `perf('start')` … `perf('stop', {budgetMs, maxSlowPercent, maxP90Ms})` | Đo khung hình của các bước nằm giữa hai lệnh (chạy được cả trong bản Release): số khung hình, thời gian dựng (build) và vẽ (raster) ở mức p50 / p90 / p99, số khung hình chậm, khung hình chậm nhất. Kết quả ghi vào log của bước và biến `{{perf}}`. Bước thất bại với lỗi "Too slow" khi vượt một trong các ngưỡng. Số đo trên máy ảo hoặc bản Debug chỉ nên dùng để so sánh trước và sau. |
