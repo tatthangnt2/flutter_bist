@@ -10,7 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'bist_adapters.dart';
 
 class _Provider extends BistGoRouterDioProvider {
-  _Provider(GoRouter Function() routerOf, BistDioInterceptor dioInterceptor) : super.of(routerOf, dioInterceptor);
+  _Provider(super.routerOf, super.dioInterceptor) : super.of();
   final _tmp = Directory.systemTemp.createTempSync('bist_adapters');
 
   @override
