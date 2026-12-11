@@ -159,7 +159,7 @@ Giải thích chức năng của từng nhóm phương thức và cách viết n
 
   Tất cả đều thực hiện được trên thiết bị thật và trong bản Release. Xem thêm: [docs/vi/mcp.vi.md](docs/vi/mcp.vi.md).
 
-  Cầu nối còn cấp quyền hệ thống, mở deep link và đọc chữ trên hộp thoại của hệ thống (OCR): [docs/vi/bridge.vi.md](docs/vi/bridge.vi.md). Skill cho AI Agent: [skills/bist-mcp](skills/bist-mcp/SKILL.md).
+  Cầu nối còn cấp quyền hệ thống, mở deep link và đọc chữ trên hộp thoại của hệ thống (OCR): [docs/vi/bridge.vi.md](docs/vi/bridge.vi.md). Skill cho AI Agent: [skills/bist-mcp](skills/bist-mcp/SKILL.vi.md).
 
 - **Thư mục kết quả:** Mỗi lần chạy được lưu tại `BistProvider.tempDir()/bist/<yyyy-MM-dd HH-mm-ss>/`, mỗi bài kiểm thử có một thư mục riêng (`<number>/`, ví dụ `1.1.1/`), bao gồm:
   - `pre.log` / `step.log` / `after.log`: Mỗi dòng tương ứng với một hành động theo định dạng `<step> ✓|✗ <command>`, tiếp theo là thông tin lỗi, log lỗi ứng dụng và nội dung văn bản trên màn hình tại bước thất bại.

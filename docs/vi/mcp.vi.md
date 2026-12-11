@@ -32,7 +32,7 @@ Khi khởi chạy, ứng dụng in ra `BIST|{"mcp":"http://localhost:7357/mcp"}`
 
 ### Qua cầu nối (khuyến nghị)
 
-`bin/bist_mcp.dart` là một MCP server nhỏ chạy qua stdio, do AI Agent tự khởi chạy. Cầu nối chuyển tiếp mọi thông điệp tới server bên trong ứng dụng và tự thực hiện `adb forward` với Android. Cầu nối còn bổ sung các công cụ `device_*` chạy trên máy tính. Hướng dẫn đầy đủ: [bridge.vi.md](bridge.vi.md); skill cho AI Agent: [skills/bist-mcp](../../skills/bist-mcp/SKILL.md). Chạy lệnh sau một lần trong dự án ứng dụng (dự án phụ thuộc vào flutter_bist):
+`bin/bist_mcp.dart` là một MCP server nhỏ chạy qua stdio, do AI Agent tự khởi chạy. Cầu nối chuyển tiếp mọi thông điệp tới server bên trong ứng dụng và tự thực hiện `adb forward` với Android. Cầu nối còn bổ sung các công cụ `device_*` chạy trên máy tính. Hướng dẫn đầy đủ: [bridge.vi.md](bridge.vi.md); skill cho AI Agent: [skills/bist-mcp](../../skills/bist-mcp/SKILL.vi.md). Chạy lệnh sau một lần trong dự án ứng dụng (dự án phụ thuộc vào flutter_bist):
 
 ```bash
 claude mcp add bist -- dart run flutter_bist:bist_mcp
