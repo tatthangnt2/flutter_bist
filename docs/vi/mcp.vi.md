@@ -1,0 +1,106 @@
+# BIST qua MCP – để AI Agent điều khiển ứng dụng
+
+Ứng dụng có thể chạy một [MCP](https://modelcontextprotocol.io) server (Streamable HTTP, trả lời bằng JSON, không cần thêm package). Thông qua server này, một AI Agent như Claude Code, Cursor hoặc Codex có thể liệt kê và chạy kịch bản, chạy các bước do chính AI Agent viết ngay lúc đó, đọc kết quả / log / ảnh chụp màn hình và xem nội dung trên màn hình. Mọi thứ đều hoạt động trên thiết bị thật và trong bản Release.
+
+## Khởi chạy server
+
+Khởi chạy trong mã nguồn (chỉ ở các bản build dành cho kiểm thử):
+
+```dart
+await Bist.init(scriptAssets: 'assets/bist/');
+if (isTestBuild) await Bist.instance.serveMcp(); // cổng 7357, chỉ nghe trên loopback
+```
+
+Hoặc bật khi build, không cần sửa mã nguồn (`Bist.init` sẽ tự khởi chạy):
+
+```bash
+flutter run --dart-define=BIST_MCP_PORT=7357
+flutter build apk --dart-define=BIST_MCP_PORT=7357 --dart-define=BIST_MCP_TOKEN=<token>
+```
+
+| Tùy chọn | `serveMcp` | `--dart-define` | Ý nghĩa |
+|---|---|---|---|
+| Cổng | `port:` (mặc định 7357, `0` = cổng trống bất kỳ) | `BIST_MCP_PORT` | `0` hoặc không khai báo thì không khởi chạy server. |
+| Mọi giao diện mạng | `shared: true` | `BIST_MCP_SHARED=true` | Dành cho thiết bị kết nối qua Wi-Fi. Nếu không bật, server chỉ nghe trên loopback. |
+| Token | `token:` | `BIST_MCP_TOKEN` | AI Agent gửi kèm `Authorization: Bearer <token>`. Khi bật `shared` mà không cung cấp token, server tự tạo một token và in ra. |
+
+Khi khởi chạy, ứng dụng in ra `BIST|{"mcp":"http://localhost:7357/mcp"}`. Gọi `Bist.instance.stopMcp()` để dừng server. Server không chạy trên nền tảng web.
+
+## Kết nối AI Agent
+
+### Qua cầu nối (khuyến nghị)
+
+`bin/bist_mcp.dart` là một MCP server nhỏ chạy qua stdio, do AI Agent tự khởi chạy. Cầu nối chuyển tiếp mọi thông điệp tới server bên trong ứng dụng và tự thực hiện `adb forward` với Android. Cầu nối còn bổ sung các công cụ `device_*` chạy trên máy tính. Hướng dẫn đầy đủ: [bridge.vi.md](bridge.vi.md); skill cho AI Agent: [skills/bist-mcp](../../skills/bist-mcp/SKILL.md). Chạy lệnh sau một lần trong dự án ứng dụng (dự án phụ thuộc vào flutter_bist):
+
+```bash
+claude mcp add bist -- dart run flutter_bist:bist_mcp
+```
+
+Các AI Agent khác: `.mcp.json` → `{"mcpServers": {"bist": {"command": "dart", "args": ["run", "flutter_bist:bist_mcp"]}}}`.
+
+| Tùy chọn | Mặc định | Ý nghĩa |
+|---|---|---|
+| `--port <n>` | `$BIST_MCP_PORT` hoặc 7357 | Cổng của server trong ứng dụng. |
+| `--device <id>` | `$ANDROID_SERIAL`, nếu không có thì thiết bị duy nhất trong `adb devices` (có nhiều thiết bị thì lấy thiết bị đầu tiên) | Thiết bị Android cần chuyển tiếp cổng. |
+| `--token <t>` | `$BIST_MCP_TOKEN` | Token của server trong ứng dụng. |
+| `--host <h>` | `localhost` | Thiết bị kết nối qua Wi-Fi: địa chỉ IP của thiết bị (khi đó không chạy `adb forward`). |
+| `--no-adb` | – | iOS Simulator, ứng dụng desktop. |
+| `--simulator <id>` | `booted` | iOS Simulator mà các công cụ `device_*` sử dụng. |
+
+Những việc cầu nối tự xử lý:
+- **Ứng dụng chưa chạy:** cầu nối tự trả lời AI Agent (chỉ có các công cụ `device_*`), kiểm tra lại mỗi 2 giây, và khi ứng dụng đã chạy thì gửi `notifications/tools/list_changed`. Các công cụ của ứng dụng sẽ xuất hiện mà không cần khởi động lại AI Agent.
+- **Máy ảo khởi động lại hoặc ứng dụng được cài lại:** khi một request thất bại, cầu nối chạy lại `adb forward` và thử lại một lần.
+- `adb` được tìm trong `ANDROID_HOME` / `ANDROID_SDK_ROOT` / `PATH`. Log của cầu nối ghi ra stderr; stdout chỉ chứa thông điệp MCP.
+
+### Kết nối trực tiếp qua HTTP
+
+| Nơi ứng dụng chạy | Cách làm |
+|---|---|
+| iOS Simulator, ứng dụng macOS / Windows / Linux | Không cần làm gì: `http://localhost:7357/mcp` |
+| Máy ảo Android hoặc thiết bị cắm USB | `adb forward tcp:7357 tcp:7357`, sau đó dùng `http://localhost:7357/mcp` |
+| Thiết bị kết nối qua Wi-Fi | `shared: true` kèm token, sau đó dùng `http://<IP của thiết bị>:7357/mcp` |
+
+```bash
+claude mcp add --transport http bist http://localhost:7357/mcp
+claude mcp add --transport http bist http://192.168.1.20:7357/mcp --header "Authorization: Bearer <token>"
+```
+
+## Công cụ
+
+| Công cụ | Tham số | Kết quả |
+|---|---|---|
+| `app_info` | – | Ứng dụng, phiên bản, thiết bị, máy chủ, `production`, route hiện tại, có lần chạy nào đang diễn ra không. |
+| `list_scripts` | `node?`, `depth?` | Dàn ý: `1.2.3 [case] Tên (id: …) – trạng thái lần chạy gần nhất {writes, tester, manual}`. |
+| `get_script` | `node` | JSON của node (các bước, `pre` / `after`, node con). |
+| `run` | `node`, `wait?` (true), `skipTester?` (true) | Chạy node cùng các điều kiện trước của nó, sau đó trả về cây kết quả: trạng thái, `error`, `dir` và `files` của từng bài kiểm thử. Các bài kiểm thử nằm ngoài node được chọn không được đưa vào. |
+| `run_steps` | `steps`, `name?`, `writes?` | Chạy các bước vừa viết (JSON của kịch bản, ví dụ `{"cmd":"tap","text":"Save"}`) như một bài kiểm thử không được lưu lại. |
+| `results` | `run?` | Danh sách các lần chạy (0 = mới nhất), hoặc cây kết quả của một lần chạy. |
+| `read_file` | `path` | Tệp `.log` trả về dạng văn bản, tệp `.jpg` trả về dạng ảnh. Chỉ đọc các tệp trong `tempDir()/bist`. |
+| `screenshot` | – | Ảnh màn hình hiện tại (JPEG). |
+| `screen` | – | Các văn bản đang hiển thị trên màn hình (tối đa 40) và route hiện tại. |
+| `snapshot` | `max?` (60) | Nội dung màn hình dưới dạng các dòng ngắn, mỗi phần tử một dòng: `e3 button "Save" disabled @x,y` (mã ref, loại, văn bản, trạng thái, tâm). Văn bản nằm trong một nút đã liệt kê không lặp lại; ô mật khẩu hiển thị `***`. Tốn ít token hơn nhiều so với ảnh chụp màn hình. |
+| `tap_ref` | `ref` | Chạm vào phần tử có mã ref này trong lần `snapshot` gần nhất, sau đó trả về snapshot mới. Mã ref chỉ dùng được tới lần snapshot tiếp theo. |
+| `logs` | `errors?`, `tag?`, `limit?` (30) | Các log mới nhất của ứng dụng (lời gọi API, lỗi), mỗi log một dòng ngắn, cũ trước mới sau; giá trị của các khóa có vẻ là bí mật được ẩn đi. |
+
+Một node được chỉ định bằng số thứ tự (`1.2.3`) hoặc id. Mỗi lúc chỉ có một lần chạy: gọi `run` khi một lần chạy khác đang diễn ra sẽ nhận lỗi. Với các bộ kiểm thử dài, dùng `wait: false` rồi gọi `results`, vì một số AI Agent ngừng chờ sau khoảng một phút.
+
+### Công cụ thiết bị (trong cầu nối)
+
+Cầu nối bổ sung các công cụ chạy trên máy tính, cho những việc ứng dụng không tự làm được. Các công cụ này dùng được cả khi ứng dụng chưa chạy, ví dụ để cấp quyền trước lần mở đầu tiên.
+
+| Công cụ | Tham số | Chức năng |
+|---|---|---|
+| `device_permission` | `app`, `permission`, `action?` (grant / revoke / reset), `platform?` | Dùng `xcrun simctl privacy` / `adb shell pm grant` để hộp thoại hỏi quyền của hệ thống không chặn bài kiểm thử. Trên iOS, hệ thống có thể khởi động lại ứng dụng, nên hãy cấp quyền trước khi ứng dụng chạy. iOS Simulator không cấp được quyền camera / thông báo theo cách này: hãy chạm vào hộp thoại hoặc kiểm thử thủ công. |
+| `device_open_url` | `url`, `platform?` | Mở deep link / universal link / trang web (`simctl openurl`, `am start -d`). |
+| `device_push` | `app`, `payload` | Gửi thông báo đẩy tới ứng dụng trên iOS Simulator (`simctl push`). |
+| `device_ocr` | `find?`, `platform?` | Chụp toàn bộ màn hình thiết bị và đọc chữ bằng macOS Vision (tiếng Việt và tiếng Anh), mỗi văn bản một dòng kèm tọa độ tâm tính bằng pixel. Dùng cho hộp thoại hệ thống, cảnh 3D, video, bản đồ. Chỉ chạy trên macOS; lần gọi đầu tiên biên dịch một công cụ nhỏ và nạp mô hình (khoảng một phút). |
+
+`platform` mặc định là `android` khi cầu nối đang chuyển tiếp tới một thiết bị Android, ngược lại là `ios`. Ví dụ và giới hạn: [bridge.vi.md](bridge.vi.md#31-công-cụ-thiết-bị).
+
+## An toàn
+
+- Bất kỳ ai truy cập được cổng đều có thể điều khiển ứng dụng, vì vậy chỉ bật server trong các bản build kiểm thử. Giữ server trên loopback (mặc định), hoặc dùng token khi bật `shared`.
+- Các request có header `Origin` không phải localhost đều bị từ chối, nên một trang web đang mở trên cùng máy tính không thể truy cập server.
+- Trên máy chủ Production (`BistProvider.isProduction`), các bài kiểm thử và bước được đánh dấu `writes` bị từ chối, giống như khi kiểm thử viên chạy. `app_info` cho AI Agent biết ứng dụng đang dùng máy chủ nào. Hướng dẫn của server yêu cầu AI Agent kiểm tra điều này trước và chỉ đọc dữ liệu trên Production.
+- `read_file` chỉ đọc các tệp do BIST ghi ra.
+- Nội dung bài kiểm thử nhập vào ô mật khẩu (`obscureText`) được hiển thị là `***` trong log của bước, dòng `BIST|`, thông báo lỗi, `snapshot` và `screen`.
