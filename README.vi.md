@@ -129,7 +129,7 @@ class MyBistProvider extends BistProvider {
   String? testData(String group, String field) => testAccounts[group]?[field]; // {{tc:Admin.password}}
 
   @override
-  void attachNetwork(BistNetworkHook hook) => dio.interceptors.insert(0, BistDioInterceptor(hook)); // mockApi / offline (interceptor: docs/provider.md)
+  void attachNetwork(BistNetworkHook hook) => dio.interceptors.insert(0, BistDioInterceptor(hook)); // mockApi / offline (interceptor: docs/vi/provider.vi.md)
 
   @override
   List<String?>? textsOf(Widget w) => w is MyButton ? [w.label] : null; // Widget tùy chỉnh

@@ -1,5 +1,7 @@
 # Commands
 
+English · [Tiếng Việt](vi/commands.vi.md)
+
 Script JSON `schema: 4`. Builders have the same names in TypeScript (`import … from 'flutter_bist'`, options in an object:
 `tap({ text: 'Send' })`) and Dart (`package:flutter_bist/flutter_bist.dart`, named parameters: `tap(text: 'Send')`).
 In Dart each command is a class extending `BistAction` (`<Command>BistAction`: `TapBistAction`, `InputBistAction`, …) and the

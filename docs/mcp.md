@@ -1,5 +1,7 @@
 # BIST over MCP – let an AI agent drive the app
 
+English · [Tiếng Việt](vi/mcp.vi.md)
+
 The app can run an [MCP](https://modelcontextprotocol.io) server (Streamable HTTP, JSON answers, no extra package).
 Through it, an agent such as Claude Code, Cursor or Codex can list the scripts, run them, run steps it writes on the fly,
 read results / logs / screenshots and look at the screen. It works on a real device and in a release build.

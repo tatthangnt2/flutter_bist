@@ -1,5 +1,7 @@
 # BistProvider
 
+[English](../provider.md) · Tiếng Việt
+
 `BistProvider` kết nối bộ thực thi kiểm thử với ứng dụng. Đây là **một class duy nhất**: mọi phương thức đều có triển khai mặc định, hoạt động được với ứng dụng Flutter thuần hoặc trả về trạng thái "not supported" đối với những tính năng cần thông tin đặc thù của ứng dụng.
 
 Chỉ cần kế thừa class này và ghi đè những phương thức cần thiết:

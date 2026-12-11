@@ -1,5 +1,7 @@
 # Danh sách lệnh
 
+[English](../commands.md) · Tiếng Việt
+
 Kịch bản sử dụng định dạng JSON `schema: 4`. Các hàm khởi tạo (Builder) có cùng tên trong TypeScript (`import … from 'flutter_bist'`, truyền tùy chọn bằng object: `tap({ text: 'Send' }`) và Dart (`package:flutter_bist/flutter_bist.dart`, sử dụng named parameters: `tap(text: 'Send')`).
 
 Trong Dart, mỗi lệnh là một class kế thừa `BistAction` (`<Command>BistAction`: `TapBistAction`, `InputBistAction`, …). Tên lệnh chính là hàm khởi tạo của class: `final tap = TapBistAction.new;` – `tap(...)` và `TapBistAction(...)` có cách hoạt động tương đương.

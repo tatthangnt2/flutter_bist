@@ -1,5 +1,7 @@
 # BIST MCP bridge (`bist_mcp`) – what it is and how to use it
 
+English · [Tiếng Việt](vi/bridge.vi.md)
+
 The bridge is a small program the AI agent starts on the computer. It lets an agent such as Claude Code, Cursor or Codex
 drive a Flutter app that has BIST: run scripts, run steps it writes on the fly, read what is on the screen, and read
 the app's logs. It also does what the app cannot do from the inside: grant system permissions, open deep links, send

@@ -1,5 +1,7 @@
 # BIST qua MCP – để AI Agent điều khiển ứng dụng
 
+[English](../mcp.md) · Tiếng Việt
+
 Ứng dụng có thể chạy một [MCP](https://modelcontextprotocol.io) server (Streamable HTTP, trả lời bằng JSON, không cần thêm package). Thông qua server này, một AI Agent như Claude Code, Cursor hoặc Codex có thể liệt kê và chạy kịch bản, chạy các bước do chính AI Agent viết ngay lúc đó, đọc kết quả / log / ảnh chụp màn hình và xem nội dung trên màn hình. Mọi thứ đều hoạt động trên thiết bị thật và trong bản Release.
 
 ## Khởi chạy server

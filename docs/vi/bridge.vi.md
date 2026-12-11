@@ -1,5 +1,7 @@
 # Cầu nối BIST MCP (`bist_mcp`) – là gì và cách sử dụng
 
+[English](../bridge.md) · Tiếng Việt
+
 Cầu nối là một chương trình nhỏ do AI Agent khởi chạy trên máy tính. Nhờ cầu nối, một AI Agent như Claude Code, Cursor hoặc Codex có thể điều khiển ứng dụng Flutter có BIST: chạy kịch bản, chạy các bước do chính AI Agent viết ngay lúc đó, đọc nội dung trên màn hình và đọc log của ứng dụng. Cầu nối còn làm những việc ứng dụng không tự làm được từ bên trong: cấp quyền hệ thống, mở deep link, gửi thông báo đẩy và đọc chữ trên toàn bộ màn hình thiết bị (kể cả hộp thoại của hệ thống).
 
 Danh sách công cụ: [mcp.vi.md](mcp.vi.md). Skill cho AI Agent: [skills/bist-mcp/SKILL.md](../../skills/bist-mcp/SKILL.md).
