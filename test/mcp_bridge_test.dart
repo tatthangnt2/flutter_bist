@@ -141,7 +141,8 @@ void main() {
         ),
         startsWith('xcrun simctl push booted vn.a '),
       );
-      expect(text(await call(6, 'device_ocr', {})), startsWith('xcrun simctl io booted screenshot '));
+      // OCR uses macOS Vision: elsewhere (CI on Linux) the tool says so
+      expect(text(await call(6, 'device_ocr', {})), Platform.isMacOS ? startsWith('xcrun simctl io booted screenshot ') : contains('needs macOS'));
     } finally {
       bridge.process.kill();
     }
