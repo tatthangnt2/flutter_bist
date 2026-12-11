@@ -83,9 +83,22 @@ void main() {
         id: 'demo',
         name: 'Demo',
         units: [
-          BistCase(id: 'hello', name: 'Hello shown', steps: [b.expect(text: 'Hello', timeout: 500)]),
-          BistCase(id: 'missing', name: 'Missing text', steps: [b.expect(text: 'Nope', timeout: 300)]),
-          BistCase(id: 'save', name: 'Saves', writes: true, steps: [tap(text: 'Hello')]),
+          BistCase(
+            id: 'hello',
+            name: 'Hello shown',
+            steps: [b.expect(text: 'Hello', timeout: 500)],
+          ),
+          BistCase(
+            id: 'missing',
+            name: 'Missing text',
+            steps: [b.expect(text: 'Nope', timeout: 300)],
+          ),
+          BistCase(
+            id: 'save',
+            name: 'Saves',
+            writes: true,
+            steps: [tap(text: 'Hello')],
+          ),
         ],
       ),
     );
@@ -222,8 +235,15 @@ void main() {
               builder: (context, setState) => Column(
                 children: [
                   Text('Count $count'),
-                  TextField(controller: phone, decoration: const InputDecoration(labelText: 'Phone')),
-                  TextField(controller: pass, obscureText: true, decoration: const InputDecoration(labelText: 'Password')),
+                  TextField(
+                    controller: phone,
+                    decoration: const InputDecoration(labelText: 'Phone'),
+                  ),
+                  TextField(
+                    controller: pass,
+                    obscureText: true,
+                    decoration: const InputDecoration(labelText: 'Password'),
+                  ),
                   ElevatedButton(onPressed: () => setState(() => count++), child: const Text('Add')),
                   const ElevatedButton(onPressed: null, child: Text('Send')),
                 ],

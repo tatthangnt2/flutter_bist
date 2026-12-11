@@ -22,7 +22,14 @@ class _Bridge {
   }
 
   static Future<_Bridge> start(int port, {String? token}) async => _Bridge(
-    await Process.start('dart', ['run', 'bin/bist_mcp.dart', '--no-adb', '--port', '$port', if (token != null) ...['--token', token]]),
+    await Process.start('dart', [
+      'run',
+      'bin/bist_mcp.dart',
+      '--no-adb',
+      '--port',
+      '$port',
+      if (token != null) ...['--token', token],
+    ]),
   );
 
   void send(Map<String, Object?> m) => process.stdin.writeln(jsonEncode({'jsonrpc': '2.0', ...m}));

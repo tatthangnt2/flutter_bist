@@ -690,8 +690,7 @@ final getLog = GetLogBistAction.new;
 class GetEnvBistAction extends BistAction {
   /// [value]: the step fails (→ [onError]) when the value differs, case-insensitive – e.g. log in only when not already
   /// logged in as that user: `getEnv('u', 'user.userName', value: tc('Admin', 'userName'), onError: [...])`
-  GetEnvBistAction(String name, String key, {String? value, super.note, super.onError})
-    : super('getEnv', args: {'name': name, 'key': key, 'value': ?value});
+  GetEnvBistAction(String name, String key, {String? value, super.note, super.onError}) : super('getEnv', args: {'name': name, 'key': key, 'value': ?value});
 }
 
 /// Command `getEnv` – see [GetEnvBistAction].

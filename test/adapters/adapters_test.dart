@@ -58,8 +58,14 @@ void main() {
     dio = Dio()..interceptors.add(interceptor);
     router = GoRouter(
       routes: [
-        GoRoute(path: '/', builder: (_, _) => Scaffold(body: _Orders(dio))),
-        GoRoute(path: '/detail', builder: (_, _) => const Scaffold(body: Text('Detail'))),
+        GoRoute(
+          path: '/',
+          builder: (_, _) => Scaffold(body: _Orders(dio)),
+        ),
+        GoRoute(
+          path: '/detail',
+          builder: (_, _) => const Scaffold(body: Text('Detail')),
+        ),
       ],
     );
     Bist.init(provider: _Provider(router, interceptor), dartDefine: false);

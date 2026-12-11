@@ -1128,9 +1128,7 @@ class _BistExecutor {
       }
       // Found but off screen inside a scrollable (a tab of a scrolling TabBar, a row of a side list): scroll it into view
       if (list.isEmpty && all.isNotEmpty && !_keyboardOpen()) {
-        final e = all
-            .where((e) => !revealed.contains(e) && (ModalRoute.of(e)?.isCurrent ?? true) && Scrollable.maybeOf(e) != null)
-            .firstOrNull;
+        final e = all.where((e) => !revealed.contains(e) && (ModalRoute.of(e)?.isCurrent ?? true) && Scrollable.maybeOf(e) != null).firstOrNull;
         if (e != null) {
           revealed.add(e);
           await Scrollable.ensureVisible(e, alignment: .5);
@@ -1407,13 +1405,16 @@ class _BistExecutor {
 
   static String _two(int n) => n.toString().padLeft(2, '0');
 
-  static String _formatDate(DateTime d, String f) => f.replaceAllMapped(RegExp('yyyy|MM|M|dd|d'), (m) => switch (m[0]) {
-    'yyyy' => '${d.year}',
-    'MM' => _two(d.month),
-    'M' => '${d.month}',
-    'dd' => _two(d.day),
-    _ => '${d.day}',
-  });
+  static String _formatDate(DateTime d, String f) => f.replaceAllMapped(
+    RegExp('yyyy|MM|M|dd|d'),
+    (m) => switch (m[0]) {
+      'yyyy' => '${d.year}',
+      'MM' => _two(d.month),
+      'M' => '${d.month}',
+      'dd' => _two(d.day),
+      _ => '${d.day}',
+    },
+  );
 
   static String _dmy(DateTime d) => '${_two(d.day)}/${_two(d.month)}/${d.year}';
 
