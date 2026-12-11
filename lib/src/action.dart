@@ -161,6 +161,18 @@ class BistAction {
   /// `wait`: milliseconds to wait
   int? get ms => (_json['ms'] as num?)?.toInt();
 
+  /// `perf`: `start` or `stop`
+  String? get mode => _json['mode'] as String?;
+
+  /// `perf` stop: frame budget in ms (default 16)
+  num? get budgetMs => _json['budgetMs'] as num?;
+
+  /// `perf` stop: fail when more than this % of the frames are slow
+  num? get maxSlowPercent => _json['maxSlowPercent'] as num?;
+
+  /// `perf` stop: fail when the 90th percentile of build or raster time is over this many ms
+  num? get maxP90Ms => _json['maxP90Ms'] as num?;
+
   /// `runTest`: id of the node to run
   String? get script => _json['script'] as String?;
 
@@ -522,6 +534,17 @@ class WaitBistAction extends BistAction {
 
 /// Command `wait` – see [WaitBistAction].
 final wait = WaitBistAction.new;
+
+/// Frame timing of the steps in between: `perf('start')`, the steps (scroll, open a 3D scene…), then
+/// `perf('stop', maxSlowPercent: 5, maxP90Ms: 16)`. Works in release builds (Flutter `FrameTiming`); the summary goes to the
+/// step log, the `BIST|` line and `{{perf}}` (JSON). Numbers from a debug build or a simulator only compare before / after.
+class PerfBistAction extends BistAction {
+  PerfBistAction(String mode, {num? budgetMs, num? maxSlowPercent, num? maxP90Ms, super.note})
+    : super('perf', args: {'mode': mode, 'budgetMs': ?budgetMs, 'maxSlowPercent': ?maxSlowPercent, 'maxP90Ms': ?maxP90Ms});
+}
+
+/// Command `perf` – see [PerfBistAction].
+final perf = PerfBistAction.new;
 
 /// Runs the script / node [script] (an id, e.g. login) then continues
 class RunTestBistAction extends BistAction {

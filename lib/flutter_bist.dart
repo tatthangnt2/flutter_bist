@@ -43,5 +43,6 @@ part 'src/result.dart';
 part 'src/bist.dart';
 part 'src/executor.dart';
 part 'src/widgets.dart';
+part 'src/perf.dart';
 part 'src/network.dart';
 part 'src/mcp.dart';

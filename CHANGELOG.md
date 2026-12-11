@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- `perf('start')` / `perf('stop', budgetMs:, maxSlowPercent:, maxP90Ms:)`: frame timing (Flutter `FrameTiming`, also in
+  release builds) of the steps in between; summary in the step log, the `BIST|` line and `{{perf}}`; fails past a limit.
+  `BistFrameStats` for the numbers.
+- What is typed into a password field is shown as `***` in step logs, `BIST|` lines, errors and screen texts (an
+  `expect` on it printed the value).
+- MCP tools `snapshot` (one short line per element with a ref), `tap_ref` and `logs` (newest app logs, secrets hidden).
+- A run killed half way (crash, app closed) is reported on the next start: `{"status":"interrupted","lastStep":…}`
+  (`Bist.reportInterrupted`).
+- `tags` on every node (case ids of a case store, `smoke`…), inherited by the children; `--dart-define=BIST_RUN_TAGS=…`
+  runs every test with one of them (`Bist.findTagged`); listed in `junit.xml`.
+- Each run also writes `junit.xml` into its run folder (`BistResult.toJUnit()`) for CI.
+- Example adapters for `dio` and `go_router` (`test/adapters/bist_adapters.dart`): copy into the app.
 - `runTest` nests up to 5 levels (was 3): a test → shared step → `login.<role>` (logs out first when another user is in)
   → logout.
 - `getEnv(name, key, value:)`: fails (→ `onError`) when the value differs, case-insensitive – log in only when not

@@ -29,6 +29,34 @@ class BistMcpServer {
 
   BistMcpServer._(this.bist, this._server, this.token);
 
+  /// Newest app logs (at most 300), for the `logs` tool
+  final _logs = <BistLog>[];
+  BistProvider? _logsFrom;
+  void Function()? _stopLogs;
+
+  /// Listens to the logs of the current provider (again when [Bist.init] replaced it)
+  void _listenLogs() {
+    if (identical(_logsFrom, bist.provider)) return;
+    _stopLogs?.call();
+    _logsFrom = bist.provider;
+    _stopLogs = bist.provider.listenLogs((l) {
+      _logs.add(l);
+      if (_logs.length > 300) _logs.removeAt(0);
+    });
+  }
+
+  /// One log as a short line; values of secret-looking keys (token, password…) hidden
+  static String _logLine(BistLog l) {
+    String two(int v) => v.toString().padLeft(2, '0');
+    var data = l.data == null ? '' : (l.data is String ? l.data! as String : jsonEncode(l.data));
+    data = data.replaceAllMapped(
+      RegExp(r'"([^"]*)"\s*:\s*("(?:[^"\\]|\\.)*"|[^,}\]]+)'),
+      (m) => kSecretPattern.hasMatch(m[1]!) ? '"${m[1]}":"***"' : m[0]!,
+    );
+    if (data.length > 200) data = '${data.substring(0, 200)}…';
+    return '${two(l.time.hour)}:${two(l.time.minute)}:${two(l.time.second)} ${l.level} ${l.tag}${data.isEmpty ? '' : ' $data'}';
+  }
+
   /// Starts listening on [port] (`0`: any free port) – loopback only unless [shared]. [shared] without [token] makes a
   /// random token (printed in the `BIST|` line).
   static Future<BistMcpServer> start(Bist bist, {int port = defaultPort, bool shared = false, String? token}) async {
@@ -40,6 +68,7 @@ class BistMcpServer {
     final server = await HttpServer.bind(shared ? InternetAddress.anyIPv4 : InternetAddress.loopbackIPv4, port);
     final mcp = BistMcpServer._(bist, server, token == null || token.isEmpty ? null : token);
     server.listen(mcp._serve, onError: (Object e) => debugPrint('[BIST] MCP: $e'));
+    mcp._listenLogs();
     return mcp;
   }
 
@@ -48,7 +77,10 @@ class BistMcpServer {
   /// Address the agent connects to
   Uri get url => Uri(scheme: 'http', host: _server.address.isLoopback ? 'localhost' : _server.address.address, port: port, path: '/mcp');
 
-  Future<void> close() => _server.close(force: true);
+  Future<void> close() {
+    _stopLogs?.call();
+    return _server.close(force: true);
+  }
 
   // ==== HTTP ====
 
@@ -225,9 +257,25 @@ class BistMcpServer {
     }, ['path']),
     _tool('screenshot', 'Screenshot of the app now (JPEG).'),
     _tool('screen', 'Texts shown on the screen now (at most 40) and the current route.'),
+    _tool(
+      'snapshot',
+      'What is on screen as short lines, cheaper than a screenshot: route, then `e3 button "Save" @x,y`, '
+          '`e4 input "Phone" value "…"`, `e5 text "Total 120"` (buttons / inputs / checkboxes with their label and state, '
+          'then other texts). Use a ref with tap_ref; refs change after every snapshot.',
+      {'max': {'type': 'integer', 'description': 'Most lines (default 60)'}},
+    ),
+    _tool('logs', 'Newest app logs (API calls, errors…), oldest first, one short line each; secret values hidden.', {
+      'errors': {'type': 'boolean', 'description': 'Only errors (level error / damage)'},
+      'tag': {'type': 'string', 'description': 'Only logs whose tag contains this'},
+      'limit': {'type': 'integer', 'description': 'Most lines (default 30)'},
+    }),
+    _tool('tap_ref', 'Taps the element with this ref from the last snapshot, then returns a new snapshot.', {
+      'ref': {'type': 'string', 'description': 'e.g. "e3"'},
+    }, ['ref']),
   ];
 
   Future<Map<String, Object?>> _call(String name, Map<String, Object?> a) async {
+    _listenLogs();
     final p = bist.provider;
     switch (name) {
       case 'app_info':
@@ -290,6 +338,23 @@ class BistMcpServer {
         return _image(jpg);
       case 'screen':
         return _json({'route': p.currentRoute, 'texts': _BistExecutor._screenTexts()});
+      case 'logs':
+        final limit = a['limit'] is int ? a['limit'] as int : 30;
+        final tag = a['tag'] is String ? a['tag'] as String : null;
+        final list = _logs.where((l) => (a['errors'] != true || l.isError) && (tag == null || l.tag.contains(tag))).toList();
+        final shown = list.skip(math.max(0, list.length - limit)).map(_logLine);
+        return _text([if (list.length > limit) '… ${list.length - limit} older', ...shown].join('\n'));
+      case 'snapshot':
+        final max = a['max'] is int ? a['max'] as int : 60;
+        return _text(['route ${p.currentRoute ?? '?'}', ..._BistExecutor._snapshot(max: max)].join('\n'));
+      case 'tap_ref':
+        if (bist.isRunning) throw const _ToolError('A run is in progress');
+        final e = _BistExecutor._refs[a['ref']];
+        if (e == null || !e.mounted) throw _ToolError('No element ${a['ref']} on screen now – call snapshot again');
+        final err = await BistTouch.tap(e);
+        if (err != null) throw _ToolError(err);
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        return _text(['route ${p.currentRoute ?? '?'}', ..._BistExecutor._snapshot()].join('\n'));
     }
     throw _ToolError('Unknown tool: $name');
   }

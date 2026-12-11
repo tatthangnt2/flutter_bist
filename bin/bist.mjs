@@ -86,6 +86,8 @@ const FIELDS = {
     mockApi: { main: ['api'], extra: ['status', 'body', 'delay', 'times', 'method'], find: false },
     offline: { main: [], extra: ['on'], find: false },
     resetApi: { main: [], extra: [], find: false },
+    // frame timing
+    perf: { main: ['mode'], extra: ['budgetMs', 'maxSlowPercent', 'maxP90Ms'], find: false },
 };
 export const COMMANDS = Object.keys(FIELDS);
 const isInt = (v) => typeof v === 'number' && Number.isInteger(v);
@@ -245,7 +247,10 @@ function validateCase(raw, p, ids, e, root = false) {
         e.push(`${where}: manual must be a string (the reason)`);
     if (c.writes != null && typeof c.writes !== 'boolean')
         e.push(`${where}: writes must be true | false`);
-    const allowed = ['type', 'id', 'name', 'minVersion', 'maxVersion', 'manual', 'writes', 'pre', 'after', ...(root ? ['schema'] : []), c.type === 'case' ? 'steps' : 'units'];
+    if (c.tags != null && (!Array.isArray(c.tags) || c.tags.some((t) => typeof t !== 'string' || !/^[^\s,]+$/.test(t)))) {
+        e.push(`${where}: tags must be a list of words without spaces or commas`);
+    }
+    const allowed = ['type', 'id', 'name', 'minVersion', 'maxVersion', 'manual', 'writes', 'tags', 'pre', 'after', ...(root ? ['schema'] : []), c.type === 'case' ? 'steps' : 'units'];
     for (const k of Object.keys(c))
         if (!allowed.includes(k))
             e.push(`${where}: unknown field "${k}"`);
@@ -408,6 +413,10 @@ export const mockApi = (api, o = {}) => build('mockApi', { api, status: o.status
 export const offline = (o = {}) => build('offline', { on: o.on ?? true, note: o.note });
 /** Removes every active mockApi / offline */
 export const resetApi = (o = {}) => build('resetApi', { note: o.note });
+/** Frame timing of the steps in between: `perf('start')`, the steps, then `perf('stop', { maxSlowPercent: 5, maxP90Ms: 16 })`.
+ * Works in release builds (Flutter `FrameTiming`); the summary goes to the step log, the `BIST|` line and `{{perf}}` (JSON).
+ * Numbers from a debug build or a simulator only compare before / after. */
+export const perf = (mode, o = {}) => build('perf', { mode, budgetMs: o.budgetMs, maxSlowPercent: o.maxSlowPercent, maxP90Ms: o.maxP90Ms, note: o.note });
 // ==== Script tree ====
 function node(type, p, body) {
     return {
@@ -418,6 +427,7 @@ function node(type, p, body) {
         ...(p.maxVersion != null && { maxVersion: p.maxVersion }),
         ...(p.manual != null && { manual: p.manual }),
         ...(p.writes && { writes: true }),
+        ...(p.tags?.length && { tags: p.tags }),
         ...(p.pre?.length && { pre: p.pre }),
         ...(p.after?.length && { after: p.after }),
         ...body,

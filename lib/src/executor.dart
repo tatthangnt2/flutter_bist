@@ -50,6 +50,8 @@ class _BistExecutor {
         dir = Directory('$base ($i)');
       }
       dir.createSync(recursive: true);
+      // Marker of a run in progress: still there at the next start = the app stopped (crash, killed) during this run
+      File('${dir.path}/$kBistRunningMarker').writeAsStringSync(jsonEncode({'run': bist.numberOf(result.unit), 'name': result.unit.name}), flush: true);
       _runDir = dir;
       result.dir = dir.path;
     } catch (e) {
@@ -107,6 +109,11 @@ class _BistExecutor {
   }
 
   void close() {
+    try {
+      final marker = File('${_runDir?.path}/$kBistRunningMarker');
+      if (_runDir != null && marker.existsSync()) marker.deleteSync();
+    } catch (_) {}
+    _perfOff();
     _stopLogs?.call();
     if (_pickUsed) unusedFiles = _p.closePickFiles();
     _api.close();
@@ -299,8 +306,10 @@ class _BistExecutor {
     }
 
     final newErrors = _logs.where((e) => e.isError).skip(errorCount).map((e) => e.tag).toSet().take(5).toList();
-    final screen = error != null && step.cmd != 'runTest' ? _screenTexts() : const <String>[];
-    final cmd = [step.describe(), ?_info].join(' → ');
+    // Values typed into password inputs never leave the runner (log files, `BIST|` lines, results, MCP)
+    if (error != null) error = _mask(error);
+    final screen = error != null && step.cmd != 'runTest' ? _screenTexts().map(_mask).toList() : const <String>[];
+    final cmd = _mask([step.describe(), ?_info].join(' → '));
     // Step id in the file names / log lines: `2`, `1` (of pre1), `2.1.3` (inside runTest); a suite's actions: `<suite>_<n>`
     var id = _phase != 'step' && label.startsWith(_phase) ? label.substring(_phase.length) : label;
     if (owner is BistSuite) id = '${bist.numberOf(owner)}_$id';
@@ -470,6 +479,9 @@ class _BistExecutor {
         await Future<void>.delayed(Duration(milliseconds: step.ms ?? 0));
         return null;
 
+      case 'perf':
+        return _perf(step);
+
       case 'nav':
         final path = _value(step.path!);
         await _p.go(path.startsWith('/') ? path : '/$path');
@@ -536,6 +548,8 @@ class _BistExecutor {
       await BistTouch.wait(BistTouch.settle);
     }
 
+    final target = BistTouch.findEditableText(field) ?? _editableNear(field);
+    if (target?.widget case EditableText(obscureText: true) when value.isNotEmpty) _secrets.add(value);
     final custom = _p.enterText(field, value);
     if (custom != null) return custom;
 
@@ -687,6 +701,57 @@ class _BistExecutor {
     return _setVar(step, rs);
   }
 
+  // ==== Secrets ====
+
+  /// Values typed into obscured (password) inputs in this run
+  final _secrets = <String>{};
+
+  /// [s] with every secret of this run replaced by `***`
+  String _mask(String s) {
+    for (final x in _secrets) {
+      s = s.replaceAll(x, '***');
+    }
+    return s;
+  }
+
+  // ==== Frame timing (`perf`) ====
+
+  final _frames = <ui.FrameTiming>[];
+  TimingsCallback? _perfCallback;
+
+  Future<String?> _perf(BistAction step) async {
+    switch (step.mode) {
+      case 'start':
+        _perfOff();
+        _frames.clear();
+        _perfCallback = _frames.addAll;
+        SchedulerBinding.instance.addTimingsCallback(_perfCallback!);
+        _info = 'measuring frames';
+        return null;
+      case 'stop':
+        if (_perfCallback == null) return 'perf stop without perf start';
+        // The engine reports frame timings in batches: about every second in release, every 100 ms in debug / profile
+        SchedulerBinding.instance.scheduleFrame();
+        await Future<void>.delayed(Duration(milliseconds: kReleaseMode ? 1200 : 200));
+        _perfOff();
+        final s = BistFrameStats.of(_frames, budgetMs: (step.budgetMs ?? 16).toDouble());
+        _vars['perf'] = jsonEncode(s.toJson());
+        _info = s.describe();
+        final over = [
+          if (step.maxSlowPercent != null && s.slowPercent > step.maxSlowPercent!) 'slow frames ${s.slowPercent.toStringAsFixed(1)}% > ${step.maxSlowPercent}%',
+          if (step.maxP90Ms != null && math.max(s.buildP90, s.rasterP90) > step.maxP90Ms!)
+            'p90 ${math.max(s.buildP90, s.rasterP90).toStringAsFixed(1)} ms > ${step.maxP90Ms} ms',
+        ];
+        return over.isEmpty ? null : 'Too slow: ${over.join(', ')} (${s.describe()})';
+    }
+    return 'perf: mode is "start" or "stop"';
+  }
+
+  void _perfOff() {
+    if (_perfCallback != null) SchedulerBinding.instance.removeTimingsCallback(_perfCallback!);
+    _perfCallback = null;
+  }
+
   String? _setVar(BistAction step, String v) {
     final value = step.format == null ? v : _value(step.format!).replaceAll('{value}', v);
     _vars[step.name!] = value;
@@ -827,7 +892,7 @@ class _BistExecutor {
     return [
       'enabled ${_isEnabled(e)}',
       if (w is EditableText) ...[
-        'value "${w.controller.text}"',
+        'value "${w.obscureText ? '***' : _mask(w.controller.text)}"',
         'focused ${w.focusNode.hasFocus}',
         'obscured ${w.obscureText}',
         'maxLength ${_maxLengthOf(ed!)}',
@@ -1193,6 +1258,78 @@ class _BistExecutor {
 
   /// Texts on screen (at most 40) – written with a failed step so agents know what the screen shows without the screenshot
   /// (empty when the screen cannot be read, e.g. the app has no screen yet – never fails the run)
+  // ==== Snapshot for agents (MCP `snapshot` / `tap_ref`) ====
+
+  /// Elements of the last [_snapshot], by ref (`e1`, `e2`…)
+  static final _refs = <String, Element>{};
+
+  /// What is on screen, one short line each – `e3 button "Save" @200,640`, `e4 input "Phone" value "09…"`, `e5 text "Total"`:
+  /// buttons, inputs, checkboxes… with their label and state, then the other texts; a ref per line for `tap_ref`. Texts inside
+  /// a listed button / input are its label, not separate lines. Values of password inputs are hidden.
+  static List<String> _snapshot({int max = 60}) {
+    _refs.clear();
+    final lines = <String>[];
+    final owners = <Element>{};
+    var more = 0;
+    for (final e in _all((e) => _W.widgetOf(e.widget) != null || _W.textOf(e.widget) != null)) {
+      final type = _W.widgetOf(e.widget);
+      var inOwner = false;
+      e.visitAncestorElements((a) => !(inOwner = owners.contains(a)));
+      if (inOwner || _visible([e]).isEmpty) continue;
+      final r = BistTouch.rectOf(e);
+      if (r == null) continue;
+      final label = type == null ? _W.textOf(e.widget)!.trim() : _labelOf(e);
+      if (type == null && label.isEmpty) continue;
+      if (type != null) owners.add(e);
+      if (lines.length >= max) {
+        more++;
+        continue;
+      }
+      final ref = 'e${_refs.length + 1}';
+      _refs[ref] = e;
+      lines.add('$ref ${type?.name ?? 'text'} "${_cut(label)}"${type == null ? '' : _shortState(e)} @${r.center.dx.round()},${r.center.dy.round()}');
+    }
+    if (more > 0) lines.add('… $more more (scroll, or find with run_steps)');
+    return lines;
+  }
+
+  static String _cut(String s) => s.length > 40 ? '${s.substring(0, 40)}…' : s.replaceAll('\n', ' ');
+
+  /// Label of a button / input: its first text, input label / hint, or icon name
+  static String _labelOf(Element e) {
+    String? rs;
+    void visit(Element c) {
+      if (rs != null) return;
+      final w = c.widget;
+      final t = _W.textsOf(w).whereType<String>().where((t) => t.trim().isNotEmpty).firstOrNull;
+      if (t != null) {
+        rs = t.trim();
+      } else if (w is Icon && w.icon != null) {
+        final name = _W.icons.entries.where((i) => i.value.codePoint == w.icon!.codePoint).firstOrNull?.key;
+        rs = 'icon:${name ?? w.icon!.codePoint.toRadixString(16)}';
+      } else {
+        final icon = Bist.instance.provider.iconOf(w);
+        if (icon != null) rs = 'icon:$icon';
+      }
+      c.visitChildren(visit);
+    }
+
+    visit(e);
+    return rs ?? '';
+  }
+
+  /// ` disabled`, ` checked`, ` value "…"` (password inputs: `***`)
+  static String _shortState(Element e) {
+    final parts = <String>[];
+    if (_isEnabled(e) == false) parts.add('disabled');
+    final checked = _checkedOf(e);
+    if (checked != null) parts.add(checked ? 'checked' : 'unchecked');
+    if (_selectedOf(e) == true) parts.add('selected');
+    final ed = BistTouch.findEditableText(e)?.widget;
+    if (ed is EditableText && ed.controller.text.isNotEmpty) parts.add('value "${ed.obscureText ? '***' : _cut(ed.controller.text)}"');
+    return parts.isEmpty ? '' : ' ${parts.join(' ')}';
+  }
+
   static List<String> _screenTexts() {
     final rs = <String>[];
     try {

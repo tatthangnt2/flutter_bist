@@ -21,6 +21,20 @@ class _Provider extends BistProvider {
 
   @override
   String? get serverName => production ? 'PROD' : 'DEV';
+
+  final listeners = <void Function(BistLog)>[];
+
+  @override
+  void Function()? listenLogs(void Function(BistLog log) onLog) {
+    listeners.add(onLog);
+    return () => listeners.remove(onLog);
+  }
+
+  void log(String tag, {String level = 'info', Object? data}) {
+    for (final l in List.of(listeners)) {
+      l(BistLog(tag, level: level, time: DateTime.now(), data: data));
+    }
+  }
 }
 
 class _RealHttp extends HttpOverrides {}
@@ -177,6 +191,58 @@ void main() {
       await screen(tester);
       final s = _jsonOf(await _call(tester, 'screen'));
       expect(s['texts'], contains('Hello'));
+    });
+
+    testWidgets('logs: newest app logs, errors only, secret values hidden', (tester) async {
+      await screen(tester);
+      await _call(tester, 'app_info'); // listens to the current provider
+      _provider.log('GET /api/orders', data: {'total': 2});
+      _provider.log('POST /api/login', level: 'error', data: {'user': 'alice', 'password': 'Secret#123', 'token': 'abc'});
+      final all = _textOf(await _call(tester, 'logs'));
+      expect(all, contains('info GET /api/orders {"total":2}'));
+      expect(all, contains('error POST /api/login'));
+      expect(all, contains('"user":"alice"'));
+      expect(all, isNot(contains('Secret#123')));
+      expect(all, isNot(contains('abc')));
+      final errors = _textOf(await _call(tester, 'logs', {'errors': true}));
+      expect(errors, isNot(contains('/api/orders')));
+      final last = _textOf(await _call(tester, 'logs', {'limit': 1}));
+      expect(last, startsWith('… '));
+    });
+
+    testWidgets('snapshot: one line per element with a ref; tap_ref taps it and returns a new snapshot', (tester) async {
+      final phone = TextEditingController(text: '0900123456');
+      final pass = TextEditingController(text: 'secret1');
+      var count = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorObservers: [Bist.navigatorObserver],
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) => Column(
+                children: [
+                  Text('Count $count'),
+                  TextField(controller: phone, decoration: const InputDecoration(labelText: 'Phone')),
+                  TextField(controller: pass, obscureText: true, decoration: const InputDecoration(labelText: 'Password')),
+                  ElevatedButton(onPressed: () => setState(() => count++), child: const Text('Add')),
+                  const ElevatedButton(onPressed: null, child: Text('Send')),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      final snap = _textOf(await _call(tester, 'snapshot'));
+      expect(snap, contains('text "Count 0"'));
+      expect(snap, contains('input "Phone" value "0900123456"'));
+      expect(snap, contains('input "Password" value "***"'));
+      expect(snap, isNot(contains('secret1')));
+      expect(snap, contains('button "Send" disabled'));
+      final add = RegExp(r'(e\d+) button "Add"').firstMatch(snap)!.group(1)!;
+      final after = _textOf(await _call(tester, 'tap_ref', {'ref': add}));
+      expect(after, contains('text "Count 1"'));
+      final bad = await _call(tester, 'tap_ref', {'ref': 'e999'});
+      expect(bad['isError'], isTrue);
     });
   });
 
