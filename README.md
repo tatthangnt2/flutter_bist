@@ -130,6 +130,8 @@ What each group of methods enables, and how to write a network adapter: [docs/pr
 - **MCP**: `Bist.instance.serveMcp()` or `--dart-define=BIST_MCP_PORT=7357` starts an MCP server inside the app. An agent
   (`claude mcp add bist -- dart run flutter_bist:bist_mcp`: a bridge that also runs `adb forward`) can then list and run scripts, run steps it writes,
   and read results, logs and screenshots, also on a real device and in a release build: [docs/mcp.md](docs/mcp.md).
+  The bridge also grants system permissions, opens deep links and reads system dialogs (OCR): [docs/bridge.md](docs/bridge.md);
+  skill for agents: [skills/bist-mcp](skills/bist-mcp/SKILL.md).
 - **Result folder** of each run: `BistProvider.tempDir()/bist/<yyyy-MM-dd HH-mm-ss>/`, one folder per test
   (`<number>/`, e.g. `1.1.1/`) with `pre.log` / `step.log` / `after.log` (one line per action: `<step> ✓|✗ <command>`, then
   the error, app error logs and screen texts of a failed one), `error.log` (only the error) and JPEG screenshots
