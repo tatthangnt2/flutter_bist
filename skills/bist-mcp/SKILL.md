@@ -31,7 +31,13 @@ of the project (or your agent's skills folder).
    - `check_scripts` (or the `scripts:` line of `snapshot`): steps of saved scripts that would fail on this screen.
    - Act: `tap_ref` (returns the new snapshot) or `run_steps` with several steps at once, e.g.
      `[{"cmd":"tap","text":"Diary"},{"cmd":"input","text":"Title","value":"Hi"},{"cmd":"tap","text":"Save"},{"cmd":"expect","text":"Saved"}]`.
-     Steps that create / change data: `writes: true`.
+     Steps that create / change data: `writes: true`. Keys: the command in `cmd`; `input` types `value` into the field
+     found by `text` / `id`; `runTest` takes `script`; `nav` takes `path`. A wrong step is not run: the answer names the
+     step and the right key – fix and call again.
+   - Network: `offline` / `mockApi` end with the `run_steps` call; to keep them across calls add `"keep": true` and end
+     with `{"cmd":"resetApi"}` (`app_info` shows what is kept under `network`). Blocked / mocked requests show in `logs`.
+     `mockApi` `body` may be a JSON object.
+   - `expectLog` after an optional step (a dialog that may show): `"since": "case"` or the step number of the action.
    - Check every expected result with `expect` (or a new `snapshot`).
    - On a failure: `logs` with `errors: true` (API errors, exceptions), then `read_file` on the step log. Stop the flow.
 3. **Outside the app**:

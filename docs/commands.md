@@ -28,15 +28,17 @@ Every finding command accepts these properties; the widget must match **all** of
 | Property | |
 |---|---|
 | `text` | Visible text, input label / hint, tooltip, Semantics label (plus what `BistProvider.textsOf` returns) |
-| `match` | How `text` / `value` compare: `exact` (default), `contains`, `regex` |
+| `match` | How `text` / `value` compare: `exact` (default), `contains`, `regex`; with only `route` (expect / notExpect): how the route compares |
 | `id` | `ValueKey` of the widget (or an ancestor close to the text) |
 | `type` | `button`, `input`, `text`, `image`, `checkbox` (also switches), `radio`, `dropdown` |
 | `icon` | Icon of icon-only buttons: Material icon name (`add`, `close`, `delete`, `edit`, `logout`, `menu`, `more_vert`, `search`, `send`, `settings`, …) or image / SVG icon file name without folder, extension and `ic_` prefix (`assets/icons/ic_save.svg` → `save`; SVG needs the app's provider: `BistProvider.iconOf`) |
 | `route` | Only inside the screen with this route |
 | `inside` | Only inside a block (card, list row, dialog) that contains this exact text |
 
-The runner waits up to `timeout` (default 5000 ms), scrolls the largest list when the widget isn't on screen, and
-closes the keyboard when it covers the widget.
+The runner waits up to `timeout` (default 5000 ms), scrolls the largest list that can scroll when the widget isn't on
+screen (while it still scrolls through a long page – a `Key` at its end, not built yet – it goes on up to 15 s past
+`timeout`), and closes the keyboard when it covers the widget. `type: button` also matches a disabled button, including
+an `InkWell` / `GestureDetector` without `onTap`.
 
 Options of every step: `timeout` (ms), `note` (shown in Test results and the logs), `shot` (screenshot even when it passes), `onError`
 (actions to run when the step fails – if they pass, the step counts as passed; one level only).
@@ -54,10 +56,10 @@ Options of every step: `timeout` (ms), `note` (shown in Test results and the log
 
 | Command | |
 |---|---|
-| `expect(find, state)` | Waits until shown. Only `route` → waits until that screen is open. |
+| `expect(find, state)` | Waits until shown. Only `route` → waits until that screen is open (`match: contains` / `regex`: part of the route, e.g. `/sounds/`). |
 | `notExpect(find, state)` | Waits until gone. With state conditions → the widget is there but doesn't meet them. |
 
-State conditions: `enabled: true`, input `value` (uses `match`), `focused`, `obscured`, `maxLength`, `count` (number of
+State conditions: `enabled: true` (enabled) / `enabled: false` (disabled), input `value` (uses `match`), `focused`, `obscured`, `maxLength`, `count` (number of
 matching widgets on screen), `checked` (checkbox / switch / radio), `selected` (tab / chip / list item).
 
 ## Navigation, waiting
@@ -68,7 +70,7 @@ matching widgets on screen), `checked` (checkbox / switch / radio), `selected` (
 | `swipe(direction, find?)` | `up` = see what's below, `down` = pull down; inside the scrollable of the found widget, else the largest |
 | `wait(ms)` | Only when there is nothing to expect |
 | `runTest(id)` | Run another node (e.g. login) inline, up to 5 levels deep (test → open profile → login → logout) |
-| `nav(path)` | Open a route directly |
+| `nav(path)` | Open a route directly. A route the app redirects (`/m/12` → `/sounds/12`) passes when the app ends on another route than before that is not an error page; the log says `redirected to …` |
 | `server(name)` | Switch server (provider) |
 
 ## Loops, data, variables
@@ -94,8 +96,8 @@ paths (token, password, cookie, authorization…) are refused.
 | `toast(message)` | Short message on screen |
 | `confirm(message, {yes, no})` | Tester answers; "no" fails the step |
 | `ask(name, message, {initial, hint})` | Tester types a value (e.g. an OTP) into `{{name}}` |
-| `expectLog(tag, {level})` | Waits for a new app log |
-| `mockApi(api, {status, body, delay, times, method})` | Fake response for requests whose URL contains `api` |
-| `offline({on})` | Every request fails like no network |
-| `resetApi()` | Remove mocks; everything is removed anyway when the run ends |
+| `expectLog(tag, {level, since})` | Waits for a new app log: new since the previous step started, or `since`: `'case'` (the test started), `'run'` (the run started), a step number (`3`: since step 3) – when an optional step (a dialog that may show) sits between the action and the check |
+| `mockApi(api, {status, body, delay, times, method, keep})` | Fake response for requests whose URL contains `api`; `body`: JSON text, or a Map / List (sent as JSON) |
+| `offline({on, keep})` | Every request fails like no network; each blocked request is a log line `BIST offline GET /path` (level `warn`; a mocked one: `BIST mockApi 404 GET /path`) |
+| `resetApi()` | Remove mocks and offline, kept ones too. Without `keep` they are removed when the run ends; `keep: true` keeps them for the next runs (several MCP `run_steps`) until `resetApi` / `offline({on: false})` – MCP `app_info` lists them under `network` |
 | `perf('start')` … `perf('stop', {budgetMs, maxSlowPercent, maxP90Ms})` | Frame timing of the steps in between (also in a release build): count, build / raster p50 / p90 / p99, slow frames, worst. Into the step log and `{{perf}}`; fails "Too slow" past a limit |

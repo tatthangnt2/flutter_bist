@@ -34,15 +34,21 @@ class BistMcpServer {
   BistProvider? _logsFrom;
   void Function()? _stopLogs;
 
-  /// Listens to the logs of the current provider (again when [Bist.init] replaced it)
+  void Function()? _stopOwnLogs;
+
+  void _addLog(BistLog l) {
+    _logs.add(l);
+    if (_logs.length > 300) _logs.removeAt(0);
+  }
+
+  /// Listens to the logs of the current provider (again when [Bist.init] replaced it), and once to BIST's own lines
+  /// (requests blocked by `offline`, answered by `mockApi`)
   void _listenLogs() {
+    _stopOwnLogs ??= bist._listenOwnLogs(_addLog);
     if (identical(_logsFrom, bist.provider)) return;
     _stopLogs?.call();
     _logsFrom = bist.provider;
-    _stopLogs = bist.provider.listenLogs((l) {
-      _logs.add(l);
-      if (_logs.length > 300) _logs.removeAt(0);
-    });
+    _stopLogs = bist.provider.listenLogs(_addLog);
   }
 
   /// One log as a short line; values of secret-looking keys (token, password…) hidden
@@ -76,6 +82,7 @@ class BistMcpServer {
 
   Future<void> close() {
     _stopLogs?.call();
+    _stopOwnLogs?.call();
     return _server.close(force: true);
   }
 
@@ -232,15 +239,18 @@ class BistMcpServer {
     ),
     _tool(
       'run_steps',
-      'Runs steps written now as one test (not saved). Steps use the script JSON: {"cmd":"tap","text":"Login"}, '
-          '{"cmd":"input","text":"Phone","value":"0900000000"}, {"cmd":"expect","text":"Home"}… (see get_script for examples). '
+      'Runs steps written now as one test (not saved). Each step is script JSON: the command in "cmd", e.g. '
+          '{"cmd":"tap","text":"Login"} (or "id": Key, "icon"), {"cmd":"input","text":"Phone","value":"0900000000"} (value = '
+          'what to type), {"cmd":"expect","text":"Home"}, {"cmd":"nav","path":"/settings"}, {"cmd":"runTest","script":"<node id>"}, '
+          '{"cmd":"mockApi","api":"/posts/1","status":404,"body":{"message":"Gone"}}, {"cmd":"offline","keep":true} '
+          '(kept across calls until {"cmd":"resetApi"}). Wrong steps are not run: the answer names each step and key to fix. '
           'Returns the result like run, then the screen it ended on (name, element count; with find / only: the matching '
           'lines, as snapshot).',
       {
         'steps': {
           'type': 'array',
           'items': {'type': 'object'},
-          'description': 'Actions in script JSON',
+          'description': 'Actions in script JSON, each with "cmd"',
         },
         'name': {'type': 'string', 'description': 'Name of the test (default "MCP")'},
         'writes': {'type': 'boolean', 'description': 'The steps create / change / delete data (refused on production)'},
@@ -317,7 +327,9 @@ class BistMcpServer {
           'server': p.serverName,
           'production': p.isProduction,
           'route': p.currentRoute,
+          'page': ?_BistScreen.pushedPage(p.currentRoute),
           'ready': p.isReady,
+          'network': ?bist._network.kept,
           'running': bist.isRunning,
           'scripts': bist.scripts.length,
           'results': bist.results.length,
@@ -337,8 +349,12 @@ class BistMcpServer {
         final node = _find(a['node']);
         return _run(node, wait: a['wait'] != false, skipTester: a['skipTester'] != false);
       case 'run_steps':
-        final steps = a['steps'];
-        if (steps is! List || steps.isEmpty) throw const _ToolError('steps: a non-empty list of actions');
+        final (steps, renamed, errors) = _readSteps(a);
+        if (errors.isNotEmpty) {
+          // Nothing run: say which step / key is wrong, and still show where the app is
+          final msg = ['Steps not run – fix and call run_steps again:', ...errors, if (renamed.isNotEmpty) 'renamed: ${renamed.join(', ')}'].join('\n');
+          return _withScreen(_text(msg, error: true), a, quiet: a['find'] == null && a['only'] == null, header: 'Screen now:');
+        }
         final BistSuite root;
         try {
           root = BistSuite.fromJson({
@@ -351,9 +367,17 @@ class BistMcpServer {
             ],
           });
         } on FormatException catch (e) {
-          throw _ToolError('Invalid steps: ${e.message}');
+          return _withScreen(_text('Steps not run: ${e.message}', error: true), a, quiet: true, header: 'Screen now:');
         }
-        final out = await _run(root.units.single, wait: true, skipTester: false);
+        var out = await _run(root.units.single, wait: true, skipTester: false);
+        if (renamed.isNotEmpty)
+          out = {
+            ...out,
+            'content': [
+              ...out['content']! as List,
+              {'type': 'text', 'text': 'renamed: ${renamed.join(', ')} – use the real names next time'},
+            ],
+          };
         final failed = bist.results.firstOrNull?.status == BistStatus.failed;
         return _withScreen(out, a, quiet: a['find'] == null && a['only'] == null, failed: failed);
       case 'results':
@@ -370,7 +394,7 @@ class BistMcpServer {
         if (jpg == null) throw const _ToolError('Cannot take a screenshot now (nothing painted yet)');
         return _image(jpg);
       case 'screen':
-        return _json({'route': p.currentRoute, 'texts': _BistExecutor._screenTexts()});
+        return _json({'route': p.currentRoute, 'page': ?_BistScreen.pushedPage(p.currentRoute), 'texts': _BistExecutor._screenTexts()});
       case 'logs':
         final limit = a['limit'] is int ? a['limit'] as int : 30;
         final tag = a['tag'] is String ? a['tag'] as String : null;
@@ -394,10 +418,63 @@ class BistMcpServer {
         final err = await BistTouch.tap(e);
         if (err != null) throw _ToolError(err);
         await Future<void>.delayed(const Duration(milliseconds: 300));
-        return _text(['route ${p.currentRoute ?? '?'}', ..._BistExecutor._snapshot()].join('\n'));
+        final page = _BistScreen.pushedPage(p.currentRoute);
+        return _text(['route ${p.currentRoute ?? '?'}${page == null ? '' : ' · page $page'}', ..._BistExecutor._snapshot()].join('\n'));
     }
     throw _ToolError('Unknown tool: $name');
   }
+
+  /// Steps of `run_steps` as the agent wrote them: `steps` (or `actions`; a list, one step, or JSON text), names agents
+  /// often use renamed (`command` → `cmd`, runTest `id` → `script`, …). Returns (steps, renames, errors – one line per
+  /// wrong step: `step 2 (tap): …`).
+  static (List<Object?>, List<String>, List<String>) _readSteps(Map<String, Object?> a) {
+    final renamed = <String>[];
+    var raw = a['steps'];
+    if (raw == null && a['actions'] != null) {
+      raw = a['actions'];
+      renamed.add('actions → steps');
+    }
+    if (raw is String) {
+      try {
+        raw = jsonDecode(raw);
+      } on FormatException catch (e) {
+        return (const [], renamed, ['steps: not valid JSON (${e.message}) – pass a list of objects, e.g. [{"cmd":"tap","text":"Save"}]']);
+      }
+    }
+    if (raw is Map) raw = [raw];
+    if (raw is! List || raw.isEmpty) {
+      final keys = a.keys.where((k) => !k.startsWith('_')).toList();
+      return (const [], renamed, ['steps: a non-empty list of actions, e.g. [{"cmd":"tap","text":"Save"}] (arguments given: ${keys.join(', ')})']);
+    }
+    final steps = <Object?>[];
+    final errors = <String>[];
+    for (final (i, s) in raw.indexed) {
+      if (s is! Map) {
+        errors.add('step ${i + 1}: an object like {"cmd":"tap","text":"Save"}, not ${s.runtimeType}');
+        continue;
+      }
+      final step = _deepCopy(s) as Map<String, Object?>;
+      for (final r in renameStepAliases(step)) {
+        renamed.add('step ${i + 1} $r');
+      }
+      steps.add(step);
+      try {
+        BistAction.fromJson(step);
+      } on FormatException catch (e) {
+        final cmd = step['cmd'] is String ? ' (${step['cmd']})' : '';
+        for (final line in e.message.split('\n')) {
+          errors.add(line.replaceFirst(RegExp(r'^Step'), 'step ${i + 1}$cmd'));
+        }
+      }
+    }
+    return (steps, renamed, errors);
+  }
+
+  static Object? _deepCopy(Object? v) => switch (v) {
+    Map() => <String, Object?>{for (final e in v.entries) '${e.key}': _deepCopy(e.value)},
+    List() => [for (final x in v) _deepCopy(x)],
+    _ => v,
+  };
 
   BistUnit _find(Object? idOrNumber) {
     if (idOrNumber is! String || idOrNumber.isEmpty) throw const _ToolError('node: a number (e.g. "1.2") or an id');
@@ -433,17 +510,24 @@ class BistMcpServer {
   /// Snapshot answer (appended to [result] when given): `screen <name> · route … · N elements`, the lines kept by
   /// `find` / `only` (none when [quiet]), a line about script steps missing here; with `_save` (set by the bridge) the
   /// file content under `bistSave` – the bridge writes it, compares it (`diff`) and removes it before the agent sees it.
-  Map<String, Object?> _withScreen(Map<String, Object?>? result, Map<String, Object?> a, {bool quiet = false, bool failed = false}) {
+  Map<String, Object?> _withScreen(
+    Map<String, Object?>? result,
+    Map<String, Object?> a, {
+    bool quiet = false,
+    bool failed = false,
+    String header = 'Ended on:',
+  }) {
     final p = bist.provider;
     final all = _BistExecutor._snapLines();
     final screen = _BistScreen.name(p.currentRoute);
+    final page = _BistScreen.pushedPage(p.currentRoute);
     final max = a['max'] is int ? a['max'] as int : 60;
     final kept = _BistScreen.filter(all, a['find'], a['only']);
     final texts = all.where((l) => l.type == 'text').length;
-    final head = 'screen $screen · route ${p.currentRoute ?? '?'} · ${all.length} elements';
+    final head = 'screen $screen · route ${p.currentRoute ?? '?'}${page == null ? '' : ' · page $page'} · ${all.length} elements';
     final find = a['find'];
     final lines = <String>[
-      if (result != null) 'Ended on:',
+      if (result != null) header,
       if (quiet || a['find'] != null || a['only'] != null) head else '$head ($texts texts not shown: find / only "text")',
       if (!quiet) ...[
         for (final l in kept.take(max)) l.line,

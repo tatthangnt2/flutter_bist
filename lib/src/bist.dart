@@ -37,6 +37,23 @@ class Bist extends ChangeNotifier {
   /// Connects BIST to the app; replace it with [init]
   BistProvider provider = BistProvider();
 
+  /// Fake server of `mockApi` / `offline` (one for the app: `keep: true` mocks outlive a run)
+  late final _network = _NetworkMock()..onLog = _emitLog;
+
+  final _logListeners = <void Function(BistLog)>[];
+
+  /// Lines BIST itself logs (a request blocked by `offline`, answered by `mockApi`), next to the app's logs
+  void _emitLog(BistLog l) {
+    for (final f in List.of(_logListeners)) {
+      f(l);
+    }
+  }
+
+  void Function() _listenOwnLogs(void Function(BistLog) f) {
+    _logListeners.add(f);
+    return () => _logListeners.remove(f);
+  }
+
   /// Connects BIST to the app and loads its scripts:
   ///
   /// - [provider]: how BIST talks to the app (default: plain Flutter app).

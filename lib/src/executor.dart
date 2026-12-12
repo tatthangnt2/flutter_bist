@@ -25,8 +25,13 @@ class _BistExecutor {
   final _vars = <String, String>{};
   final _random = math.Random();
 
-  /// Fake server of `mockApi` / `offline`
-  final _api = _NetworkMock();
+  /// Fake server of `mockApi` / `offline` (the app's: `keep` mocks outlive the run)
+  _NetworkMock get _api => bist._network;
+
+  /// Start of the test running (`expectLog` `since: "case"`) and of its steps by number (`since: 3`)
+  DateTime? _caseStart;
+  final _stepStarts = <String, DateTime>{};
+  void Function()? _stopOwnLogs;
   int unusedFiles = 0;
   bool _pickUsed = false;
 
@@ -36,6 +41,7 @@ class _BistExecutor {
 
   _BistExecutor(this.bist, this.result) {
     _stopLogs = _p.listenLogs(_logs.add);
+    _stopOwnLogs = bist._listenOwnLogs(_logs.add);
   }
 
   /// Creates the folder of this run: `tempDir/bist/<yyyy-MM-dd HH-mm-ss>` (` (2)`… when it exists)
@@ -115,8 +121,9 @@ class _BistExecutor {
     } catch (_) {}
     _perfOff();
     _stopLogs?.call();
+    _stopOwnLogs?.call();
     if (_pickUsed) unusedFiles = _p.closePickFiles();
-    _api.close();
+    _api.endRun();
   }
 
   // ==== Tree ====
@@ -186,7 +193,8 @@ class _BistExecutor {
     bist._lastStatus[u] = BistStatus.running;
     bist._changed();
     bist.currentCase.value = u;
-    final start = DateTime.now();
+    final start = _caseStart = DateTime.now();
+    _stepStarts.clear();
 
     var status = BistStatus.passed;
     if (!await _actions(u.pre, u, 'pre')) {
@@ -280,6 +288,7 @@ class _BistExecutor {
     final start = DateTime.now();
     final logStart = _prevStepStart;
     _prevStepStart = start;
+    if (_phase == 'step') _stepStarts.putIfAbsent(label, () => start);
     final errorCount = _logs.where((e) => e.isError).length;
     lastError = null;
     _info = null;
@@ -446,13 +455,13 @@ class _BistExecutor {
         return _setVar(step, String.fromCharCodes(List.generate(len, (_) => chars.codeUnitAt(_random.nextInt(chars.length)))));
 
       case 'expect':
-        if (!q.hasTarget) return _waitRoute(q.route!, timeout, equal: true);
+        if (!q.hasTarget) return _waitRoute(q.route!, timeout, equal: true, match: step.match);
         if (step.count != null) return _waitCount(q, step, timeout, equal: true);
         final (e, err) = await _find(q, timeout, hittable: false, where: _stateCheck(step));
         return e == null ? err : null;
 
       case 'notExpect':
-        if (!q.hasTarget) return _waitRoute(q.route!, timeout, equal: false);
+        if (!q.hasTarget) return _waitRoute(q.route!, timeout, equal: false, match: step.match);
         if (step.count != null) return _waitCount(q, step, timeout, equal: false);
         final state = _stateCheck(step);
         if (state != null) {
@@ -484,20 +493,40 @@ class _BistExecutor {
 
       case 'nav':
         final path = _value(step.path!);
+        final before = _route();
         await _p.go(path.startsWith('/') ? path : '/$path');
-        final err = await _waitRoute(path, timeout, equal: true);
-        return err == null ? null : 'Unknown route: $path (now on ${_route()})';
+        final end = DateTime.now().add(timeout);
+        DateTime? movedAt;
+        while (DateTime.now().isBefore(end)) {
+          final now = _route();
+          if (_trimRoute(now) == _trimRoute(path)) return null;
+          // Redirected (`/m/12` → `/sounds/12`): another route than before, stable for 500 ms, and not an error page
+          if (now != before && now.isNotEmpty && !_errorRoute(now)) {
+            movedAt ??= DateTime.now();
+            if (DateTime.now().difference(movedAt) >= const Duration(milliseconds: 500)) {
+              _info = 'redirected to $now';
+              return null;
+            }
+          } else {
+            movedAt = null;
+          }
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        }
+        return 'Unknown route: $path (now on ${_route()})';
 
       case 'server':
         return _p.switchServer(_value(step.name!), timeout);
 
       case 'mockApi':
-        _api.add(_ApiMock(_value(step.api!), step.status ?? 200, step.body == null ? null : _value(step.body!), step.delay, step.times, step.method));
-        _info = 'mock ${step.method ?? '*'} ${step.api} → ${step.status ?? 200}';
+        _api.add(
+          _ApiMock(_value(step.api!), step.status ?? 200, step.body == null ? null : _value(step.body!), step.delay, step.times, step.method, keep: step.keep),
+        );
+        _info = 'mock ${step.method ?? '*'} ${step.api} → ${step.status ?? 200}${step.keep ? ' (kept after the run: resetApi removes it)' : ''}';
         return null;
 
       case 'offline':
-        _api.offline = step.on;
+        _api.setOffline(step.on, keep: step.keep);
+        if (step.on && step.keep) _info = 'kept after the run: offline(on: false) or resetApi ends it';
         return null;
 
       case 'resetApi':
@@ -506,9 +535,16 @@ class _BistExecutor {
 
       case 'expectLog':
         final tag = _value(step.tag!);
+        final since = switch (step.since) {
+          'run' => startTime,
+          'case' => _caseStart ?? startTime,
+          final int n => _stepStarts['$n'],
+          _ => logStart,
+        };
+        if (since == null) return 'expectLog since ${step.since}: step ${step.since} has not run in this test';
         final end = DateTime.now().add(timeout);
         while (DateTime.now().isBefore(end)) {
-          final hit = _logs.where((e) => !e.time.isBefore(logStart) && e.tag.contains(tag) && (step.level == null || e.level == step.level!.name));
+          final hit = _logs.where((e) => !e.time.isBefore(since) && e.tag.contains(tag) && (step.level == null || e.level == step.level!.name));
           if (hit.isNotEmpty) return null;
           await Future<void>.delayed(const Duration(milliseconds: 100));
         }
@@ -519,14 +555,26 @@ class _BistExecutor {
 
   String _route() => _p.currentRoute ?? '';
 
-  Future<String?> _waitRoute(String route, Duration timeout, {required bool equal}) async {
+  /// Route of an error / not found page (a `nav` that ends there is not a redirect)
+  static bool _errorRoute(String r) => RegExp(r'(^|/)(error|404|not[-_]?found)(/|$|\?)', caseSensitive: false).hasMatch(r);
+
+  /// Waits until the current route is (not) [route]: `exact` compares without the slashes around, `contains` / `regex`
+  /// look in the whole route (`/sounds/12?tab=1`)
+  Future<String?> _waitRoute(String route, Duration timeout, {required bool equal, TextMatch match = TextMatch.exact}) async {
     final r = _trimRoute(_value(route));
+    final re = match == TextMatch.regex ? RegExp(_value(route)) : null;
+    bool on() => switch (match) {
+      TextMatch.exact => _trimRoute(_route()) == r,
+      TextMatch.contains => _route().contains(_value(route)),
+      TextMatch.regex => re!.hasMatch(_route()),
+    };
     final end = DateTime.now().add(timeout);
     while (DateTime.now().isBefore(end)) {
-      if ((_trimRoute(_route()) == r) == equal) return null;
+      if (on() == equal) return null;
       await Future<void>.delayed(const Duration(milliseconds: 100));
     }
-    return equal ? 'Route: ${_route()} ≠ /$r' : 'Still on route /$r';
+    final want = match == TextMatch.exact ? '/$r' : '${match.name} "${_value(route)}"';
+    return equal ? 'Route: ${_route()} ≠ $want' : 'Still on route $want';
   }
 
   Future<String?> _input(_Query q, String value, Duration timeout) async {
@@ -823,10 +871,19 @@ class _BistExecutor {
     return rs;
   }
 
-  /// Largest hittable scrollable on screen along the axis of [direction]
-  Element? _largestScrollable([AxisDirection direction = AxisDirection.down]) {
+  static bool _canScroll(ScrollPosition p) => p.hasContentDimensions && p.maxScrollExtent > p.minScrollExtent;
+
+  /// Largest hittable scrollable on screen along the axis of [direction]; [canScroll]: only those with content to scroll
+  /// (not a page-wide list that fits the screen around the real one)
+  Element? _largestScrollable([AxisDirection direction = AxisDirection.down, bool canScroll = false]) {
     final axis = axisDirectionToAxis(direction);
-    final list = _all((e) => e.widget is Scrollable && axisDirectionToAxis((e.widget as Scrollable).axisDirection) == axis && BistTouch.isHittable(e));
+    final list = _all(
+      (e) =>
+          e.widget is Scrollable &&
+          axisDirectionToAxis((e.widget as Scrollable).axisDirection) == axis &&
+          BistTouch.isHittable(e) &&
+          (!canScroll || _canScroll(((e as StatefulElement).state as ScrollableState).position)),
+    );
     double area(Element e) {
       final s = BistTouch.rectOf(e)?.size;
       return s == null ? 0 : s.width * s.height;
@@ -857,10 +914,12 @@ class _BistExecutor {
   bool Function(Element e)? _stateCheck(BistAction step) {
     final value = step.fieldValue == null ? null : _value(step.fieldValue!);
     final noField = value == null && step.focused == null && step.obscured == null && step.maxLength == null;
-    if (!step.enabled && noField && step.checked == null && step.selected == null) return null;
+    final enabled = step.enabledState;
+    if (enabled == null && noField && step.checked == null && step.selected == null) return null;
     final valueQ = value == null ? null : _Query(text: value, match: step.match);
     return (e) {
-      if (step.enabled && _isEnabled(e) != true) return false;
+      // Unknown (no button / input around): not enabled, not disabled either
+      if (enabled != null && _isEnabled(e) != enabled) return false;
       if (step.checked != null && _checkedOf(e) != step.checked) return false;
       if (step.selected != null && _selectedOf(e) != step.selected) return false;
       if (noField) return true;
@@ -1097,8 +1156,10 @@ class _BistExecutor {
     }).toList();
   }
 
-  /// Finds [q], waiting up to [timeout]; after 800 ms without a match it scrolls the largest scrollable (up to 20 swipes, back
-  /// to the top once at the end of the list). Returns (element, error).
+  /// Finds [q], waiting up to [timeout]; after 500 ms without a match it scrolls the largest scrollable that can scroll (up to
+  /// 20 swipes, back to the top once at the end of the list). A long page (a Key at its end, not built yet) may need more
+  /// than [timeout]: while the list still moves the search goes on, up to 15 s more, before "Not found". Returns (element,
+  /// error).
   Future<(Element?, String?)> _find(
     _Query q,
     Duration timeout, {
@@ -1110,8 +1171,10 @@ class _BistExecutor {
   }) async {
     final start = DateTime.now();
     final end = start.add(timeout);
+    final hardEnd = end.add(const Duration(seconds: 15));
     var scrolls = 0;
     var rewound = false;
+    var scrolling = false;
     var covered = false;
     final revealed = <Element>{};
     while (true) {
@@ -1143,18 +1206,22 @@ class _BistExecutor {
         await _waitKeyboardClosed();
         continue;
       }
-      if (DateTime.now().isAfter(end)) break;
-      if (autoScroll && list.isEmpty && DateTime.now().difference(start) > const Duration(milliseconds: 800) && scrolls < 20) {
-        final s = _largestScrollable();
+      // Time is up: stop, unless the list is still being scrolled through (nothing found yet, end not reached)
+      if (DateTime.now().isAfter(end) && !(scrolling && all.isEmpty && scrolls < 20 && DateTime.now().isBefore(hardEnd))) break;
+      scrolling = false;
+      if (autoScroll && list.isEmpty && DateTime.now().difference(start) > const Duration(milliseconds: 500) && scrolls < 20) {
+        final s = _largestScrollable(AxisDirection.down, true);
         final pos = s is StatefulElement && s.state is ScrollableState ? (s.state as ScrollableState).position : null;
-        if (pos != null && pos.maxScrollExtent > 0) {
+        if (pos != null && _canScroll(pos)) {
           if (pos.pixels >= pos.maxScrollExtent - 1) {
             if (!rewound) {
               rewound = true;
+              scrolling = true;
               pos.jumpTo(pos.minScrollExtent);
             }
           } else {
-            await BistTouch.scroll(s!, fling: false, distance: (BistTouch.rectOf(s)?.height ?? 600) * .5);
+            scrolling = true;
+            await BistTouch.scroll(s!, fling: false, distance: (BistTouch.rectOf(s)?.height ?? 600) * .7);
           }
           scrolls++;
         }
@@ -1263,7 +1330,8 @@ class _BistExecutor {
 
   /// What is on screen, one short line each – `e3 button "Save" @200,640`, `e4 input "Phone" value "09…"`, `e5 text "Total"`:
   /// buttons, inputs, checkboxes… with their label and state, then the other texts; a ref per line for `tap_ref`. Texts inside
-  /// a listed button / input are its label, not separate lines. Values of password inputs are hidden.
+  /// a listed button / input are its label, not separate lines; a smaller button inside a tappable card (Like, Follow) has
+  /// its own line. Values of password inputs are hidden.
   static List<String> _snapshot({int max = 60}) {
     final all = _snapLines();
     return [for (final l in all.take(max)) l.line, if (all.length > max) '… ${all.length - max} more (scroll, or find with run_steps)'];
@@ -1276,9 +1344,13 @@ class _BistExecutor {
     final owners = <Element>{};
     for (final e in _all((e) => _W.widgetOf(e.widget) != null || _W.textOf(e.widget) != null)) {
       final type = _W.widgetOf(e.widget);
-      var inOwner = false;
-      e.visitAncestorElements((a) => !(inOwner = owners.contains(a)));
-      if (inOwner || _visible([e]).isEmpty) continue;
+      Element? owner;
+      e.visitAncestorElements((a) {
+        if (owners.contains(a)) owner = a;
+        return owner == null;
+      });
+      if (owner != null && !_ownLine(e, owner!)) continue;
+      if (_visible([e]).isEmpty) continue;
       final r = BistTouch.rectOf(e);
       if (r == null) continue;
       final label = type == null ? _W.textOf(e.widget)!.trim() : _labelOf(e);
@@ -1304,29 +1376,68 @@ class _BistExecutor {
     return key;
   }
 
-  static String _cut(String s) => s.length > 40 ? '${s.substring(0, 40)}…' : s.replaceAll('\n', ' ');
+  static String _cut(String s) {
+    final t = s.replaceAll('\n', ' ');
+    return t.length > 60 ? '${t.substring(0, 60)}…' : t;
+  }
 
-  /// Label of a button / input: its first text, input label / hint, or icon name
+  /// [e] (a button / input inside the listed [owner]) gets its own snapshot line: a button clearly smaller than the button
+  /// around it (Like inside a post card), not the inner part of the same button (the `InkWell` of an `ElevatedButton`)
+  static bool _ownLine(Element e, Element owner) {
+    if (!_W.isButton(owner.widget) || !_W.isButton(e.widget)) return false;
+    final a = BistTouch.rectOf(e), b = BistTouch.rectOf(owner);
+    if (a == null || b == null || b.isEmpty) return false;
+    return a.width * a.height < b.width * b.height * .5;
+  }
+
+  /// Label of a button / input: every text inside (tooltip, Semantics label, texts, input label / hint – a card gives
+  /// `name · subtitle`, initials of an avatar last), else a tooltip / Semantics label just around it, else the icon name.
+  /// Texts of a smaller button inside (see [_ownLine]) are not part of it.
   static String _labelOf(Element e) {
-    String? rs;
+    final texts = <String>[];
+    String? icon;
+    void add(String? t) {
+      final s = t?.trim().replaceAll(RegExp(r'\s+'), ' ');
+      if (s != null && s.isNotEmpty && !texts.contains(s)) texts.add(s);
+    }
+
     void visit(Element c) {
-      if (rs != null) return;
+      if (!identical(c, e) && _ownLine(c, e)) return;
       final w = c.widget;
-      final t = _W.textsOf(w).whereType<String>().where((t) => t.trim().isNotEmpty).firstOrNull;
-      if (t != null) {
-        rs = t.trim();
-      } else if (w is Icon && w.icon != null) {
-        final name = _W.icons.entries.where((i) => i.value.codePoint == w.icon!.codePoint).firstOrNull?.key;
-        rs = 'icon:${name ?? w.icon!.codePoint.toRadixString(16)}';
-      } else {
-        final icon = Bist.instance.provider.iconOf(w);
-        if (icon != null) rs = 'icon:$icon';
+      _W.textsOf(w).forEach(add);
+      if (w is Icon) {
+        add(w.semanticLabel);
+        if (icon == null && w.icon != null) {
+          final name = _W.icons.entries.where((i) => i.value.codePoint == w.icon!.codePoint).firstOrNull?.key;
+          icon = 'icon:${name ?? w.icon!.codePoint.toRadixString(16)}';
+        }
+      } else if (w is Image) {
+        add(w.semanticLabel);
+      }
+      if (icon == null && w is! Icon) {
+        final name = Bist.instance.provider.iconOf(w);
+        if (name != null) icon = 'icon:$name';
       }
       c.visitChildren(visit);
     }
 
     visit(e);
-    return rs ?? '';
+    if (texts.isEmpty) {
+      // `Tooltip(message: 'More', child: InkWell(…))`: the label sits just above the button
+      var level = 0;
+      e.visitAncestorElements((a) {
+        final w = a.widget;
+        if (w is Tooltip || w is Semantics) _W.textsOf(w).forEach(add);
+        if (w is Semantics) add(w.properties.tooltip);
+        return texts.isEmpty && !_W.isButton(w) && ++level < 10;
+      });
+    }
+    if (texts.isEmpty) return icon ?? '';
+    // An input: its label (or hint), not every text of its decoration
+    if (!_W.isButton(e.widget)) return texts.first;
+    // Avatar initials ("TB") after the name
+    bool initials(String t) => t.length <= 3 && t == t.toUpperCase() && t != t.toLowerCase();
+    return [...texts.where((t) => !initials(t)), ...texts.where(initials)].join(' · ');
   }
 
   /// ` disabled`, ` checked`, ` value "…"` (password inputs: `***`)

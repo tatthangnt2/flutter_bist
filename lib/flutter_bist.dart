@@ -34,7 +34,7 @@ import 'src/unit.dart';
 // Everything is exported from this library: script model and builders (`tap`, `expect`, `log`…), the UI (`BistView`,
 // `BistLogo`, `BistIcon`, `BistLocalizations`). Test files that also import flutter_test:
 // `import 'package:flutter_bist/flutter_bist.dart' hide expect;` (or a prefix: `as bist` → `bist.expect(...)`).
-export 'src/unit.dart';
+export 'src/unit.dart' hide renameStepAliases;
 export 'src/bist_view.dart';
 
 part 'src/provider.dart';

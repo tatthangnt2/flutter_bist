@@ -26,7 +26,13 @@ Hướng dẫn: `docs/vi/bridge.vi.md` của flutter_bist; danh sách công cụ
    - `check_scripts` (hoặc dòng `scripts:` của `snapshot`): các bước của kịch bản đã lưu sẽ lỗi ở màn này.
    - Thao tác: `tap_ref` (trả về snapshot mới) hoặc `run_steps` với nhiều bước một lần, ví dụ
      `[{"cmd":"tap","text":"Diary"},{"cmd":"input","text":"Title","value":"Hi"},{"cmd":"tap","text":"Save"},{"cmd":"expect","text":"Saved"}]`.
-     Bước tạo mới / thay đổi dữ liệu: `writes: true`.
+     Bước tạo mới / thay đổi dữ liệu: `writes: true`. Khoá: tên lệnh ở `cmd`; `input` nhập `value` vào ô tìm bằng
+     `text` / `id`; `runTest` dùng `script`; `nav` dùng `path`. Bước sai không được chạy: kết quả nêu bước và tên khoá
+     đúng, sửa rồi gọi lại.
+   - Mạng: `offline` / `mockApi` hết hiệu lực khi lượt `run_steps` xong; muốn giữ qua nhiều lượt thì thêm `"keep": true`
+     và kết thúc bằng `{"cmd":"resetApi"}` (`app_info` cho biết cái đang giữ ở `network`). Request bị chặn / giả lập có
+     trong `logs`. `body` của `mockApi` có thể là đối tượng JSON.
+   - `expectLog` sau một bước tuỳ chọn (hộp thoại có thể hiện): `"since": "case"` hoặc số bước của thao tác.
    - Kiểm tra từng kết quả mong đợi bằng `expect` (hoặc một `snapshot` mới).
    - Khi thất bại: `logs` với `errors: true` (lỗi API, exception), sau đó `read_file` để đọc log của bước. Dừng luồng.
 3. **Bên ngoài ứng dụng**:

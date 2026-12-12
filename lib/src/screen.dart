@@ -27,19 +27,50 @@ abstract final class _BistScreen {
   static String get platform => kIsWeb ? 'web' : Platform.operatingSystem;
 
   /// Name of the screen, as the file name: route without parameters (`/post/123?x=1` → `post_id`), then
-  /// `-dialog-<title>` when a dialog / bottom sheet is open, or `-tab-<tab>` for the selected tab of a tab bar
+  /// `-page-<class>` for a page pushed over that route without the router ([pushedPage]: `explore-page-profile-screen`;
+  /// a named one: its own route), `-dialog-<title>` when a dialog / bottom sheet is open, or `-tab-<tab>` for the selected
+  /// tab of a tab bar
   static String name(String? route) {
+    final page = pushedPage(route);
+    var name = page != null && page.startsWith('/') ? _routeName(page) : _routeName(route);
+    if (page != null && !page.startsWith('/')) name = '$name-page-${slug(page.replaceAllMapped(RegExp('([a-z0-9])([A-Z])'), (m) => '${m[1]} ${m[2]}'))}';
+    final dialog = _dialogName();
+    if (dialog != null) return '$name-dialog-$dialog';
+    final tab = _tabName();
+    return tab == null ? name : '$name-tab-$tab';
+  }
+
+  static String _routeName(String? route) {
     final path = (route ?? '').split(RegExp('[?#]')).first;
     final segments = [
       for (final s in path.split('/'))
         if (s.isNotEmpty) RegExp(r'^(\d+|[0-9a-fA-F-]{16,})$').hasMatch(s) ? 'id' : slug(s),
     ];
-    var name = segments.where((s) => s.isNotEmpty).join('_');
-    if (name.isEmpty) name = 'root';
-    final dialog = _dialogName();
-    if (dialog != null) return '$name-dialog-$dialog';
-    final tab = _tabName();
-    return tab == null ? name : '$name-tab-$tab';
+    final name = segments.where((s) => s.isNotEmpty).join('_');
+    return name.isEmpty ? 'root' : name;
+  }
+
+  /// The page on top when the app's router does not know it – `Navigator.push(MaterialPageRoute(…))` inside a go_router
+  /// route (the router still reports the route below): its route name when it has one, else the class of the page
+  /// widget (`ProfileScreen`, or `page`). `null` when the top page is the one of [route] (or one the router built).
+  static String? pushedPage(String? route) {
+    final current = _BistExecutor._trimRoute((route ?? '').split(RegExp('[?#]')).first);
+    // Every ModalRoute puts a PageStorage around its page; the routes of an Overlay come bottom to top: the last current
+    // page route found is the one on top (a nested Navigator's page inside it comes after it too)
+    ModalRoute<Object?>? top;
+    for (final e in _BistExecutor._all((e) => e.widget is PageStorage)) {
+      final r = ModalRoute.of(e);
+      if (r is PageRoute && r.isCurrent && r.isActive) top = r;
+    }
+    if (top == null || top.settings is Page) return null;
+    final n = top.settings.name;
+    if (n != null && n.isNotEmpty) return _BistExecutor._trimRoute(n.split(RegExp('[?#]')).first) == current ? null : n;
+    // MaterialPageRoute / CupertinoPageRoute: Semantics(scopesRoute: true, child: <the page>)
+    for (final e in _BistExecutor._all((e) => e.widget is Semantics && (e.widget as Semantics).properties.scopesRoute == true)) {
+      final child = (e.widget as Semantics).child;
+      if (child != null && identical(ModalRoute.of(e), top)) return child.runtimeType.toString().replaceAll(RegExp('<.*'), '');
+    }
+    return 'page';
   }
 
   static const _vn = {'a': 'àáạảãâầấậẩẫăằắặẳẵ', 'e': 'èéẹẻẽêềếệểễ', 'i': 'ìíịỉĩ', 'o': 'òóọỏõôồốộổỗơờớợởỡ', 'u': 'ùúụủũưừứựửữ', 'y': 'ỳýỵỷỹ', 'd': 'đ'};
@@ -134,30 +165,37 @@ abstract final class _BistScreen {
     ];
   }
 
-  /// Up to 3 labels close to [find] (shared words or most letters in order), for a `find` that matched nothing
+  /// Up to 3 lines close to [find] (shared words, letters in order, the same text without spaces / dashes), comparing the
+  /// label and the Key, for a `find` that matched nothing. One word: a lower bar (`logout` ~ `Log out`, `sign-out`).
   static List<_SnapLine> similar(List<_SnapLine> lines, String find) {
-    final f = fold(find);
-    double score(String label) {
-      final a = fold(label);
-      final words = f.split(' ').where((w) => w.length > 1).toSet();
+    final f = fold(find.trim());
+    String compact(String s) => s.replaceAll(RegExp(r'[\s\-_.·:/]+'), '');
+    final fc = compact(f);
+    final words = f.split(RegExp(r'[\s\-_.·:/]+')).where((w) => w.length > 1).toSet();
+    double score(String text) {
+      final a = fold(text);
+      final ac = compact(a);
+      if (fc.isNotEmpty && (ac.contains(fc) || (ac.length > 2 && fc.contains(ac)))) return 1;
       final shared = words.where(a.contains).length / (words.isEmpty ? 1 : words.length);
       // Longest common subsequence, relative to the longer text
-      final dp = List.generate(f.length + 1, (_) => List.filled(a.length + 1, 0));
-      for (var i = 1; i <= f.length; i++) {
-        for (var j = 1; j <= a.length; j++) {
-          dp[i][j] = f[i - 1] == a[j - 1] ? dp[i - 1][j - 1] + 1 : math.max(dp[i - 1][j], dp[i][j - 1]);
+      final dp = List.generate(fc.length + 1, (_) => List.filled(ac.length + 1, 0));
+      for (var i = 1; i <= fc.length; i++) {
+        for (var j = 1; j <= ac.length; j++) {
+          dp[i][j] = fc[i - 1] == ac[j - 1] ? dp[i - 1][j - 1] + 1 : math.max(dp[i - 1][j], dp[i][j - 1]);
         }
       }
-      return math.max(shared, dp[f.length][a.length] / math.max(f.length, a.length));
+      final longest = math.max(fc.length, ac.length);
+      return math.max(shared, longest == 0 ? 0 : dp[fc.length][ac.length] / longest);
     }
 
+    final bar = words.length <= 1 ? .4 : .5;
     final ranked = [
       for (final l in lines)
-        if (l.label.isNotEmpty && l.label.length < 60) (l, score(l.label)),
+        if (l.label.isNotEmpty || l.key != null) (l, math.max(l.label.isEmpty ? 0.0 : score(l.label), l.key == null ? 0.0 : score(l.key!))),
     ]..sort((a, b) => b.$2.compareTo(a.$2));
     return [
       for (final (l, s) in ranked.take(3))
-        if (s >= .5) l,
+        if (s >= bar) l,
     ];
   }
 

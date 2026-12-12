@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+- MCP `run_steps`: wrong steps are not run; the answer gives one line per problem (`step 2 (tap): tap has no parameter
+  "txt" – did you mean "text"?`) and the screen now. Names agents often write are renamed and listed (`command` → `cmd`,
+  `key` → `id`, `label` → `text`, runTest `id` → `script`, nav `route` → `path`…); `steps` may be JSON text or one step.
+  Script errors everywhere say "did you mean" for a near parameter / command name.
+- `mockApi` `body` takes a Map / List (sent as JSON); a wrong type says what it got.
+- Snapshot labels: a button's label is every text inside it (tooltip, Semantics label, texts; a card `Name · @handle ·
+  TB`, avatar initials last), else a tooltip just around it, else `icon:<name>`; popup menu items show their text; a
+  smaller button inside a tappable card has its own line. Labels cut at 60 characters.
+- `nav` to a route the app redirects (`/m/12` → `/sounds/12`) passes when it ends on another route that is not an error
+  page (`redirected to …` in the log).
+- Finding a widget scrolls the largest list that can scroll, from 500 ms, and goes on up to 15 s past `timeout` while it
+  is still scrolling through a long page (a `Key` at the end, not built yet).
+- `expect(type: button)` matches disabled buttons (`InkWell` / `GestureDetector` without `onTap`); `enabled: false`
+  checks a disabled one (it was ignored).
+- `expectLog(since: 'case' | 'run' | <step number>)`: logs from earlier than the previous step.
+- `expect(route:, match: contains | regex)`.
+- `offline(keep: true)` / `mockApi(keep: true)` stay across runs (several MCP `run_steps`) until `resetApi` /
+  `offline(on: false)`; MCP `app_info` lists them under `network`. Without `keep` they still end with the run.
+- Each request blocked by `offline` (or answered by `mockApi`) is a log line `BIST offline GET /path` (level `warn`),
+  seen by `expectLog` and MCP `logs`.
+- A page pushed with `Navigator.push` over a router route: snapshot / `app_info` / `screen` give `page <Class>` and the
+  snapshot file is `<route>-page-<class>`.
+- A `find` with no match compares the `Key` too and the text without spaces / dashes (`logout` ~ `Log out`), with a lower
+  bar for one word.
 - MCP `snapshot` gives only what is asked: `find` (text or `Key`, case and Vietnamese accents ignored) / `only`
   (kinds); neither: buttons and inputs. A `find` with no match lists similar labels. Lines show the `Key` (`#save`), the
   first line the screen name (`post_id-dialog-xoa-bai`, `home-tab-ban-be`).

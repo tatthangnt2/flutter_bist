@@ -23,6 +23,14 @@ class _Provider extends BistProvider {
   String? get serverName => production ? 'PROD' : 'DEV';
 
   final listeners = <void Function(BistLog)>[];
+  bool network = false;
+  BistNetworkHook? hook;
+
+  @override
+  void attachNetwork(BistNetworkHook hook) => network ? this.hook = hook : super.attachNetwork(hook);
+
+  @override
+  void detachNetwork() => hook = null;
 
   @override
   void Function()? listenLogs(void Function(BistLog log) onLog) {
@@ -38,6 +46,41 @@ class _Provider extends BistProvider {
 }
 
 class _RealHttp extends HttpOverrides {}
+
+class ProfileScreen extends StatelessWidget {
+  const ProfileScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => const Scaffold(body: Text('Hồ sơ'));
+}
+
+/// Calls the provider's network hook like an HTTP client would
+class _ApiCall extends StatefulWidget {
+  const _ApiCall();
+
+  @override
+  State<_ApiCall> createState() => _ApiCallState();
+}
+
+class _ApiCallState extends State<_ApiCall> {
+  String result = '';
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Column(
+      children: [
+        ElevatedButton(
+          onPressed: () async {
+            final r = await _provider.hook?.call('GET', Uri.parse('https://example.test/api/orders?token=x'));
+            setState(() => result = r is BistOffline ? 'offline' : 'real');
+          },
+          child: const Text('Load'),
+        ),
+        Text(result),
+      ],
+    ),
+  );
+}
 
 final _provider = _Provider();
 late BistMcpServer _mcp;
@@ -190,7 +233,173 @@ void main() {
         ],
       });
       expect(bad['isError'], isTrue);
-      expect(_textOf(bad), contains('Invalid steps'));
+      expect(_textOf(bad), contains('Steps not run'));
+      expect(_textOf(bad), contains('step 1 (fly): unknown command "fly"'));
+    });
+
+    testWidgets('run_steps (5, 11): names agents use are renamed; a wrong key names the step, the right key and the screen', (tester) async {
+      await screen(tester);
+      final ok = await _call(tester, 'run_steps', {
+        'steps': [
+          {'command': 'expect', 'label': 'Hello', 'timeout': 500},
+          {'cmd': 'runTest', 'id': 'hello'},
+        ],
+      });
+      expect(ok['isError'], isNot(true));
+      expect(jsonDecode(_textOf(ok)), containsPair('status', 'passed'));
+      final all = (ok['content']! as List).map((c) => (c as Map)['text']).join('\n');
+      expect(all, contains('renamed: step 1 command → cmd, step 1 label → text, step 2 id → script'));
+      // JSON text instead of a list, one step instead of a list
+      expect(
+        jsonDecode(_textOf(await _call(tester, 'run_steps', {'steps': '[{"cmd":"expect","text":"Hello","timeout":500}]'}))),
+        containsPair('status', 'passed'),
+      );
+      expect(
+        jsonDecode(
+          _textOf(
+            await _call(tester, 'run_steps', {
+              'steps': {'cmd': 'expect', 'text': 'Hello', 'timeout': 500},
+            }),
+          ),
+        ),
+        containsPair('status', 'passed'),
+      );
+      final runs = Bist.instance.results.length;
+      final bad = await _call(tester, 'run_steps', {
+        'steps': [
+          {'cmd': 'expect', 'text': 'Hello'},
+          {'cmd': 'tap', 'txt': 'Hello'},
+        ],
+      });
+      expect(bad['isError'], isTrue);
+      final text = (bad['content']! as List).map((c) => (c as Map)['text']).join('\n');
+      expect(text, contains('step 2 (tap): tap has no parameter "txt" – did you mean "text"?'));
+      expect(text, contains('Screen now:\nscreen root'));
+      expect(Bist.instance.results.length, runs, reason: 'nothing run');
+      final none = await _call(tester, 'run_steps', {'cmd': 'tap'});
+      expect(_textOf(none), contains('arguments given: cmd'));
+    });
+
+    testWidgets('snapshot labels (4, 8, 14): tooltip / Semantics of icon buttons, whole card text with initials last, menu items', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorObservers: [Bist.navigatorObserver],
+          home: Scaffold(
+            appBar: AppBar(
+              actions: [
+                IconButton(onPressed: () {}, tooltip: 'Tìm kiếm', icon: const Icon(Icons.search)),
+                Tooltip(
+                  message: 'Thêm',
+                  child: InkWell(onTap: () {}, child: const Icon(Icons.add)),
+                ),
+                IconButton(
+                  onPressed: () {},
+                  icon: const Icon(Icons.share, semanticLabel: 'Chia sẻ'),
+                ),
+                PopupMenuButton<int>(
+                  key: const ValueKey('menu'),
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 1, child: Row(children: [Icon(Icons.delete), Text('Xoá bài')])),
+                  ],
+                ),
+              ],
+            ),
+            body: Column(
+              children: [
+                InkWell(
+                  onTap: () {},
+                  child: SizedBox(
+                    height: 120,
+                    child: Row(
+                      children: [
+                        const CircleAvatar(child: Text('TB')),
+                        const Column(children: [Text('Thích Bảo'), Text('@thichbao')]),
+                        IconButton(onPressed: () {}, tooltip: 'Thích', icon: const Icon(Icons.favorite)),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      final snap = _textOf(await _call(tester, 'snapshot'));
+      expect(snap, contains('button "Tìm kiếm"'));
+      expect(snap, contains('button "Thêm"'));
+      expect(snap, contains('button "Chia sẻ"'));
+      expect(snap, contains('button "Thích Bảo · @thichbao · TB"'));
+      expect(snap, contains('button "Thích"'), reason: 'a smaller button inside a card has its own line');
+      expect(snap, isNot(contains('icon:')));
+      await tester.tap(find.byKey(const ValueKey('menu')));
+      await tester.pumpAndSettle();
+      expect(_textOf(await _call(tester, 'snapshot', {'find': 'xoa'})), contains('button "Xoá bài"'));
+    });
+
+    testWidgets('a page pushed without a route name (9): snapshot names the page class, the screen file follows it', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorObservers: [Bist.navigatorObserver],
+          initialRoute: '/explore',
+          routes: {
+            '/explore': (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProfileScreen())),
+                child: const Text('Mở hồ sơ'),
+              ),
+            ),
+          },
+        ),
+      );
+      expect(_textOf(await _call(tester, 'snapshot')), isNot(contains('page ')));
+      await tester.tap(find.text('Mở hồ sơ'));
+      await tester.pumpAndSettle();
+      final snap = await _call(tester, 'snapshot', {'_save': true});
+      expect(((snap['content']! as List).last as Map)['text'], contains('route /explore · page ProfileScreen'));
+      expect((snap['bistSave']! as Map)['screen'], 'explore-page-profile-screen');
+      expect(_jsonOf(await _call(tester, 'app_info')), containsPair('page', 'ProfileScreen'));
+    });
+
+    testWidgets('find without a match (10): similar compares the Key and the text without spaces / dashes', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorObservers: [Bist.navigatorObserver],
+          home: Scaffold(
+            body: Column(
+              children: [
+                TextButton(onPressed: () {}, child: const Text('Log out')),
+                TextButton(key: const ValueKey('settings-delete-account'), onPressed: () {}, child: const Text('Xoá')),
+              ],
+            ),
+          ),
+        ),
+      );
+      expect(_textOf(await _call(tester, 'snapshot', {'find': 'logout'})), contains('similar: e1 button "Log out"'));
+      expect(_textOf(await _call(tester, 'snapshot', {'find': 'deleteaccount'})), contains('#settings-delete-account'));
+    });
+
+    testWidgets('logs (7) and app_info (6): requests blocked by a kept offline are logged; app_info lists what is kept', (tester) async {
+      await tester.pumpWidget(MaterialApp(navigatorObservers: [Bist.navigatorObserver], home: const _ApiCall()));
+      _provider.network = true;
+      final r = await _call(tester, 'run_steps', {
+        'steps': [
+          {'cmd': 'offline', 'keep': true},
+        ],
+      });
+      expect(jsonDecode(_textOf(r)), containsPair('status', 'passed'));
+      expect(_jsonOf(await _call(tester, 'app_info')), containsPair('network', 'offline'));
+      await tester.tap(find.text('Load'));
+      await tester.pumpAndSettle();
+      expect(find.text('offline'), findsOneWidget, reason: 'still offline in the next call');
+      expect(_textOf(await _call(tester, 'logs')), contains('warn BIST offline GET /api/orders'));
+      await _call(tester, 'run_steps', {
+        'steps': [
+          {'cmd': 'resetApi'},
+        ],
+      });
+      expect(_jsonOf(await _call(tester, 'app_info')).containsKey('network'), isFalse);
+      expect(_provider.hook, isNull);
+      _provider.network = false;
     });
 
     testWidgets('writes are refused on production', (tester) async {
