@@ -37,6 +37,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:math' as math;
 
 import '../flutter_bist.dart' show TestVersion;
 
@@ -113,10 +114,10 @@ const _fields = <String, ({List<String> main, List<String> extra, bool find})>{
   // for developers
   'nav': (main: ['path'], extra: [], find: false),
   'server': (main: ['name'], extra: [], find: false),
-  'expectLog': (main: ['tag'], extra: ['level'], find: false),
+  'expectLog': (main: ['tag'], extra: ['level', 'since'], find: false),
   // fake server (removed automatically when the run ends)
-  'mockApi': (main: ['api'], extra: ['status', 'body', 'delay', 'times', 'method'], find: false),
-  'offline': (main: [], extra: ['on'], find: false),
+  'mockApi': (main: ['api'], extra: ['status', 'body', 'delay', 'times', 'method', 'keep'], find: false),
+  'offline': (main: [], extra: ['on', 'keep'], find: false),
   'resetApi': (main: [], extra: [], find: false),
 };
 
@@ -539,7 +540,13 @@ void _validateCase(Object? raw, String p, Set<String> ids, List<String> e, {bool
 
 void _validateStep(Object? raw, String p, bool nested, String? scriptId, List<String> e) {
   if (raw is! Map || !_fields.containsKey(raw['cmd'])) {
-    e.add('$p: unknown command – available: ${kTestCommands.join(', ')}');
+    final c = raw is Map ? raw['cmd'] : null;
+    if (raw is Map && c == null) {
+      e.add('$p: no "cmd" (the command, e.g. {"cmd":"tap","text":"Save"}); keys given: ${raw.keys.join(', ')}');
+    } else {
+      final hint = c is String ? (_cmdAliases[c.toLowerCase()] ?? _suggest(c, kTestCommands)) : null;
+      e.add('$p: unknown command${c is String ? ' "$c"' : ''}${hint == null ? '' : ' – did you mean "$hint"?'} – available: ${kTestCommands.join(', ')}');
+    }
     return;
   }
   final st = Map<String, Object?>.from(raw);
@@ -547,10 +554,12 @@ void _validateStep(Object? raw, String p, bool nested, String? scriptId, List<St
   final f = _fields[cmd]!;
   final allowed = [...f.main, ...f.extra, if (f.find) ...kFindKeys, ..._opt];
   for (final k in st.keys) {
-    if (k != 'cmd' && !allowed.contains(k)) e.add('$p: $cmd has no parameter "$k" (allowed: ${allowed.join(', ')})');
+    if (k == 'cmd' || allowed.contains(k)) continue;
+    final hint = _paramAliases[cmd]?[k] ?? _paramAliases['*']![k] ?? _suggest(k, allowed);
+    e.add('$p: $cmd has no parameter "$k"${hint != null && allowed.contains(hint) ? ' – did you mean "$hint"?' : ''} (allowed: ${allowed.join(', ')})');
   }
   for (final k in f.main) {
-    if (st[k] == null) e.add('$p: $cmd is missing "$k"');
+    if (st[k] == null) e.add('$p: $cmd is missing "$k"${_missingHints['$cmd.$k'] ?? ''}');
   }
   for (final k in const [
     'text',
@@ -592,9 +601,9 @@ void _validateStep(Object? raw, String p, bool nested, String? scriptId, List<St
   }
   if (st['match'] != null) {
     if (!TextMatch.values.any((m) => m.name == st['match'])) e.add('$p: match must be ${TextMatch.values.map((m) => m.name).join(' | ')}');
-    if (st['text'] == null && st['value'] == null) e.add('$p: match needs text or value');
+    if (st['text'] == null && st['value'] == null && st['route'] == null) e.add('$p: match needs text, value or route');
     if (st['match'] == 'regex') {
-      for (final k in const ['text', 'value']) {
+      for (final k in const ['text', 'value', 'route']) {
         final v = st[k];
         if (v is String && !v.contains('{{')) {
           try {
@@ -612,7 +621,14 @@ void _validateStep(Object? raw, String p, bool nested, String? scriptId, List<St
     if (st['delay'] != null && (st['delay'] is! int || (st['delay'] as int) < 0)) e.add('$p: delay must be a number of ms ≥ 0');
     if (st['times'] != null && (st['times'] is! int || (st['times'] as int) < 1)) e.add('$p: times must be ≥ 1');
     if (st['method'] != null && !kHttpMethods.contains(st['method'])) e.add('$p: method must be ${kHttpMethods.join(' | ')}');
-    if (st['body'] != null && st['body'] is! String) e.add('$p: body must be a string (JSON text)');
+    final body = st['body'];
+    if (body != null && body is! String && body is! Map && body is! List)
+      e.add('$p: body must be JSON text, a JSON object or a list (got ${body.runtimeType})');
+  }
+  if (st['keep'] != null && st['keep'] is! bool) e.add('$p: keep must be true | false');
+  final since = st['since'];
+  if (since != null && !(since == 'case' || since == 'run' || (since is int && since >= 1))) {
+    e.add('$p: since must be "case", "run" or a step number ≥ 1');
   }
   for (final k in const ['from', 'to', 'min', 'max', 'minLength', 'maxLength']) {
     if (st[k] != null && st[k] is! int) e.add('$p: $k must be an integer');
@@ -675,6 +691,106 @@ void _validateStep(Object? raw, String p, bool nested, String? scriptId, List<St
   }
 }
 
+/// Names agents often write for a parameter (`*`: any command) → the real one, for "did you mean" in errors and the
+/// renames of MCP `run_steps`
+const _paramAliases = <String, Map<String, String>>{
+  '*': {'key': 'id', 'label': 'text', 'selector': 'text', 'command': 'cmd', 'action': 'cmd', 'timeoutMs': 'timeout'},
+  'runTest': {'id': 'script', 'node': 'script', 'test': 'script', 'name': 'script'},
+  'nav': {'route': 'path', 'to': 'path', 'url': 'path'},
+  'wait': {'duration': 'ms', 'time': 'ms', 'timeout': 'ms'},
+  'mockApi': {'url': 'api', 'path': 'api', 'response': 'body', 'statusCode': 'status', 'code': 'status'},
+  'expectLog': {'text': 'tag', 'log': 'tag'},
+  'getLog': {'log': 'tag'},
+  'log': {'text': 'message'},
+  'toast': {'text': 'message'},
+};
+
+/// Command names agents often write → the real one
+const _cmdAliases = {
+  'click': 'tap',
+  'press': 'tap',
+  'longpress': 'tapLong',
+  'doubletap': 'tapDouble',
+  'type': 'input',
+  'fill': 'input',
+  'enter': 'input',
+  'goto': 'nav',
+  'go': 'nav',
+  'navigate': 'nav',
+  'open': 'nav',
+  'sleep': 'wait',
+  'assert': 'expect',
+  'see': 'expect',
+  'scroll': 'swipe',
+  'run': 'runTest',
+};
+
+/// Extra words for a missing parameter, `<cmd>.<parameter>`
+const _missingHints = {
+  'input.value': ' (value = text to type; text / id = the input to type into)',
+  'runTest.script': ' (id of the node to run)',
+  'nav.path': ' (route to open, e.g. "/settings")',
+};
+
+/// Closest of [names] to [s] (alias table, case, at most 2 letters different), `null` if none
+String? _suggest(String s, Iterable<String> names) {
+  final lower = s.toLowerCase();
+  String? best;
+  var bestD = 3;
+  for (final n in names) {
+    if (n.toLowerCase() == lower) return n;
+    final d = _distance(lower, n.toLowerCase());
+    if (d < bestD) {
+      bestD = d;
+      best = n;
+    }
+  }
+  return best;
+}
+
+/// Edit distance (Levenshtein)
+int _distance(String a, String b) {
+  var prev = List<int>.generate(b.length + 1, (j) => j);
+  for (var i = 1; i <= a.length; i++) {
+    final cur = List<int>.filled(b.length + 1, 0)..[0] = i;
+    for (var j = 1; j <= b.length; j++) {
+      cur[j] = [prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1)].reduce(math.min);
+    }
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+/// [step] (JSON written by an agent) with the parameter names of [_paramAliases] renamed to the real ones (only when the
+/// real one is not given and the alias is not a parameter of the command). Returns the renames made, e.g. `id → script`.
+List<String> renameStepAliases(Map<String, Object?> step) {
+  final done = <String>[];
+  for (final a in const ['command', 'action']) {
+    if (step['cmd'] == null && step[a] is String) {
+      step['cmd'] = step.remove(a);
+      done.add('$a → cmd');
+    }
+  }
+  final cmd = step['cmd'];
+  final f = _fields[cmd];
+  if (cmd is! String || f == null) return done;
+  final allowed = {...f.main, ...f.extra, if (f.find) ...kFindKeys, ..._opt};
+  for (final e in {..._paramAliases['*']!, ...?_paramAliases[cmd]}.entries) {
+    if (!step.containsKey(e.key) || allowed.contains(e.key) || !allowed.contains(e.value) || step.containsKey(e.value)) continue;
+    step[e.value] = step.remove(e.key);
+    done.add('${e.key} → ${e.value}');
+  }
+  for (final k in const ['onError', 'steps']) {
+    if (step[k] is List) {
+      for (final s in step[k]! as List) {
+        if (s is Map<String, Object?>) done.addAll(renameStepAliases(s));
+      }
+    }
+  }
+  if (step['condition'] is Map<String, Object?>) done.addAll(renameStepAliases(step['condition']! as Map<String, Object?>));
+  return done;
+}
+
 Map<String, Object?> _find(String? text, String? id, WidgetType? type, String? icon, String? route, String? inside, TextMatch? match) => {
   'text': text,
   'id': id,
@@ -692,7 +808,7 @@ Map<String, Object?> _o(int? timeout, String? note, bool shot, List<BistAction>?
   'onError': onError,
 };
 
-Map<String, Object?> _state(bool enabled, String? value, bool? focused, bool? obscured, int? maxLength, int? count, bool? checked, bool? selected) => {
+Map<String, Object?> _state(bool? enabled, String? value, bool? focused, bool? obscured, int? maxLength, int? count, bool? checked, bool? selected) => {
   'enabled': enabled,
   'value': value,
   'focused': focused,

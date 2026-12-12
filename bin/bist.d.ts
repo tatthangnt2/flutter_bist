@@ -97,7 +97,7 @@ export interface Opt {
 }
 /** Extra conditions for expect / notExpect */
 export interface FieldState {
-    /** Button / field is enabled */
+    /** Button / field is enabled (`true`) or disabled (`false`) */
     enabled?: boolean;
     /** Current text in the input (after the app's filtering / trimming) */
     value?: string;
@@ -268,9 +268,11 @@ export declare const server: (name: string, o?: {
     note?: string;
     onError?: BistAction[];
 }) => BistAction;
-/** Waits for an app log whose tag contains `tag` */
+/** Waits for a new app log whose tag contains `tag` – new since the previous step started, or `since`: `'case'` (the test
+ *  started), `'run'` (the run started) or a step number of the test (when optional steps sit between the action and the check) */
 export declare const expectLog: (tag: string, o?: {
     level?: LogLevel;
+    since?: "case" | "run" | number;
     timeout?: number;
     note?: string;
     onError?: BistAction[];
@@ -283,11 +285,14 @@ export declare const mockApi: (api: string, o?: {
     delay?: number;
     times?: number;
     method?: HttpMethod;
+    keep?: boolean;
     note?: string;
 }) => BistAction;
-/** Simulates going offline (`on` defaults to true) or back online (`on: false`): every request fails with "Disconnected" */
+/** Simulates going offline (`on` defaults to true) or back online (`on: false`): every request fails with "Disconnected".
+ *  `keep: true`: stays after the run until `offline({ on: false })` or `resetApi` */
 export declare const offline: (o?: {
     on?: boolean;
+    keep?: boolean;
     note?: string;
 }) => BistAction;
 /** Removes every active mockApi / offline */

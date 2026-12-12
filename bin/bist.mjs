@@ -81,10 +81,10 @@ const FIELDS = {
     // for developers
     nav: { main: ['path'], extra: [], find: false },
     server: { main: ['name'], extra: [], find: false },
-    expectLog: { main: ['tag'], extra: ['level'], find: false },
+    expectLog: { main: ['tag'], extra: ['level', 'since'], find: false },
     // mock server (removed automatically when the run ends)
-    mockApi: { main: ['api'], extra: ['status', 'body', 'delay', 'times', 'method'], find: false },
-    offline: { main: [], extra: ['on'], find: false },
+    mockApi: { main: ['api'], extra: ['status', 'body', 'delay', 'times', 'method', 'keep'], find: false },
+    offline: { main: [], extra: ['on', 'keep'], find: false },
     resetApi: { main: [], extra: [], find: false },
     // frame timing
     perf: { main: ['mode'], extra: ['budgetMs', 'maxSlowPercent', 'maxP90Ms'], find: false },
@@ -124,16 +124,16 @@ function validateStep(raw, p, nested, e) {
         if (cmd.endsWith('xpect') && st[k] != null && !hasTarget)
             e.push(`${p}: ${k} needs a widget to check (text, id, icon, type)`);
     }
-    for (const k of ['focused', 'obscured', 'enabled', 'shot', 'checked', 'selected', 'on'])
+    for (const k of ['focused', 'obscured', 'enabled', 'shot', 'checked', 'selected', 'on', 'keep'])
         if (st[k] != null && typeof st[k] !== 'boolean')
             e.push(`${p}: ${k} must be true | false`);
     if (st.match != null) {
         if (!Object.values(TextMatch).includes(st.match))
             e.push(`${p}: match must be ${Object.values(TextMatch).join(' | ')}`);
-        if (st.text == null && st.value == null)
-            e.push(`${p}: match needs text or value`);
+        if (st.text == null && st.value == null && st.route == null)
+            e.push(`${p}: match needs text, value or route`);
         if (st.match === 'regex') {
-            for (const k of ['text', 'value']) {
+            for (const k of ['text', 'value', 'route']) {
                 const v = st[k];
                 if (typeof v === 'string' && !v.includes('{{')) {
                     try {
@@ -157,9 +157,11 @@ function validateStep(raw, p, nested, e) {
             e.push(`${p}: times must be ≥ 1`);
         if (st.method != null && !HTTP_METHODS.includes(st.method))
             e.push(`${p}: method must be ${HTTP_METHODS.join(' | ')}`);
-        if (st.body != null && typeof st.body !== 'string')
-            e.push(`${p}: body must be a string (JSON text)`);
+        if (st.body != null && typeof st.body !== 'string' && typeof st.body !== 'object')
+            e.push(`${p}: body must be JSON text, a JSON object or a list`);
     }
+    if (st.since != null && !(st.since === 'case' || st.since === 'run' || (isInt(st.since) && st.since >= 1)))
+        e.push(`${p}: since must be "case", "run" or a step number ≥ 1`);
     for (const k of ['from', 'to', 'min', 'max', 'minLength', 'maxLength'])
         if (st[k] != null && !isInt(st[k]))
             e.push(`${p}: ${k} must be an integer`);
@@ -322,7 +324,7 @@ export function collectIds(root) {
 function build(cmd, args) {
     const json = { cmd };
     for (const [k, v] of Object.entries(args)) {
-        if (v === undefined || v === null || (v === false && (k === 'enabled' || k === 'shot')))
+        if (v === undefined || v === null || (v === false && (k === 'shot' || k === 'keep')))
             continue;
         json[k] = v;
     }
@@ -403,14 +405,16 @@ export const ask = (name, message, o = {}) => build('ask', { name, message, init
 export const nav = (path, o = {}) => build('nav', { path, ...opt(o) });
 /** Switches the server, like picking one in the app's server settings */
 export const server = (name, o = {}) => build('server', { name, ...opt(o) });
-/** Waits for an app log whose tag contains `tag` */
-export const expectLog = (tag, o = {}) => build('expectLog', { tag, level: o.level, ...opt(o) });
-// Mock server – removed automatically when the run ends
+/** Waits for a new app log whose tag contains `tag` – new since the previous step started, or `since`: `'case'` (the test
+ *  started), `'run'` (the run started) or a step number of the test (when optional steps sit between the action and the check) */
+export const expectLog = (tag, o = {}) => build('expectLog', { tag, level: o.level, since: o.since, ...opt(o) });
+// Mock server – removed automatically when the run ends, unless `keep: true` (then until resetApi, across runs)
 /** Requests whose URL contains `api` (and match `method`, if given) get a fake response: `status` (default 200), `body` (JSON text or object),
  *  after `delay` ms, for `times` requests, then it removes itself. Use it to test error screens, empty data, slow networks. */
-export const mockApi = (api, o = {}) => build('mockApi', { api, status: o.status, body: o.body == null || typeof o.body === 'string' ? o.body : JSON.stringify(o.body), delay: o.delay, times: o.times, method: o.method, note: o.note });
-/** Simulates going offline (`on` defaults to true) or back online (`on: false`): every request fails with "Disconnected" */
-export const offline = (o = {}) => build('offline', { on: o.on ?? true, note: o.note });
+export const mockApi = (api, o = {}) => build('mockApi', { api, status: o.status, body: o.body == null || typeof o.body === 'string' ? o.body : JSON.stringify(o.body), delay: o.delay, times: o.times, method: o.method, keep: o.keep, note: o.note });
+/** Simulates going offline (`on` defaults to true) or back online (`on: false`): every request fails with "Disconnected".
+ *  `keep: true`: stays after the run until `offline({ on: false })` or `resetApi` */
+export const offline = (o = {}) => build('offline', { on: o.on ?? true, keep: o.keep, note: o.note });
 /** Removes every active mockApi / offline */
 export const resetApi = (o = {}) => build('resetApi', { note: o.note });
 /** Frame timing of the steps in between: `perf('start')`, the steps, then `perf('stop', { maxSlowPercent: 5, maxP90Ms: 16 })`.

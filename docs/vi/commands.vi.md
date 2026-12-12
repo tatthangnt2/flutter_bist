@@ -39,7 +39,7 @@ Tất cả các lệnh tìm kiếm widget đều chấp nhận những thuộc t
 | `route` | Chỉ tìm kiếm bên trong màn hình có route tương ứng. |
 | `inside` | Chỉ tìm kiếm bên trong một khối giao diện (card, dòng trong danh sách, dialog) có chứa chính xác nội dung văn bản này. |
 
-Bộ thực thi sẽ chờ tối đa `timeout` (mặc định 5000 ms). Nếu widget không nằm trong vùng hiển thị, BIST sẽ tự động cuộn danh sách lớn nhất. Nếu bàn phím đang che khuất widget, BIST sẽ tự động đóng bàn phím.
+Bộ thực thi sẽ chờ tối đa `timeout` (mặc định 5000 ms). Nếu widget không nằm trong vùng hiển thị, BIST sẽ tự động cuộn danh sách lớn nhất còn cuộn được; trang dài (Key ở cuối trang, chưa được dựng) thì vẫn cuộn tiếp tối đa 15 giây sau `timeout` trước khi báo không thấy. `type: button` khớp cả nút đang tắt, kể cả `InkWell` / `GestureDetector` không có `onTap`. Nếu bàn phím đang che khuất widget, BIST sẽ tự động đóng bàn phím.
 
 **Các tùy chọn dùng chung cho mọi bước:**
 
@@ -66,14 +66,14 @@ Bộ thực thi sẽ chờ tối đa `timeout` (mặc định 5000 ms). Nếu wi
 
 | Lệnh | Ý nghĩa |
 |---|---|
-| `expect(find, state)` | Chờ đến khi widget xuất hiện. Nếu chỉ cung cấp `route`, lệnh sẽ chờ đến khi màn hình tương ứng được mở. |
+| `expect(find, state)` | Chờ đến khi widget xuất hiện. Nếu chỉ cung cấp `route`, lệnh sẽ chờ đến khi màn hình tương ứng được mở (`match: contains` / `regex`: so một phần route, ví dụ `/sounds/`). |
 | `notExpect(find, state)` | Chờ đến khi widget biến mất. Nếu có điều kiện trạng thái, widget vẫn tồn tại nhưng không thỏa mãn các điều kiện đó. |
 
 **Các điều kiện trạng thái (`state`):**
 
 | Thuộc tính | Ý nghĩa |
 |---|---|
-| `enabled: true` | Widget đang được kích hoạt. |
+| `enabled: true` | Widget đang được kích hoạt (`enabled: false`: đang tắt). |
 | `value` | Giá trị hiện tại của ô nhập liệu (sử dụng `match` để so khớp). |
 | `focused` | Widget đang được focus. |
 | `obscured` | Nội dung đang được ẩn (ví dụ: ô nhập mật khẩu). |
@@ -90,7 +90,7 @@ Bộ thực thi sẽ chờ tối đa `timeout` (mặc định 5000 ms). Nếu wi
 | `swipe(direction, find?)` | Vuốt theo hướng chỉ định. `up` = xem nội dung phía dưới; `down` = kéo xuống. Nếu có widget được tìm thấy, thao tác vuốt thực hiện trong vùng cuộn chứa widget đó; nếu không, sử dụng vùng cuộn lớn nhất. |
 | `wait(ms)` | Chờ trong khoảng thời gian chỉ định. Chỉ sử dụng khi không có điều kiện nào khác để chờ. |
 | `runTest(id)` | Chạy một node kiểm thử khác (ví dụ: đăng nhập) ngay trong kịch bản hiện tại. Hỗ trợ tối đa 5 cấp lồng nhau (ví dụ: bài kiểm thử → mở trang cá nhân → đăng nhập → đăng xuất). |
-| `nav(path)` | Mở trực tiếp một route. |
+| `nav(path)` | Mở trực tiếp một route. Route mà ứng dụng chuyển hướng (`/m/12` → `/sounds/12`) vẫn đạt khi ứng dụng dừng ở route khác route cũ và không phải trang lỗi; log ghi `redirected to …`. |
 | `server(name)` | Chuyển đổi máy chủ (provider). |
 
 ## Vòng lặp, dữ liệu và biến
@@ -153,8 +153,8 @@ Cách này giúp các lần kiểm thử sử dụng ngày khác nhau, tránh l�
 | `toast(message)` | Hiển thị thông báo ngắn trên màn hình. |
 | `confirm(message, {yes, no})` | Yêu cầu kiểm thử viên xác nhận. Nếu chọn "no", bước kiểm thử được đánh dấu thất bại. |
 | `ask(name, message, {initial, hint})` | Yêu cầu kiểm thử viên nhập một giá trị (ví dụ: mã OTP), sau đó lưu vào biến `{{name}}`. |
-| `expectLog(tag, {level})` | Chờ một log mới từ ứng dụng. |
-| `mockApi(api, {status, body, delay, times, method})` | Giả lập phản hồi cho các request có URL chứa chuỗi `api`. |
-| `offline({on})` | Bật / tắt chế độ ngoại tuyến. Khi bật, mọi request đều thất bại như khi không có kết nối mạng. |
-| `resetApi()` | Xóa toàn bộ cấu hình giả lập API. Các cấu hình này cũng tự động bị xóa khi kết thúc lần chạy kịch bản. |
+| `expectLog(tag, {level, since})` | Chờ một log mới từ ứng dụng: tính từ lúc bước liền trước bắt đầu, hoặc theo `since`: `'case'` (từ đầu bài kiểm thử), `'run'` (từ đầu lần chạy), số bước (`3`: từ bước 3), dùng khi có bước tuỳ chọn (hộp thoại có thể hiện) nằm giữa thao tác và lệnh kiểm. |
+| `mockApi(api, {status, body, delay, times, method, keep})` | Giả lập phản hồi cho các request có URL chứa chuỗi `api`. `body`: chuỗi JSON, hoặc Map / List (tự mã hoá JSON). |
+| `offline({on, keep})` | Bật / tắt chế độ ngoại tuyến. Khi bật, mọi request đều thất bại như khi không có kết nối mạng; mỗi request bị chặn ghi một dòng log `BIST offline GET /đường-dẫn` (mức `warn`). |
+| `resetApi()` | Xóa toàn bộ cấu hình giả lập API, kể cả cấu hình có `keep`. Cấu hình không có `keep` tự động bị xóa khi kết thúc lần chạy kịch bản; có `keep: true` thì giữ qua các lần chạy sau (nhiều lượt `run_steps` của MCP) tới khi `resetApi` / `offline({on: false})`, `app_info` liệt kê ở `network`. |
 | `perf('start')` … `perf('stop', {budgetMs, maxSlowPercent, maxP90Ms})` | Đo khung hình của các bước nằm giữa hai lệnh (chạy được cả trong bản Release): số khung hình, thời gian dựng (build) và vẽ (raster) ở mức p50 / p90 / p99, số khung hình chậm, khung hình chậm nhất. Kết quả ghi vào log của bước và biến `{{perf}}`. Bước thất bại với lỗi "Too slow" khi vượt một trong các ngưỡng. Số đo trên máy ảo hoặc bản Debug chỉ nên dùng để so sánh trước và sau. |

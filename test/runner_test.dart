@@ -972,6 +972,157 @@ void main() {
     });
   });
 
+  group('Trial use 11–12/12/2026', () {
+    testWidgets('1: expect a disabled button (InkWell without onTap) with type button; enabled: false / true', (tester) async {
+      await setUpScreen(
+        tester,
+        Column(
+          children: [
+            InkWell(onTap: null, child: const Text('Gửi')),
+            const ElevatedButton(onPressed: null, child: Text('Lưu')),
+            ElevatedButton(onPressed: () {}, child: const Text('Mở')),
+          ],
+        ),
+      );
+      final ok = await runSteps(tester, [
+        b.expect(text: 'Gửi', type: WidgetType.button, enabled: false, timeout: 500),
+        b.expect(text: 'Lưu', type: WidgetType.button, enabled: false, timeout: 500),
+        b.expect(text: 'Mở', type: WidgetType.button, enabled: true, timeout: 500),
+      ]);
+      expect(ok.status, BistStatus.passed, reason: firstError(ok));
+      final bad = await runSteps(tester, [b.expect(text: 'Mở', type: WidgetType.button, enabled: false, timeout: 300)]);
+      expect(firstError(bad), contains('enabled true'));
+      expect(BistAction.fromJson({'cmd': 'expect', 'text': 'x', 'enabled': false}).enabledState, isFalse);
+    });
+
+    testWidgets('2: expectLog since "case" / a step number finds a log from before the previous step', (tester) async {
+      await setUpScreen(tester, ElevatedButton(onPressed: () => _provider.log('POST /saved'), child: const Text('Save')));
+      // the log comes with step 1; step 3 checks it after an optional step 2
+      final r = await runSteps(tester, [
+        b.tap(text: 'Save'),
+        b.wait(20),
+        b.expectLog('saved', since: 1, timeout: 500),
+        b.expectLog('saved', since: 'case', timeout: 500),
+        b.expectLog('saved', since: 'run', timeout: 500),
+      ]);
+      expect(r.status, BistStatus.passed, reason: firstError(r));
+      final old = await runSteps(tester, [b.tap(text: 'Save'), b.wait(20), b.expectLog('saved', timeout: 300)]);
+      expect(old.status, BistStatus.failed, reason: 'without since only logs since the previous step count');
+      final early = await runSteps(tester, [b.expectLog('saved', since: 3, timeout: 300)]);
+      expect(firstError(early), contains('step 3 has not run'));
+      expect(() => b.expectLog('x', since: 0), throwsArgumentError);
+      expect(() => b.expectLog('x', since: 'test'), throwsArgumentError);
+    });
+
+    testWidgets('3: expect route with match contains / regex', (tester) async {
+      await setUpScreen(
+        tester,
+        const Center(child: Text('Home')),
+        routes: {'/sounds/12': (_) => const Scaffold(body: Text('Sound'))},
+      );
+      final r = await runSteps(tester, [
+        b.nav('/sounds/12'),
+        b.expect(route: '/sounds/', match: TextMatch.contains, timeout: 1000),
+        b.expect(route: r'^/sounds/\d+$', match: TextMatch.regex, timeout: 1000),
+        b.notExpect(route: '/orders', match: TextMatch.contains, timeout: 300),
+      ]);
+      expect(r.status, BistStatus.passed, reason: firstError(r));
+      expect(BistAction.fromJson({'cmd': 'expect', 'route': '/a', 'match': 'contains'}).match, TextMatch.contains);
+    });
+
+    testWidgets('6, 7: offline / mockApi with keep stay for the next runs until resetApi; each answered request is logged', (tester) async {
+      await setUpScreen(tester, const _ApiButton());
+      final first = await runSteps(tester, [b.offline(keep: true), b.mockApi('api/other', status: 404, keep: true)]);
+      expect(first.status, BistStatus.passed, reason: firstError(first));
+      expect(_provider.hook, isNotNull, reason: 'kept after the run');
+      final second = await runSteps(tester, [
+        b.tap(text: 'Load'),
+        b.expect(text: 'No network', timeout: 1000),
+        b.expectLog('BIST offline GET /api/orders', level: LogLevel.warn, since: 'case', timeout: 500),
+      ]);
+      expect(second.status, BistStatus.passed, reason: firstError(second));
+      final third = await runSteps(tester, [b.resetApi()]);
+      expect(third.status, BistStatus.passed);
+      expect(_provider.hook, isNull, reason: 'resetApi removes the kept ones');
+      // without keep: gone after the run (as before)
+      await runSteps(tester, [b.offline()]);
+      expect(_provider.hook, isNull);
+    });
+
+    testWidgets('12: nav to a route that redirects passes, the final route in the log', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorObservers: [Bist.navigatorObserver],
+          home: const Scaffold(body: Text('Home')),
+          onGenerateRoute: (s) => s.name!.startsWith('/m/')
+              ? MaterialPageRoute<void>(
+                  settings: RouteSettings(name: '/sounds/${s.name!.substring(3)}'),
+                  builder: (_) => const Scaffold(body: Text('Sound')),
+                )
+              : null,
+        ),
+      );
+      final r = await runSteps(tester, [b.nav('/m/7', timeout: 2000), b.expect(text: 'Sound', timeout: 500)]);
+      expect(r.status, BistStatus.passed, reason: firstError(r));
+      expect(log(r, 'step'), contains('redirected to /sounds/7'));
+    });
+
+    testWidgets('13: a Key at the end of a long list (not built yet) is scrolled to even past the timeout', (tester) async {
+      await setUpScreen(
+        tester,
+        ListView.builder(
+          itemCount: 120,
+          itemBuilder: (_, i) => i == 119
+              ? TextButton(key: const ValueKey('settings-sign-out'), onPressed: () {}, child: const Text('Sign out'))
+              : SizedBox(height: 60, child: Text('Row $i')),
+        ),
+      );
+      final r = await runSteps(tester, [b.tap(id: 'settings-sign-out', timeout: 1000)]);
+      expect(r.status, BistStatus.passed, reason: firstError(r));
+    });
+
+    testWidgets('15: mockApi body as an object is sent as JSON; a wrong type is refused clearly', (tester) async {
+      await setUpScreen(tester, const _ApiButton());
+      final r = await runSteps(tester, [
+        b.mockApi('api/orders', body: {'total': 2}),
+        b.tap(text: 'Load'),
+        b.expect(text: '200 {"total":2}', timeout: 1000),
+      ]);
+      expect(r.status, BistStatus.passed, reason: firstError(r));
+      final step = BistAction.fromJson({
+        'cmd': 'mockApi',
+        'api': 'x',
+        'body': {
+          'items': [1],
+        },
+      });
+      expect(step.body, '{"items":[1]}');
+      expect(
+        () => BistAction.fromJson({'cmd': 'mockApi', 'api': 'x', 'body': 5}),
+        throwsA(isA<FormatException>().having((e) => e.message, 'message', contains('JSON text, a JSON object'))),
+      );
+    });
+
+    test('5, 11: errors name the wrong key and the right one', () {
+      String err(Map<String, Object?> j) {
+        try {
+          BistAction.fromJson(j);
+          return '';
+        } on FormatException catch (e) {
+          return e.message;
+        }
+      }
+
+      expect(err({'cmd': 'tap', 'key': 'save'}), contains('tap has no parameter "key" – did you mean "id"?'));
+      expect(err({'cmd': 'runTest', 'id': 'login'}), contains('did you mean "script"?'));
+      expect(err({'cmd': 'tap', 'txt': 'Save'}), contains('did you mean "text"?'));
+      expect(err({'cmd': 'click', 'text': 'Save'}), contains('unknown command "click" – did you mean "tap"?'));
+      expect(err({'cmd': 'expct', 'text': 'Save'}), contains('did you mean "expect"?'));
+      expect(err({'action': 'tap', 'text': 'Save'}), contains('no "cmd"'));
+      expect(err({'cmd': 'input', 'text': 'Phone'}), contains('value = text to type'));
+    });
+  });
+
   group('Tests that need a tester', () {
     test('needsTester: manual, confirm / ask in steps, loops or the pre / after of a group', () {
       final manual = BistCase(name: 'm', manual: 'Face ID');

@@ -35,7 +35,7 @@ class BistAction {
     String? route,
     String? inside,
     TextMatch? match,
-    bool enabled = false,
+    bool? enabled,
     String? value,
     bool? focused,
     bool? obscured,
@@ -63,7 +63,7 @@ class BistAction {
   static Map<String, Object?> _prepare(String cmd, Map<String, Object?> args) {
     final json = <String, Object?>{'cmd': cmd};
     args.forEach((k, v) {
-      if (v == null || (v == false && (k == 'enabled' || k == 'shot'))) return;
+      if (v == null || (v == false && k == 'shot')) return;
       json[k] = switch (v) {
         Enum() => v.name,
         List<BistAction>() => v.map((e) => e.toJson()).toList(),
@@ -116,8 +116,11 @@ class BistAction {
 
   // ==== Conditions of expect / notExpect ====
 
-  /// The button / input is enabled
+  /// The button / input is enabled (`enabled: true` given); see [enabledState] for `enabled: false`
   bool get enabled => _json['enabled'] == true;
+
+  /// `true`: the button / input must be enabled, `false`: disabled, `null`: not checked
+  bool? get enabledState => _json['enabled'] as bool?;
 
   /// `expect` / `notExpect`: current text of the input (after the app's formatters); `null` = not checked.
   /// For `input` / `inputDate` the value to type is [value].
@@ -200,8 +203,19 @@ class BistAction {
   /// `mockApi`: HTTP status of the fake response (default 200)
   int? get status => (_json['status'] as num?)?.toInt();
 
-  /// `mockApi`: body of the fake response (JSON text)
-  String? get body => _json['body'] as String?;
+  /// `mockApi`: body of the fake response as JSON text (a JSON object / list in the step is encoded)
+  String? get body => switch (_json['body']) {
+    null => null,
+    final String s => s,
+    final Object o => jsonEncode(o),
+  };
+
+  /// `mockApi` / `offline`: stays after the run ends (next runs, next MCP `run_steps`) until `resetApi` or `offline` off
+  bool get keep => _json['keep'] == true;
+
+  /// `expectLog`: logs since `"case"` (start of the test), `"run"` (start of the run) or step number n of the test;
+  /// `null` = since the previous step started
+  Object? get since => _json['since'];
 
   /// `mockApi`: delay before the fake response (ms)
   int? get delay => (_json['delay'] as num?)?.toInt();
@@ -291,8 +305,8 @@ class BistAction {
     if (cmd == 'getLog') return 'getLog {{$name}} ← log "$tag"${dataPath == null ? '' : ' $dataPath'}${level == null ? '' : ' (${level!.name})'}';
     if (cmd == 'getEnv') return 'getEnv {{$name}} ← $key${value == null ? '' : ' = "$value"'}';
     if (cmd == 'mockApi')
-      return 'mockApi ${method ?? ''}${method == null ? '' : ' '}"$api" → ${status ?? 200}${delay == null ? '' : ' after ${delay}ms'}${times == null ? '' : ' ($times times)'}';
-    if (cmd == 'offline') return on ? 'offline (no network)' : 'offline off (network back)';
+      return 'mockApi ${method ?? ''}${method == null ? '' : ' '}"$api" → ${status ?? 200}${delay == null ? '' : ' after ${delay}ms'}${times == null ? '' : ' ($times times)'}${keep ? ' (kept)' : ''}';
+    if (cmd == 'offline') return '${on ? 'offline (no network)' : 'offline off (network back)'}${keep ? ' (kept)' : ''}';
     if (cmd == 'pickFile') return 'pickFile $url${name == null ? '' : ' → "$name"'}';
     if (cmd == 'randInt') return 'randInt {{$name}} = $min..$max${format == null ? '' : ' "$format"'}';
     if (cmd == 'randText') return 'randText {{$name}} length $minLength..${_json['maxLength']}${format == null ? '' : ' "$format"'}';
@@ -572,30 +586,38 @@ class ServerBistAction extends BistAction {
 /// Command `server` – see [ServerBistAction].
 final server = ServerBistAction.new;
 
-/// Waits for a new app log (since the previous step started) whose `tag` contains [tag], with [level] if given
+/// Waits for a new app log whose `tag` contains [tag], with [level] if given. New = since the previous step started, or
+/// [since]: `'case'` (since the test started), `'run'` (since the run started) or a step number of the test (`3`: since
+/// step 3 started) – when optional steps (a dialog that may show) sit between the action and the check.
 class ExpectLogBistAction extends BistAction {
-  ExpectLogBistAction(String tag, {LogLevel? level, super.timeout, super.note, super.onError}) : super('expectLog', args: {'tag': tag, 'level': level});
+  ExpectLogBistAction(String tag, {LogLevel? level, Object? since, super.timeout, super.note, super.onError})
+    : super('expectLog', args: {'tag': tag, 'level': level, 'since': since});
 }
 
 /// Command `expectLog` – see [ExpectLogBistAction].
 final expectLog = ExpectLogBistAction.new;
 
-// ==== Fake server (removed automatically when the run ends) ====
+// ==== Fake server (removed automatically when the run ends, unless keep) ====
 
 /// Requests whose URL contains [api] (and [method], if given) get a fake response: status [status] (default 200), body
-/// [body] (JSON text), after [delay] ms; removed after [times] uses (default: until the run ends). For error screens, empty
-/// data, slow network. Needs a `BistProvider` that supports network mocking.
+/// [body] (JSON text, or a Map / List encoded as JSON), after [delay] ms; removed after [times] uses (default: until the
+/// run ends; [keep]: until `resetApi`, across runs). For error screens, empty data, slow network. Needs a `BistProvider`
+/// that supports network mocking.
 class MockApiBistAction extends BistAction {
-  MockApiBistAction(String api, {int? status, String? body, int? delay, int? times, String? method, super.note})
-    : super('mockApi', args: {'api': api, 'status': status, 'body': body, 'delay': delay, 'times': times, 'method': method});
+  MockApiBistAction(String api, {int? status, Object? body, int? delay, int? times, String? method, bool? keep, super.note})
+    : super(
+        'mockApi',
+        args: {'api': api, 'status': status, 'body': body, 'delay': delay, 'times': times, 'method': method, 'keep': keep == true ? true : null},
+      );
 }
 
 /// Command `mockApi` – see [MockApiBistAction].
 final mockApi = MockApiBistAction.new;
 
-/// Simulates no network ([on] = true) or network back (false): every request fails like when offline
+/// Simulates no network ([on] = true) or network back (false): every request fails like when offline. Off again when the
+/// run ends, unless [keep] (then until `offline(on: false)` or `resetApi`, across runs – e.g. several MCP `run_steps`).
 class OfflineBistAction extends BistAction {
-  OfflineBistAction({bool on = true, super.note}) : super('offline', args: {'on': on});
+  OfflineBistAction({bool on = true, bool? keep, super.note}) : super('offline', args: {'on': on, 'keep': keep == true ? true : null});
 }
 
 /// Command `offline` – see [OfflineBistAction].

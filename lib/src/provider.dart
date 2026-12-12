@@ -191,8 +191,9 @@ class BistProvider {
   /// back to `super.widgetOf(w)`.
   WidgetType? widgetOf(Widget w) => switch (w) {
     ButtonStyleButton() || IconButton() || FloatingActionButton() || CupertinoButton() => WidgetType.button,
-    InkWell() when w.onTap != null || w.onLongPress != null => WidgetType.button,
-    GestureDetector() when w.onTap != null || w.onLongPress != null => WidgetType.button,
+    // Without onTap too: a disabled button (`onTap: enabled ? save : null`)
+    InkWell() => WidgetType.button,
+    GestureDetector() when w.onTap != null || w.onLongPress != null || _noGesture(w) => WidgetType.button,
     TextField() || EditableText() => WidgetType.input,
     Text() => WidgetType.text,
     Image() || Icon() => WidgetType.image,
@@ -201,6 +202,27 @@ class BistProvider {
     DropdownButton() || DropdownMenu() => WidgetType.dropdown,
     _ => null,
   };
+
+  /// A GestureDetector that reacts to nothing: a custom button while disabled
+  static bool _noGesture(GestureDetector w) =>
+      w.onTapDown == null &&
+      w.onTapUp == null &&
+      w.onDoubleTap == null &&
+      w.onLongPressStart == null &&
+      w.onSecondaryTap == null &&
+      w.onPanStart == null &&
+      w.onPanUpdate == null &&
+      w.onPanEnd == null &&
+      w.onVerticalDragStart == null &&
+      w.onVerticalDragUpdate == null &&
+      w.onVerticalDragEnd == null &&
+      w.onHorizontalDragStart == null &&
+      w.onHorizontalDragUpdate == null &&
+      w.onHorizontalDragEnd == null &&
+      w.onScaleStart == null &&
+      w.onScaleUpdate == null &&
+      w.onScaleEnd == null &&
+      w.onForcePressStart == null;
 
   /// Button / input [w] is enabled
   bool? isEnabled(Widget w) => null;

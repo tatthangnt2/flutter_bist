@@ -63,13 +63,26 @@ void main() {
       ),
       GoRoute(
         path: '/detail',
-        builder: (_, _) => Scaffold(body: Text(detail)),
+        builder: (_, _) => Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('Pushed')))),
+              child: Text(detail),
+            ),
+          ),
+        ),
       ),
+      // `/m/<id>` → `/detail` (a short link)
+      GoRoute(path: '/m/:id', redirect: (_, _) => '/detail'),
     ],
   );
 
   late GoRouter router;
+  late BistMcpServer mcp;
   var gid = 0;
+
+  setUpAll(() async => mcp = await BistMcpServer.start(Bist.instance, port: 0));
+  tearDownAll(() => mcp.close());
 
   setUp(() {
     final interceptor = BistDioInterceptor();
@@ -124,6 +137,33 @@ void main() {
       b.expect(text: 'Load', timeout: 2000),
     ]);
     expect(r.status, BistStatus.passed, reason: err(r));
+  });
+
+  testWidgets('go_router: nav to a route that redirects passes (12); a page pushed with Navigator.push is seen (9)', (tester) async {
+    final r = await run(tester, [
+      b.nav('/m/12', timeout: 2000),
+      b.expect(route: '/detail', timeout: 1000),
+      tap(text: 'Detail'),
+      b.expect(text: 'Pushed', timeout: 2000),
+    ]);
+    expect(r.status, BistStatus.passed, reason: err(r));
+    expect(File('${r.cases.single.dir}/step.log').readAsStringSync(), contains('redirected to /detail'));
+    Map<String, Object?>? out;
+    mcp
+        .handle({
+          'jsonrpc': '2.0',
+          'id': 1,
+          'method': 'tools/call',
+          'params': {'name': 'app_info'},
+        })
+        .then((o) => out = o)
+        .ignore();
+    while (out == null) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    final text = (((out!['result']! as Map)['content']! as List).first as Map)['text'] as String;
+    expect(text, contains('"route": "/detail"'));
+    expect(text, contains('"page": "Scaffold"'));
   });
 
   testWidgets('go_router: a router made again (new server) is the one used', (tester) async {
