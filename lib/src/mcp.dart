@@ -234,7 +234,8 @@ class BistMcpServer {
       'run_steps',
       'Runs steps written now as one test (not saved). Steps use the script JSON: {"cmd":"tap","text":"Login"}, '
           '{"cmd":"input","text":"Phone","value":"0900000000"}, {"cmd":"expect","text":"Home"}… (see get_script for examples). '
-          'Returns the result like run.',
+          'Returns the result like run, then the screen it ended on (name, element count; with find / only: the matching '
+          'lines, as snapshot).',
       {
         'steps': {
           'type': 'array',
@@ -243,6 +244,7 @@ class BistMcpServer {
         },
         'name': {'type': 'string', 'description': 'Name of the test (default "MCP")'},
         'writes': {'type': 'boolean', 'description': 'The steps create / change / delete data (refused on production)'},
+        ..._screenFilters,
       },
       ['steps'],
     ),
@@ -257,15 +259,25 @@ class BistMcpServer {
       },
       ['path'],
     ),
-    _tool('screenshot', 'Screenshot of the app now (JPEG).'),
+    _tool('screenshot', 'Screenshot of the app now (JPEG). With out (bridge only): saved to that file, only the path returned.', {
+      'out': {'type': 'string', 'description': 'File to save to (bridge bin/bist_mcp.dart): relative to its --out folder, or absolute'},
+    }),
     _tool('screen', 'Texts shown on the screen now (at most 40) and the current route.'),
     _tool(
       'snapshot',
-      'What is on screen as short lines, cheaper than a screenshot: route, then `e3 button "Save" @x,y`, '
-          '`e4 input "Phone" value "…"`, `e5 text "Total 120"` (buttons / inputs / checkboxes with their label and state, '
-          'then other texts). Use a ref with tap_ref; refs change after every snapshot.',
+      'What is on screen as short lines, cheaper than a screenshot: `screen <name> · route …`, then `e3 button "Save" #key @x,y`, '
+          '`e4 input "Phone" value "…"`, `e5 text "Total 120"` (label, Key, state). Returns only the lines kept by find / only; '
+          'neither: buttons, inputs, checkboxes (no plain texts). The bridge saves every element to '
+          '<--out>/snapshot/<platform>/<screen>.txt (read it when needed) and with diff returns what changed. Use a ref '
+          'with tap_ref; refs change after every snapshot.',
       {
-        'max': {'type': 'integer', 'description': 'Most lines (default 60)'},
+        ..._screenFilters,
+        'max': {'type': 'integer', 'description': 'Most lines returned (default 60)'},
+        'diff': {
+          'description':
+              'Bridge only: true = what changed since the saved file of this screen; a path = since that file. '
+              'For data that changes; not needed to find a button',
+        },
       },
     ),
     _tool('logs', 'Newest app logs (API calls, errors…), oldest first, one short line each; secret values hidden.', {
@@ -281,7 +293,17 @@ class BistMcpServer {
       },
       ['ref'],
     ),
+    _tool(
+      'check_scripts',
+      'Steps of the loaded scripts that run on this screen (after a nav to this route, or with route:) and whose element is '
+          'not on it now: a script that would fail here. No waiting, no scrolling: elements below the fold are reported too.',
+    ),
   ];
+
+  static const _screenFilters = {
+    'find': {'type': 'string', 'description': 'Only lines whose label or Key contains this (case and Vietnamese accents ignored)'},
+    'only': {'type': 'string', 'description': 'Only these types, e.g. "button,input" (button, input, checkbox, radio, dropdown, text, image)'},
+  };
 
   Future<Map<String, Object?>> _call(String name, Map<String, Object?> a) async {
     _listenLogs();
@@ -331,7 +353,9 @@ class BistMcpServer {
         } on FormatException catch (e) {
           throw _ToolError('Invalid steps: ${e.message}');
         }
-        return _run(root.units.single, wait: true, skipTester: false);
+        final out = await _run(root.units.single, wait: true, skipTester: false);
+        final failed = bist.results.firstOrNull?.status == BistStatus.failed;
+        return _withScreen(out, a, quiet: a['find'] == null && a['only'] == null, failed: failed);
       case 'results':
         final i = a['run'];
         if (i == null) {
@@ -354,8 +378,15 @@ class BistMcpServer {
         final shown = list.skip(math.max(0, list.length - limit)).map(_logLine);
         return _text([if (list.length > limit) '… ${list.length - limit} older', ...shown].join('\n'));
       case 'snapshot':
-        final max = a['max'] is int ? a['max'] as int : 60;
-        return _text(['route ${p.currentRoute ?? '?'}', ..._BistExecutor._snapshot(max: max)].join('\n'));
+        return _withScreen(null, a);
+      case 'check_scripts':
+        final missing = _BistScreen.missingSteps(bist);
+        final screen = _BistScreen.name(p.currentRoute);
+        return _text(
+          missing.isEmpty
+              ? 'screen $screen: every script step checked here is on screen'
+              : ['screen $screen: ${missing.length} script steps not on screen', ...missing].join('\n'),
+        );
       case 'tap_ref':
         if (bist.isRunning) throw const _ToolError('A run is in progress');
         final e = _BistExecutor._refs[a['ref']];
@@ -397,6 +428,38 @@ class BistMcpServer {
         _outline(c, level + 1, depth, lines);
       }
     }
+  }
+
+  /// Snapshot answer (appended to [result] when given): `screen <name> · route … · N elements`, the lines kept by
+  /// `find` / `only` (none when [quiet]), a line about script steps missing here; with `_save` (set by the bridge) the
+  /// file content under `bistSave` – the bridge writes it, compares it (`diff`) and removes it before the agent sees it.
+  Map<String, Object?> _withScreen(Map<String, Object?>? result, Map<String, Object?> a, {bool quiet = false, bool failed = false}) {
+    final p = bist.provider;
+    final all = _BistExecutor._snapLines();
+    final screen = _BistScreen.name(p.currentRoute);
+    final max = a['max'] is int ? a['max'] as int : 60;
+    final kept = _BistScreen.filter(all, a['find'], a['only']);
+    final texts = all.where((l) => l.type == 'text').length;
+    final head = 'screen $screen · route ${p.currentRoute ?? '?'} · ${all.length} elements';
+    final find = a['find'];
+    final lines = <String>[
+      if (result != null) 'Ended on:',
+      if (quiet || a['find'] != null || a['only'] != null) head else '$head ($texts texts not shown: find / only "text")',
+      if (!quiet) ...[
+        for (final l in kept.take(max)) l.line,
+        if (kept.length > max) '… ${kept.length - max} more',
+        if (kept.isEmpty && find is String) ...['0/${all.length} match "$find"', for (final l in _BistScreen.similar(all, find)) 'similar: ${l.line}'],
+      ],
+    ];
+    final missing = _BistScreen.missingSteps(bist).length;
+    if (missing > 0) lines.add('scripts: $missing steps not on this screen (check_scripts)');
+    final text = {'type': 'text', 'text': lines.join('\n')};
+    final skip = failed ? 'the steps failed' : _BistScreen.skipReason(p);
+    return {
+      ...?result,
+      'content': [...?(result?['content'] as List?), text],
+      if (a['_save'] == true) 'bistSave': {'platform': _BistScreen.platform, 'screen': screen, 'skip': ?skip, 'text': _BistScreen.fileText(p, screen, all)},
+    };
   }
 
   Future<Map<String, Object?>> _run(BistUnit node, {required bool wait, required bool skipTester}) async {

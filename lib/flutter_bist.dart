@@ -46,3 +46,4 @@ part 'src/widgets.dart';
 part 'src/perf.dart';
 part 'src/network.dart';
 part 'src/mcp.dart';
+part 'src/screen.dart';

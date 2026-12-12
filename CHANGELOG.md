@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- MCP `snapshot` gives only what is asked: `find` (text or `Key`, case and Vietnamese accents ignored) / `only`
+  (kinds); neither: buttons and inputs. A `find` with no match lists similar labels. Lines show the `Key` (`#save`), the
+  first line the screen name (`post_id-dialog-xoa-bai`, `home-tab-ban-be`).
+- Bridge `--out <dir>` (`$BIST_OUT`): `snapshot` and `run_steps` save every element to
+  `<dir>/snapshot/<platform>/<screen>.txt` (one file per screen, not on production, while loading or after failed
+  steps); `snapshot` `diff` gives the lines that changed; `screenshot` `out` saves the picture and returns only its path.
+- `run_steps` ends with the screen it reached (`find` / `only` for its lines).
+- MCP `check_scripts`: steps of the loaded scripts that would fail on the screen now; `snapshot` says how many.
 - Example adapters (`test/adapters/bist_adapters.dart`): a mocked 4xx / 5xx follows the request's `validateStatus` (an app
   with `validateStatus: (_) => true` gets the answer, as from a real server, instead of an error);
   `BistGoRouterDioProvider.of(() => router)` reads the router on each use (apps that make a new router, e.g. when the

@@ -20,6 +20,8 @@ Usage: dart run flutter_bist:bist_mcp [options]
   --device <id>    Android device for adb (default: \$ANDROID_SERIAL, or the only device connected)
   --no-adb         Do not run adb forward (iOS simulator, desktop app)
   --simulator <id> iOS simulator for the device_* tools (default: booted)
+  --out <dir>      Folder for snapshot files (<dir>/snapshot/<platform>/<screen>.txt, one per screen, replaced) and
+                   relative screenshot `out` paths (default: \$BIST_OUT; none: nothing saved)
   -h, --help       This text
 
 Claude Code:  claude mcp add bist -- dart run flutter_bist:bist_mcp
@@ -30,6 +32,9 @@ String? _token;
 String? _device;
 bool _adb = true;
 String _simulator = 'booted';
+
+/// Folder of the snapshot files and saved screenshots (`--out`); `null`: nothing saved
+String? _out;
 
 /// Protocol version agreed in `initialize` (sent as MCP-Protocol-Version)
 String? _protocol;
@@ -47,6 +52,7 @@ Future<void> main(List<String> args) async {
   var host = 'localhost';
   _token = Platform.environment['BIST_MCP_TOKEN'];
   _device = Platform.environment['ANDROID_SERIAL'];
+  _out = Platform.environment['BIST_OUT'];
   for (var i = 0; i < args.length; i++) {
     String next() => i + 1 < args.length ? args[++i] : _fail('${args[i]} needs a value');
     switch (args[i]) {
@@ -62,6 +68,8 @@ Future<void> main(List<String> args) async {
         _adb = false;
       case '--simulator':
         _simulator = next();
+      case '--out':
+        _out = next();
       case '-h' || '--help':
         stdout.write(_usage);
         return;
@@ -115,7 +123,19 @@ Future<void> _handle(String line) async {
     _send({'jsonrpc': '2.0', 'id': id, 'result': await _runDeviceTool(tool, args)});
     return;
   }
-  final (status, body) = await _post(line, retry: true);
+  final args = method == 'tools/call' && params['arguments'] is Map ? params['arguments'] as Map : const {};
+  var forward = line;
+  if (_out != null && (tool == 'snapshot' || tool == 'run_steps')) {
+    // Ask the app for the file content too (it cannot write on this computer)
+    forward = jsonEncode({
+      ...msg! as Map,
+      'params': {
+        ...params,
+        'arguments': {...args, '_save': true},
+      },
+    });
+  }
+  final (status, body) = await _post(forward, retry: true);
   if (status == null) {
     // App not reachable
     if (id == null) return; // a notification: nothing to answer
@@ -162,10 +182,101 @@ Future<void> _handle(String line) async {
   if (method == 'tools/list' && body is Map && body['result'] is Map && (body['result'] as Map)['tools'] is List) {
     ((body['result'] as Map)['tools'] as List).addAll(_deviceTools);
   }
+  if (method == 'tools/call' && body is Map && body['result'] is Map) {
+    final result = body['result'] as Map;
+    if (result['bistSave'] is Map) _saveSnapshot(result, result.remove('bistSave') as Map, args);
+    if (tool == 'screenshot' && args['out'] is String) _saveScreenshot(result, args['out'] as String);
+  }
   if (body != null) {
     _send(body);
   } else if (status >= 400 && id != null) {
     _send(_error(id, -32000, 'App MCP server: HTTP $status${status == 401 ? ' (wrong or missing --token)' : ''}'));
+  }
+}
+
+// ==== Snapshot files, saved screenshots ====
+
+/// Adds a text line to [result]'s first text content
+void _note(Map result, String text) {
+  final content = result['content'];
+  final first = content is List ? content.whereType<Map>().where((c) => c['type'] == 'text').lastOrNull : null;
+  if (first != null) {
+    first['text'] = '${first['text']}\n$text';
+  } else if (content is List) {
+    content.add({'type': 'text', 'text': text});
+  }
+}
+
+/// Writes the snapshot file the app sent (`bistSave`: platform, screen, text, skip) to
+/// `<--out>/snapshot/<platform>/<screen>.txt`; with `diff` (true: the file it replaces; a path: that file) adds the lines
+/// that changed (filtered by `find`)
+void _saveSnapshot(Map result, Map save, Map args) {
+  final text = save['text'];
+  final screen = save['screen'];
+  if (text is! String || screen is! String) return;
+  final file = File('$_out/snapshot/${save['platform']}/$screen.txt');
+  final diff = args['diff'];
+  String? before;
+  var since = '';
+  if (diff == true || (diff is String && diff.isNotEmpty)) {
+    final old = diff is String ? File(diff) : file;
+    before = old.existsSync() ? old.readAsStringSync() : null;
+    if (before == null) _note(result, 'diff: no earlier file ${old.path}');
+    since = old.path;
+  }
+  if (save['skip'] != null) {
+    _note(result, 'file not replaced (${save['skip']}): ${file.path}');
+  } else {
+    try {
+      file.parent.createSync(recursive: true);
+      final tmp = File('${file.path}.tmp')..writeAsStringSync(text);
+      tmp.renameSync(file.path);
+      _note(result, 'file: ${file.path}');
+    } on FileSystemException catch (e) {
+      _note(result, 'file not saved: ${e.message} (${file.path})');
+    }
+  }
+  if (before != null) _note(result, _diff(before, text, since, args['find']));
+}
+
+/// Element lines removed (`-`) / added (`+`) from [before] to [after] (header lines `#` ignored), kept by [find]
+String _diff(String before, String after, String since, Object? find) {
+  List<String> lines(String s) => s.split('\n').where((l) => l.isNotEmpty && !l.startsWith('#')).toList();
+  final a = lines(before), b = lines(after);
+  final left = [...b];
+  final removed = <String>[];
+  for (final l in a) {
+    if (!left.remove(l)) removed.add(l);
+  }
+  final right = [...a];
+  final added = <String>[];
+  for (final l in b) {
+    if (!right.remove(l)) added.add(l);
+  }
+  final f = find is String && find.isNotEmpty ? find.toLowerCase() : null;
+  final out = [for (final l in removed) '- $l', for (final l in added) '+ $l'].where((l) => f == null || l.toLowerCase().contains(f)).toList();
+  final time = RegExp(r'^# route .* · (.+)$', multiLine: true).firstMatch(before)?.group(1);
+  final head = 'diff since $since${time == null ? '' : ' ($time)'}';
+  if (out.isEmpty) return '$head: no change${f == null ? '' : ' matching "$find"'}';
+  return [head, ...out.take(80), if (out.length > 80) '… ${out.length - 80} more'].join('\n');
+}
+
+/// Writes the screenshot of [result] to [path] (relative: under `--out`, else the current folder) and replaces the
+/// picture with its path, so it does not go into the agent's context
+void _saveScreenshot(Map result, String path) {
+  final content = result['content'];
+  final image = content is List ? content.whereType<Map>().where((c) => c['type'] == 'image').firstOrNull : null;
+  if (image == null || image['data'] is! String) return;
+  final file = File(path.startsWith('/') || _out == null ? path : '$_out/$path');
+  try {
+    final bytes = base64Decode(image['data'] as String);
+    file.parent.createSync(recursive: true);
+    file.writeAsBytesSync(bytes);
+    result['content'] = [
+      {'type': 'text', 'text': 'saved ${file.path} (${(bytes.length / 1024).ceil()} KB)'},
+    ];
+  } on Object catch (e) {
+    _note(result, 'not saved to ${file.path}: $e');
   }
 }
 

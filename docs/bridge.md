@@ -64,6 +64,7 @@ Then restart the agent session so it loads the server. Check with `/mcp` (Claude
 | `--host <h>` | `localhost` | A device on Wi-Fi: its IP (no adb forward then) |
 | `--no-adb` | – | iOS simulator, desktop app |
 | `--simulator <id>` | `booted` | Several iOS simulators are booted: the one the `device_*` tools use |
+| `--out <dir>` | `$BIST_OUT` | Save snapshot files (`<dir>/snapshot/<platform>/<screen>.txt`) and `screenshot` `out` files ([MCP](mcp.md)) |
 
 ## 3. Use it
 
@@ -72,10 +73,10 @@ A typical session:
 
 1. `app_info`: which server the app uses. Stop if it is production.
 2. `device_permission` (before the app starts) when the feature needs photos, location, microphone…
-3. `snapshot`: the screen as short lines with refs (`e3 button "Save" @120,640`), far fewer tokens than a screenshot.
+3. `snapshot` with `find` / `only`: only the lines asked for (`e3 button "Save" #save @120,640`), far fewer tokens than a screenshot; the whole screen is in its snapshot file (`--out`).
 4. `tap_ref` or `run_steps` for a whole flow (`[{"cmd":"tap","text":"Diary"},{"cmd":"input","text":"Title","value":"Hi"}]`).
 5. When a step fails: `logs` with `errors: true`, then `read_file` for the step log.
-6. `screenshot` only when someone needs to see the screen.
+6. `screenshot` only when someone needs to see the screen; with `out` it is saved to a file and only the path comes back.
 
 ### 3.1. Device tools
 
