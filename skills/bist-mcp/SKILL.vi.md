@@ -20,7 +20,8 @@ Hướng dẫn: `docs/vi/bridge.vi.md` của flutter_bist; danh sách công cụ
 2. **Một luồng được mô tả bằng lời**:
    - `snapshot` – màn hình dưới dạng các dòng kèm mã ref, ví dụ `e3 button "Save" #save @120,640`. Hỏi bằng `find` (điều code
      nói phải có) hoặc `only: "button,input"`; không có thì chỉ trả nút và ô nhập. Cả màn nằm trong tệp được nêu (cầu nối
-     `--out`): chỉ đọc khi cần. `diff: true` khi cần xem dữ liệu đổi.
+     `--out`): chỉ đọc khi cần. `diff: true` khi cần xem dữ liệu đổi. Dòng thẻ `button "Tên · Admin · …" #me-card`: tìm
+     bằng `id`, thêm `text` + `match: "contains"`, hoặc `inside: "me-card"`.
    - Viết kịch bản theo từng màn: `nav` tới route gần nhất, một `snapshot`, các bước của màn trong một `run_steps` (kết
      quả cho biết màn đi tới), rồi sang màn sau; cuối cùng `run` cả kịch bản một lần.
    - `check_scripts` (hoặc dòng `scripts:` của `snapshot`): các bước của kịch bản đã lưu sẽ lỗi ở màn này.

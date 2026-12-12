@@ -29,15 +29,16 @@ Every finding command accepts these properties; the widget must match **all** of
 |---|---|
 | `text` | Visible text, input label / hint, tooltip, Semantics label (plus what `BistProvider.textsOf` returns) |
 | `match` | How `text` / `value` compare: `exact` (default), `contains`, `regex`; with only `route` (expect / notExpect): how the route compares |
-| `id` | `ValueKey` of the widget (or an ancestor close to the text) |
+| `id` | `ValueKey` of the widget. With `text`: a text anywhere inside the element with that Key, or the joined label its snapshot line shows (`id: "me-card", text: "Butta Review", match: "contains"`) |
 | `type` | `button`, `input`, `text`, `image`, `checkbox` (also switches), `radio`, `dropdown` |
 | `icon` | Icon of icon-only buttons: Material icon name (`add`, `close`, `delete`, `edit`, `logout`, `menu`, `more_vert`, `search`, `send`, `settings`, …) or image / SVG icon file name without folder, extension and `ic_` prefix (`assets/icons/ic_save.svg` → `save`; SVG needs the app's provider: `BistProvider.iconOf`) |
 | `route` | Only inside the screen with this route |
-| `inside` | Only inside a block (card, list row, dialog) that contains this exact text |
+| `inside` | Only inside the element with this `Key` (its whole subtree), or a block (card, list row, dialog) that contains this exact text |
 
-The runner waits up to `timeout` (default 5000 ms), scrolls the largest list that can scroll when the widget isn't on
-screen (while it still scrolls through a long page – a `Key` at its end, not built yet – it goes on up to 15 s past
-`timeout`), and closes the keyboard when it covers the widget. `type: button` also matches a disabled button, including
+The runner waits up to `timeout` (default 5000 ms), scrolls the largest list that can scroll when a step with `id` or an
+exact `text` isn't on screen (while it still scrolls through a long page – a `Key` at its end, not built yet – it goes on
+up to 15 s past `timeout`; `contains` / `regex`, a type or an icon alone do not scroll), puts the list back where it was
+when the widget is not found, and closes the keyboard when it covers the widget. `type: button` also matches a disabled button, including
 an `InkWell` / `GestureDetector` without `onTap`.
 
 Options of every step: `timeout` (ms), `note` (shown in Test results and the logs), `shot` (screenshot even when it passes), `onError`
