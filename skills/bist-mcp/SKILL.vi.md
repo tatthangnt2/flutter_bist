@@ -18,7 +18,12 @@ Hướng dẫn: `docs/vi/bridge.vi.md` của flutter_bist; danh sách công cụ
 ## Các bước
 1. **Kịch bản có sẵn**: `list_scripts` → `run` (bộ kiểm thử dài: `wait: false`, sau đó `results`). Báo trạng thái và lỗi của từng bài kiểm thử.
 2. **Một luồng được mô tả bằng lời**:
-   - `snapshot` – màn hình dưới dạng các dòng kèm mã ref, ví dụ `e3 button "Save" @120,640`. Đọc cái này, không chụp ảnh màn hình.
+   - `snapshot` – màn hình dưới dạng các dòng kèm mã ref, ví dụ `e3 button "Save" #save @120,640`. Hỏi bằng `find` (điều code
+     nói phải có) hoặc `only: "button,input"`; không có thì chỉ trả nút và ô nhập. Cả màn nằm trong tệp được nêu (cầu nối
+     `--out`): chỉ đọc khi cần. `diff: true` khi cần xem dữ liệu đổi.
+   - Viết kịch bản theo từng màn: `nav` tới route gần nhất, một `snapshot`, các bước của màn trong một `run_steps` (kết
+     quả cho biết màn đi tới), rồi sang màn sau; cuối cùng `run` cả kịch bản một lần.
+   - `check_scripts` (hoặc dòng `scripts:` của `snapshot`): các bước của kịch bản đã lưu sẽ lỗi ở màn này.
    - Thao tác: `tap_ref` (trả về snapshot mới) hoặc `run_steps` với nhiều bước một lần, ví dụ
      `[{"cmd":"tap","text":"Diary"},{"cmd":"input","text":"Title","value":"Hi"},{"cmd":"tap","text":"Save"},{"cmd":"expect","text":"Saved"}]`.
      Bước tạo mới / thay đổi dữ liệu: `writes: true`.
@@ -28,7 +33,7 @@ Hướng dẫn: `docs/vi/bridge.vi.md` của flutter_bist; danh sách công cụ
    - Hộp thoại hệ thống, cảnh 3D, video, bản đồ: `device_ocr` (có thể kèm `find`) đọc chữ trên toàn bộ màn hình thiết bị.
    - Deep link: `device_open_url`. Thông báo đẩy trên iOS Simulator: `device_push`.
 4. **Độ mượt**: `run_steps` với `{"cmd":"perf","mode":"start"}`, các bước cuộn / mở màn hình, rồi `{"cmd":"perf","mode":"stop","maxP90Ms":16}`. Số đo trên máy ảo hoặc bản Debug chỉ dùng để so sánh trước và sau.
-5. **Ảnh chụp màn hình** (`screenshot`) chỉ dùng làm bằng chứng cho lỗi giao diện hoặc khi người dùng muốn xem màn hình (mỗi ảnh khoảng 2.600 token).
+5. **Ảnh chụp màn hình** (`screenshot`) chỉ dùng làm bằng chứng cho lỗi giao diện hoặc khi người dùng muốn xem màn hình (mỗi ảnh khoảng 2.600 token); `out` lưu ảnh ra tệp, chỉ trả đường dẫn.
 
 ## Báo cáo
 Mỗi mục kiểm tra một dòng; không dán log hay cây giao diện:

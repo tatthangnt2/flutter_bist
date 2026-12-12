@@ -60,6 +60,7 @@ Sau đó khởi động lại phiên của AI Agent để nạp server. Kiểm t
 | `--host <h>` | `localhost` | Thiết bị kết nối qua Wi-Fi: địa chỉ IP của thiết bị (khi đó không chạy `adb forward`). |
 | `--no-adb` | – | iOS Simulator, ứng dụng desktop. |
 | `--simulator <id>` | `booted` | Có nhiều iOS Simulator đang bật: chọn máy mà các công cụ `device_*` sử dụng. |
+| `--out <dir>` | `$BIST_OUT` | Lưu tệp snapshot (`<dir>/snapshot/<nền tảng>/<tên màn>.txt`) và tệp `out` của `screenshot` ([MCP](mcp.vi.md)). |
 
 ## 3. Sử dụng
 
@@ -67,10 +68,10 @@ AI Agent tự gọi các công cụ; người dùng chỉ cần mô tả bằng 
 
 1. `app_info`: ứng dụng đang dùng máy chủ nào. Dừng lại nếu là Production.
 2. `device_permission` (trước khi ứng dụng chạy) khi tính năng cần quyền ảnh, vị trí, micro…
-3. `snapshot`: nội dung màn hình dưới dạng các dòng ngắn kèm mã ref (`e3 button "Save" @120,640`), tốn ít token hơn nhiều so với ảnh chụp màn hình.
+3. `snapshot` kèm `find` / `only`: chỉ các dòng cần (`e3 button "Save" #save @120,640`), tốn ít token hơn nhiều so với ảnh chụp màn hình; cả màn nằm trong tệp snapshot (`--out`).
 4. `tap_ref`, hoặc `run_steps` cho cả một luồng (`[{"cmd":"tap","text":"Diary"},{"cmd":"input","text":"Title","value":"Hi"}]`).
 5. Khi một bước thất bại: `logs` với `errors: true`, sau đó `read_file` để đọc log của bước.
-6. `screenshot` chỉ khi có người cần xem màn hình.
+6. `screenshot` chỉ khi có người cần xem màn hình; có `out` thì ảnh được lưu ra tệp, chỉ trả đường dẫn.
 
 ### 3.1. Công cụ thiết bị
 

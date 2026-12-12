@@ -119,6 +119,70 @@ void main() {
     }
   }, timeout: const Timeout(Duration(minutes: 2)));
 
+  test('--out: saves the snapshot file the app sends, diff, screenshot out (file instead of the picture)', () async {
+    final out = Directory.systemTemp.createTempSync('bist_out');
+    // A fake app: answers snapshot with a file text (changes on the 2nd call) and screenshot with a picture
+    final asked = <Map<String, Object?>>[];
+    var n = 0;
+    final app = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    app.listen((req) async {
+      final m = jsonDecode(await utf8.decoder.bind(req).join()) as Map<String, Object?>;
+      final p = (m['params'] as Map?) ?? const {};
+      final args = (p['arguments'] as Map?)?.cast<String, Object?>() ?? const <String, Object?>{};
+      asked.add(args);
+      final result = switch (p['name']) {
+        'snapshot' => {
+          'content': [
+            {'type': 'text', 'text': 'screen me · route /me · 2 elements'},
+          ],
+          'bistSave': {
+            'platform': 'ios',
+            'screen': 'me',
+            'text': '# flutter_bist snapshot 1 · me\n# route /me · 2026-12-12 10:00\nbutton "Lưu"\ntext "Số dư ${++n == 1 ? 10 : 20}"',
+          },
+        },
+        'screenshot' => {
+          'content': [
+            {
+              'type': 'image',
+              'data': base64Encode([1, 2, 3]),
+              'mimeType': 'image/jpeg',
+            },
+          ],
+        },
+        _ => {'content': <Object?>[]},
+      };
+      req.response
+        ..headers.contentType = ContentType.json
+        ..write(jsonEncode({'jsonrpc': '2.0', 'id': m['id'], 'result': result}));
+      await req.response.close();
+    });
+    final bridge = await _Bridge.start(app.port, env: {'BIST_OUT': out.path});
+    String text(Map<String, Object?> r) => (((r['result']! as Map)['content']! as List).first as Map)['text']! as String;
+    Future<Map<String, Object?>> call(int id, String name, Map<String, Object?> args) => bridge.call(id, 'tools/call', {'name': name, 'arguments': args});
+    try {
+      final first = await call(1, 'snapshot', {'find': 'Lưu'});
+      expect(asked.last['_save'], isTrue);
+      expect((first['result']! as Map).containsKey('bistSave'), isFalse);
+      final file = File('${out.path}/snapshot/ios/me.txt');
+      expect(text(first), contains('file: ${file.path}'));
+      expect(file.readAsStringSync(), contains('text "Số dư 10"'));
+      final second = text(await call(2, 'snapshot', {'diff': true}));
+      expect(second, contains('diff since ${file.path} (2026-12-12 10:00)'));
+      expect(second, contains('- text "Số dư 10"\n+ text "Số dư 20"'));
+      expect(second, isNot(contains('button "Lưu"')));
+      expect(file.readAsStringSync(), contains('text "Số dư 20"'));
+      final shot = await call(3, 'screenshot', {'out': 'screenshot/ios/me.jpg'});
+      expect(text(shot), startsWith('saved ${out.path}/screenshot/ios/me.jpg'));
+      expect(((shot['result']! as Map)['content']! as List).length, 1);
+      expect(File('${out.path}/screenshot/ios/me.jpg').readAsBytesSync(), [1, 2, 3]);
+    } finally {
+      bridge.process.kill();
+      await app.close(force: true);
+      out.deleteSync(recursive: true);
+    }
+  }, timeout: const Timeout(Duration(minutes: 2)));
+
   test('device tools run on the computer, also without the app (simctl / adb commands)', () async {
     final bridge = await _Bridge.start(await _freePort(), env: {'BIST_MCP_DRY_RUN': '1'});
     String text(Map<String, Object?> r) => (((r['result']! as Map)['content']! as List).first as Map)['text']! as String;

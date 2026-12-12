@@ -23,7 +23,12 @@ of the project (or your agent's skills folder).
 ## Steps
 1. **Existing script**: `list_scripts` → `run` (long suite: `wait: false`, then `results`). Report each test's status and error.
 2. **A flow described in words**:
-   - `snapshot` – the screen as lines with refs, e.g. `e3 button "Save" @120,640`. Read this, not a screenshot.
+   - `snapshot` – the screen as lines with refs, e.g. `e3 button "Save" #save @120,640`. Ask with `find` (what the code
+     says should be there) or `only: "button,input"`; without them it gives buttons and inputs only. The whole screen is
+     in the file it names (bridge `--out`): read it only when needed. `diff: true` for data that changed.
+   - Write a script screen by screen: `nav` to the closest route, one `snapshot`, the steps of that screen in one
+     `run_steps` (it ends with the screen it reached), then the next screen; at the end `run` the whole script once.
+   - `check_scripts` (or the `scripts:` line of `snapshot`): steps of saved scripts that would fail on this screen.
    - Act: `tap_ref` (returns the new snapshot) or `run_steps` with several steps at once, e.g.
      `[{"cmd":"tap","text":"Diary"},{"cmd":"input","text":"Title","value":"Hi"},{"cmd":"tap","text":"Save"},{"cmd":"expect","text":"Saved"}]`.
      Steps that create / change data: `writes: true`.
@@ -34,7 +39,7 @@ of the project (or your agent's skills folder).
    - Deep link: `device_open_url`. Push on the iOS simulator: `device_push`.
 4. **Smoothness**: `run_steps` with `{"cmd":"perf","mode":"start"}`, the scroll / open steps, then
    `{"cmd":"perf","mode":"stop","maxP90Ms":16}`. Numbers from a simulator or a debug build only compare before / after.
-5. **Screenshot** (`screenshot`) only as evidence of a visual bug or when the user wants to see the screen (~2,600 tokens each).
+5. **Screenshot** (`screenshot`) only as evidence of a visual bug or when the user wants to see the screen (~2,600 tokens each); `out` saves it to a file and returns only the path.
 
 ## Report
 One row per check; no logs or trees pasted:

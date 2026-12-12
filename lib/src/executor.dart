@@ -1265,10 +1265,15 @@ class _BistExecutor {
   /// buttons, inputs, checkboxes… with their label and state, then the other texts; a ref per line for `tap_ref`. Texts inside
   /// a listed button / input are its label, not separate lines. Values of password inputs are hidden.
   static List<String> _snapshot({int max = 60}) {
+    final all = _snapLines();
+    return [for (final l in all.take(max)) l.line, if (all.length > max) '… ${all.length - max} more (scroll, or find with run_steps)'];
+  }
+
+  /// Every element on screen (no limit), each with a fresh ref – see [_snapshot]
+  static List<_SnapLine> _snapLines() {
     _refs.clear();
-    final lines = <String>[];
+    final lines = <_SnapLine>[];
     final owners = <Element>{};
-    var more = 0;
     for (final e in _all((e) => _W.widgetOf(e.widget) != null || _W.textOf(e.widget) != null)) {
       final type = _W.widgetOf(e.widget);
       var inOwner = false;
@@ -1279,16 +1284,24 @@ class _BistExecutor {
       final label = type == null ? _W.textOf(e.widget)!.trim() : _labelOf(e);
       if (type == null && label.isEmpty) continue;
       if (type != null) owners.add(e);
-      if (lines.length >= max) {
-        more++;
-        continue;
-      }
       final ref = 'e${_refs.length + 1}';
       _refs[ref] = e;
-      lines.add('$ref ${type?.name ?? 'text'} "${_cut(label)}"${type == null ? '' : _shortState(e)} @${r.center.dx.round()},${r.center.dy.round()}');
+      lines.add(_SnapLine(ref, type?.name ?? 'text', _cut(label), type == null ? null : _keyAround(e), type == null ? '' : _shortState(e), r.center));
     }
-    if (more > 0) lines.add('… $more more (scroll, or find with run_steps)');
     return lines;
+  }
+
+  /// `Key` of a button / input: on it or a close ancestor (4 levels), as steps find it with `id`
+  static String? _keyAround(Element e) {
+    var key = _keyOf(e.widget);
+    var level = 0;
+    if (key == null) {
+      e.visitAncestorElements((a) {
+        key = _keyOf(a.widget);
+        return key == null && ++level < 4;
+      });
+    }
+    return key;
   }
 
   static String _cut(String s) => s.length > 40 ? '${s.substring(0, 40)}…' : s.replaceAll('\n', ' ');

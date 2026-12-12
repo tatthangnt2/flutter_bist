@@ -54,6 +54,7 @@ Other agents: `.mcp.json` → `{"mcpServers": {"bist": {"command": "dart", "args
 | `--host <h>` | `localhost` | Device on Wi-Fi: its IP (then no adb forward) |
 | `--no-adb` | – | iOS simulator, desktop app |
 | `--simulator <id>` | `booted` | iOS simulator for the `device_*` tools |
+| `--out <dir>` | `$BIST_OUT` | Folder for snapshot files (`<dir>/snapshot/<platform>/<screen>.txt`, one per screen, replaced each time) and relative `screenshot` `out` paths. None: nothing saved |
 
 What the bridge handles for you:
 - **The app is not running yet**: it answers the agent itself (only the `device_*` tools), checks every 2 s, and when the app is up it
@@ -82,14 +83,22 @@ claude mcp add --transport http bist http://192.168.1.20:7357/mcp --header "Auth
 | `list_scripts` | `node?`, `depth?` | Outline: `1.2.3 [case] Name (id: …) – last status {writes, tester, manual}` |
 | `get_script` | `node` | JSON of the node (steps, `pre` / `after`, children) |
 | `run` | `node`, `wait?` (true), `skipTester?` (true) | Runs the node with its preconditions, then gives the result tree: status, `error`, `dir` and `files` of each test. Tests outside the target are left out |
-| `run_steps` | `steps`, `name?`, `writes?` | Runs steps written now (script JSON, e.g. `{"cmd":"tap","text":"Save"}`) as one test that is not saved |
+| `run_steps` | `steps`, `name?`, `writes?`, `find?`, `only?` | Runs steps written now (script JSON, e.g. `{"cmd":"tap","text":"Save"}`) as one test that is not saved, then gives the screen it ended on (`Ended on: screen <name> · route … · N elements`; with `find` / `only` also its matching lines, as `snapshot`). The bridge saves its snapshot file unless the steps failed |
 | `results` | `run?` | Runs so far (0 = newest), or the tree of one run |
 | `read_file` | `path` | A `.log` as text, a `.jpg` as an image. Only files under `tempDir()/bist` |
-| `screenshot` | – | The screen now (JPEG) |
+| `screenshot` | `out?` | The screen now (JPEG). With `out` (bridge only): saved to that file (relative to `--out`), only the path is given, so the picture stays out of the agent's context |
 | `screen` | – | Texts on screen now (at most 40) and the route |
-| `snapshot` | `max?` (60) | What is on screen as short lines, one per element: `e3 button "Save" disabled @x,y` (ref, kind, text, state, centre). Text inside a listed button is not repeated, password fields show `***`. Far fewer tokens than a screenshot |
+| `snapshot` | `find?`, `only?`, `max?` (60), `diff?` | What is on screen as short lines, one per element: `e3 button "Save" #save disabled @x,y` (ref, kind, text, `Key`, state, centre), after a first line `screen <name> · route … · N elements`. Only the lines kept by `find` (text or `Key` contains it, case and Vietnamese accents ignored) and `only` (kinds, e.g. `"button,input"`); neither: buttons, inputs, checkboxes, no plain texts. A `find` with no match lists up to 3 similar labels. Text inside a listed button is not repeated, password fields show `***`. With the bridge and `--out`, every element is saved to the screen's file (see below); `diff: true` gives the lines that changed since that file, `diff: "<path>"` since another file |
+| `check_scripts` | – | Steps of the loaded scripts that run on this screen (after a `nav` to its route with no tap in between, or with `route:`) and whose element is not on it now – a script that would fail here. No waiting, no scrolling. `snapshot` adds a line `scripts: N steps not on this screen` when there are some |
 | `tap_ref` | `ref` | Taps the element with this ref from the last `snapshot`, then gives a new snapshot. Refs are only valid until the next snapshot |
 | `logs` | `errors?`, `tag?`, `limit?` (30) | Newest app logs (API calls, errors), one short line each, oldest first; values of secret-looking keys hidden |
+
+**Snapshot files** (bridge with `--out`): `snapshot` and `run_steps` save every element of the screen to
+`<out>/snapshot/<platform>/<screen>.txt` – no refs, no positions, so two files compare line by line. The screen name is
+the route without parameters (`/post/123?x=1` → `post_id`), then `-dialog-<title>` when a dialog or bottom sheet is open,
+or `-tab-<tab>` for the selected tab of a `TabBar`. One file per screen, replaced each time; the first lines give the
+app, device, server, route and time. Not replaced on a production server, while a progress indicator shows, or after
+failed steps. Agents read the file only when the filtered answer is not enough.
 
 A node is a number (`1.2.3`) or an id. Only one run at a time: a second `run` while one is going gives an error. Use
 `wait: false` and then `results` for long suites, because some agents stop waiting after about a minute.

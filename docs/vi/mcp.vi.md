@@ -48,6 +48,7 @@ Các AI Agent khác: `.mcp.json` → `{"mcpServers": {"bist": {"command": "dart"
 | `--host <h>` | `localhost` | Thiết bị kết nối qua Wi-Fi: địa chỉ IP của thiết bị (khi đó không chạy `adb forward`). |
 | `--no-adb` | – | iOS Simulator, ứng dụng desktop. |
 | `--simulator <id>` | `booted` | iOS Simulator mà các công cụ `device_*` sử dụng. |
+| `--out <dir>` | `$BIST_OUT` | Thư mục lưu tệp snapshot (`<dir>/snapshot/<nền tảng>/<tên màn>.txt`, mỗi màn một tệp, ghi đè mỗi lần) và đường dẫn tương đối của `out` khi `screenshot`. Không có thì không lưu gì. |
 
 Những việc cầu nối tự xử lý:
 - **Ứng dụng chưa chạy:** cầu nối tự trả lời AI Agent (chỉ có các công cụ `device_*`), kiểm tra lại mỗi 2 giây, và khi ứng dụng đã chạy thì gửi `notifications/tools/list_changed`. Các công cụ của ứng dụng sẽ xuất hiện mà không cần khởi động lại AI Agent.
@@ -75,14 +76,22 @@ claude mcp add --transport http bist http://192.168.1.20:7357/mcp --header "Auth
 | `list_scripts` | `node?`, `depth?` | Dàn ý: `1.2.3 [case] Tên (id: …) – trạng thái lần chạy gần nhất {writes, tester, manual}`. |
 | `get_script` | `node` | JSON của node (các bước, `pre` / `after`, node con). |
 | `run` | `node`, `wait?` (true), `skipTester?` (true) | Chạy node cùng các điều kiện trước của nó, sau đó trả về cây kết quả: trạng thái, `error`, `dir` và `files` của từng bài kiểm thử. Các bài kiểm thử nằm ngoài node được chọn không được đưa vào. |
-| `run_steps` | `steps`, `name?`, `writes?` | Chạy các bước vừa viết (JSON của kịch bản, ví dụ `{"cmd":"tap","text":"Save"}`) như một bài kiểm thử không được lưu lại. |
+| `run_steps` | `steps`, `name?`, `writes?`, `find?`, `only?` | Chạy các bước vừa viết (JSON của kịch bản, ví dụ `{"cmd":"tap","text":"Save"}`) như một bài kiểm thử không được lưu lại, rồi cho biết màn hình lúc kết thúc (`Ended on: screen <tên> · route … · N elements`; có `find` / `only` thì kèm các dòng khớp, như `snapshot`). Cầu nối lưu tệp snapshot của màn đó, trừ khi các bước lỗi. |
 | `results` | `run?` | Danh sách các lần chạy (0 = mới nhất), hoặc cây kết quả của một lần chạy. |
 | `read_file` | `path` | Tệp `.log` trả về dạng văn bản, tệp `.jpg` trả về dạng ảnh. Chỉ đọc các tệp trong `tempDir()/bist`. |
-| `screenshot` | – | Ảnh màn hình hiện tại (JPEG). |
+| `screenshot` | `out?` | Ảnh màn hình hiện tại (JPEG). Có `out` (chỉ qua cầu nối): lưu ra tệp đó (tương đối theo `--out`), chỉ trả đường dẫn, ảnh không vào ngữ cảnh của agent. |
 | `screen` | – | Các văn bản đang hiển thị trên màn hình (tối đa 40) và route hiện tại. |
-| `snapshot` | `max?` (60) | Nội dung màn hình dưới dạng các dòng ngắn, mỗi phần tử một dòng: `e3 button "Save" disabled @x,y` (mã ref, loại, văn bản, trạng thái, tâm). Văn bản nằm trong một nút đã liệt kê không lặp lại; ô mật khẩu hiển thị `***`. Tốn ít token hơn nhiều so với ảnh chụp màn hình. |
+| `snapshot` | `find?`, `only?`, `max?` (60), `diff?` | Nội dung màn hình dưới dạng các dòng ngắn, mỗi phần tử một dòng: `e3 button "Save" #save disabled @x,y` (mã ref, loại, văn bản, `Key`, trạng thái, tâm), sau dòng đầu `screen <tên> · route … · N elements`. Chỉ trả các dòng khớp `find` (văn bản hoặc `Key` có chứa, không phân biệt hoa thường và dấu tiếng Việt) và `only` (loại, ví dụ `"button,input"`); không có cả hai thì trả nút, ô nhập, ô chọn, không trả văn bản thường. `find` không khớp thì gợi ý tối đa 3 nhãn gần giống. Văn bản nằm trong một nút đã liệt kê không lặp lại; ô mật khẩu hiển thị `***`. Qua cầu nối có `--out`, mọi phần tử được lưu vào tệp của màn (xem dưới); `diff: true` trả các dòng đổi so với tệp đó, `diff: "<đường dẫn>"` so với tệp khác. |
+| `check_scripts` | – | Các bước của kịch bản đã nạp chạy ở màn này (sau `nav` tới route của màn mà chưa chạm gì, hoặc có `route:`) nhưng phần tử không có trên màn: kịch bản sẽ lỗi ở đây. Không chờ, không cuộn. Có bước như vậy thì `snapshot` thêm dòng `scripts: N steps not on this screen`. |
 | `tap_ref` | `ref` | Chạm vào phần tử có mã ref này trong lần `snapshot` gần nhất, sau đó trả về snapshot mới. Mã ref chỉ dùng được tới lần snapshot tiếp theo. |
 | `logs` | `errors?`, `tag?`, `limit?` (30) | Các log mới nhất của ứng dụng (lời gọi API, lỗi), mỗi log một dòng ngắn, cũ trước mới sau; giá trị của các khóa có vẻ là bí mật được ẩn đi. |
+
+**Tệp snapshot** (cầu nối có `--out`): `snapshot` và `run_steps` lưu mọi phần tử của màn vào
+`<out>/snapshot/<nền tảng>/<tên màn>.txt`, không có mã ref và toạ độ, nên so được hai tệp theo từng dòng. Tên màn là route
+bỏ tham số (`/post/123?x=1` → `post_id`), thêm `-dialog-<tiêu đề>` khi đang mở hộp thoại hoặc bottom sheet, hoặc
+`-tab-<tab>` theo tab đang chọn của `TabBar`. Mỗi màn một tệp, ghi đè mỗi lần; các dòng đầu ghi ứng dụng, thiết bị, máy
+chủ, route, thời gian. Không ghi đè khi máy chủ là production, khi đang hiện vòng tải, hoặc sau các bước lỗi. Agent chỉ
+đọc tệp khi kết quả đã lọc chưa đủ.
 
 Một node được chỉ định bằng số thứ tự (`1.2.3`) hoặc id. Mỗi lúc chỉ có một lần chạy: gọi `run` khi một lần chạy khác đang diễn ra sẽ nhận lỗi. Với các bộ kiểm thử dài, dùng `wait: false` rồi gọi `results`, vì một số AI Agent ngừng chờ sau khoảng một phút.
 

@@ -252,7 +252,7 @@ void main() {
           ),
         ),
       );
-      final snap = _textOf(await _call(tester, 'snapshot'));
+      final snap = _textOf(await _call(tester, 'snapshot', {'only': 'text,input,button'}));
       expect(snap, contains('text "Count 0"'));
       expect(snap, contains('input "Phone" value "0900123456"'));
       expect(snap, contains('input "Password" value "***"'));
@@ -263,6 +263,147 @@ void main() {
       expect(after, contains('text "Count 1"'));
       final bad = await _call(tester, 'tap_ref', {'ref': 'e999'});
       expect(bad['isError'], isTrue);
+    });
+
+    Future<void> form(WidgetTester tester, {bool loading = false}) => tester.pumpWidget(
+      MaterialApp(
+        navigatorObservers: [Bist.navigatorObserver],
+        home: Scaffold(
+          body: Column(
+            children: [
+              const Text('Tài khoản'),
+              const TextField(decoration: InputDecoration(labelText: 'Phone')),
+              ElevatedButton(key: const ValueKey('save'), onPressed: () {}, child: const Text('Lưu thay đổi')),
+              ElevatedButton(onPressed: () {}, child: const Text('Thiết lập')),
+              if (loading) const CircularProgressIndicator(),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    testWidgets('snapshot: buttons and inputs by default; find (accents ignored) / only; similar labels; Key', (tester) async {
+      await form(tester);
+      final all = _textOf(await _call(tester, 'snapshot'));
+      expect(all, startsWith('screen root · route'));
+      expect(all, contains('(1 texts not shown'));
+      expect(all, contains('button "Lưu thay đổi" #save'));
+      expect(all, contains('input "Phone"'));
+      expect(all, isNot(contains('text "Tài khoản"')));
+      final found = _textOf(await _call(tester, 'snapshot', {'find': 'luu'}));
+      expect(found, contains('button "Lưu thay đổi"'));
+      expect(found, isNot(contains('Thiết lập')));
+      final texts = _textOf(await _call(tester, 'snapshot', {'only': 'text'}));
+      expect(texts, contains('text "Tài khoản"'));
+      expect(texts, isNot(contains('button')));
+      final none = _textOf(await _call(tester, 'snapshot', {'find': 'Thiết lập tài khoản'}));
+      expect(none, contains('0/4 match "Thiết lập tài khoản"'));
+      expect(none, contains('similar: e'));
+      expect(none, contains('"Thiết lập"'));
+    });
+
+    testWidgets('snapshot with _save (the bridge): file text without refs; not on production or while loading', (tester) async {
+      await form(tester);
+      final r = await _call(tester, 'snapshot', {'_save': true, 'find': 'Phone'});
+      final save = r['bistSave']! as Map;
+      expect(save['screen'], 'root');
+      expect(save['skip'], isNull);
+      final text = save['text']! as String;
+      expect(text, startsWith('# flutter_bist snapshot 1 · root\n# app Demo'));
+      expect(text, contains('\nbutton "Lưu thay đổi" #save\n'));
+      expect(text, contains('\ntext "Tài khoản"'));
+      expect(text, isNot(contains('@')));
+      expect(_textOf(await _call(tester, 'snapshot')), isNot(contains('bistSave')));
+      expect((await _call(tester, 'snapshot'))['bistSave'], isNull);
+      _provider.production = true;
+      expect(((await _call(tester, 'snapshot', {'_save': true}))['bistSave']! as Map)['skip'], 'production server');
+      _provider.production = false;
+      await form(tester, loading: true);
+      expect(((await _call(tester, 'snapshot', {'_save': true}))['bistSave']! as Map)['skip'], 'still loading');
+    });
+
+    testWidgets('screen names: route without ids, open dialog, selected tab', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorObservers: [Bist.navigatorObserver],
+          initialRoute: '/post/123',
+          onGenerateRoute: (s) => MaterialPageRoute<void>(
+            settings: s,
+            builder: (context) => DefaultTabController(
+              length: 2,
+              initialIndex: 1,
+              child: Scaffold(
+                appBar: const TabBar(
+                  tabs: [
+                    Tab(text: 'Bài viết'),
+                    Tab(text: 'Bình luận'),
+                  ],
+                ),
+                body: Builder(
+                  builder: (context) => TextButton(
+                    onPressed: () => showDialog<void>(
+                      context: context,
+                      builder: (_) => const AlertDialog(title: Text('Xoá bài "Chào"?')),
+                    ),
+                    child: const Text('Xoá'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final save = (await _call(tester, 'snapshot', {'_save': true}))['bistSave']! as Map;
+      expect(save['screen'], 'post_id-tab-binh-luan');
+      await tester.tap(find.text('Xoá'));
+      await tester.pumpAndSettle();
+      final dialog = (await _call(tester, 'snapshot', {'_save': true}))['bistSave']! as Map;
+      expect(dialog['screen'], 'post_id-dialog-xoa-bai');
+    });
+
+    testWidgets('check_scripts: steps after a nav to this route whose element is not on screen; snapshot says so', (tester) async {
+      await form(tester);
+      Bist.instance.add(
+        BistSuite(
+          id: 'form',
+          name: 'Form',
+          units: [
+            BistCase(
+              id: 'edit',
+              name: 'Edit',
+              steps: [
+                nav('/'),
+                b.expect(text: 'Tài khoản'),
+                tap(text: 'Cài đặt'),
+                tap(text: 'Not checked: after a tap'),
+              ],
+            ),
+            BistCase(
+              id: 'other',
+              name: 'Other',
+              steps: [tap(text: 'Elsewhere', route: '/other')],
+            ),
+          ],
+        ),
+      );
+      final check = _textOf(await _call(tester, 'check_scripts'));
+      expect(check, 'screen root: 1 script steps not on screen\nform/edit step 3: tap "Cài đặt"');
+      expect(_textOf(await _call(tester, 'snapshot')), contains('scripts: 1 steps not on this screen (check_scripts)'));
+    });
+
+    testWidgets('run_steps ends with the screen it ended on; find / only add its lines', (tester) async {
+      await form(tester);
+      final r = await _call(tester, 'run_steps', {
+        'steps': [
+          {'cmd': 'expect', 'text': 'Tài khoản'},
+        ],
+        'find': 'Lưu',
+      });
+      final content = r['content']! as List;
+      expect(jsonDecode((content.first as Map)['text'] as String), containsPair('counts', {'passed': 1}));
+      final end = (content.last as Map)['text'] as String;
+      expect(end, startsWith('Ended on:\nscreen root'));
+      expect(end, contains('button "Lưu thay đổi"'));
     });
   });
 
