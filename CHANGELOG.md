@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Docs rewritten: README is the overview with a 4-step Quick start (install, write a script, run on the app, integrate)
+  and screenshots of the BIST box; new `docs/script.md` (writing scripts); `docs/install.md` "Install BIST" takes in
+  `docs/provider.md` (provider, toggles, `showBistOverlay`, theme, script sources); `docs/mcp.md` covers both the MCP
+  Server (in the app) and the MCP Bridge (on the computer, was `docs/bridge.md`). Vietnamese docs in `docs/vi/` now use
+  the same file names as the English ones.
+
 - BIST box like the TLT popup: a draggable "BIST" `FloatingActionButton` (60 % blue); open, a white box 95 % × 85 % of
   the screen over the dimmed app (a tap on the top 10 % / bottom 20 % closes it); title bar ‹ · "BIST v…" with the script
   source and server under it · ⚙. Sections renamed **Scripts** / **Results** (were Test units / Test results), titles
