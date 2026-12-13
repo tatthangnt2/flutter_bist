@@ -443,6 +443,8 @@ class BistMcpServer {
         if (bist.isRunning) throw const _ToolError('A run is in progress');
         final e = _BistExecutor._refs[a['ref']];
         if (e == null || !e.mounted) throw _ToolError('No element ${a['ref']} on screen now – call snapshot again');
+        // Refs are elements of the app (the snapshot leaves the BIST panel out): close the panel that covers them
+        if (BistOwnUi.closeAll()) await Future<void>.delayed(BistTouch.settle);
         final err = await BistTouch.tap(e);
         if (err != null) throw _ToolError(err);
         await Future<void>.delayed(const Duration(milliseconds: 300));
@@ -573,6 +575,7 @@ class BistMcpServer {
     final lines = <String>[
       if (result != null) header,
       if (quiet || a['find'] != null || a['only'] != null) head else '$head ($texts texts not shown: find / only "text")',
+      if (BistOwnUi.isOpen) 'BIST panel is open over the app (left out here): run, run_steps and tap_ref close it first',
       if (!quiet) ...[
         for (final l in kept.take(max)) l.line,
         if (kept.length > max) '… ${kept.length - max} more',

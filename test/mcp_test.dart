@@ -776,4 +776,71 @@ void main() {
       }
     });
   });
+
+  group('BIST panel (BistView.overlay)', () {
+    String all(Map<String, Object?> r) => (r['content']! as List).map((c) => (c as Map)['text']).join('\n');
+
+    Future<void> app(WidgetTester tester, ValueNotifier<int> count) => tester.pumpWidget(
+      MaterialApp(
+        navigatorObservers: [Bist.navigatorObserver],
+        builder: (c, child) => BistView.overlay(c, child, enabled: true),
+        home: Scaffold(
+          body: Center(
+            child: ValueListenableBuilder(
+              valueListenable: count,
+              builder: (context, n, _) => ElevatedButton(key: const ValueKey('add'), onPressed: () => count.value++, child: Text('Add $n')),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    Future<void> openPanel(WidgetTester tester) async {
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Scripts ('), findsOneWidget);
+    }
+
+    testWidgets('open panel: run_steps closes it first (no "Covered"), snapshot leaves it out, tap_ref closes it', (tester) async {
+      final count = ValueNotifier(0);
+      await app(tester, count);
+      await openPanel(tester);
+      final r = await _call(tester, 'run_steps', {
+        'steps': [
+          {'cmd': 'tap', 'id': 'add', 'timeout': 500},
+        ],
+      });
+      expect(all(r), isNot(contains('Covered')));
+      expect(jsonDecode(_textOf(r)), containsPair('status', 'passed'));
+      expect(count.value, 1);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Scripts ('), findsNothing, reason: 'like a run started from the panel, it stays closed');
+
+      await openPanel(tester);
+      final snap = _textOf(await _call(tester, 'snapshot'));
+      expect(snap, contains('BIST panel is open over the app'));
+      expect(snap, contains('button "Add 1" #add'));
+      expect(snap, isNot(contains('Scripts (')));
+      final add = RegExp(r'(e\d+) button "Add 1"').firstMatch(snap)!.group(1)!;
+      final after = await _call(tester, 'tap_ref', {'ref': add});
+      expect(after['isError'], isNot(true), reason: _textOf(after));
+      expect(count.value, 2);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Scripts ('), findsNothing);
+    });
+
+    testWidgets('a step aimed at the BIST button fails with a clear error, not "Covered", and opens nothing', (tester) async {
+      await app(tester, ValueNotifier(0));
+      final r = await _call(tester, 'run_steps', {
+        'steps': [
+          {'cmd': 'tap', 'text': 'BIST', 'timeout': 300},
+        ],
+      });
+      expect(jsonDecode(_textOf(r)), containsPair('status', 'failed'));
+      expect(all(r), isNot(contains('Covered')));
+      expect(all(r), contains('cannot tap the BIST button'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Scripts ('), findsNothing);
+    });
+  });
 }

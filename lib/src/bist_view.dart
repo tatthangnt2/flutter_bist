@@ -70,7 +70,17 @@ Widget _themed(Widget child) => Theme(data: _theme, child: child);
 /// Puts a popup over the nearest Overlay, in [BistView.theme]; [builder] gets the function that removes it
 void _showPopup(BuildContext context, Widget Function(VoidCallback close) builder) {
   OverlayEntry? e;
-  e = OverlayEntry(builder: (_) => _themed(builder(() => e?.remove())));
+  var removed = false;
+  void close() {
+    if (removed || e == null) return;
+    removed = true;
+    e.remove();
+  }
+
+  // A run closes it too: it never covers the app ([BistOwnUi])
+  e = OverlayEntry(
+    builder: (_) => BistOwnUi(onClose: close, child: _themed(builder(close))),
+  );
   Overlay.maybeOf(context)?.insert(e);
 }
 
@@ -145,33 +155,36 @@ class _BistViewState extends State<BistView> {
     return _BistPages(
       state: this,
       text: text,
-      child: _themed(
-        Material(
-          color: Colors.white,
-          child: Column(
-            children: [
-              _Header(
-                text: text,
-                settings: _settings,
-                onBack: _settings ? _pop : widget.onClose,
-                onSettings: () => setState(() => _pages.isEmpty ? _pages.add((_) => const _SettingsPage()) : _pages.clear()),
-              ),
-              Expanded(
-                child: _settings
-                    ? KeyedSubtree(
-                        key: ValueKey(_pages.length),
-                        child: Builder(builder: _pages.last),
-                      )
-                    : ListView(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        children: [
-                          BistView.units(onRun: widget.onRun, localizations: text),
-                          BistView.results(localizations: text),
-                          _DataSection(text: text),
-                        ],
-                      ),
-              ),
-            ],
+      // Scripts never find / tap BIST's own texts and buttons ([BistOwnUi])
+      child: BistOwnUi(
+        child: _themed(
+          Material(
+            color: Colors.white,
+            child: Column(
+              children: [
+                _Header(
+                  text: text,
+                  settings: _settings,
+                  onBack: _settings ? _pop : widget.onClose,
+                  onSettings: () => setState(() => _pages.isEmpty ? _pages.add((_) => const _SettingsPage()) : _pages.clear()),
+                ),
+                Expanded(
+                  child: _settings
+                      ? KeyedSubtree(
+                          key: ValueKey(_pages.length),
+                          child: Builder(builder: _pages.last),
+                        )
+                      : ListView(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          children: [
+                            BistView.units(onRun: widget.onRun, localizations: text),
+                            BistView.results(localizations: text),
+                            _DataSection(text: text),
+                          ],
+                        ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -960,24 +973,28 @@ class _BistOverlayState extends State<_BistOverlay> {
     void close() => setState(() => _open = false);
     final size = MediaQuery.sizeOf(context);
     if (_open) {
-      return Positioned.fill(
-        child: GestureDetector(
-          onTapUp: (e) {
-            final y = e.globalPosition.dy;
-            if (y < .1 * size.height || y > .8 * size.height) close();
-          },
-          child: Container(
-            alignment: Alignment.center,
-            color: const Color(0x40000000),
+      // Every run (MCP, BIST_RUN_IDS, the box itself) closes it first ([BistOwnUi])
+      return BistOwnUi(
+        onClose: close,
+        child: Positioned.fill(
+          child: GestureDetector(
+            onTapUp: (e) {
+              final y = e.globalPosition.dy;
+              if (y < .1 * size.height || y > .8 * size.height) close();
+            },
             child: Container(
-              width: .95 * size.width,
-              height: .85 * size.height,
-              clipBehavior: Clip.antiAlias,
-              decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.all(Radius.circular(12))),
-              // taps inside the box never close it
-              child: GestureDetector(
-                onTapUp: (_) {},
-                child: BistView(onClose: close, onRun: close, localizations: widget.text),
+              alignment: Alignment.center,
+              color: const Color(0x40000000),
+              child: Container(
+                width: .95 * size.width,
+                height: .85 * size.height,
+                clipBehavior: Clip.antiAlias,
+                decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.all(Radius.circular(12))),
+                // taps inside the box never close it
+                child: GestureDetector(
+                  onTapUp: (_) {},
+                  child: BistView(onClose: close, onRun: close, localizations: widget.text),
+                ),
               ),
             ),
           ),
@@ -994,18 +1011,21 @@ class _BistOverlayState extends State<_BistOverlay> {
         child: _BistButton(title: text.title, running: Bist.instance.isRunning, onTap: () => setState(() => _open = true)),
       ),
     );
-    return Positioned(
-      left: pos.dx,
-      top: pos.dy,
-      child: Draggable<Object>(
-        data: Object(),
-        feedback: Material(type: MaterialType.transparency, child: button()),
-        childWhenDragging: const SizedBox.shrink(),
-        onDragEnd: (d) => setState(() {
-          // Keep at least half of the button on screen
-          _pos = Offset(d.offset.dx.clamp(-28, size.width - 28), d.offset.dy.clamp(0, size.height - 28));
-        }),
-        child: button(),
+    // A step aimed at the button fails with a clear error instead of "Covered" (it ignores touches while running)
+    return BistOwnUi(
+      child: Positioned(
+        left: pos.dx,
+        top: pos.dy,
+        child: Draggable<Object>(
+          data: Object(),
+          feedback: Material(type: MaterialType.transparency, child: button()),
+          childWhenDragging: const SizedBox.shrink(),
+          onDragEnd: (d) => setState(() {
+            // Keep at least half of the button on screen
+            _pos = Offset(d.offset.dx.clamp(-28, size.width - 28), d.offset.dy.clamp(0, size.height - 28));
+          }),
+          child: button(),
+        ),
       ),
     );
   }

@@ -987,16 +987,34 @@ class _BistExecutor {
 
   // ==== Finding elements ====
 
-  /// Every element on screen (from [BistProvider.rootContext]) that passes [test]
+  /// Every element on screen (from [BistProvider.rootContext]) that passes [test], not inside BIST's own UI ([BistOwnUi])
+  /// unless [_ownUi]
   static List<Element> _all(bool Function(Element e) test) {
     final rs = <Element>[];
     void visit(Element e) {
+      if (!_ownUi && e.widget is BistOwnUi) return;
       if (test(e)) rs.add(e);
       e.visitChildren(visit);
     }
 
     Bist.instance.provider.rootContext.visitChildElements(visit);
     return rs;
+  }
+
+  /// [_all] also looks inside BIST's own UI (see [_ownUiError])
+  static var _ownUi = false;
+
+  /// A step found nothing in the app but [q] matches BIST's own button / box ([BistOwnUi]): say so instead of "Covered" /
+  /// "Not found" (the button ignores touches while a script runs, the box closes before it)
+  String? _ownUiError(_Query q) {
+    _ownUi = true;
+    try {
+      if (_match(q).isEmpty) return null;
+    } finally {
+      _ownUi = false;
+    }
+    return '${q.describe()} is the BIST button / panel: a script cannot tap the BIST button or use its panel (they are '
+        'left out while a script runs) – open BIST by hand';
   }
 
   static bool _canScroll(ScrollPosition p) => p.hasContentDimensions && p.maxScrollExtent > p.minScrollExtent;
@@ -1461,7 +1479,7 @@ class _BistExecutor {
       final rest = end.difference(DateTime.now());
       await Future<void>.delayed(rest < const Duration(milliseconds: 100) && rest > Duration.zero ? rest : const Duration(milliseconds: 100));
     }
-    return (null, covered ? 'Covered: ${q.describe()}' : 'Not found: ${q.describe()}');
+    return (null, _ownUiError(q) ?? (covered ? 'Covered: ${q.describe()}' : 'Not found: ${q.describe()}'));
   }
 
   /// Closest input below / right of the label text [label] (a label placed next to the input, not its `labelText`)
