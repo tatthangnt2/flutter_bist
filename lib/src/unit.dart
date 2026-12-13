@@ -9,11 +9,12 @@
 /// **Finding widgets:** every command that finds a widget accepts the properties below; the widget must match **all** of
 /// the properties given:
 /// - `text`: text shown on screen (also input labels / hints, tooltips, Semantics labels) – exact match unless `match` says otherwise
-/// - `id`: the widget `Key` (`ValueKey('login.submit')`)
+/// - `id`: the widget `Key` (`ValueKey('login.submit')`); without `text`, `match: contains` / `regex` compares the Key
+///   too (`lab-job-` / `^lab-job-\\d+$` for Keys that carry a data id)
 /// - `type`: kind of widget [WidgetType] – `button`, `input`, `text`, `image`, `checkbox`, `radio`, `dropdown`
 /// - `icon`: name of a Material icon, for icon-only buttons (`add`, `logout`, …)
 /// - `route`: only look inside the screen with this route
-/// - `inside`: only look inside a block (card, list row, dialog) that contains this text
+/// - `inside`: only look inside the element with this Key, or the closest block (card, list row, dialog) around this text
 ///
 /// ```dart
 /// import 'package:flutter_bist/flutter_bist.dart';
@@ -51,7 +52,8 @@ const kTestScriptSchema = 4;
 /// `checkbox` also covers switches.
 enum WidgetType { button, input, text, image, checkbox, radio, dropdown }
 
-/// How `text` (finding widgets) and `value` (checking inputs) are compared: exact (default), contains, regular expression
+/// How `text` (finding widgets; `id` when the step has no `text`) and `value` (checking inputs) are compared: exact
+/// (default), contains, regular expression
 enum TextMatch { exact, contains, regex }
 
 /// HTTP methods for [mockApi]
@@ -115,6 +117,9 @@ const _fields = <String, ({List<String> main, List<String> extra, bool find})>{
   'nav': (main: ['path'], extra: [], find: false),
   'server': (main: ['name'], extra: [], find: false),
   'locale': (main: ['value'], extra: [], find: false),
+  'toggle': (main: ['id', 'on'], extra: [], find: false),
+  // save what is on screen (snapshot lines) next to the screenshots, for bug reports
+  'snapshot': (main: [], extra: [], find: false),
   'expectLog': (main: ['tag'], extra: ['level', 'since'], find: false),
   // fake server (removed automatically when the run ends)
   'mockApi': (main: ['api'], extra: ['status', 'body', 'delay', 'times', 'method', 'keep'], find: false),
@@ -701,9 +706,9 @@ void _validateStep(Object? raw, String p, bool nested, String? scriptId, List<St
   }
   if (st['match'] != null) {
     if (!TextMatch.values.any((m) => m.name == st['match'])) e.add('$p: match must be ${TextMatch.values.map((m) => m.name).join(' | ')}');
-    if (st['text'] == null && st['value'] == null && st['route'] == null) e.add('$p: match needs text, value or route');
+    if (st['text'] == null && st['value'] == null && st['route'] == null && st['id'] == null) e.add('$p: match needs text, id, value or route');
     if (st['match'] == 'regex') {
-      for (final k in const ['text', 'value', 'route']) {
+      for (final k in ['text', 'value', 'route', if (st['text'] == null) 'id']) {
         final v = st[k];
         if (v is String && !v.contains('{{')) {
           try {

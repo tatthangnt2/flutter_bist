@@ -23,6 +23,7 @@ library extends it further (e.g. to add a Dio adapter).
 | `env(key)` | `null` | `getEnv` / `{{env:key}}`: `user.name`, `app.version`… (secret-looking keys never reach you) |
 | `toast(message)` | `SnackBar` | You have your own toast |
 | `tempDir()` | `Directory.systemTemp` | Result folders (`bist/<run time>/<test number>/`: logs, error, screenshots) and sample files – should go elsewhere (e.g. `path_provider`) |
+| `storageDir()` | iOS `Library/Application Support/flutter_bist`, Android `files/flutter_bist`, else `<tempDir>/flutter_bist` | What ⚙ Settings remembers across app starts (the added script sources and their scripts, the one in use) – e.g. `getApplicationSupportDirectory()` of `path_provider` |
 
 `Bist.instance.values['key'] = () => value;` is checked before `env` – handy for a few app values without a provider.
 Built-in keys: `route`, `app.version`, `server.name`.
@@ -71,6 +72,24 @@ Future<String?> switchLocale(String code) async {
 
 Without it, a script with `locale` still runs when the app is already in that language; otherwise it fails before its
 first step with `The script is written for locale "vi" but the app is in "en" and cannot switch`.
+
+## Test toggles (`toggle`, ⚙ Settings)
+
+| Method | Default |
+|---|---|
+| `toggles` | none |
+
+Features still being tried, debug switches: declare them and the BIST ⚙ Settings screen shows one switch each, scripts
+turn them with `toggle(id, on)`, MCP `app_info` lists them (`toggles: [{id, label, on}]`):
+
+```dart
+@override
+List<BistToggle> get toggles => [
+  BistToggle('new-checkout', 'New checkout screen', read: () => flags.newCheckout, write: (on) => flags.newCheckout = on),
+];
+```
+
+`write` may be async (the step waits for it); the step fails when `read()` still differs afterwards.
 
 ## Test data, logs
 

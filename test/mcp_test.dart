@@ -30,6 +30,12 @@ class _Provider extends BistProvider {
   @override
   Future<String?> switchLocale(String code) async => locale = code;
 
+  bool newUi = false;
+  bool withToggles = false;
+
+  @override
+  List<BistToggle> get toggles => withToggles ? [BistToggle('new-ui', 'New UI', read: () => newUi, write: (on) => newUi = on)] : const [];
+
   final listeners = <void Function(BistLog)>[];
   bool network = false;
   BistNetworkHook? hook;
@@ -491,6 +497,32 @@ void main() {
       expect(errors, isNot(contains('/api/orders')));
       final last = _textOf(await _call(tester, 'logs', {'limit': 1}));
       expect(last, startsWith('… '));
+    });
+
+    testWidgets('PR 10: logs find (accents, case ignored, tag or data); app_info toggles; run_steps toggle', (tester) async {
+      await screen(tester);
+      await _call(tester, 'app_info');
+      _provider.log('GET /api/orders', data: {'note': 'Đơn hàng mới'});
+      _provider.log('POST /api/login', level: 'error');
+      final found = _textOf(await _call(tester, 'logs', {'find': 'DON HANG'}));
+      expect(found, contains('/api/orders'));
+      expect(found, isNot(contains('/api/login')));
+      expect(_textOf(await _call(tester, 'logs', {'find': 'login'})), contains('POST /api/login'));
+
+      _provider.withToggles = true;
+      expect(_jsonOf(await _call(tester, 'app_info'))['toggles'], [
+        {'id': 'new-ui', 'label': 'New UI', 'on': false},
+      ]);
+      final r = await _call(tester, 'run_steps', {
+        'steps': [
+          {'cmd': 'toggle', 'id': 'new-ui', 'on': true},
+        ],
+      });
+      expect(_textOf(r), contains('"status": "passed"'));
+      expect(_provider.newUi, isTrue);
+      _provider
+        ..withToggles = false
+        ..newUi = false;
     });
 
     testWidgets('snapshot: one line per element with a ref; tap_ref taps it and returns a new snapshot', (tester) async {

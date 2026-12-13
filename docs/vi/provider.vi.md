@@ -23,6 +23,7 @@ Một thư viện UI có thể cung cấp provider riêng (kế thừa `BistProv
 | `env(key)` | `null` | Khi sử dụng `getEnv` / `{{env:key}}`, ví dụ: `user.name`, `app.version`, … Các khóa có dấu hiệu chứa thông tin nhạy cảm sẽ không được truyền đến phương thức này. |
 | `toast(message)` | `SnackBar` | Khi ứng dụng có cơ chế hiển thị toast riêng. |
 | `tempDir()` | `Directory.systemTemp` | Khi cần thay đổi nơi lưu thư mục kết quả (`bist/<run time>/<test number>/`: log, lỗi, ảnh chụp màn hình) và các file mẫu. Có thể sử dụng một vị trí khác, ví dụ thông qua `path_provider`. |
+| `storageDir()` | iOS `Library/Application Support/flutter_bist`, Android `files/flutter_bist`, nền tảng khác `<tempDir>/flutter_bist` | Nơi ⚙ Cài đặt nhớ qua các lần mở ứng dụng (các nguồn kịch bản đã thêm và kịch bản của chúng, nguồn đang dùng), ví dụ `getApplicationSupportDirectory()` của `path_provider`. |
 
 `Bist.instance.values['key'] = () => value;` được kiểm tra trước khi gọi `env`. Cách này thuận tiện khi cần cung cấp một vài giá trị của ứng dụng mà không phải triển khai provider riêng.
 
@@ -63,6 +64,14 @@ Nếu không chắc chắn môi trường hiện tại có phải Production hay
 | `switchLocale(code)` (`locale`, `locale` của bộ / ca) | Không được hỗ trợ. |
 
 Kịch bản tìm phần tử theo chữ chỉ đúng với một ngôn ngữ. Bộ / ca có `locale: 'vi'` chuyển ứng dụng sang ngôn ngữ đó trước bước đầu và chuyển lại khi xong. Cài `switchLocale` giống thao tác đổi ngôn ngữ trong ứng dụng, chờ màn hình dựng lại rồi trả về ngôn ngữ đang dùng (ví dụ ở [provider.md](../provider.md#language)). Chưa cài thì kịch bản có `locale` vẫn chạy khi ứng dụng đang đúng ngôn ngữ; khác ngôn ngữ thì báo lỗi trước bước đầu.
+
+## Công tắc tính năng thử (`toggle`, ⚙ Cài đặt)
+
+| Phương thức | Mặc định |
+|---|---|
+| `toggles` | Không có. |
+
+Tính năng đang thử, công tắc gỡ lỗi: khai báo `BistToggle(id, label, read:, write:)` thì màn ⚙ Cài đặt của BIST hiện mỗi cái một công tắc, kịch bản bật / tắt bằng `toggle(id, on)`, `app_info` của MCP liệt kê ở `toggles` (ví dụ ở [provider.md](../provider.md#test-toggles-toggle--settings)).
 
 ## Dữ liệu kiểm thử và log
 

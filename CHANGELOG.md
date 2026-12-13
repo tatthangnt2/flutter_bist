@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+- BIST box like the TLT popup: a draggable "BIST" `FloatingActionButton` (60 % blue); open, a white box 95 % × 85 % of
+  the screen over the dimmed app (a tap on the top 10 % / bottom 20 % closes it); title bar ‹ · "BIST v…" with the script
+  source and server under it · ⚙. Sections renamed **Scripts** / **Results** (were Test units / Test results), titles
+  blue and bold while open; "Test data" stays closed at the bottom. BIST has its own light theme (`BistView.theme`: white,
+  `Colors.blueAccent`, text black 80 %, grey input borders) on the button, the box and every popup – the app's theme (dark,
+  another colour) no longer changes it.
+- `Bist.init(showBistOverlay: true)` / `--dart-define=SHOW_BIST_OVERLAY=true` shows the button in release builds
+  (testers); `BistView.overlay` defaults to `Bist.instance.showOverlay` – unchanged when neither is set.
+- ⚙ Settings, in the same box, rows like the TLT settings (`BistSettingItem`; a row can open a screen of its own with
+  `BistView.open`, ‹ goes back): "BIST v…" with the **script source** in use → the list of sources, like the TLT server
+  list – the app's scripts "(default)", added URLs "(URL)" / pasted JSON "(Paste)", SET to use one, long-press → Delete,
+  "Add" pinned at the end opens a popup (a name and one box: a one-line `http(s)://…` is a URL, anything else script
+  JSON – `Bist.isUrl`, `addSource(input:)`; checked like the assets, an error keeps it open). Sources and
+  the one in use are remembered across starts (`BistProvider.storageDir`); a URL is downloaded again with `HttpClient`
+  and its saved copy is used offline ("saved copy from HH:mm"; no URL on the web). `Bist.sources` / `source` /
+  `addSource` / `useSource` / `removeSource` / `useAppScripts`. **Test toggles** the app declares
+  (`BistProvider.toggles`, `BistToggle`): a row with a `CupertinoSwitch` each, the new `toggle(id, on)` step, MCP
+  `app_info.toggles`.
+- New step `snapshot()`: saves the screen's elements (snapshot file lines) to `snapshot_<phase>_<step>.txt` next to the
+  screenshots. ☑ **Check scripts** in Scripts shows the `check_scripts` report (`Bist.checkScripts()`).
+- `inside: "<text>"` only looks in the closest card / list row / dialog / tappable card around the text (was: up to 10
+  ancestors, so a button outside the card – a list header – matched).
+- `id` without `text` takes `match: contains` / `regex` (Keys with a data id: `lab-job-<id>`); such steps do not scroll.
+- MCP `logs` takes `find` (tag or data contains it, case and accents ignored).
+
 - Language: suites / cases take `locale` (`vi`, `en-US`) – the app is switched to it before the first step (before a
   suite's `pre`) and back after, with the new `BistProvider.switchLocale(code)` (not supported by default; an app already
   in that language still runs, another language fails before the first step). New command `locale(code)`. MCP

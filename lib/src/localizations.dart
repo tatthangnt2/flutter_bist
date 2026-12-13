@@ -15,8 +15,8 @@ class BistLocalizations {
 
   const BistLocalizations({
     this.title = 'BIST',
-    this.units = 'Test units',
-    this.results = 'Test results',
+    this.units = 'Scripts',
+    this.results = 'Results',
     this.data = 'Test data',
     this.noData = 'Data and files that come with the scripts – coming soon',
     this.noScripts = 'No scripts – Bist.init(scriptAssets: ...) / Bist.instance.add(...)',
@@ -48,6 +48,25 @@ class BistLocalizations {
     this.notReached = 'not reached',
     this.folder = 'Folder',
     this.status = _status,
+    this.back = 'Back',
+    this.settings = 'Settings',
+    this.checkScripts = 'Check scripts',
+    this.loadFailed = 'Not loaded, the scripts stay as they were',
+    this.urlOrJson = 'URL or script JSON',
+    this.urlOrJsonHint = 'https://…/scripts.json, or the JSON: one suite or a list of suites',
+    this.togglesTitle = 'Test toggles',
+    this.noToggles = 'The app declares no toggles (BistProvider.toggles)',
+    this.add = 'Add',
+    this.addSource = 'Add a script source',
+    this.name = 'Name',
+    this.set = 'SET',
+    this.delete = 'Delete',
+    this.save = 'Save',
+    this.useNow = 'Use it now',
+    this.defaultTag = '(default)',
+    this.sourceKind = _sourceKind,
+    this.sourceLine = _sourceLine,
+    this.suitesCount = _suites,
   });
 
   final String title, units, results, data, noData, noScripts, noResults;
@@ -65,6 +84,22 @@ class BistLocalizations {
   final String Function(String? min, String? max) versions;
   final String Function(String version) notForVersion;
 
+  /// Title bar, ⚙ Settings, Check scripts
+  final String back, settings, checkScripts, loadFailed, urlOrJson, urlOrJsonHint, togglesTitle, noToggles;
+
+  /// Script sources list and its Add popup
+  final String add, addSource, name, set, delete, save, useNow, defaultTag;
+
+  /// `1 suite`, `3 suites`
+  final String Function(int n) suitesCount;
+
+  /// Name of a script source in Settings: In the app / URL / Paste
+  final String Function(BistSourceKind kind) sourceKind;
+
+  /// Script source in use: `in the app · 2 suites`, `Staging · URL · 1 suite`, `Mine · pasted 14:05 · 1 suite`,
+  /// `… · saved copy from 14:05` (a URL not reachable now)
+  final String Function(BistSource source) sourceLine;
+
   /// Results
   final String today, inProgress, runningUnit, waiting, notReached, folder;
   final String Function(BistStatus s) status;
@@ -75,6 +110,23 @@ class BistLocalizations {
   static String _versions(String? min, String? max) => 'versions ${min ?? ''}..${max ?? ''}';
   static String _notForVersion(String v) => 'not for version $v';
   static String _status(BistStatus s) => s.label;
+  static String _sourceKind(BistSourceKind k) => switch (k) {
+    BistSourceKind.app => 'In the app',
+    BistSourceKind.url => 'URL',
+    BistSourceKind.paste => 'Paste',
+  };
+  static String _suites(int n) => n == 1 ? '1 suite' : '$n suites';
+  static String _sourceLine(BistSource s) {
+    final at = s.time == null ? '' : hhmm(s.time!);
+    return switch (s.kind) {
+      BistSourceKind.app => 'in the app · ${_suites(s.suites)}',
+      BistSourceKind.url => '${s.name} · URL · ${_suites(s.suites)}${s.savedCopy ? ' · saved copy from $at' : ''}',
+      BistSourceKind.paste => '${s.name} · pasted $at · ${_suites(s.suites)}',
+    };
+  }
+
+  /// `14:05`
+  static String hhmm(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 }
 
 /// Vietnamese texts of [BistView] (tiếng Việt): `localizations: const BistLocalizationVi()` on [BistView] /
@@ -84,7 +136,7 @@ class BistLocalizationVi extends BistLocalizations {
     : super(
         noData: 'Dữ liệu, file đi kèm kịch bản – sẽ có sau',
         noScripts: 'Chưa có kịch bản – Bist.init(scriptAssets: ...)',
-        noResults: 'Chưa chạy lần nào – giữ lâu một mục ở Test units để chạy',
+        noResults: 'Chưa chạy lần nào – giữ lâu một mục ở Scripts để chạy',
         sequential: 'tuần tự',
         writes: '✎ ghi DEV',
         needsTester: 'cần tester',
@@ -110,7 +162,40 @@ class BistLocalizationVi extends BistLocalizations {
         waiting: 'chờ chạy',
         notReached: 'không chạy tới',
         folder: 'Thư mục',
+        back: 'Quay lại',
+        settings: 'Cài đặt',
+        checkScripts: 'Kiểm kịch bản',
+        loadFailed: 'Không nạp được, giữ kịch bản cũ',
+        urlOrJson: 'URL hoặc JSON kịch bản',
+        urlOrJsonHint: 'https://…/scripts.json, hoặc JSON: một bộ hoặc danh sách bộ',
+        togglesTitle: 'Tính năng thử',
+        noToggles: 'App chưa khai báo công tắc nào (BistProvider.toggles)',
+        add: 'Thêm',
+        addSource: 'Thêm nguồn kịch bản',
+        name: 'Tên',
+        delete: 'Xoá',
+        save: 'Lưu',
+        useNow: 'Dùng ngay',
+        defaultTag: '(mặc định)',
+        sourceKind: _viSourceKind,
+        sourceLine: _viSourceLine,
+        suitesCount: _viSuites,
       );
+}
+
+String _viSourceKind(BistSourceKind k) => switch (k) {
+  BistSourceKind.app => 'Trong app',
+  BistSourceKind.url => 'URL',
+  BistSourceKind.paste => 'Dán',
+};
+String _viSuites(int n) => '$n bộ';
+String _viSourceLine(BistSource s) {
+  final at = s.time == null ? '' : BistLocalizations.hhmm(s.time!);
+  return switch (s.kind) {
+    BistSourceKind.app => 'trong app · ${s.suites} bộ',
+    BistSourceKind.url => '${s.name} · URL · ${s.suites} bộ${s.savedCopy ? ' · bản lưu lúc $at' : ''}',
+    BistSourceKind.paste => '${s.name} · dán lúc $at · ${s.suites} bộ',
+  };
 }
 
 String _viTests(int n) => '$n bài';

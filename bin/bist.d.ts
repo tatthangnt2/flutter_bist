@@ -71,7 +71,7 @@ export interface BistAction {
 export interface Find {
     /** Text on screen (including input labels / hints, tooltips, Semantics labels) – exact match */
     text?: string;
-    /** The widget's `Key` (`ValueKey('login.submit')`) */
+    /** The widget's `Key` (`ValueKey('login.submit')`); without `text`, `match: 'contains'` / `'regex'` compares the Key too (`lab-job-`, `^lab-job-\\d+$`) */
     id?: string;
     /** Widget kind */
     type?: WidgetType;
@@ -79,9 +79,9 @@ export interface Find {
     icon?: string;
     /** Only search on the screen with this route */
     route?: string;
-    /** Only search inside the element with this Key (its subtree), or a block (card, row, dialog) that contains this text */
+    /** Only search inside the element with this Key (its subtree), or the closest block (card, list row, dialog) around this text */
     inside?: string;
-    /** How `text` (and expect's `value`) is compared: `exact` (default), `contains`, `regex` regular expression */
+    /** How `text` (without `text`: `id`; and expect's `value`) is compared: `exact` (default), `contains`, `regex` regular expression */
     match?: TextMatch;
 }
 /** Common options */
@@ -286,6 +286,16 @@ export declare const locale: (code: string, o?: {
     timeout?: number;
     note?: string;
     onError?: BistAction[];
+}) => BistAction;
+/** Turns the app's test toggle `id` on / off (`BistProvider.toggles`, declared by the app's developers). Not turned back by itself. */
+export declare const toggle: (id: string, on: boolean, o?: {
+    timeout?: number;
+    note?: string;
+    onError?: BistAction[];
+}) => BistAction;
+/** Saves every element on screen (type, label, Key, state – like MCP snapshot) as `snapshot_<phase>_<step>.txt` in the test's result folder, next to its screenshots */
+export declare const snapshot: (o?: {
+    note?: string;
 }) => BistAction;
 /** Waits for a new app log whose tag contains `tag` – new since the previous step started, or `since`: `'case'` (the test
  *  started), `'run'` (the run started) or a step number of the test (when optional steps sit between the action and the check) */
