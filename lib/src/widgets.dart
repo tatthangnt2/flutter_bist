@@ -122,3 +122,53 @@ class _W {
     'share': Icons.share,
   };
 }
+
+/// BIST's own UI drawn over the app – the floating button and the box of [BistView.overlay], its popups, a [BistView]:
+/// steps never find what is inside (a step aimed at it fails with "cannot tap the BIST button / panel from a script"
+/// instead of "Covered") and MCP `snapshot` leaves it out. While [onClose] is set (an open box or popup), every run –
+/// started from the box, MCP `run` / `run_steps`, `BIST_RUN_IDS` – and MCP `tap_ref` call it first, so BIST never covers
+/// the app it tests.
+class BistOwnUi extends StatefulWidget {
+  /// Closes / minimizes this UI (`null`: nothing to close, e.g. the floating button)
+  final VoidCallback? onClose;
+  final Widget child;
+
+  const BistOwnUi({super.key, this.onClose, required this.child});
+
+  /// Calls [onClose] of every BIST UI shown that has one; true when there was one (wait a frame before touching the app)
+  static bool closeAll() {
+    var closed = false;
+    for (final s in _BistOwnUiState._shown.toList()) {
+      final close = s.mounted ? s.widget.onClose : null;
+      if (close == null) continue;
+      close();
+      closed = true;
+    }
+    return closed;
+  }
+
+  /// A BIST box / popup that covers the app is open
+  static bool get isOpen => _BistOwnUiState._shown.any((s) => s.mounted && s.widget.onClose != null);
+
+  @override
+  State<BistOwnUi> createState() => _BistOwnUiState();
+}
+
+class _BistOwnUiState extends State<BistOwnUi> {
+  static final _shown = <_BistOwnUiState>{};
+
+  @override
+  void initState() {
+    super.initState();
+    _shown.add(this);
+  }
+
+  @override
+  void dispose() {
+    _shown.remove(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}

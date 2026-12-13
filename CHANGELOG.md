@@ -8,6 +8,10 @@
   Server (in the app) and the MCP Bridge (on the computer, was `docs/bridge.md`). Vietnamese docs in `docs/vi/` now use
   the same file names as the English ones.
 
+- Fix: a run from MCP (`run`, `run_steps`) or `BIST_RUN_IDS` while the BIST box is open closed nothing, so every tap
+  failed "Covered" – now every run (and `tap_ref`) closes the box and its popups first; BIST's own UI (`BistOwnUi`) is
+  left out of steps and `snapshot` (a line says the box is open), and a step aimed at the BIST button fails with "cannot
+  tap the BIST button" instead of "Covered".
 - BIST box like the TLT popup: a draggable "BIST" `FloatingActionButton` (60 % blue); open, a white box 95 % × 85 % of
   the screen over the dimmed app (a tap on the top 10 % / bottom 20 % closes it); title bar ‹ · "BIST v…" with the script
   source and server under it · ⚙. Sections renamed **Scripts** / **Results** (were Test units / Test results), titles

@@ -640,6 +640,9 @@ class Bist extends ChangeNotifier {
     final r = _current = _BistExecutor(this, result);
     notifyListeners();
     try {
+      // The BIST box (or a popup of it) open over the app would cover every element the steps tap: close it first, like
+      // a run started from the box (from MCP `run` / `run_steps` too); it stays closed after the run
+      if (BistOwnUi.closeAll()) await BistTouch.wait(BistTouch.settle);
       await r.open();
       await r._exec(c.path.first, c);
     } finally {
