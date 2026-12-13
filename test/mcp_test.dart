@@ -360,6 +360,57 @@ void main() {
       expect(_jsonOf(await _call(tester, 'app_info')), containsPair('page', 'ProfileScreen'));
     });
 
+    testWidgets('long card labels (13/12, 2): cut with "…", the #id stays – also a Key inside the card – with the state', (tester) async {
+      const bio = 'Phật tử ở Huế, thích đọc kinh, đi chùa mỗi tuần, hay viết về thiền và trà';
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorObservers: [Bist.navigatorObserver],
+          home: Scaffold(
+            body: Column(
+              children: [
+                InkWell(
+                  onTap: () {},
+                  child: const Column(
+                    children: [
+                      KeyedSubtree(key: ValueKey('person-181875335608197'), child: Text('Test Butta')),
+                      Text(bio),
+                    ],
+                  ),
+                ),
+                const InkWell(
+                  key: ValueKey('long-off'),
+                  child: Column(children: [Text('Nút tắt'), Text(bio)]),
+                ),
+                InkWell(
+                  onTap: () {},
+                  child: const Column(
+                    children: [
+                      Text('Đếm', key: ValueKey(3)),
+                      Text('không có id'),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      final snap = _textOf(await _call(tester, 'snapshot'));
+      expect(snap, matches(RegExp(r'button "Test Butta · Phật tử[^"]*…" #person-181875335608197 @\d+,\d+')));
+      expect(snap, matches(RegExp(r'button "Nút tắt · [^"]*…" #long-off disabled @\d+,\d+')));
+      expect(snap, contains('button "Đếm · không có id" @'), reason: 'a number Key inside is no id');
+      final file = ((await _call(tester, 'snapshot', {'_save': true}))['bistSave']! as Map)['text'] as String;
+      expect(file, matches(RegExp(r'\nbutton "Test Butta[^"\n]*…" #person-181875335608197\n')));
+      // the id shown finds the card, with a text of its label too
+      final r = await _call(tester, 'run_steps', {
+        'steps': [
+          {'cmd': 'expect', 'id': 'person-181875335608197', 'text': 'Phật tử ở Huế', 'match': 'contains', 'timeout': 500},
+          {'cmd': 'tap', 'id': 'person-181875335608197'},
+        ],
+      });
+      expect(jsonDecode(_textOf(r)), containsPair('status', 'passed'));
+    });
+
     testWidgets('find without a match (10): similar compares the Key and the text without spaces / dashes', (tester) async {
       await tester.pumpWidget(
         MaterialApp(

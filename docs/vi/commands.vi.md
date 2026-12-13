@@ -33,13 +33,13 @@ Tất cả các lệnh tìm kiếm widget đều chấp nhận những thuộc t
 |---|---|
 | `text` | Văn bản hiển thị, nhãn / gợi ý của ô nhập liệu, tooltip, nhãn Semantics (bao gồm cả nội dung được trả về từ `BistProvider.textsOf`). |
 | `match` | Cách so khớp `text` / `value`: `exact` (mặc định), `contains`, `regex`. |
-| `id` | `ValueKey` của widget (hoặc một widget cha nằm gần phần văn bản). |
+| `id` | `ValueKey` của widget. Đi cùng `text`: chữ nằm ở bất kỳ đâu bên trong phần tử mang Key đó, hoặc nhãn đã gộp như dòng snapshot (`id: "me-card", text: "Butta Review", match: "contains"`). |
 | `type` | Loại widget: `button`, `input`, `text`, `image`, `checkbox` (bao gồm cả switch), `radio`, `dropdown`. |
 | `icon` | Biểu tượng của các nút chỉ có icon: tên Material icon (`add`, `close`, `delete`, `edit`, `logout`, `menu`, `more_vert`, `search`, `send`, `settings`, …) hoặc tên file ảnh / SVG icon, không bao gồm thư mục, phần mở rộng và tiền tố `ic_`. Ví dụ: `assets/icons/ic_save.svg` → `save`. SVG cần được ứng dụng hỗ trợ thông qua provider: `BistProvider.iconOf`. |
 | `route` | Chỉ tìm kiếm bên trong màn hình có route tương ứng. |
-| `inside` | Chỉ tìm kiếm bên trong một khối giao diện (card, dòng trong danh sách, dialog) có chứa chính xác nội dung văn bản này. |
+| `inside` | Chỉ tìm kiếm bên trong phần tử mang `Key` này (cả cây con), hoặc bên trong một khối giao diện (card, dòng trong danh sách, dialog) có chứa chính xác nội dung văn bản này. |
 
-Bộ thực thi sẽ chờ tối đa `timeout` (mặc định 5000 ms). Nếu widget không nằm trong vùng hiển thị, BIST sẽ tự động cuộn danh sách lớn nhất còn cuộn được; trang dài (Key ở cuối trang, chưa được dựng) thì vẫn cuộn tiếp tối đa 15 giây sau `timeout` trước khi báo không thấy. `type: button` khớp cả nút đang tắt, kể cả `InkWell` / `GestureDetector` không có `onTap`. Nếu bàn phím đang che khuất widget, BIST sẽ tự động đóng bàn phím.
+Bộ thực thi sẽ chờ tối đa `timeout` (mặc định 5000 ms). Nếu widget của bước có `id` hoặc `text` khớp đúng không nằm trong vùng hiển thị, BIST sẽ tự động cuộn danh sách lớn nhất còn cuộn được; trang dài (Key ở cuối trang, chưa được dựng) thì vẫn cuộn tiếp tối đa 15 giây sau `timeout` trước khi báo không thấy. `contains` / `regex`, chỉ `type` hoặc chỉ `icon` thì không cuộn. Không thấy thì danh sách được cuộn về vị trí cũ trước khi báo lỗi. `type: button` khớp cả nút đang tắt, kể cả `InkWell` / `GestureDetector` không có `onTap`. Nếu bàn phím đang che khuất widget, BIST sẽ tự động đóng bàn phím.
 
 **Các tùy chọn dùng chung cho mọi bước:**
 

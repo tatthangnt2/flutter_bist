@@ -25,7 +25,8 @@ of the project (or your agent's skills folder).
 2. **A flow described in words**:
    - `snapshot` – the screen as lines with refs, e.g. `e3 button "Save" #save @120,640`. Ask with `find` (what the code
      says should be there) or `only: "button,input"`; without them it gives buttons and inputs only. The whole screen is
-     in the file it names (bridge `--out`): read it only when needed. `diff: true` for data that changed.
+     in the file it names (bridge `--out`): read it only when needed. `diff: true` for data that changed. A card line
+     `button "Name · Admin · …" #me-card`: find it by `id`, with `text` + `match: "contains"`, or `inside: "me-card"`.
    - Write a script screen by screen: `nav` to the closest route, one `snapshot`, the steps of that screen in one
      `run_steps` (it ends with the screen it reached), then the next screen; at the end `run` the whole script once.
    - `check_scripts` (or the `scripts:` line of `snapshot`): steps of saved scripts that would fail on this screen.

@@ -1024,6 +1024,8 @@ class _BistExecutor {
     final List<Element> base;
     if (q.text != null) {
       base = _all((e) => _W.textsOf(e.widget).any((t) => t != null && q.textMatches(t.trim())));
+      // id + text: also the element with that Key when its label (texts of a card joined, as the snapshot shows it) matches
+      if (key != null) base.addAll(_all((e) => _keyOf(e.widget) == key && q.textMatches(_labelAround(e))).where((e) => !base.contains(e)));
     } else if (key != null) {
       base = _all((e) => _keyOf(e.widget) == key);
     } else if (icon != null) {
@@ -1045,15 +1047,34 @@ class _BistExecutor {
 
   static String? _keyOf(Widget w) => w.key is ValueKey ? '${(w.key as ValueKey).value}' : null;
 
-  /// [e] or a close ancestor (12 levels) has `Key` [key]
+  /// [e] or an ancestor has `Key` [key]: [e] is in the subtree of that element (a text deep inside a keyed card – an
+  /// `InkWell` alone adds a dozen levels)
   static bool _hasKeyAround(Element e, String key) {
     if (_keyOf(e.widget) == key) return true;
-    var found = false, level = 0;
+    var found = false;
     e.visitAncestorElements((a) {
       found = _keyOf(a.widget) == key;
-      return !found && ++level < 12;
+      return !found;
     });
     return found;
+  }
+
+  /// Label of the element with a Key, as its snapshot line shows it: of the button it is (or sits in), else every text
+  /// inside joined with ` · `
+  static String _labelAround(Element e) {
+    final button = _W.isButton(e.widget) ? e : _buttonOf(e);
+    if (button != null) return _labelOf(button);
+    final texts = <String>[];
+    void visit(Element c) {
+      for (final t in _W.textsOf(c.widget)) {
+        final s = t?.trim().replaceAll(RegExp(r'\s+'), ' ');
+        if (s != null && s.isNotEmpty && !texts.contains(s)) texts.add(s);
+      }
+      c.visitChildren(visit);
+    }
+
+    visit(e);
+    return texts.join(' · ');
   }
 
   /// [w] shows icon [name]: a Material icon of that name, or an image / SVG icon named so by [BistProvider.iconOf]
@@ -1103,8 +1124,10 @@ class _BistExecutor {
     WidgetType.checkbox || WidgetType.radio || WidgetType.dropdown => _ancestorOrSelf(e, (w) => _W.widgetOf(w) == type, levels: 40) != null,
   };
 
-  /// [e] is inside a close block (up to 10 levels) that contains text [text] – card / list row / dialog
+  /// [e] is inside the element with `Key` [text] (its whole subtree), or inside a close block (up to 10 levels) that
+  /// contains text [text] – card / list row / dialog
   static bool _isInside(Element e, String text) {
+    if (_hasKeyAround(e, text)) return true;
     var found = false, level = 0;
     bool hasText(Element root) {
       var rs = false;
@@ -1156,16 +1179,53 @@ class _BistExecutor {
     }).toList();
   }
 
-  /// Finds [q], waiting up to [timeout]; after 500 ms without a match it scrolls the largest scrollable that can scroll (up to
-  /// 20 swipes, back to the top once at the end of the list). A long page (a Key at its end, not built yet) may need more
-  /// than [timeout]: while the list still moves the search goes on, up to 15 s more, before "Not found". Returns (element,
-  /// error).
+  /// Finds [q], waiting up to [timeout]. With an `id` or an exact `text` (an element that may sit further down the page),
+  /// after 500 ms without a match it scrolls the largest scrollable that can scroll (up to 20 swipes, back to the top once
+  /// at the end of the list); `contains` / `regex`, a type or an icon alone do not scroll. A long page (a Key at its end,
+  /// not built yet) may need more than [timeout]: while the list still moves the search goes on, up to 15 s more, before
+  /// "Not found". When the search fails, every list it scrolled goes back where it was (the next step, the error picture
+  /// see the page as before). Returns (element, error).
   Future<(Element?, String?)> _find(
     _Query q,
     Duration timeout, {
     required bool hittable,
     bool input = false,
     bool autoScroll = true,
+    bool Function(Element e)? where,
+    String? whereLabel,
+  }) async {
+    final origin = <ScrollPosition, double>{};
+    final rs = await _search(
+      q,
+      timeout,
+      origin,
+      hittable: hittable,
+      input: input,
+      autoScroll: autoScroll && (q.id != null || (q.text != null && q.match == TextMatch.exact)),
+      where: where,
+      whereLabel: whereLabel,
+    );
+    if (rs.$1 == null && origin.isNotEmpty) {
+      for (final MapEntry(key: pos, value: px) in origin.entries) {
+        if (pos.hasPixels && pos.hasContentDimensions) pos.jumpTo(px.clamp(pos.minScrollExtent, pos.maxScrollExtent));
+      }
+      await BistTouch.wait(BistTouch.settle);
+    }
+    return rs;
+  }
+
+  /// Remembers where [pos] was before the search first moves it (see [_find])
+  static void _keep(Map<ScrollPosition, double> origin, ScrollPosition? pos) {
+    if (pos != null && pos.hasPixels) origin.putIfAbsent(pos, () => pos.pixels);
+  }
+
+  Future<(Element?, String?)> _search(
+    _Query q,
+    Duration timeout,
+    Map<ScrollPosition, double> origin, {
+    required bool hittable,
+    required bool input,
+    required bool autoScroll,
     bool Function(Element e)? where,
     String? whereLabel,
   }) async {
@@ -1194,6 +1254,10 @@ class _BistExecutor {
         final e = all.where((e) => !revealed.contains(e) && (ModalRoute.of(e)?.isCurrent ?? true) && Scrollable.maybeOf(e) != null).firstOrNull;
         if (e != null) {
           revealed.add(e);
+          e.visitAncestorElements((a) {
+            if (a is StatefulElement && a.state is ScrollableState) _keep(origin, (a.state as ScrollableState).position);
+            return true;
+          });
           await Scrollable.ensureVisible(e, alignment: .5);
           await BistTouch.wait(BistTouch.settle);
           continue;
@@ -1213,6 +1277,7 @@ class _BistExecutor {
         final s = _largestScrollable(AxisDirection.down, true);
         final pos = s is StatefulElement && s.state is ScrollableState ? (s.state as ScrollableState).position : null;
         if (pos != null && _canScroll(pos)) {
+          _keep(origin, pos);
           if (pos.pixels >= pos.maxScrollExtent - 1) {
             if (!rewound) {
               rewound = true;
@@ -1363,7 +1428,8 @@ class _BistExecutor {
     return lines;
   }
 
-  /// `Key` of a button / input: on it or a close ancestor (4 levels), as steps find it with `id`
+  /// `Key` of a button / input, as steps find it with `id`: on it or a close ancestor (4 levels); for a button, else the
+  /// closest Key inside it (a card whose `InkWell` wraps a `KeyedSubtree(key: …)`), not one of a smaller button inside
   static String? _keyAround(Element e) {
     var key = _keyOf(e.widget);
     var level = 0;
@@ -1372,6 +1438,21 @@ class _BistExecutor {
         key = _keyOf(a.widget);
         return key == null && ++level < 4;
       });
+    }
+    if (key != null || !_W.isButton(e.widget)) return key;
+    // Breadth first: the Key closest to the button
+    var row = <Element>[e];
+    for (var depth = 0; depth < 40 && row.isNotEmpty && key == null; depth++) {
+      final next = <Element>[];
+      for (final c in row) {
+        c.visitChildren((d) {
+          if (key != null || _ownLine(d, e)) return;
+          // A text Key only (`ValueKey(count)` of an AnimatedSwitcher child is no id)
+          if (d.widget.key is ValueKey<String>) key = _keyOf(d.widget);
+          next.add(d);
+        });
+      }
+      row = next;
     }
     return key;
   }

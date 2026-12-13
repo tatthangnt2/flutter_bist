@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- `id` + `text`: the text may sit anywhere inside the element with that Key (a card's `InkWell` with a `Column` of
+  texts), or match the card's joined label (`match: contains`); `inside` also takes a Key (the element's subtree).
+- Snapshot: a button with a long label keeps its `#id` – also a text Key inside it (a card's `KeyedSubtree`) – with its
+  state and centre after the cut (`…`), in the lines and the snapshot file.
+- Finding scrolls the page only for a step with `id` or an exact `text`; a failed search puts every list it scrolled
+  back where it was (the error picture and the next step see the page as before). A Key at the end of a long page is
+  still scrolled to.
 - MCP `run_steps`: wrong steps are not run; the answer gives one line per problem (`step 2 (tap): tap has no parameter
   "txt" – did you mean "text"?`) and the screen now. Names agents often write are renamed and listed (`command` → `cmd`,
   `key` → `id`, `label` → `text`, runTest `id` → `script`, nav `route` → `path`…); `steps` may be JSON text or one step.

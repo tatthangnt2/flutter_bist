@@ -618,7 +618,7 @@ export interface Find {
   icon?: string;
   /** Only search on the screen with this route */
   route?: string;
-  /** Only search inside a block (card, row, dialog) that contains this text */
+  /** Only search inside the element with this Key (its subtree), or a block (card, row, dialog) that contains this text */
   inside?: string;
   /** How `text` (and expect's `value`) is compared: `exact` (default), `contains`, `regex` regular expression */
   match?: TextMatch;

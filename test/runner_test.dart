@@ -1123,6 +1123,73 @@ void main() {
     });
   });
 
+  group('Trial use 13/12/2026', () {
+    Widget card() => InkWell(
+      key: const ValueKey('me-card'),
+      onTap: () {},
+      child: const Padding(
+        padding: EdgeInsets.all(8),
+        child: Row(
+          children: [
+            CircleAvatar(child: Text('BR')),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(padding: EdgeInsets.only(bottom: 2), child: Text('Butta Review')),
+                  Text('Admin'),
+                  Text('View profile'),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    testWidgets('1: id + text finds a text deep inside the keyed card, or its joined label; inside a Key = its subtree', (tester) async {
+      await setUpScreen(tester, Column(children: [card(), const Text('Butta Review · elsewhere')]));
+      final r = await runSteps(tester, [
+        b.expect(id: 'me-card', text: 'Butta Review', match: TextMatch.contains, timeout: 500),
+        b.expect(id: 'me-card', text: 'Butta Review', timeout: 500),
+        b.expect(id: 'me-card', text: 'Butta Review · Admin', match: TextMatch.contains, timeout: 500),
+        b.expect(text: 'Butta Review', inside: 'me-card', timeout: 500),
+        b.tap(id: 'me-card', text: 'Admin'),
+      ]);
+      expect(r.status, BistStatus.passed, reason: firstError(r));
+      final bad = await runSteps(tester, [b.expect(id: 'me-card', text: 'elsewhere', match: TextMatch.contains, timeout: 300)]);
+      expect(firstError(bad), contains('Not found'), reason: 'a text outside the keyed card does not count');
+      final outside = await runSteps(tester, [b.expect(text: 'Butta Review · elsewhere', inside: 'me-card', timeout: 300)]);
+      expect(outside.status, BistStatus.failed);
+    });
+
+    testWidgets('3: a failed search puts the list back where it was; contains does not scroll, an exact text does', (tester) async {
+      final c = ScrollController();
+      await setUpScreen(
+        tester,
+        ListView.builder(
+          controller: c,
+          itemCount: 80,
+          itemBuilder: (_, i) => SizedBox(height: 60, child: Text('Row $i')),
+        ),
+      );
+      c.jumpTo(300);
+      await tester.pump();
+      final miss = await runSteps(tester, [b.expect(text: 'Nope', timeout: 1000)]);
+      expect(miss.status, BistStatus.failed);
+      expect(c.offset, 300, reason: 'scrolled while searching, back after the failure');
+      final missId = await runSteps(tester, [b.tap(id: 'nope', timeout: 1000)]);
+      expect(missId.status, BistStatus.failed);
+      expect(c.offset, 300);
+      final contains = await runSteps(tester, [b.expect(text: 'Row 79', match: TextMatch.contains, timeout: 1000)]);
+      expect(contains.status, BistStatus.failed, reason: 'contains does not scroll');
+      expect(c.offset, 300);
+      final exact = await runSteps(tester, [b.expect(text: 'Row 79', timeout: 1000)]);
+      expect(exact.status, BistStatus.passed, reason: firstError(exact));
+      expect(c.offset, greaterThan(300), reason: 'found: the list stays there for the next step');
+    });
+  });
+
   group('Tests that need a tester', () {
     test('needsTester: manual, confirm / ask in steps, loops or the pre / after of a group', () {
       final manual = BistCase(name: 'm', manual: 'Face ID');

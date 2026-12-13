@@ -105,7 +105,7 @@ class BistAction {
   /// Only search in the screen with this route; alone in `expect` / `notExpect`: wait until that screen is (not) open
   String? get route => _json['route'] as String?;
 
-  /// Only search inside the block (card, list row, dialog) that contains this text
+  /// Only search inside the element with this Key (its subtree), or the block (card, list row, dialog) that contains this text
   String? get inside => _json['inside'] as String?;
 
   /// How [text] / [value] are compared: exact (default), contains, regex
