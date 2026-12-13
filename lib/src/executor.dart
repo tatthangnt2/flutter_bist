@@ -147,6 +147,19 @@ class _BistExecutor {
     if (node is BistCase) return _execCase(node);
 
     final g = node as BistSuite;
+    final (old, err) = await _enterLocale(g);
+    if (err != null) {
+      _mark(scopeTarget ?? g, BistStatus.preFailed, err);
+      return false;
+    }
+    try {
+      return await _execSuite(g, scopeTarget);
+    } finally {
+      await _leaveLocale(old);
+    }
+  }
+
+  Future<bool> _execSuite(BistSuite g, BistUnit? scopeTarget) async {
     var scope = g.units;
     if (scopeTarget != null) {
       final i = g.units.indexWhere((x) => identical(x, scopeTarget) || scopeTarget.path.any((p) => identical(p, x)));
@@ -197,7 +210,12 @@ class _BistExecutor {
     _stepStarts.clear();
 
     var status = BistStatus.passed;
-    if (!await _actions(u.pre, u, 'pre')) {
+    final (old, localeError) = await _enterLocale(u);
+    if (localeError != null) {
+      // Wrong language and no way to switch: no step run (every text step would fail for nothing)
+      status = BistStatus.preFailed;
+      lastError = localeError;
+    } else if (!await _actions(u.pre, u, 'pre')) {
       status = BistStatus.preFailed;
     } else if (!await _actions(u.steps, u, 'step')) {
       status = BistStatus.failed;
@@ -206,7 +224,10 @@ class _BistExecutor {
       r.error = lastError;
       _writeError(r);
     }
-    await _actions(u.after, u, 'after', always: true);
+    if (localeError == null) {
+      await _actions(u.after, u, 'after', always: true);
+      await _leaveLocale(old);
+    }
 
     r
       ..duration = DateTime.now().difference(start)
@@ -254,6 +275,19 @@ class _BistExecutor {
       lastError = 'runTest: "${c.name}" needs a tester (${c.manual})';
       return false;
     }
+    final (old, err) = await _enterLocale(c);
+    if (err != null) {
+      lastError = 'runTest "${c.name}": $err';
+      return false;
+    }
+    try {
+      return await _execInlineBody(c, prefix, depth);
+    } finally {
+      await _leaveLocale(old);
+    }
+  }
+
+  Future<bool> _execInlineBody(BistUnit c, String prefix, int depth) async {
     Future<bool> run(List<BistAction> list, String phase, {bool always = false}) async {
       var ok = true;
       for (var i = 0; i < list.length; i++) {
@@ -284,6 +318,59 @@ class _BistExecutor {
     return ok;
   }
 
+  // ==== Language ====
+
+  /// Puts the app in the own `locale` of [u] (if any and different). Returns (the language to switch back to after [u],
+  /// error): the error when the app is in another language and cannot switch – then nothing of [u] may run.
+  Future<(String?, String?)> _enterLocale(BistUnit u) async {
+    final want = u.locale;
+    if (want == null) return (null, null);
+    final now = _appLocale();
+    if (now != null && sameLocale(now, want)) return (null, null);
+    final String? got;
+    try {
+      got = await _p.switchLocale(want);
+    } on BistUnsupportedError {
+      return (
+        null,
+        'The script is written for locale "$want" but the app is in "${now ?? 'an unknown language'}" and cannot switch '
+            '(BistProvider.switchLocale) – nothing run. Switch the device / app language, or implement switchLocale',
+      );
+    } catch (e) {
+      return (null, 'locale "$want": $e – nothing run');
+    }
+    if (got != null && !sameLocale(got, want)) return (null, 'locale "$want": the app is still in "$got" – nothing run');
+    Bist._print({'unit': bist.numberOf(u), 'locale': want, 'was': ?now});
+    return (now, null);
+  }
+
+  /// Switches back to [old] (the language before a unit with `locale`)
+  Future<void> _leaveLocale(String? old) async {
+    if (old == null) return;
+    try {
+      await _p.switchLocale(old);
+    } catch (e) {
+      debugPrint('[BIST] cannot switch the language back to $old: $e');
+    }
+  }
+
+  String? _appLocale() {
+    try {
+      return _p.currentLocale;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Why a step that finds by text may have failed: the app shows another language than the script is written for
+  String? _localeHint(BistUnit owner, BistAction step) {
+    final want = owner.effectiveLocale;
+    if (want == null || step.text == null || step.id != null) return null;
+    final now = _appLocale();
+    if (now == null || sameLocale(now, want)) return null;
+    return 'the app is in locale "$now", the script is written for "$want": texts are translated (find by id, or switch with locale)';
+  }
+
   Future<bool> _runStep(BistUnit owner, BistAction step, String label, int depth, {bool nested = false}) async {
     final start = DateTime.now();
     final logStart = _prevStepStart;
@@ -303,8 +390,10 @@ class _BistExecutor {
         } else if (step.cmd == 'loop' || step.cmd == 'loopWhile') {
           error = await _loop(owner, step, label, depth);
         } else {
-          await _waitIdle();
-          error = await _exec1(step, logStart);
+          // The step's timeout covers everything it does: waiting for the screen to calm down, finding, scrolling
+          final limit = Duration(milliseconds: step.timeout ?? 5000);
+          await _waitIdle(max: limit ~/ 4 < const Duration(seconds: 2) ? limit ~/ 4 : const Duration(seconds: 2));
+          error = await _exec1(step, logStart, limit - DateTime.now().difference(start));
         }
       } on BistUnsupportedError catch (e) {
         error = '${e.message}';
@@ -314,6 +403,10 @@ class _BistExecutor {
       }
     }
 
+    if (error != null && kFindCommands.contains(step.cmd)) {
+      final hint = _localeHint(owner, step);
+      if (hint != null) error = '$error ($hint)';
+    }
     final newErrors = _logs.where((e) => e.isError).skip(errorCount).map((e) => e.tag).toSet().take(5).toList();
     // Values typed into password inputs never leave the runner (log files, `BIST|` lines, results, MCP)
     if (error != null) error = _mask(error);
@@ -374,8 +467,9 @@ class _BistExecutor {
 
   // ==== Commands ====
 
-  Future<String?> _exec1(BistAction step, DateTime logStart) async {
-    final timeout = Duration(milliseconds: step.timeout ?? 5000);
+  /// Runs one command; [left]: what remains of the step's timeout
+  Future<String?> _exec1(BistAction step, DateTime logStart, Duration left) async {
+    final timeout = left < const Duration(milliseconds: 100) ? const Duration(milliseconds: 100) : left;
     final q = _Query.of(step, _value);
     switch (step.cmd) {
       case 'tap':
@@ -516,6 +610,13 @@ class _BistExecutor {
 
       case 'server':
         return _p.switchServer(_value(step.name!), timeout);
+
+      case 'locale':
+        final want = _value(step.value!);
+        final got = await _p.switchLocale(want);
+        if (got != null && !sameLocale(got, want)) return 'locale "$want": the app is in "$got"';
+        _info = 'locale ${got ?? want}';
+        return null;
 
       case 'mockApi':
         _api.add(
@@ -824,7 +925,7 @@ class _BistExecutor {
     final cond = step.condition!;
     for (var n = 1; n <= max + 1; n++) {
       // Condition false → stop, passed
-      if (await _exec1(cond, _prevStepStart) != null) return null;
+      if (await _exec1(cond, _prevStepStart, Duration(milliseconds: cond.timeout ?? 5000)) != null) return null;
       if (n > max) break;
       for (var k = 0; k < step.steps.length; k++) {
         if (!await _runStep(owner, step.steps[k], '$label.$n.${k + 1}', depth)) return 'Failed at iteration $n: $lastError';
@@ -1181,10 +1282,11 @@ class _BistExecutor {
 
   /// Finds [q], waiting up to [timeout]. With an `id` or an exact `text` (an element that may sit further down the page),
   /// after 500 ms without a match it scrolls the largest scrollable that can scroll (up to 20 swipes, back to the top once
-  /// at the end of the list); `contains` / `regex`, a type or an icon alone do not scroll. A long page (a Key at its end,
-  /// not built yet) may need more than [timeout]: while the list still moves the search goes on, up to 15 s more, before
-  /// "Not found". When the search fails, every list it scrolled goes back where it was (the next step, the error picture
-  /// see the page as before). Returns (element, error).
+  /// at the end of the list); `contains` / `regex`, a type or an icon alone do not scroll. Scrolling only uses what is left
+  /// of [timeout] (a swipe starts only when it can end in time), so the search, its scrolls and the way back end within
+  /// about [timeout]: give a long page (a Key at its end, not built yet) a longer timeout. When the search fails, every
+  /// list it scrolled goes back where it was (the next step, the error picture see the page as before). Returns
+  /// (element, error).
   Future<(Element?, String?)> _find(
     _Query q,
     Duration timeout, {
@@ -1209,10 +1311,14 @@ class _BistExecutor {
       for (final MapEntry(key: pos, value: px) in origin.entries) {
         if (pos.hasPixels && pos.hasContentDimensions) pos.jumpTo(px.clamp(pos.minScrollExtent, pos.maxScrollExtent));
       }
-      await BistTouch.wait(BistTouch.settle);
+      // A jump, no animation: one frame redraws the page
+      await BistTouch.wait(const Duration(milliseconds: 50));
     }
     return rs;
   }
+
+  /// Longest a search swipe takes (drag, list stopping, settle): one starts only with this much time left (see [_find])
+  static const _swipeTime = Duration(milliseconds: 900);
 
   /// Remembers where [pos] was before the search first moves it (see [_find])
   static void _keep(Map<ScrollPosition, double> origin, ScrollPosition? pos) {
@@ -1231,10 +1337,8 @@ class _BistExecutor {
   }) async {
     final start = DateTime.now();
     final end = start.add(timeout);
-    final hardEnd = end.add(const Duration(seconds: 15));
     var scrolls = 0;
     var rewound = false;
-    var scrolling = false;
     var covered = false;
     final revealed = <Element>{};
     while (true) {
@@ -1270,10 +1374,9 @@ class _BistExecutor {
         await _waitKeyboardClosed();
         continue;
       }
-      // Time is up: stop, unless the list is still being scrolled through (nothing found yet, end not reached)
-      if (DateTime.now().isAfter(end) && !(scrolling && all.isEmpty && scrolls < 20 && DateTime.now().isBefore(hardEnd))) break;
-      scrolling = false;
-      if (autoScroll && list.isEmpty && DateTime.now().difference(start) > const Duration(milliseconds: 500) && scrolls < 20) {
+      final now = DateTime.now();
+      if (now.isAfter(end)) break;
+      if (autoScroll && list.isEmpty && now.difference(start) > const Duration(milliseconds: 500) && scrolls < 20 && end.difference(now) > _swipeTime) {
         final s = _largestScrollable(AxisDirection.down, true);
         final pos = s is StatefulElement && s.state is ScrollableState ? (s.state as ScrollableState).position : null;
         if (pos != null && _canScroll(pos)) {
@@ -1281,17 +1384,16 @@ class _BistExecutor {
           if (pos.pixels >= pos.maxScrollExtent - 1) {
             if (!rewound) {
               rewound = true;
-              scrolling = true;
               pos.jumpTo(pos.minScrollExtent);
             }
           } else {
-            scrolling = true;
             await BistTouch.scroll(s!, fling: false, distance: (BistTouch.rectOf(s)?.height ?? 600) * .7);
           }
           scrolls++;
         }
       }
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      final rest = end.difference(DateTime.now());
+      await Future<void>.delayed(rest < const Duration(milliseconds: 100) && rest > Duration.zero ? rest : const Duration(milliseconds: 100));
     }
     return (null, covered ? 'Covered: ${q.describe()}' : 'Not found: ${q.describe()}');
   }

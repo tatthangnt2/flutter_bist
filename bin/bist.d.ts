@@ -126,6 +126,11 @@ export interface UnitProps {
     manual?: string;
     /** Creates / changes data – only runs on non-Production servers */
     writes?: boolean;
+    /**
+     * Language the steps are written for (`vi`, `en-US`): the app switches to it before the first step (before a suite's
+     * `pre`) and back after (`BistProvider.switchLocale`). Children of a suite use it. Steps that find by `text` only need one.
+     */
+    locale?: string;
     /** Labels: ids of the test cases it covers in a case store (`DN-001`) or groups (`smoke`); run with `BIST_RUN_TAGS` */
     tags?: string[];
     /** Setup / cleanup (BistSuite: around each child; BistSequence: once) */
@@ -147,8 +152,16 @@ export declare const SECRET_PATTERN: RegExp;
 export declare const VALUE_PATTERN: RegExp;
 export declare const COMMANDS: string[];
 type Json = Record<string, unknown>;
+/** Language code of `locale`: `vi`, `en`, `en-US`, `zh-Hant-TW` (`_` is accepted for `-`) */
+export declare const LOCALE: RegExp;
 /** Validates a script file's JSON (the root has `schema`), returns the list of errors. [fileName]: check the root id matches the file name. */
 export declare function validate(json: Json, fileName?: string): string[];
+/**
+ * Warnings (not errors – the script still runs): steps that find a widget by text only in a suite / case without
+ * `locale` – they fail on a device in another language. One line each: `1 "Wrong code" step 2: finds by text but no
+ * locale is set – add id or locale`.
+ */
+export declare function localeWarnings(json: Json): string[];
 /** Every id and every `runTest` in the tree */
 export declare function collectIds(root: BistUnitNode): {
     ids: string[];
@@ -268,6 +281,12 @@ export declare const server: (name: string, o?: {
     note?: string;
     onError?: BistAction[];
 }) => BistAction;
+/** Switches the app's language (`vi`, `en-US`) and waits for the rebuilt screen (`BistProvider.switchLocale`). Not switched back by itself – a suite / case `locale` is. */
+export declare const locale: (code: string, o?: {
+    timeout?: number;
+    note?: string;
+    onError?: BistAction[];
+}) => BistAction;
 /** Waits for a new app log whose tag contains `tag` – new since the previous step started, or `since`: `'case'` (the test
  *  started), `'run'` (the run started) or a step number of the test (when optional steps sit between the action and the check) */
 export declare const expectLog: (tag: string, o?: {
@@ -334,6 +353,11 @@ export declare const toRootJson: (root: BistSuiteNode) => {
     manual?: string;
     /** Creates / changes data – only runs on non-Production servers */
     writes?: boolean;
+    /**
+     * Language the steps are written for (`vi`, `en-US`): the app switches to it before the first step (before a suite's
+     * `pre`) and back after (`BistProvider.switchLocale`). Children of a suite use it. Steps that find by `text` only need one.
+     */
+    locale?: string;
     /** Labels: ids of the test cases it covers in a case store (`DN-001`) or groups (`smoke`); run with `BIST_RUN_TAGS` */
     tags?: string[];
     /** Setup / cleanup (BistSuite: around each child; BistSequence: once) */

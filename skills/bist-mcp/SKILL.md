@@ -32,7 +32,9 @@ of the project (or your agent's skills folder).
    - `check_scripts` (or the `scripts:` line of `snapshot`): steps of saved scripts that would fail on this screen.
    - Act: `tap_ref` (returns the new snapshot) or `run_steps` with several steps at once, e.g.
      `[{"cmd":"tap","text":"Diary"},{"cmd":"input","text":"Title","value":"Hi"},{"cmd":"tap","text":"Save"},{"cmd":"expect","text":"Saved"}]`.
-     Steps that create / change data: `writes: true`. Keys: the command in `cmd`; `input` types `value` into the field
+     Find by `id` (the `Key` in the snapshot line, `#save`) first; texts change with the language. Use `text` only when
+     the suite / case sets `locale` (`run_steps` takes `locale: "vi"`; `app_info` shows the app's). A text step that fails
+     in another language says so. Steps that create / change data: `writes: true`. Keys: the command in `cmd`; `input` types `value` into the field
      found by `text` / `id`; `runTest` takes `script`; `nav` takes `path`. A wrong step is not run: the answer names the
      step and the right key – fix and call again.
    - Network: `offline` / `mockApi` end with the `run_steps` call; to keep them across calls add `"keep": true` and end

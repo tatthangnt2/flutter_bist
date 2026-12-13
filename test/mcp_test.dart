@@ -22,6 +22,14 @@ class _Provider extends BistProvider {
   @override
   String? get serverName => production ? 'PROD' : 'DEV';
 
+  String locale = 'en';
+
+  @override
+  String? get currentLocale => locale;
+
+  @override
+  Future<String?> switchLocale(String code) async => locale = code;
+
   final listeners = <void Function(BistLog)>[];
   bool network = false;
   BistNetworkHook? hook;
@@ -119,7 +127,9 @@ void main() {
       ..clear()
       ..clearResults()
       ..screenshots = false;
-    _provider.production = false;
+    _provider
+      ..production = false
+      ..locale = 'en';
     BistTouch.wait = (d) => Future<void>.delayed(d);
     Bist.instance.add(
       BistSuite(
@@ -647,8 +657,33 @@ void main() {
         ),
       );
       final check = _textOf(await _call(tester, 'check_scripts'));
-      expect(check, 'screen root: 1 script steps not on screen\nform/edit step 3: tap "Cài đặt"');
+      expect(check, startsWith('screen root: 1 script steps not on screen\nform/edit step 3: tap "Cài đặt"\n'));
+      // Text steps without a locale (the demo suite of setUp too): warnings after the missing steps
+      expect(check, contains('\nlocale: 7 steps find by text in a suite / case without locale (app in "en")\n'));
+      expect(check, contains('form: 1 "Edit" step 3: finds by text but no locale is set – add id or locale'));
       expect(_textOf(await _call(tester, 'snapshot')), contains('scripts: 1 steps not on this screen (check_scripts)'));
+    });
+
+    testWidgets('locale (PR 9): app_info shows it; run_steps with locale switches first and back; a failed text step names it', (tester) async {
+      await screen(tester);
+      expect(_jsonOf(await _call(tester, 'app_info'))['locale'], 'en');
+      final r = await _call(tester, 'run_steps', {
+        'locale': 'vi',
+        'steps': [
+          {'cmd': 'expect', 'text': 'Hello', 'timeout': 300},
+        ],
+      });
+      expect(_jsonOf(r)['status'], 'passed');
+      expect(_provider.locale, 'en', reason: 'switched back after the steps');
+      final failed = await _call(tester, 'run_steps', {
+        'steps': [
+          {'cmd': 'expect', 'text': 'Xin chào', 'timeout': 300},
+        ],
+      });
+      expect(
+        (failed['content']! as List).map((c) => (c as Map)['text']).join('\n'),
+        contains('the app is in locale "en": text steps depend on the language – find by id, or pass locale'),
+      );
     });
 
     testWidgets('run_steps ends with the screen it ended on; find / only add its lines', (tester) async {

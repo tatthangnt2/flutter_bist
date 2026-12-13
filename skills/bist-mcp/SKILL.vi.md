@@ -27,7 +27,9 @@ Hướng dẫn: `docs/vi/bridge.vi.md` của flutter_bist; danh sách công cụ
    - `check_scripts` (hoặc dòng `scripts:` của `snapshot`): các bước của kịch bản đã lưu sẽ lỗi ở màn này.
    - Thao tác: `tap_ref` (trả về snapshot mới) hoặc `run_steps` với nhiều bước một lần, ví dụ
      `[{"cmd":"tap","text":"Diary"},{"cmd":"input","text":"Title","value":"Hi"},{"cmd":"tap","text":"Save"},{"cmd":"expect","text":"Saved"}]`.
-     Bước tạo mới / thay đổi dữ liệu: `writes: true`. Khoá: tên lệnh ở `cmd`; `input` nhập `value` vào ô tìm bằng
+     Ưu tiên tìm bằng `id` (Key trong dòng snapshot, `#save`); chữ đổi theo ngôn ngữ. Chỉ dùng `text` khi bộ / ca đặt
+     `locale` (`run_steps` nhận `locale: "vi"`; `app_info` cho biết ngôn ngữ của ứng dụng). Bước tìm theo chữ lỗi vì khác
+     ngôn ngữ thì lỗi ghi rõ. Bước tạo mới / thay đổi dữ liệu: `writes: true`. Khoá: tên lệnh ở `cmd`; `input` nhập `value` vào ô tìm bằng
      `text` / `id`; `runTest` dùng `script`; `nav` dùng `path`. Bước sai không được chạy: kết quả nêu bước và tên khoá
      đúng, sửa rồi gọi lại.
    - Mạng: `offline` / `mockApi` hết hiệu lực khi lượt `run_steps` xong; muốn giữ qua nhiều lượt thì thêm `"keep": true`

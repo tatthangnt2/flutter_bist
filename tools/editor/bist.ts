@@ -26,7 +26,7 @@
  */
 
 // Runs both in node and in the browser – no dependency on Node / DOM types
-declare const console: { log(...args: unknown[]): void; error(...args: unknown[]): void };
+declare const console: { log(...args: unknown[]): void; error(...args: unknown[]): void; warn(...args: unknown[]): void };
 declare const process: any;
 declare const btoa: ((s: string) => string) | undefined;
 
@@ -121,6 +121,11 @@ export interface UnitProps {
   manual?: string;
   /** Creates / changes data – only runs on non-Production servers */
   writes?: boolean;
+  /**
+   * Language the steps are written for (`vi`, `en-US`): the app switches to it before the first step (before a suite's
+   * `pre`) and back after (`BistProvider.switchLocale`). Children of a suite use it. Steps that find by `text` only need one.
+   */
+  locale?: string;
   /** Labels: ids of the test cases it covers in a case store (`DN-001`) or groups (`smoke`); run with `BIST_RUN_TAGS` */
   tags?: string[];
   /** Setup / cleanup (BistSuite: around each child; BistSequence: once) */
@@ -191,6 +196,7 @@ const FIELDS: Record<string, { main: string[]; extra: string[]; find: boolean }>
   // for developers
   nav: { main: ['path'], extra: [], find: false },
   server: { main: ['name'], extra: [], find: false },
+  locale: { main: ['value'], extra: [], find: false },
   expectLog: { main: ['tag'], extra: ['level', 'since'], find: false },
   // mock server (removed automatically when the run ends)
   mockApi: { main: ['api'], extra: ['status', 'body', 'delay', 'times', 'method', 'keep'], find: false },
@@ -268,6 +274,7 @@ function validateStep(raw: unknown, p: string, nested: boolean, e: string[]): vo
       e.push(`${p}: variable name "${n}" may only contain letters, digits, _ and must not be ${RESERVED_VARS.join(', ')}`);
     }
   }
+  if (cmd === 'locale' && typeof st.value === 'string' && !LOCALE.test(st.value) && !st.value.includes('{{')) e.push(`${p}: locale value must be a language code like vi, en or en-US`);
   if (cmd === 'pickFile' && typeof st.url === 'string' && !/^(https:\/\/|\{\{)/.test(st.url)) e.push(`${p}: url must start with https://`);
   if (st.type != null && !Object.values(WidgetType).includes(st.type as WidgetType)) e.push(`${p}: type must be ${Object.values(WidgetType).join(' | ')}`);
   if (st.direction != null && !Object.values(SwipeDirection).includes(st.direction as SwipeDirection)) e.push(`${p}: swipe direction must be ${Object.values(SwipeDirection).join(' | ')}`);
@@ -285,15 +292,19 @@ function validateStep(raw: unknown, p: string, nested: boolean, e: string[]): vo
     else validateStep(c, `${p} condition`, true, e);
   }
   const list = st.onError;
-  if (list != null) {
+  // `onError: []` = no onError
+  if (list != null && !(Array.isArray(list) && !list.length)) {
     if (nested) e.push(`${p}: commands inside onError cannot have their own onError (one level only)`);
-    else if (!Array.isArray(list) || !list.length) e.push(`${p}: onError must be a list of commands, e.g. [nav('login')]`);
+    else if (!Array.isArray(list)) e.push(`${p}: onError must be a list of commands, e.g. [nav('login')]`);
     else list.forEach((s, j) => validateStep(s, `${p} onError[${j + 1}]`, true, e));
   }
   void isRatioOk;
 }
 
 const VERSION = /^(\d+)\.(\d+)\.(\d+)(?:\+(\d+))?$/;
+
+/** Language code of `locale`: `vi`, `en`, `en-US`, `zh-Hant-TW` (`_` is accepted for `-`) */
+export const LOCALE = /^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})*$/;
 
 function validateCase(raw: unknown, p: string, ids: Set<string>, e: string[], root = false): void {
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
@@ -312,10 +323,11 @@ function validateCase(raw: unknown, p: string, ids: Set<string>, e: string[], ro
   for (const k of ['minVersion', 'maxVersion']) if (c[k] != null && (typeof c[k] !== 'string' || !VERSION.test(c[k] as string))) e.push(`${where}: ${k} must look like 1.0.0+10`);
   if (c.manual != null && typeof c.manual !== 'string') e.push(`${where}: manual must be a string (the reason)`);
   if (c.writes != null && typeof c.writes !== 'boolean') e.push(`${where}: writes must be true | false`);
+  if (c.locale != null && (typeof c.locale !== 'string' || !LOCALE.test(c.locale))) e.push(`${where}: locale must be a language code like vi, en or en-US`);
   if (c.tags != null && (!Array.isArray(c.tags) || c.tags.some((t: unknown) => typeof t !== 'string' || !/^[^\s,]+$/.test(t)))) {
     e.push(`${where}: tags must be a list of words without spaces or commas`);
   }
-  const allowed = ['type', 'id', 'name', 'minVersion', 'maxVersion', 'manual', 'writes', 'tags', 'pre', 'after', ...(root ? ['schema'] : []), c.type === 'case' ? 'steps' : 'units'];
+  const allowed = ['type', 'id', 'name', 'minVersion', 'maxVersion', 'manual', 'writes', 'locale', 'tags', 'pre', 'after', ...(root ? ['schema'] : []), c.type === 'case' ? 'steps' : 'units'];
   for (const k of Object.keys(c)) if (!allowed.includes(k)) e.push(`${where}: unknown field "${k}"`);
   const actions = (k: string, required = false) => {
     const list = c[k];
@@ -350,6 +362,44 @@ export function validate(json: Json, fileName?: string): string[] {
   return e;
 }
 
+/** A step that finds a widget by its text only (no `id`); a text of placeholders / digits only (`{{orderNo}}`) is data */
+function findsByText(s: Json): boolean {
+  const t = s.text;
+  return FIELDS[s.cmd as string]?.find === true && s.id == null && typeof t === 'string' && /[^\d\s\p{P}\p{S}]/u.test(t.replace(VALUE_PATTERN, ''));
+}
+
+/**
+ * Warnings (not errors – the script still runs): steps that find a widget by text only in a suite / case without
+ * `locale` – they fail on a device in another language. One line each: `1 "Wrong code" step 2: finds by text but no
+ * locale is set – add id or locale`.
+ */
+export function localeWarnings(json: Json): string[] {
+  const w: string[] = [];
+  const actions = (list: unknown, where: string, label: string) => {
+    if (!Array.isArray(list)) return;
+    list.forEach((s, i) => {
+      if (s === null || typeof s !== 'object') return;
+      const st = s as Json, n = `${label}${i + 1}`;
+      if (findsByText(st)) w.push(`${where} step ${n}: finds by text but no locale is set – add id or locale`);
+      actions(st.onError, where, `${n}.e`);
+      actions(st.steps, where, `${n}.`);
+      if (st.condition && typeof st.condition === 'object') actions([st.condition], where, `${n}.c`);
+    });
+  };
+  const visit = (u: Json, p: string, hasLocale: boolean) => {
+    const has = hasLocale || typeof u.locale === 'string';
+    const where = [p, typeof u.name === 'string' ? `"${u.name}"` : ''].filter(Boolean).join(' ');
+    if (!has) {
+      actions(u.pre, where, 'pre');
+      actions(u.after, where, 'after');
+      actions(u.steps, where, '');
+    }
+    if (Array.isArray(u.units)) u.units.forEach((x, i) => x && typeof x === 'object' && visit(x as Json, p ? `${p}.${i + 1}` : `${i + 1}`, has));
+  };
+  visit(json, '', false);
+  return w;
+}
+
 /** Every id and every `runTest` in the tree */
 export function collectIds(root: BistUnitNode): { ids: string[]; runTests: string[] } {
   const ids: string[] = [], runTests: string[] = [];
@@ -376,7 +426,7 @@ export function collectIds(root: BistUnitNode): { ids: string[]; runTests: strin
 function build(cmd: string, args: Record<string, unknown>): BistAction {
   const json: Json = { cmd };
   for (const [k, v] of Object.entries(args)) {
-    if (v === undefined || v === null || (v === false && (k === 'shot' || k === 'keep'))) continue;
+    if (v === undefined || v === null || (v === false && (k === 'shot' || k === 'keep')) || (k === 'onError' && Array.isArray(v) && !v.length)) continue;
     json[k] = v;
   }
   const e: string[] = [];
@@ -473,6 +523,8 @@ export const ask = (name: string, message: string, o: { initial?: string; hint?:
 export const nav = (path: string, o: Opt = {}) => build('nav', { path, ...opt(o) });
 /** Switches the server, like picking one in the app's server settings */
 export const server = (name: string, o: { timeout?: number; note?: string; onError?: BistAction[] } = {}) => build('server', { name, ...opt(o) });
+/** Switches the app's language (`vi`, `en-US`) and waits for the rebuilt screen (`BistProvider.switchLocale`). Not switched back by itself – a suite / case `locale` is. */
+export const locale = (code: string, o: { timeout?: number; note?: string; onError?: BistAction[] } = {}) => build('locale', { value: code, ...opt(o) });
 /** Waits for a new app log whose tag contains `tag` – new since the previous step started, or `since`: `'case'` (the test
  *  started), `'run'` (the run started) or a step number of the test (when optional steps sit between the action and the check) */
 export const expectLog = (tag: string, o: { level?: LogLevel; since?: 'case' | 'run' | number; timeout?: number; note?: string; onError?: BistAction[] } = {}) =>
@@ -507,6 +559,7 @@ function node<T extends BistUnitNode>(type: T['type'], p: UnitProps, body: Recor
     ...(p.maxVersion != null && { maxVersion: p.maxVersion }),
     ...(p.manual != null && { manual: p.manual }),
     ...(p.writes && { writes: true }),
+    ...(p.locale != null && { locale: p.locale }),
     ...(p.tags?.length && { tags: p.tags }),
     ...(p.pre?.length && { pre: p.pre }),
     ...(p.after?.length && { after: p.after }),
@@ -747,6 +800,7 @@ async function main(argv: string[]): Promise<number> {
       const e = validate(json, f);
       if (e.length) errors.push(`${f}:\n  ${e.join('\n  ')}`);
       else roots.set(json.id, json);
+      for (const w of localeWarnings(json)) console.warn(`${f}: warning: ${w}`);
     } catch (e: any) {
       errors.push(`${f}: couldn't read JSON (${e.message}) – the file must call printJson(root)`);
     }

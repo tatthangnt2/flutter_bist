@@ -17,7 +17,10 @@ command name is its constructor: `final tap = TapBistAction.new;` – `tap(...)`
 
 Every node (`BistUnit`, the base of the three): `name`, `id` (unique, `[A-Za-z0-9._-]`, for `runTest` and `BIST_RUN_IDS`), `minVersion` / `maxVersion`
 (`1.0.0+10`, outside the range → "Not for this version"), `manual` (reason it can't be automated → "Needs a tester",
-not a failure), `writes` (creates / changes data → refused on production servers), `tags` (ids of the cases it covers in a
+not a failure), `writes` (creates / changes data → refused on production servers), `locale` (language the steps are
+written for, `vi` / `en-US`: the app is switched to it before the first step – before a suite's `pre` – and back after the
+node, with `BistProvider.switchLocale`; children inherit it; an app already in that language runs without `switchLocale`,
+otherwise the node fails before its first step), `tags` (ids of the cases it covers in a
 case store, or groups such as `smoke`; inherited by the children; `--dart-define=BIST_RUN_TAGS=smoke` runs every test with one
 of them; written to `junit.xml`).
 
@@ -36,13 +39,19 @@ Every finding command accepts these properties; the widget must match **all** of
 | `inside` | Only inside the element with this `Key` (its whole subtree), or a block (card, list row, dialog) that contains this exact text |
 
 The runner waits up to `timeout` (default 5000 ms), scrolls the largest list that can scroll when a step with `id` or an
-exact `text` isn't on screen (while it still scrolls through a long page – a `Key` at its end, not built yet – it goes on
-up to 15 s past `timeout`; `contains` / `regex`, a type or an icon alone do not scroll), puts the list back where it was
-when the widget is not found, and closes the keyboard when it covers the widget. `type: button` also matches a disabled button, including
+exact `text` isn't on screen (`contains` / `regex`, a type or an icon alone do not scroll), puts the list back where it was
+when the widget is not found, and closes the keyboard when it covers the widget. The whole step – waiting, scrolling and
+scrolling back – ends within about `timeout` (+0.5 s): a swipe starts only when it can end in time, so give an element at
+the end of a long page (a `Key` not built yet) a longer `timeout`. `type: button` also matches a disabled button, including
 an `InkWell` / `GestureDetector` without `onTap`.
 
 Options of every step: `timeout` (ms), `note` (shown in Test results and the logs), `shot` (screenshot even when it passes), `onError`
-(actions to run when the step fails – if they pass, the step counts as passed; one level only).
+(actions to run when the step fails – if they pass, the step counts as passed; one level only; `onError: []` = none).
+
+Prefer `id` (a `Key`) to `text`: texts change with the device / app language. A suite or case with steps that find by
+`text` only (no `id`) and no `locale` gets a warning (not an error) when the app loads it, in MCP `check_scripts` and from
+`bin/bist.mjs` / the editor: `1 "Wrong code" step 2: finds by text but no locale is set – add id or locale`. A text step
+that fails while the app shows another language than the script's `locale` says so in its error.
 
 ## Tap, input
 
@@ -73,6 +82,7 @@ matching widgets on screen), `checked` (checkbox / switch / radio), `selected` (
 | `runTest(id)` | Run another node (e.g. login) inline, up to 5 levels deep (test → open profile → login → logout) |
 | `nav(path)` | Open a route directly. A route the app redirects (`/m/12` → `/sounds/12`) passes when the app ends on another route than before that is not an error page; the log says `redirected to …` |
 | `server(name)` | Switch server (provider) |
+| `locale(code)` | Switch the app language (`vi`, `en-US`) with `BistProvider.switchLocale` and wait for the rebuilt screen; not switched back by itself (a suite / case `locale` is) |
 
 ## Loops, data, variables
 

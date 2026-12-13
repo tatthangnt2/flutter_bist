@@ -165,7 +165,7 @@ class Bist extends ChangeNotifier {
   }
 
   /// Loads every `*.bist` / `*.json` asset whose path starts with [prefix] (e.g. `assets/bist/`), sorted by name. Invalid files
-  /// are skipped (printed to the console). Returns the number of files loaded.
+  /// are skipped (printed to the console), [localeWarnings] are printed too. Returns the number of files loaded.
   Future<int> loadAssets(String prefix, {AssetBundle? bundle}) async {
     final b = bundle ?? rootBundle;
     var count = 0;
@@ -173,8 +173,15 @@ class Bist extends ChangeNotifier {
     final keys = manifest.listAssets().where((k) => k.startsWith(prefix) && (k.endsWith('.bist') || k.endsWith('.json'))).toList()..sort();
     for (final key in keys) {
       try {
-        add(BistSuite.decode(await b.loadString(key)));
+        final json = Map<String, Object?>.from(jsonDecode(await b.loadString(key)) as Map);
+        add(BistSuite.fromJson(json));
         count++;
+        // Not errors: steps that find by text in a suite / case without locale fail on a device in another language
+        final warnings = localeWarnings(json);
+        for (final w in warnings.take(10)) {
+          debugPrint('[BIST] $key: $w');
+        }
+        if (warnings.length > 10) debugPrint('[BIST] $key: … ${warnings.length - 10} more steps find by text without locale');
       } catch (e) {
         debugPrint('[BIST] Skipped $key: $e');
       }

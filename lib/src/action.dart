@@ -63,7 +63,7 @@ class BistAction {
   static Map<String, Object?> _prepare(String cmd, Map<String, Object?> args) {
     final json = <String, Object?>{'cmd': cmd};
     args.forEach((k, v) {
-      if (v == null || (v == false && k == 'shot')) return;
+      if (v == null || (v == false && k == 'shot') || (k == 'onError' && v is List && v.isEmpty)) return;
       json[k] = switch (v) {
         Enum() => v.name,
         List<BistAction>() => v.map((e) => e.toJson()).toList(),
@@ -585,6 +585,15 @@ class ServerBistAction extends BistAction {
 
 /// Command `server` – see [ServerBistAction].
 final server = ServerBistAction.new;
+
+/// Switches the app's language to [code] (`vi`, `en-US`) and waits until the screen is rebuilt in it (needs a
+/// `BistProvider` with `switchLocale`). Not switched back by itself – a suite / case `locale` is.
+class LocaleBistAction extends BistAction {
+  LocaleBistAction(String code, {super.timeout, super.note, super.onError}) : super('locale', args: {'value': code});
+}
+
+/// Command `locale` – see [LocaleBistAction].
+final locale = LocaleBistAction.new;
 
 /// Waits for a new app log whose `tag` contains [tag], with [level] if given. New = since the previous step started, or
 /// [since]: `'case'` (since the test started), `'run'` (since the run started) or a step number of the test (`3`: since
