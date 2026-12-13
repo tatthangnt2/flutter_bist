@@ -5,13 +5,16 @@
 - BIST box like the TLT popup: a draggable "BIST" `FloatingActionButton` (60 % blue); open, a white box 95 % × 85 % of
   the screen over the dimmed app (a tap on the top 10 % / bottom 20 % closes it); title bar ‹ · "BIST v…" with the script
   source and server under it · ⚙. Sections renamed **Scripts** / **Results** (were Test units / Test results), titles
-  blue and bold while open; "Test data" stays closed at the bottom.
+  blue and bold while open; "Test data" stays closed at the bottom. BIST has its own light theme (`BistView.theme`: white,
+  `Colors.blueAccent`, text black 80 %, grey input borders) on the button, the box and every popup – the app's theme (dark,
+  another colour) no longer changes it.
 - `Bist.init(showBistOverlay: true)` / `--dart-define=SHOW_BIST_OVERLAY=true` shows the button in release builds
   (testers); `BistView.overlay` defaults to `Bist.instance.showOverlay` – unchanged when neither is set.
 - ⚙ Settings, in the same box, rows like the TLT settings (`BistSettingItem`; a row can open a screen of its own with
   `BistView.open`, ‹ goes back): "BIST v…" with the **script source** in use → the list of sources, like the TLT server
   list – the app's scripts "(default)", added URLs "(URL)" / pasted JSON "(Paste)", SET to use one, long-press → Delete,
-  "Add" pinned at the end opens a popup (URL or JSON, name; checked like the assets, an error keeps it open). Sources and
+  "Add" pinned at the end opens a popup (a name and one box: a one-line `http(s)://…` is a URL, anything else script
+  JSON – `Bist.isUrl`, `addSource(input:)`; checked like the assets, an error keeps it open). Sources and
   the one in use are remembered across starts (`BistProvider.storageDir`); a URL is downloaded again with `HttpClient`
   and its saved copy is used offline ("saved copy from HH:mm"; no URL on the web). `Bist.sources` / `source` /
   `addSource` / `useSource` / `removeSource` / `useAppScripts`. **Test toggles** the app declares

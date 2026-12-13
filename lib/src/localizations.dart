@@ -52,14 +52,13 @@ class BistLocalizations {
     this.settings = 'Settings',
     this.checkScripts = 'Check scripts',
     this.loadFailed = 'Not loaded, the scripts stay as they were',
-    this.urlHint = 'https://…/scripts.json',
-    this.pasteHint = 'Script JSON: one suite, or a list of suites',
+    this.urlOrJson = 'URL or script JSON',
+    this.urlOrJsonHint = 'https://…/scripts.json, or the JSON: one suite or a list of suites',
     this.togglesTitle = 'Test toggles',
     this.noToggles = 'The app declares no toggles (BistProvider.toggles)',
     this.add = 'Add',
     this.addSource = 'Add a script source',
     this.name = 'Name',
-    this.json = 'Script JSON',
     this.set = 'SET',
     this.delete = 'Delete',
     this.save = 'Save',
@@ -86,10 +85,10 @@ class BistLocalizations {
   final String Function(String version) notForVersion;
 
   /// Title bar, ⚙ Settings, Check scripts
-  final String back, settings, checkScripts, loadFailed, urlHint, pasteHint, togglesTitle, noToggles;
+  final String back, settings, checkScripts, loadFailed, urlOrJson, urlOrJsonHint, togglesTitle, noToggles;
 
   /// Script sources list and its Add popup
-  final String add, addSource, name, json, set, delete, save, useNow, defaultTag;
+  final String add, addSource, name, set, delete, save, useNow, defaultTag;
 
   /// `1 suite`, `3 suites`
   final String Function(int n) suitesCount;
@@ -167,13 +166,13 @@ class BistLocalizationVi extends BistLocalizations {
         settings: 'Cài đặt',
         checkScripts: 'Kiểm kịch bản',
         loadFailed: 'Không nạp được, giữ kịch bản cũ',
-        pasteHint: 'JSON kịch bản: một bộ hoặc danh sách bộ',
+        urlOrJson: 'URL hoặc JSON kịch bản',
+        urlOrJsonHint: 'https://…/scripts.json, hoặc JSON: một bộ hoặc danh sách bộ',
         togglesTitle: 'Tính năng thử',
         noToggles: 'App chưa khai báo công tắc nào (BistProvider.toggles)',
         add: 'Thêm',
         addSource: 'Thêm nguồn kịch bản',
         name: 'Tên',
-        json: 'JSON kịch bản',
         delete: 'Xoá',
         save: 'Lưu',
         useNow: 'Dùng ngay',

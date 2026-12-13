@@ -159,6 +159,31 @@ void main() {
     expect(Bist.instance.source.savedCopy, isFalse);
   });
 
+  test('one box (Add popup): one line http(s)://… is a URL, anything else script JSON', () async {
+    expect(Bist.isUrl('https://example.com/s.json'), isTrue);
+    expect(Bist.isUrl('  HTTP://example.com/s.json \n'), isTrue, reason: 'spaces / a last newline around are trimmed');
+    expect(Bist.isUrl('https://example.com/a.json\nhttps://example.com/b.json'), isFalse, reason: 'two lines');
+    expect(Bist.isUrl('{"url":"https://example.com"}'), isFalse);
+    expect(Bist.isUrl('ftp://example.com/s.json'), isFalse);
+    expect(Bist.isUrl('example.com/s.json'), isFalse);
+
+    Bist.instance.download = (u) async => u.path.endsWith('s.json') ? _suite('u1') : throw const HttpException('HTTP 404');
+    expect(await Bist.instance.addSource(name: 'Staging', input: ' https://example.com/s.json\n'), isNull);
+    expect(Bist.instance.source.kind, BistSourceKind.url);
+    expect(Bist.instance.source.url, 'https://example.com/s.json');
+    expect(await Bist.instance.addSource(name: 'Mine', input: '\n${_suite('p1')}\n'), isNull);
+    expect(Bist.instance.source.kind, BistSourceKind.paste);
+    expect(ids(), ['p1']);
+    expect(await Bist.instance.addSource(name: 'Bad', input: 'https://example.com/missing.json'), contains('HTTP 404'));
+    expect(
+      await Bist.instance.addSource(name: 'Bad', input: 'https://example.com/a\n{}'),
+      startsWith('Not JSON'),
+      reason: 'two lines: JSON',
+    );
+    expect(await Bist.instance.addSource(name: 'Bad', input: '  '), 'Give a URL or the JSON of the scripts');
+    expect(Bist.instance.sources.map((s) => s.name), ['App', 'Staging', 'Mine'], reason: 'errors add nothing');
+  });
+
   test('URL with the real HttpClient (dart:io)', () async {
     await HttpOverrides.runWithHttpOverrides(() async {
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);

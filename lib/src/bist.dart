@@ -173,13 +173,26 @@ class Bist extends ChangeNotifier {
     return out;
   }
 
+  /// Whether [input] (the one box of the Add popup) is a URL: one line starting with `http://` or `https://` (spaces
+  /// around ignored); anything else is taken as script JSON
+  static bool isUrl(String input) {
+    final t = input.trim();
+    return !t.contains('\n') && RegExp(r'^https?://', caseSensitive: false).hasMatch(t);
+  }
+
   /// Adds a source named [name]: the scripts at [url] (downloaded now) or the pasted JSON [json] (one root or a list, see
-  /// [parseScripts]). Checked first: returns the error (download, JSON, script, a name already used) and adds nothing.
-  /// Remembered across app starts with its scripts; [use]: switch to it now. Returns `null` when added.
-  Future<String?> addSource({required String name, String? url, String? json, bool use = true}) async {
+  /// [parseScripts]); or [input], either of them, told apart by [isUrl]. Checked first: returns the error (download,
+  /// JSON, script, a name already used) and adds nothing. Remembered across app starts with its scripts; [use]: switch
+  /// to it now. Returns `null` when added.
+  Future<String?> addSource({required String name, String? input, String? url, String? json, bool use = true}) async {
     final n = name.trim();
     if (n.isEmpty) return 'Name is empty';
     if (sources.any((s) => s.name == n)) return 'A source named "$n" exists already';
+    if (input != null) {
+      if (url != null || json != null) return 'Give input, or a URL / the JSON, not both';
+      if (input.trim().isEmpty) return 'Give a URL or the JSON of the scripts';
+      isUrl(input) ? url = input : json = input;
+    }
     if ((url == null) == (json == null)) return 'Give a URL or the JSON of the scripts';
     final kind = url != null ? BistSourceKind.url : BistSourceKind.paste;
     String text;

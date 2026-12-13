@@ -1,6 +1,6 @@
 /// Ready-made UI for BIST: [BistView] (scripts + results) and [BistView.overlay] (the app plus a floating "BIST" button that
 /// opens [BistView] in a dialog). [BistView.units] / [BistView.results] are the two sections, for embedding in your own
-/// debug screen. Plain Material, works in any app; texts come from [BistLocalizations] (English by default).
+/// debug screen. Plain Material with its own light theme ([BistView.theme], not the app's), works in any app; texts come from [BistLocalizations] (English by default).
 library;
 
 import 'dart:io';
@@ -15,6 +15,65 @@ export 'localizations.dart';
 export 'logo.dart' show BistLogo, BistIcon;
 
 const _rowText = TextStyle(fontSize: 13, color: Color(0xFF222222));
+
+/// BIST's own look, whatever the app's theme (dark, another colour): light, white, accent [Colors.blueAccent], text black
+/// 80 % like TLT, grey input borders (blue when focused), blue checkboxes / switches / buttons, grey text buttons (Cancel).
+/// Every BIST screen and popup is wrapped in it ([_themed]); [BistView.theme].
+final ThemeData _theme = _buildTheme();
+
+ThemeData _buildTheme() {
+  const accent = Colors.blueAccent;
+  final ink = Colors.black.withValues(alpha: .8);
+  final scheme = ColorScheme.fromSeed(seedColor: accent, brightness: Brightness.light).copyWith(
+    primary: accent,
+    onPrimary: Colors.white,
+    secondary: accent,
+    surface: Colors.white,
+    onSurface: ink,
+    surfaceTint: Colors.transparent,
+    error: Colors.red,
+  );
+  const grey = OutlineInputBorder(borderSide: BorderSide(color: Color(0xFFDDDDDD)));
+  final base = ThemeData(useMaterial3: true, colorScheme: scheme, brightness: Brightness.light);
+  return base.copyWith(
+    scaffoldBackgroundColor: Colors.white,
+    canvasColor: Colors.white,
+    dialogTheme: const DialogThemeData(backgroundColor: Colors.white, surfaceTintColor: Colors.transparent),
+    textTheme: base.textTheme.apply(bodyColor: ink, displayColor: ink),
+    iconTheme: IconThemeData(color: ink),
+    inputDecorationTheme: InputDecorationThemeData(
+      isDense: true,
+      border: grey,
+      enabledBorder: grey,
+      focusedBorder: const OutlineInputBorder(borderSide: BorderSide(color: accent, width: 1.5)),
+      labelStyle: const TextStyle(color: Colors.grey),
+      floatingLabelStyle: WidgetStateTextStyle.resolveWith((s) => TextStyle(color: s.contains(WidgetState.focused) ? accent : Colors.grey)),
+      hintStyle: const TextStyle(color: Colors.grey),
+    ),
+    textSelectionTheme: const TextSelectionThemeData(cursorColor: accent, selectionHandleColor: accent),
+    checkboxTheme: CheckboxThemeData(
+      fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? accent : null),
+      checkColor: const WidgetStatePropertyAll(Colors.white),
+    ),
+    switchTheme: SwitchThemeData(trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? accent : null)),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(backgroundColor: accent, foregroundColor: Colors.white),
+    ),
+    textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: Colors.grey.shade700)),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(color: accent),
+  );
+}
+
+/// [child] in [BistView.theme] (BIST never takes the app's colours)
+Widget _themed(Widget child) => Theme(data: _theme, child: child);
+
+/// Puts a popup over the nearest Overlay, in [BistView.theme]; [builder] gets the function that removes it
+void _showPopup(BuildContext context, Widget Function(VoidCallback close) builder) {
+  OverlayEntry? e;
+  e = OverlayEntry(builder: (_) => _themed(builder(() => e?.remove())));
+  Overlay.maybeOf(context)?.insert(e);
+}
+
 const _subText = TextStyle(fontSize: 11, color: Color(0xFF777777));
 
 /// Scripts and run results of [Bist.instance], laid out like the TLT test popup:
@@ -40,11 +99,15 @@ class BistView extends StatefulWidget {
 
   const BistView({super.key, this.onRun, this.onClose, this.localizations});
 
+  /// BIST's own theme (light, white, accent `Colors.blueAccent`, like TLT): the view, the button and every popup use it,
+  /// whatever the app's theme is
+  static ThemeData get theme => _theme;
+
   /// Scripts section (not scrollable)
-  static Widget units({VoidCallback? onRun, BistLocalizations? localizations}) => _UnitsSection(onRun: onRun, localizations: localizations);
+  static Widget units({VoidCallback? onRun, BistLocalizations? localizations}) => _themed(_UnitsSection(onRun: onRun, localizations: localizations));
 
   /// Results section (not scrollable)
-  static Widget results({BistLocalizations? localizations}) => _ResultsSection(localizations: localizations);
+  static Widget results({BistLocalizations? localizations}) => _themed(_ResultsSection(localizations: localizations));
 
   /// Opens [page] inside the nearest [BistView] (over ⚙ Settings or one of its screens); ‹ in the title bar goes back.
   /// For rows of the Settings screen ([BistSettingItem]) that lead to a screen of their own.
@@ -82,32 +145,34 @@ class _BistViewState extends State<BistView> {
     return _BistPages(
       state: this,
       text: text,
-      child: Material(
-        color: Colors.white,
-        child: Column(
-          children: [
-            _Header(
-              text: text,
-              settings: _settings,
-              onBack: _settings ? _pop : widget.onClose,
-              onSettings: () => setState(() => _pages.isEmpty ? _pages.add((_) => const _SettingsPage()) : _pages.clear()),
-            ),
-            Expanded(
-              child: _settings
-                  ? KeyedSubtree(
-                      key: ValueKey(_pages.length),
-                      child: Builder(builder: _pages.last),
-                    )
-                  : ListView(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      children: [
-                        BistView.units(onRun: widget.onRun, localizations: text),
-                        BistView.results(localizations: text),
-                        _DataSection(text: text),
-                      ],
-                    ),
-            ),
-          ],
+      child: _themed(
+        Material(
+          color: Colors.white,
+          child: Column(
+            children: [
+              _Header(
+                text: text,
+                settings: _settings,
+                onBack: _settings ? _pop : widget.onClose,
+                onSettings: () => setState(() => _pages.isEmpty ? _pages.add((_) => const _SettingsPage()) : _pages.clear()),
+              ),
+              Expanded(
+                child: _settings
+                    ? KeyedSubtree(
+                        key: ValueKey(_pages.length),
+                        child: Builder(builder: _pages.last),
+                      )
+                    : ListView(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        children: [
+                          BistView.units(onRun: widget.onRun, localizations: text),
+                          BistView.results(localizations: text),
+                          _DataSection(text: text),
+                        ],
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -735,11 +800,7 @@ class _RunDialog extends StatefulWidget {
   const _RunDialog({required this.c, required this.onClose, required this.onRun, required this.text});
 
   static void show(BuildContext context, BistUnit c, {VoidCallback? onRun, required BistLocalizations text}) {
-    OverlayEntry? e;
-    e = OverlayEntry(
-      builder: (_) => _RunDialog(c: c, onClose: () => e?.remove(), onRun: onRun, text: text),
-    );
-    Overlay.maybeOf(context)?.insert(e);
+    _showPopup(context, (close) => _RunDialog(c: c, onClose: close, onRun: onRun, text: text));
   }
 
   @override
@@ -890,7 +951,7 @@ class _BistOverlayState extends State<_BistOverlay> {
     return Stack(
       children: [
         child,
-        Positioned.fill(child: Overlay(initialEntries: [_entry])),
+        Positioned.fill(child: _themed(Overlay(initialEntries: [_entry]))),
       ],
     );
   }
@@ -1005,11 +1066,7 @@ class _CheckDialog extends StatelessWidget {
 
   static void show(BuildContext context, BistLocalizations text) {
     final lines = Bist.instance.checkScripts();
-    OverlayEntry? e;
-    e = OverlayEntry(
-      builder: (_) => _CheckDialog(lines: lines, onClose: () => e?.remove(), text: text),
-    );
-    Overlay.maybeOf(context)?.insert(e);
+    _showPopup(context, (close) => _CheckDialog(lines: lines, onClose: close, text: text));
   }
 
   @override
@@ -1103,6 +1160,7 @@ class _SettingsPageState extends State<_SettingsPage> {
                 trailing: Padding(
                   padding: const EdgeInsets.only(right: 10),
                   child: CupertinoSwitch(
+                    activeTrackColor: Colors.blueAccent,
                     value: t.read(),
                     onChanged: bist.isRunning
                         ? null
@@ -1264,10 +1322,10 @@ class _SourcesPageState extends State<_SourcesPage> {
 
 /// Menu like the TLT dialog: buttons in an `AlertDialog` over a 25 % black layer, a tap outside closes it
 void _showMenu(BuildContext context, List<(String, TextStyle?, VoidCallback)> buttons) {
-  OverlayEntry? e;
-  e = OverlayEntry(
-    builder: (_) => GestureDetector(
-      onTap: () => e?.remove(),
+  _showPopup(
+    context,
+    (close) => GestureDetector(
+      onTap: close,
       child: Container(
         color: Colors.black.withValues(alpha: .25),
         child: AlertDialog(
@@ -1281,7 +1339,7 @@ void _showMenu(BuildContext context, List<(String, TextStyle?, VoidCallback)> bu
                   height: 48,
                   child: TextButton(
                     onPressed: () {
-                      e?.remove();
+                      close();
                       onPressed();
                     },
                     child: Text(label, style: style),
@@ -1295,11 +1353,10 @@ void _showMenu(BuildContext context, List<(String, TextStyle?, VoidCallback)> bu
       ),
     ),
   );
-  Overlay.maybeOf(context)?.insert(e);
 }
 
-/// "Add" of the source list: a popup like the TLT dialogs – URL or pasted JSON, a name, the URL / JSON, the error in
-/// red, Save (checked first; an error keeps the popup open)
+/// "Add" of the source list: a popup like the TLT dialogs – a name, one box for a URL or the script JSON (told apart by
+/// [Bist.isUrl]), the error in red, Save (checked first; an error keeps the popup open)
 class _AddSourceDialog extends StatefulWidget {
   final BistLocalizations text;
   final VoidCallback onClose;
@@ -1307,11 +1364,7 @@ class _AddSourceDialog extends StatefulWidget {
   const _AddSourceDialog({required this.text, required this.onClose});
 
   static void show(BuildContext context, BistLocalizations text) {
-    OverlayEntry? e;
-    e = OverlayEntry(
-      builder: (_) => _AddSourceDialog(text: text, onClose: () => e?.remove()),
-    );
-    Overlay.maybeOf(context)?.insert(e);
+    _showPopup(context, (close) => _AddSourceDialog(text: text, onClose: close));
   }
 
   @override
@@ -1319,7 +1372,6 @@ class _AddSourceDialog extends StatefulWidget {
 }
 
 class _AddSourceDialogState extends State<_AddSourceDialog> {
-  var _kind = kIsWeb ? BistSourceKind.paste : BistSourceKind.url;
   final _name = TextEditingController();
   final _value = TextEditingController();
   bool _use = true;
@@ -1338,12 +1390,7 @@ class _AddSourceDialogState extends State<_AddSourceDialog> {
       _busy = true;
       _error = null;
     });
-    final err = await Bist.instance.addSource(
-      name: _name.text,
-      url: _kind == BistSourceKind.url ? _value.text : null,
-      json: _kind == BistSourceKind.paste ? _value.text : null,
-      use: _use,
-    );
+    final err = await Bist.instance.addSource(name: _name.text, input: _value.text, use: _use);
     if (!mounted) return;
     if (err == null) return widget.onClose();
     setState(() {
@@ -1355,7 +1402,6 @@ class _AddSourceDialogState extends State<_AddSourceDialog> {
   @override
   Widget build(BuildContext context) {
     final text = widget.text;
-    const border = OutlineInputBorder();
     return Container(
       color: Colors.black.withValues(alpha: .25),
       child: AlertDialog(
@@ -1368,36 +1414,22 @@ class _AddSourceDialogState extends State<_AddSourceDialog> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(text.addSource, style: BistSettingItem.titleStyle),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    for (final k in [if (!kIsWeb) BistSourceKind.url, BistSourceKind.paste])
-                      ChoiceChip(label: Text(text.sourceKind(k)), selected: _kind == k, onSelected: _busy ? null : (_) => setState(() => _kind = k)),
-                  ],
-                ),
                 const SizedBox(height: 12),
                 TextField(
                   key: const ValueKey('bist-add-name'),
                   controller: _name,
-                  decoration: InputDecoration(labelText: text.name, isDense: true, border: border),
+                  decoration: InputDecoration(labelText: text.name),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   key: const ValueKey('bist-add-value'),
                   controller: _value,
                   autocorrect: false,
-                  keyboardType: _kind == BistSourceKind.url ? TextInputType.url : TextInputType.multiline,
-                  minLines: _kind == BistSourceKind.url ? 1 : 5,
-                  maxLines: _kind == BistSourceKind.url ? 1 : 10,
-                  style: _kind == BistSourceKind.url ? null : const TextStyle(fontFamily: 'monospace', fontSize: 12),
-                  decoration: InputDecoration(
-                    labelText: _kind == BistSourceKind.url ? text.sourceKind(BistSourceKind.url) : text.json,
-                    hintText: _kind == BistSourceKind.url ? text.urlHint : text.pasteHint,
-                    alignLabelWithHint: true,
-                    isDense: true,
-                    border: border,
-                  ),
+                  keyboardType: TextInputType.multiline,
+                  minLines: 5,
+                  maxLines: 10,
+                  style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                  decoration: InputDecoration(labelText: text.urlOrJson, hintText: text.urlOrJsonHint, alignLabelWithHint: true),
                 ),
                 if (_error != null)
                   Padding(
@@ -1416,7 +1448,6 @@ class _AddSourceDialogState extends State<_AddSourceDialog> {
                     TextButton(onPressed: _busy ? null : widget.onClose, child: Text(text.cancel)),
                     const SizedBox(width: 8),
                     FilledButton(
-                      style: FilledButton.styleFrom(backgroundColor: Colors.blueAccent),
                       onPressed: _busy ? null : _save,
                       child: _busy
                           ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))

@@ -212,8 +212,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('bist-source-add')));
     await tester.pumpAndSettle();
     expect(find.text('Add a script source'), findsOneWidget);
-    await tester.tap(find.text('Paste'));
-    await tester.pumpAndSettle();
+    expect(find.byType(ChoiceChip), findsNothing, reason: 'one box for a URL or the JSON, no URL / Paste choice');
+    expect(find.text('URL or script JSON'), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('bist-add-name')), 'Mine');
     await tester.enterText(find.byKey(const ValueKey('bist-add-value')), '{oops');
     await tester.tap(find.text('Save'));
@@ -251,6 +251,65 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('BIST v$kBistVersion'), findsNothing);
     await Bist.init(dartDefine: false);
+  });
+
+  testWidgets('PR 10: BIST keeps its own light theme (white, blueAccent) whatever the app theme is (dark, purple)', (tester) async {
+    await Bist.init(provider: _SettingsProvider(), dartDefine: false);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple, brightness: Brightness.dark),
+        ),
+        builder: (c, child) => BistView.overlay(c, child, enabled: true),
+        home: const Scaffold(body: Text('App')),
+      ),
+    );
+    void isBist(Finder f) {
+      final t = Theme.of(tester.element(f.first));
+      expect(t.colorScheme.primary, Colors.blueAccent, reason: '$f');
+      expect(t.brightness, Brightness.light, reason: '$f');
+    }
+
+    Color materialColor(Finder of) => tester.widget<Material>(find.descendant(of: of, matching: find.byType(Material)).first).color!;
+
+    isBist(find.byType(FloatingActionButton));
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    isBist(find.text('BIST v$kBistVersion'));
+    expect(materialColor(find.byType(BistView)), Colors.white);
+
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('bist-setting-source')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('bist-source-add')));
+    await tester.pumpAndSettle();
+    isBist(find.text('Add a script source'));
+    expect(materialColor(find.byType(AlertDialog)), Colors.white);
+    expect(materialColor(find.widgetWithText(FilledButton, 'Save')), Colors.blueAccent);
+    expect(
+      tester.widget<Text>(find.text('Cancel')).style?.color ?? DefaultTextStyle.of(tester.element(find.text('Cancel'))).style.color,
+      isNot(Colors.blueAccent),
+    );
+    final field = Theme.of(tester.element(find.byKey(const ValueKey('bist-add-value')))).inputDecorationTheme;
+    expect((field.enabledBorder as OutlineInputBorder).borderSide.color, const Color(0xFFDDDDDD));
+    expect((field.focusedBorder as OutlineInputBorder).borderSide.color, Colors.blueAccent);
+
+    // A popup over the app's own Overlay (BistView inside an app screen) is in the BIST theme too
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    Bist.instance.add(script());
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple, brightness: Brightness.dark),
+        ),
+        home: const Scaffold(body: BistView()),
+      ),
+    );
+    await tester.tap(find.byTooltip('Check scripts'));
+    await tester.pumpAndSettle();
+    isBist(find.text('Close'));
   });
 
   testWidgets('PR 10: Check scripts (☑ in Scripts) shows what MCP check_scripts reports for the screen now', (tester) async {
