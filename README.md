@@ -56,7 +56,8 @@ Future<void> main() async {
 Add the scripts to your assets (`flutter: assets: [assets/bist/]`), run the app, tap **BIST**, then **▶** on a script.
 A build for testers shows the button in release too: `Bist.init(scriptAssets: 'assets/bist/', showBistOverlay: true)`
 or `flutter build … --dart-define=SHOW_BIST_OVERLAY=true` (without either, nothing changes: debug / profile only). In the
-box, ⚙ Settings picks the script source (in the app, a URL, pasted JSON – remembered) and the app's test toggles
+box, ⚙ Settings lists the script sources like the TLT server list (in the app; URLs and pasted JSON added with Add, SET
+one of them – remembered) and the app's test toggles
 (`BistProvider.toggles`).
 See [`example/`](example) – a login screen and an order list with a script that tests them
 (`cd example && flutter test` runs it).

@@ -23,7 +23,7 @@ library extends it further (e.g. to add a Dio adapter).
 | `env(key)` | `null` | `getEnv` / `{{env:key}}`: `user.name`, `app.version`… (secret-looking keys never reach you) |
 | `toast(message)` | `SnackBar` | You have your own toast |
 | `tempDir()` | `Directory.systemTemp` | Result folders (`bist/<run time>/<test number>/`: logs, error, screenshots) and sample files – should go elsewhere (e.g. `path_provider`) |
-| `storageDir()` | iOS `Library/Application Support/flutter_bist`, Android `files/flutter_bist`, else `<tempDir>/flutter_bist` | What ⚙ Settings remembers across app starts (script source, the downloaded / pasted scripts) – e.g. `getApplicationSupportDirectory()` of `path_provider` |
+| `storageDir()` | iOS `Library/Application Support/flutter_bist`, Android `files/flutter_bist`, else `<tempDir>/flutter_bist` | What ⚙ Settings remembers across app starts (the added script sources and their scripts, the one in use) – e.g. `getApplicationSupportDirectory()` of `path_provider` |
 
 `Bist.instance.values['key'] = () => value;` is checked before `env` – handy for a few app values without a provider.
 Built-in keys: `route`, `app.version`, `server.name`.

@@ -8,11 +8,15 @@
   blue and bold while open; "Test data" stays closed at the bottom.
 - `Bist.init(showBistOverlay: true)` / `--dart-define=SHOW_BIST_OVERLAY=true` shows the button in release builds
   (testers); `BistView.overlay` defaults to `Bist.instance.showOverlay` – unchanged when neither is set.
-- ⚙ Settings, in the same box: **script source**, one at a time and remembered across starts (`BistProvider.storageDir`):
-  in the app (assets), a URL (downloaded with `HttpClient`, a saved copy used offline – "saved copy from HH:mm"; not on
-  the web), or pasted JSON (one suite or a list), checked like the assets – an error keeps the scripts.
-  `Bist.loadUrl` / `loadPasted` / `useAppScripts`, `Bist.source`. **Test toggles** the app declares
-  (`BistProvider.toggles`, `BistToggle`): a switch each, the new `toggle(id, on)` step, MCP `app_info.toggles`.
+- ⚙ Settings, in the same box, rows like the TLT settings (`BistSettingItem`; a row can open a screen of its own with
+  `BistView.open`, ‹ goes back): "BIST v…" with the **script source** in use → the list of sources, like the TLT server
+  list – the app's scripts "(default)", added URLs "(URL)" / pasted JSON "(Paste)", SET to use one, long-press → Delete,
+  "Add" pinned at the end opens a popup (URL or JSON, name; checked like the assets, an error keeps it open). Sources and
+  the one in use are remembered across starts (`BistProvider.storageDir`); a URL is downloaded again with `HttpClient`
+  and its saved copy is used offline ("saved copy from HH:mm"; no URL on the web). `Bist.sources` / `source` /
+  `addSource` / `useSource` / `removeSource` / `useAppScripts`. **Test toggles** the app declares
+  (`BistProvider.toggles`, `BistToggle`): a row with a `CupertinoSwitch` each, the new `toggle(id, on)` step, MCP
+  `app_info.toggles`.
 - New step `snapshot()`: saves the screen's elements (snapshot file lines) to `snapshot_<phase>_<step>.txt` next to the
   screenshots. ☑ **Check scripts** in Scripts shows the `check_scripts` report (`Bist.checkScripts()`).
 - `inside: "<text>"` only looks in the closest card / list row / dialog / tappable card around the text (was: up to 10

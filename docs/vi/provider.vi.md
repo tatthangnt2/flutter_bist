@@ -23,7 +23,7 @@ Một thư viện UI có thể cung cấp provider riêng (kế thừa `BistProv
 | `env(key)` | `null` | Khi sử dụng `getEnv` / `{{env:key}}`, ví dụ: `user.name`, `app.version`, … Các khóa có dấu hiệu chứa thông tin nhạy cảm sẽ không được truyền đến phương thức này. |
 | `toast(message)` | `SnackBar` | Khi ứng dụng có cơ chế hiển thị toast riêng. |
 | `tempDir()` | `Directory.systemTemp` | Khi cần thay đổi nơi lưu thư mục kết quả (`bist/<run time>/<test number>/`: log, lỗi, ảnh chụp màn hình) và các file mẫu. Có thể sử dụng một vị trí khác, ví dụ thông qua `path_provider`. |
-| `storageDir()` | iOS `Library/Application Support/flutter_bist`, Android `files/flutter_bist`, nền tảng khác `<tempDir>/flutter_bist` | Nơi ⚙ Cài đặt nhớ qua các lần mở ứng dụng (nguồn kịch bản, bản tải / dán gần nhất), ví dụ `getApplicationSupportDirectory()` của `path_provider`. |
+| `storageDir()` | iOS `Library/Application Support/flutter_bist`, Android `files/flutter_bist`, nền tảng khác `<tempDir>/flutter_bist` | Nơi ⚙ Cài đặt nhớ qua các lần mở ứng dụng (các nguồn kịch bản đã thêm và kịch bản của chúng, nguồn đang dùng), ví dụ `getApplicationSupportDirectory()` của `path_provider`. |
 
 `Bist.instance.values['key'] = () => value;` được kiểm tra trước khi gọi `env`. Cách này thuận tiện khi cần cung cấp một vài giá trị của ứng dụng mà không phải triển khai provider riêng.
 

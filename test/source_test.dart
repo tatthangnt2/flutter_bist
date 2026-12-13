@@ -87,50 +87,71 @@ void main() {
     expect(const BistLocalizationVi().sourceLine(Bist.instance.source), 'trong app · 1 bộ');
   });
 
-  test('paste: one root or a list replaces the scripts; invalid JSON / script keeps them, with the errors', () async {
-    expect(await Bist.instance.loadPasted('[${_suite('p1')},${_suite('p2')}]'), isNull);
+  test('add pasted JSON: one root or a list; invalid JSON / script / name adds nothing and keeps the scripts', () async {
+    expect(await Bist.instance.addSource(name: 'Mine', json: '[${_suite('p1')},${_suite('p2')}]'), isNull);
     expect(ids(), ['p1', 'p2']);
     expect(Bist.instance.source.kind, BistSourceKind.paste);
-    expect(const BistLocalizations().sourceLine(Bist.instance.source), matches(RegExp(r'^pasted at \d\d:\d\d · 2 suites$')));
+    expect(const BistLocalizations().sourceLine(Bist.instance.source), matches(RegExp(r'^Mine · pasted \d\d:\d\d · 2 suites$')));
+    expect(Bist.instance.sources.map((s) => s.name), ['App', 'Mine']);
 
-    expect(await Bist.instance.loadPasted('{oops'), startsWith('Not JSON'));
-    final bad = await Bist.instance.loadPasted('{"schema":4,"type":"suite","id":"x","name":"x","units":[{"type":"case","name":"c","steps":[{"cmd":"tapp"}]}]}');
+    expect(await Bist.instance.addSource(name: 'Bad', json: '{oops'), startsWith('Not JSON'));
+    final bad = await Bist.instance.addSource(
+      name: 'Bad',
+      json: '{"schema":4,"type":"suite","id":"x","name":"x","units":[{"type":"case","name":"c","steps":[{"cmd":"tapp"}]}]}',
+    );
     expect(bad, contains('unknown command "tapp"'));
+    expect(await Bist.instance.addSource(name: 'Mine', json: _suite('p3')), contains('exists already'));
+    expect(await Bist.instance.addSource(name: ' ', json: _suite('p3')), 'Name is empty');
     expect(ids(), ['p1', 'p2'], reason: 'the old scripts stay');
+    expect(Bist.instance.sources, hasLength(2));
   });
 
-  test('remembered across app starts; back to the app scripts', () async {
-    await Bist.instance.loadPasted(_suite('p1'));
+  test('several sources remembered across app starts, one in use; SET another; delete', () async {
+    await Bist.instance.addSource(name: 'One', json: _suite('p1'));
+    await Bist.instance.addSource(name: 'Two', json: _suite('p2'), use: false);
+    expect(ids(), ['p1'], reason: 'use: false only adds it');
     expect(await Bist.init(provider: _Provider(storage), scriptAssets: 'assets/bist/', bundle: _Bundle(), dartDefine: false), 1);
     expect(ids(), ['p1']);
-    expect(Bist.instance.source.kind, BistSourceKind.paste);
+    expect(Bist.instance.sources.map((s) => s.name), ['App', 'One', 'Two']);
 
-    expect(await Bist.instance.useAppScripts(), isNull);
-    expect(ids(), ['app']);
+    final two = Bist.instance.sources.last;
+    expect(await Bist.instance.useSource(two.id), isNull);
+    expect(ids(), ['p2']);
+    await Bist.init(provider: _Provider(storage), scriptAssets: 'assets/bist/', bundle: _Bundle(), dartDefine: false);
+    expect(Bist.instance.source.name, 'Two');
+
+    await Bist.instance.removeSource(two.id);
+    expect(ids(), ['app'], reason: 'deleting the source in use goes back to the app scripts');
+    expect(Bist.instance.sources.map((s) => s.name), ['App', 'One']);
+    await Bist.instance.removeSource(BistSource.app.id);
+    expect(Bist.instance.sources.first.kind, BistSourceKind.app, reason: 'the app scripts cannot be removed');
     await Bist.init(provider: _Provider(storage), scriptAssets: 'assets/bist/', bundle: _Bundle(), dartDefine: false);
     expect(Bist.instance.source.kind, BistSourceKind.app);
-    expect(ids(), ['app']);
+    expect(Bist.instance.sources.map((s) => s.name), ['App', 'One']);
   });
 
-  test('URL: downloaded and saved; offline at the next start: the saved copy, "saved copy from …"', () async {
+  test('URL: downloaded and saved; offline: the saved copy, "saved copy from …"; online again: downloaded', () async {
     Bist.instance.download = (u) async => u.path.endsWith('s.json') ? _suite('u1') : throw const HttpException('HTTP 404');
-    expect(await Bist.instance.loadUrl('https://example.com/bist/v2/s.json'), isNull);
+    expect(await Bist.instance.addSource(name: 'Staging', url: 'https://example.com/bist/v2/s.json'), isNull);
     expect(ids(), ['u1']);
     expect(Bist.instance.source.shortUrl, 'example.com/…/s.json');
-    expect(const BistLocalizations().sourceLine(Bist.instance.source), 'example.com/…/s.json · 1 suite');
+    expect(const BistLocalizations().sourceLine(Bist.instance.source), 'Staging · URL · 1 suite');
 
-    expect(await Bist.instance.loadUrl('https://example.com/missing.json'), contains('HTTP 404'));
-    expect(ids(), ['u1'], reason: 'a failed download keeps the scripts');
-    expect(await Bist.instance.loadUrl('not a url'), startsWith('Not a URL'));
+    expect(await Bist.instance.addSource(name: 'Missing', url: 'https://example.com/missing.json'), contains('HTTP 404'));
+    expect(ids(), ['u1'], reason: 'a failed download adds nothing');
+    expect(await Bist.instance.addSource(name: 'X', url: 'not a url'), startsWith('Not a URL'));
 
     Bist.instance.download = (_) async => throw const SocketException('offline');
+    final staging = Bist.instance.source.id;
+    await Bist.instance.useAppScripts();
+    expect(await Bist.instance.useSource(staging), isNull, reason: 'offline SET: the saved copy');
+    expect(Bist.instance.source.savedCopy, isTrue);
     await Bist.init(provider: _Provider(storage), scriptAssets: 'assets/bist/', bundle: _Bundle(), dartDefine: false);
     await Future<void>.delayed(const Duration(milliseconds: 50)); // the background download fails
     expect(ids(), ['u1']);
     expect(Bist.instance.source.savedCopy, isTrue);
-    expect(const BistLocalizationVi().sourceLine(Bist.instance.source), matches(RegExp(r'^example.com/…/s.json \(bản lưu lúc \d\d:\d\d\) · 1 bộ$')));
+    expect(const BistLocalizationVi().sourceLine(Bist.instance.source), matches(RegExp(r'^Staging · URL · 1 bộ · bản lưu lúc \d\d:\d\d$')));
 
-    // Online again: the background download replaces the saved copy
     Bist.instance.download = (_) async => _suite('u2');
     await Bist.init(provider: _Provider(storage), scriptAssets: 'assets/bist/', bundle: _Bundle(), dartDefine: false);
     await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -148,15 +169,15 @@ void main() {
           ..close();
       });
       Bist.instance.download = Bist.httpGet;
-      expect(await Bist.instance.loadUrl('http://127.0.0.1:${server.port}/s.json'), isNull);
+      expect(await Bist.instance.addSource(name: 'Local', url: 'http://127.0.0.1:${server.port}/s.json'), isNull);
       expect(ids(), ['net']);
-      expect(await Bist.instance.loadUrl('http://127.0.0.1:${server.port}/x.json'), contains('HTTP 404'));
+      expect(await Bist.instance.addSource(name: 'Gone', url: 'http://127.0.0.1:${server.port}/x.json'), contains('HTTP 404'));
       await server.close(force: true);
     }, _RealHttp());
   });
 
   testWidgets('a downloaded script that writes data is still refused on production', (tester) async {
-    await Bist.instance.loadPasted(_suite('w', writes: true));
+    await Bist.instance.addSource(name: 'W', json: _suite('w', writes: true));
     provider.production = true;
     Bist.instance.screenshots = false;
     await tester.pumpWidget(const MaterialApp(home: Text('x')));

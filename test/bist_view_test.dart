@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bist/flutter_bist.dart' hide expect;
 import 'package:flutter_bist/flutter_bist.dart' as b;
@@ -193,34 +194,59 @@ void main() {
 
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
-    expect(find.text('Script source'), findsOneWidget);
     expect(find.textContaining('Scripts ('), findsNothing);
     expect(tester.widget<Icon>(find.byIcon(Icons.settings)).color, Colors.blueAccent);
-
-    // Test toggles: one switch per toggle of the provider
-    await tester.tap(find.byKey(const ValueKey('bist-toggle-new-ui')));
+    // Settings rows like TLT: "BIST v…" with the source in use, one CupertinoSwitch row per toggle
+    expect(find.descendant(of: find.byKey(const ValueKey('bist-setting-source')), matching: find.text('in the app · 0 suites')), findsOneWidget);
+    await tester.tap(find.descendant(of: find.byKey(const ValueKey('bist-toggle-new-ui')), matching: find.byType(CupertinoSwitch)));
     await tester.pumpAndSettle();
     expect(p.newUi, isTrue);
 
-    // Paste: wrong JSON keeps the scripts and says why; a script replaces them
+    // Source list: App (default), Add pinned at the end
+    await tester.tap(find.byKey(const ValueKey('bist-setting-source')));
+    await tester.pumpAndSettle();
+    expect(find.text('In the app (default)'), findsOneWidget);
+    expect(find.text('SET'), findsNothing, reason: 'the source in use has no SET');
+
+    // Add: wrong JSON keeps the popup open with the error; a script is added and used
+    await tester.tap(find.byKey(const ValueKey('bist-source-add')));
+    await tester.pumpAndSettle();
+    expect(find.text('Add a script source'), findsOneWidget);
     await tester.tap(find.text('Paste'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const ValueKey('bist-source-paste')), '{oops');
-    await tester.tap(find.text('Load'));
+    await tester.enterText(find.byKey(const ValueKey('bist-add-name')), 'Mine');
+    await tester.enterText(find.byKey(const ValueKey('bist-add-value')), '{oops');
+    await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Not JSON'), findsOneWidget);
     await tester.enterText(
-      find.byKey(const ValueKey('bist-source-paste')),
+      find.byKey(const ValueKey('bist-add-value')),
       '{"schema":4,"type":"suite","id":"pasted","name":"Pasted","units":[{"type":"case","name":"c","steps":[{"cmd":"wait","ms":1}]}]}',
     );
-    await tester.tap(find.text('Load'));
+    await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Not JSON'), findsNothing);
-    expect(find.textContaining(RegExp(r'^pasted at \d\d:\d\d · 1 suite · DEV$')), findsOneWidget);
+    expect(find.text('Add a script source'), findsNothing);
+    expect(find.text('Mine (Paste)'), findsOneWidget);
+    expect(find.text('SET'), findsOneWidget, reason: 'App is not in use now');
+    expect(find.textContaining(RegExp(r'^Mine · pasted \d\d:\d\d · 1 suite · DEV$')), findsOneWidget); // title bar
 
+    // SET App again, then delete Mine (long-press → Delete)
+    await tester.tap(find.text('SET'));
+    await tester.pumpAndSettle();
+    expect(Bist.instance.source.kind, BistSourceKind.app);
+    await tester.longPress(find.text('Mine (Paste)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mine (Paste)'), findsNothing);
+
+    // ‹ goes back one screen at a time: list → Settings → scripts
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
-    expect(find.text('1. Pasted'), findsOneWidget);
+    expect(find.byKey(const ValueKey('bist-setting-source')), findsOneWidget);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Scripts ('), findsOneWidget);
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
     expect(find.text('BIST v$kBistVersion'), findsNothing);

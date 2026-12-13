@@ -6,6 +6,7 @@ library;
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/cupertino.dart' show CupertinoSwitch;
 import 'package:flutter/material.dart';
 
 import '../flutter_bist.dart';
@@ -45,6 +46,16 @@ class BistView extends StatefulWidget {
   /// Results section (not scrollable)
   static Widget results({BistLocalizations? localizations}) => _ResultsSection(localizations: localizations);
 
+  /// Opens [page] inside the nearest [BistView] (over ⚙ Settings or one of its screens); ‹ in the title bar goes back.
+  /// For rows of the Settings screen ([BistSettingItem]) that lead to a screen of their own.
+  static void open(BuildContext context, WidgetBuilder page) => _BistPages._of(context)?.state._push(page);
+
+  /// Closes the screen opened last with [open] (or ⚙ Settings)
+  static void back(BuildContext context) {
+    final s = _BistPages._of(context)?.state;
+    if (s != null && s._pages.isNotEmpty) s._pop();
+  }
+
   /// For `MaterialApp.builder`: the app plus a draggable "BIST" button; tapping it opens [BistView] in a box over the app
   /// (like the TLT popup), running a script closes it. Shown when [enabled]; default: [Bist.showOverlay] (debug / profile
   /// builds, or every build with `Bist.init(showBistOverlay: true)` / `--dart-define=SHOW_BIST_OVERLAY=true`).
@@ -56,36 +67,119 @@ class BistView extends StatefulWidget {
 }
 
 class _BistViewState extends State<BistView> {
-  bool _settings = false;
+  /// Screens opened over the list, top last: ⚙ Settings, then its sub-screens ([BistView.open]); ‹ closes the top one
+  final _pages = <WidgetBuilder>[];
+
+  bool get _settings => _pages.isNotEmpty;
+
+  void _push(WidgetBuilder page) => setState(() => _pages.add(page));
+
+  void _pop() => setState(() => _pages.removeLast());
 
   @override
   Widget build(BuildContext context) {
     final text = widget.localizations ?? BistLocalizations.of(context);
-    return Material(
-      color: Colors.white,
-      child: Column(
+    return _BistPages(
+      state: this,
+      text: text,
+      child: Material(
+        color: Colors.white,
+        child: Column(
+          children: [
+            _Header(
+              text: text,
+              settings: _settings,
+              onBack: _settings ? _pop : widget.onClose,
+              onSettings: () => setState(() => _pages.isEmpty ? _pages.add((_) => const _SettingsPage()) : _pages.clear()),
+            ),
+            Expanded(
+              child: _settings
+                  ? KeyedSubtree(
+                      key: ValueKey(_pages.length),
+                      child: Builder(builder: _pages.last),
+                    )
+                  : ListView(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      children: [
+                        BistView.units(onRun: widget.onRun, localizations: text),
+                        BistView.results(localizations: text),
+                        _DataSection(text: text),
+                      ],
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Lets the screens inside a [BistView] open sub-screens ([BistView.open]) and read its texts
+class _BistPages extends InheritedWidget {
+  final _BistViewState state;
+  final BistLocalizations text;
+
+  const _BistPages({required this.state, required this.text, required super.child});
+
+  static _BistPages? _of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<_BistPages>();
+
+  @override
+  bool updateShouldNotify(_BistPages old) => text != old.text;
+}
+
+/// One row of the BIST ⚙ Settings, styled like the TLT settings: title (16, w500), subtitle (12, grey) under it, an
+/// optional [trailing] widget (a switch), a grey line under the row; tappable when [onPressed] is set (e.g. to open a
+/// sub-screen with [BistView.open]).
+class BistSettingItem extends StatelessWidget {
+  static final titleStyle = TextStyle(fontWeight: FontWeight.w500, color: Colors.black.withValues(alpha: .8), fontSize: 16);
+  static final subtitleStyle = titleStyle.copyWith(fontWeight: FontWeight.normal, color: Colors.black.withValues(alpha: .5), fontSize: 12, height: 1.5);
+
+  final String title;
+  final String subtitle;
+  final Widget? trailing;
+  final VoidCallback? onPressed;
+  final VoidCallback? onLongPress;
+
+  /// Extra content under the subtitle
+  final Widget? child;
+
+  const BistSettingItem(this.title, {super.key, this.subtitle = '', this.trailing, this.onPressed, this.onLongPress, this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Container(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: Color(0xFFDDDDDD))),
+      ),
+      child: Row(
         children: [
-          _Header(
-            text: text,
-            settings: _settings,
-            onBack: _settings ? () => setState(() => _settings = false) : widget.onClose,
-            onSettings: () => setState(() => _settings = !_settings),
-          ),
           Expanded(
-            child: _settings
-                ? _SettingsPage(text: text)
-                : ListView(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    children: [
-                      BistView.units(onRun: widget.onRun, localizations: text),
-                      BistView.results(localizations: text),
-                      _DataSection(text: text),
-                    ],
-                  ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: titleStyle),
+                  if (subtitle.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        subtitle,
+                        style: subtitleStyle,
+                        textHeightBehavior: const TextHeightBehavior(applyHeightToFirstAscent: false, applyHeightToLastDescent: false),
+                      ),
+                    ),
+                  ?child,
+                ],
+              ),
+            ),
           ),
+          ?trailing,
         ],
       ),
     );
+    return onPressed == null && onLongPress == null ? c : InkWell(onTap: onPressed, onLongPress: onLongPress, child: c);
   }
 }
 
@@ -967,158 +1061,373 @@ class _CheckDialog extends StatelessWidget {
   }
 }
 
-/// ⚙ Settings, inside the same box: script source (one at a time) and the app's test toggles
-class _SettingsPage extends StatefulWidget {
-  final BistLocalizations text;
+BistLocalizations _textOf(BuildContext context) => _BistPages._of(context)?.text ?? BistLocalizations.of(context);
 
-  const _SettingsPage({required this.text});
+/// ⚙ Settings, inside the same box, like the TLT settings: one [BistSettingItem] per row – "BIST v…" with the script
+/// source in use (tap: the list of sources), then the app's test toggles. Rows lead to sub-screens ([BistView.open]).
+class _SettingsPage extends StatefulWidget {
+  const _SettingsPage();
 
   @override
   State<_SettingsPage> createState() => _SettingsPageState();
 }
 
 class _SettingsPageState extends State<_SettingsPage> {
-  late BistSourceKind _kind = Bist.instance.source.kind;
-  late final _url = TextEditingController(text: Bist.instance.source.url ?? '');
-  final _paste = TextEditingController();
+  @override
+  Widget build(BuildContext context) {
+    final text = _textOf(context);
+    final bist = Bist.instance;
+    return ListenableBuilder(
+      listenable: bist,
+      builder: (context, _) {
+        final toggles = bist.provider.toggles;
+        return ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            BistSettingItem(
+              key: const ValueKey('bist-setting-source'),
+              '${text.title} v$kBistVersion',
+              subtitle: text.sourceLine(bist.source),
+              onPressed: () => BistView.open(context, (_) => const _SourcesPage()),
+              trailing: const Padding(
+                padding: EdgeInsets.only(right: 8),
+                child: Icon(Icons.chevron_right, color: Colors.grey),
+              ),
+            ),
+            if (toggles.isEmpty) BistSettingItem(text.togglesTitle, subtitle: text.noToggles),
+            for (final t in toggles)
+              BistSettingItem(
+                key: ValueKey('bist-toggle-${t.id}'),
+                t.label,
+                subtitle: t.id,
+                trailing: Padding(
+                  padding: const EdgeInsets.only(right: 10),
+                  child: CupertinoSwitch(
+                    value: t.read(),
+                    onChanged: bist.isRunning
+                        ? null
+                        : (v) async {
+                            await t.write(v);
+                            if (mounted) setState(() {});
+                          },
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// List of script sources, like the TLT server list: name (bold) with "(default)" / "(URL)" / "(Paste)", the URL or the
+/// number of suites under it, SET on the ones not in use, long-press an added one to delete it; "Add" pinned at the end
+class _SourcesPage extends StatefulWidget {
+  const _SourcesPage();
+
+  @override
+  State<_SourcesPage> createState() => _SourcesPageState();
+}
+
+class _SourcesPageState extends State<_SourcesPage> {
+  String? _busy;
+  String? _error;
+
+  Future<void> _set(BistSource s) async {
+    setState(() {
+      _busy = s.id;
+      _error = null;
+    });
+    final err = await Bist.instance.useSource(s.id);
+    if (!mounted) return;
+    setState(() {
+      _busy = null;
+      _error = err;
+    });
+  }
+
+  void _menu(BistSource s, BistLocalizations text) {
+    _showMenu(context, [(text.delete, const TextStyle(color: Colors.red), () => Bist.instance.removeSource(s.id))]);
+  }
+
+  Widget _row(BistSource s, BistLocalizations text) {
+    final bist = Bist.instance;
+    final inUse = bist.source.id == s.id;
+    final tag = s.kind == BistSourceKind.app ? text.defaultTag : '(${text.sourceKind(s.kind)})';
+    final sub = switch (s.kind) {
+      BistSourceKind.url => [s.url ?? '', if (inUse && s.savedCopy) text.sourceLine(s).split(' · ').last].join(' · '),
+      BistSourceKind.paste when s.time != null => '${text.suitesCount(s.suites)} · ${BistLocalizations.hhmm(s.time!)}',
+      _ => text.suitesCount(s.suites),
+    };
+    return InkWell(
+      key: ValueKey('bist-source-${s.id}'),
+      onLongPress: s.kind == BistSourceKind.app ? null : () => _menu(s, text),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(10, 10, 0, 10),
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: Color(0xFFDDDDDD))),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: s.kind == BistSourceKind.app ? text.sourceKind(BistSourceKind.app) : s.name,
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF222222)),
+                        ),
+                        TextSpan(
+                          text: ' $tag',
+                          style: const TextStyle(fontSize: 13, color: Colors.grey),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (sub.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: BistSettingItem.subtitleStyle),
+                    ),
+                ],
+              ),
+            ),
+            if (_busy == s.id)
+              const Padding(
+                padding: EdgeInsets.only(right: 12),
+                child: SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+              )
+            else if (inUse)
+              const Padding(
+                padding: EdgeInsets.only(right: 12),
+                child: Icon(Icons.check_circle, size: 18, color: Colors.green),
+              )
+            else
+              InkWell(
+                onTap: _busy != null || bist.isRunning ? null : () => _set(s),
+                child: Container(
+                  margin: const EdgeInsets.only(right: 12),
+                  padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+                  child: Text(
+                    text.set,
+                    style: const TextStyle(fontWeight: FontWeight.w500, color: Colors.blueAccent),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = _textOf(context);
+    final bist = Bist.instance;
+    return ListenableBuilder(
+      listenable: bist,
+      builder: (context, _) => Column(
+        children: [
+          if (_error != null)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+              color: const Color(0xFFFFEBEE),
+              child: SelectableText('${text.loadFailed}: $_error', style: _subText.copyWith(color: Colors.red)),
+            ),
+          Expanded(
+            child: ListView(padding: EdgeInsets.zero, children: [for (final s in bist.sources) _row(s, text)]),
+          ),
+          // Pinned under the list
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: const BoxDecoration(
+              border: Border(top: BorderSide(color: Color(0xFFDDDDDD))),
+            ),
+            child: FilledButton.icon(
+              key: const ValueKey('bist-source-add'),
+              style: FilledButton.styleFrom(backgroundColor: Colors.blueAccent, minimumSize: const Size.fromHeight(44)),
+              onPressed: () => _AddSourceDialog.show(context, text),
+              icon: const Icon(Icons.add),
+              label: Text(text.add),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Menu like the TLT dialog: buttons in an `AlertDialog` over a 25 % black layer, a tap outside closes it
+void _showMenu(BuildContext context, List<(String, TextStyle?, VoidCallback)> buttons) {
+  OverlayEntry? e;
+  e = OverlayEntry(
+    builder: (_) => GestureDetector(
+      onTap: () => e?.remove(),
+      child: Container(
+        color: Colors.black.withValues(alpha: .25),
+        child: AlertDialog(
+          contentPadding: EdgeInsets.zero,
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final (label, style, onPressed) in buttons) ...[
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: TextButton(
+                    onPressed: () {
+                      e?.remove();
+                      onPressed();
+                    },
+                    child: Text(label, style: style),
+                  ),
+                ),
+                const Divider(color: Colors.grey, height: 1),
+              ],
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+  Overlay.maybeOf(context)?.insert(e);
+}
+
+/// "Add" of the source list: a popup like the TLT dialogs – URL or pasted JSON, a name, the URL / JSON, the error in
+/// red, Save (checked first; an error keeps the popup open)
+class _AddSourceDialog extends StatefulWidget {
+  final BistLocalizations text;
+  final VoidCallback onClose;
+
+  const _AddSourceDialog({required this.text, required this.onClose});
+
+  static void show(BuildContext context, BistLocalizations text) {
+    OverlayEntry? e;
+    e = OverlayEntry(
+      builder: (_) => _AddSourceDialog(text: text, onClose: () => e?.remove()),
+    );
+    Overlay.maybeOf(context)?.insert(e);
+  }
+
+  @override
+  State<_AddSourceDialog> createState() => _AddSourceDialogState();
+}
+
+class _AddSourceDialogState extends State<_AddSourceDialog> {
+  var _kind = kIsWeb ? BistSourceKind.paste : BistSourceKind.url;
+  final _name = TextEditingController();
+  final _value = TextEditingController();
+  bool _use = true;
   bool _busy = false;
   String? _error;
 
   @override
   void dispose() {
-    _url.dispose();
-    _paste.dispose();
+    _name.dispose();
+    _value.dispose();
     super.dispose();
   }
 
-  Future<void> _load(Future<String?> Function() f) async {
+  Future<void> _save() async {
     setState(() {
       _busy = true;
       _error = null;
     });
-    final err = await f();
+    final err = await Bist.instance.addSource(
+      name: _name.text,
+      url: _kind == BistSourceKind.url ? _value.text : null,
+      json: _kind == BistSourceKind.paste ? _value.text : null,
+      use: _use,
+    );
     if (!mounted) return;
+    if (err == null) return widget.onClose();
     setState(() {
       _busy = false;
       _error = err;
     });
   }
 
-  void _pick(BistSourceKind k) {
-    setState(() {
-      _kind = k;
-      _error = null;
-    });
-    // In the app: nothing to type, switch now; URL / paste switch on Load
-    if (k == BistSourceKind.app && Bist.instance.source.kind != BistSourceKind.app) _load(Bist.instance.useAppScripts);
-  }
-
-  Widget _title(String s) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
-    decoration: const BoxDecoration(
-      border: Border(bottom: BorderSide(color: Color(0xFFDDDDDD))),
-    ),
-    child: Text(
-      s,
-      style: const TextStyle(fontSize: 16, color: Colors.blueAccent, fontWeight: FontWeight.bold),
-    ),
-  );
-
   @override
   Widget build(BuildContext context) {
     final text = widget.text;
-    final bist = Bist.instance;
-    final toggles = bist.provider.toggles;
-    final kinds = [BistSourceKind.app, if (!kIsWeb) BistSourceKind.url, BistSourceKind.paste];
-    final loadButton = FilledButton(
-      onPressed: _busy || bist.isRunning ? null : () => _load(() => _kind == BistSourceKind.url ? bist.loadUrl(_url.text) : bist.loadPasted(_paste.text)),
-      child: _busy ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)) : Text(text.load),
-    );
-    return ListenableBuilder(
-      listenable: bist,
-      builder: (context, _) => ListView(
-        padding: const EdgeInsets.only(bottom: 16),
-        children: [
-          _title(text.sourceTitle),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-            child: SegmentedButton<BistSourceKind>(
-              showSelectedIcon: false,
-              segments: [for (final k in kinds) ButtonSegment(value: k, label: Text(text.sourceKind(k)))],
-              selected: {_kind},
-              onSelectionChanged: _busy ? null : (v) => _pick(v.first),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
-            child: Text('${text.sourceNow}: ${text.sourceLine(bist.source)}', style: _subText),
-          ),
-          if (_kind == BistSourceKind.url)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      key: const ValueKey('bist-source-url'),
-                      controller: _url,
-                      keyboardType: TextInputType.url,
-                      autocorrect: false,
-                      style: _rowText,
-                      decoration: InputDecoration(isDense: true, hintText: text.urlHint, border: const OutlineInputBorder()),
-                    ),
+    const border = OutlineInputBorder();
+    return Container(
+      color: Colors.black.withValues(alpha: .25),
+      child: AlertDialog(
+        contentPadding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(text.addSource, style: BistSettingItem.titleStyle),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final k in [if (!kIsWeb) BistSourceKind.url, BistSourceKind.paste])
+                      ChoiceChip(label: Text(text.sourceKind(k)), selected: _kind == k, onSelected: _busy ? null : (_) => setState(() => _kind = k)),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  key: const ValueKey('bist-add-name'),
+                  controller: _name,
+                  decoration: InputDecoration(labelText: text.name, isDense: true, border: border),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  key: const ValueKey('bist-add-value'),
+                  controller: _value,
+                  autocorrect: false,
+                  keyboardType: _kind == BistSourceKind.url ? TextInputType.url : TextInputType.multiline,
+                  minLines: _kind == BistSourceKind.url ? 1 : 5,
+                  maxLines: _kind == BistSourceKind.url ? 1 : 10,
+                  style: _kind == BistSourceKind.url ? null : const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                  decoration: InputDecoration(
+                    labelText: _kind == BistSourceKind.url ? text.sourceKind(BistSourceKind.url) : text.json,
+                    hintText: _kind == BistSourceKind.url ? text.urlHint : text.pasteHint,
+                    alignLabelWithHint: true,
+                    isDense: true,
+                    border: border,
                   ),
-                  const SizedBox(width: 8),
-                  loadButton,
-                ],
-              ),
+                ),
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: SelectableText(_error!, style: _subText.copyWith(color: Colors.red, fontSize: 12)),
+                  ),
+                Row(
+                  children: [
+                    Checkbox(value: _use, visualDensity: const VisualDensity(horizontal: -4, vertical: -4), onChanged: (v) => setState(() => _use = v ?? true)),
+                    Expanded(child: Text(text.useNow, style: _rowText)),
+                  ],
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton(onPressed: _busy ? null : widget.onClose, child: Text(text.cancel)),
+                    const SizedBox(width: 8),
+                    FilledButton(
+                      style: FilledButton.styleFrom(backgroundColor: Colors.blueAccent),
+                      onPressed: _busy ? null : _save,
+                      child: _busy
+                          ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                          : Text(text.save),
+                    ),
+                  ],
+                ),
+              ],
             ),
-          if (_kind == BistSourceKind.paste) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-              child: TextField(
-                key: const ValueKey('bist-source-paste'),
-                controller: _paste,
-                minLines: 4,
-                maxLines: 8,
-                autocorrect: false,
-                style: _rowText.copyWith(fontFamily: 'monospace', fontSize: 12),
-                decoration: InputDecoration(isDense: true, hintText: text.pasteHint, border: const OutlineInputBorder()),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
-              child: Align(alignment: Alignment.centerRight, child: loadButton),
-            ),
-          ],
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
-              child: SelectableText('${text.loadFailed}: $_error', style: _subText.copyWith(color: Colors.red)),
-            ),
-          const SizedBox(height: 12),
-          _title(text.togglesTitle),
-          if (toggles.isEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-              child: Text(text.noToggles, style: _subText),
-            ),
-          for (final t in toggles)
-            SwitchListTile(
-              key: ValueKey('bist-toggle-${t.id}'),
-              dense: true,
-              title: Text(t.label, style: _rowText),
-              subtitle: Text(t.id, style: _subText),
-              value: t.read(),
-              onChanged: bist.isRunning
-                  ? null
-                  : (v) async {
-                      await t.write(v);
-                      if (mounted) setState(() {});
-                    },
-            ),
-        ],
+          ),
+        ),
       ),
     );
   }
