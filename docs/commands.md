@@ -1,6 +1,9 @@
 # Commands
 
-English · [Tiếng Việt](vi/commands.vi.md)
+English · [Tiếng Việt](vi/commands.md) · [Overview](../README.md) · [Scripts](script.md) · **Commands** ·
+[Install](install.md) · [MCP](mcp.md)
+
+Every command a script can use, with its options. How a script is built and how to write one: [Scripts](script.md).
 
 Script JSON `schema: 4`. Builders have the same names in TypeScript (`import … from 'flutter_bist'`, options in an object:
 `tap({ text: 'Send' })`) and Dart (`package:flutter_bist/flutter_bist.dart`, named parameters: `tap(text: 'Send')`).

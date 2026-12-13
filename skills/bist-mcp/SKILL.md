@@ -7,7 +7,7 @@ description: Test a feature or a multi-step flow of a Flutter app that has flutt
 
 English · [Tiếng Việt](SKILL.vi.md)
 
-Guide: `docs/bridge.md` of flutter_bist; tool reference: `docs/mcp.md`. Install: copy this folder to `.claude/skills/`
+Guide and tool reference: `docs/mcp.md` of flutter_bist (MCP Server in the app, MCP Bridge on the computer). Install: copy this folder to `.claude/skills/`
 of the project (or your agent's skills folder).
 
 ## Before you start

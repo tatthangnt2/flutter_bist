@@ -7,7 +7,7 @@ description: Kiểm thử một tính năng hoặc một luồng nhiều bước
 
 [English](SKILL.md) · Tiếng Việt
 
-Hướng dẫn: `docs/vi/bridge.vi.md` của flutter_bist; danh sách công cụ: `docs/vi/mcp.vi.md`. Cài đặt: chép thư mục này vào `.claude/skills/` của dự án (hoặc thư mục skill của AI Agent đang dùng). Muốn AI Agent dùng bản tiếng Việt thì đổi tên tệp này thành `SKILL.md` (thay cho bản tiếng Anh).
+Hướng dẫn và danh sách công cụ: `docs/vi/mcp.md` của flutter_bist (MCP Server trong ứng dụng, MCP Bridge trên máy tính). Cài đặt: chép thư mục này vào `.claude/skills/` của dự án (hoặc thư mục skill của AI Agent đang dùng). Muốn AI Agent dùng bản tiếng Việt thì đổi tên tệp này thành `SKILL.md` (thay cho bản tiếng Anh).
 
 ## Trước khi bắt đầu
 1. MCP server `bist` phải đang kết nối. Nếu chưa có, đề nghị người dùng chạy trong dự án ứng dụng `claude mcp add bist -- dart run flutter_bist:bist_mcp` (iOS Simulator: thêm `--no-adb`) rồi khởi động lại phiên.
