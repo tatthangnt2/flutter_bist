@@ -31,12 +31,12 @@ Every finding command accepts these properties; the widget must match **all** of
 | Property | |
 |---|---|
 | `text` | Visible text, input label / hint, tooltip, Semantics label (plus what `BistProvider.textsOf` returns) |
-| `match` | How `text` / `value` compare: `exact` (default), `contains`, `regex`; with only `route` (expect / notExpect): how the route compares |
+| `match` | How `text` / `value` compare: `exact` (default), `contains`, `regex`; with only `route` (expect / notExpect): how the route compares; with `id` and no `text`: how the Key compares – for Keys that carry a data id: `id: "lab-job-", match: "contains"` or `id: "^lab-job-\\d+$", match: "regex"` (these do not scroll) |
 | `id` | `ValueKey` of the widget. With `text`: a text anywhere inside the element with that Key, or the joined label its snapshot line shows (`id: "me-card", text: "Butta Review", match: "contains"`) |
 | `type` | `button`, `input`, `text`, `image`, `checkbox` (also switches), `radio`, `dropdown` |
 | `icon` | Icon of icon-only buttons: Material icon name (`add`, `close`, `delete`, `edit`, `logout`, `menu`, `more_vert`, `search`, `send`, `settings`, …) or image / SVG icon file name without folder, extension and `ic_` prefix (`assets/icons/ic_save.svg` → `save`; SVG needs the app's provider: `BistProvider.iconOf`) |
 | `route` | Only inside the screen with this route |
-| `inside` | Only inside the element with this `Key` (its whole subtree), or a block (card, list row, dialog) that contains this exact text |
+| `inside` | Only inside the element with this `Key` (its whole subtree), or the closest block around this exact text: a `Card`, `ListTile`, list row, dialog / bottom sheet, or a button holding more than that text (a tappable card) – a button outside that block (a list header) does not count |
 
 The runner waits up to `timeout` (default 5000 ms), scrolls the largest list that can scroll when a step with `id` or an
 exact `text` isn't on screen (`contains` / `regex`, a type or an icon alone do not scroll), puts the list back where it was
@@ -83,6 +83,7 @@ matching widgets on screen), `checked` (checkbox / switch / radio), `selected` (
 | `nav(path)` | Open a route directly. A route the app redirects (`/m/12` → `/sounds/12`) passes when the app ends on another route than before that is not an error page; the log says `redirected to …` |
 | `server(name)` | Switch server (provider) |
 | `locale(code)` | Switch the app language (`vi`, `en-US`) with `BistProvider.switchLocale` and wait for the rebuilt screen; not switched back by itself (a suite / case `locale` is) |
+| `toggle(id, on)` | Turn a test toggle of the app on / off (`BistProvider.toggles`, also switched in BIST ⚙ Settings): `{"cmd":"toggle","id":"new-checkout","on":true}`; not turned back by itself. An unknown id fails and lists the toggles |
 
 ## Loops, data, variables
 
@@ -104,6 +105,7 @@ paths (token, password, cookie, authorization…) are refused.
 | Command | |
 |---|---|
 | `log(message)` | Into the step log and the `BIST|` console line |
+| `snapshot()` | Save every element on screen (as MCP `snapshot` writes its file: `button "Save" #save disabled`, password values hidden) to `snapshot_<phase>_<step>.txt` in the test's result folder, next to its screenshots – for the tester to send with a bug report |
 | `toast(message)` | Short message on screen |
 | `confirm(message, {yes, no})` | Tester answers; "no" fails the step |
 | `ask(name, message, {initial, hint})` | Tester types a value (e.g. an OTP) into `{{name}}` |

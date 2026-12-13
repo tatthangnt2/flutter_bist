@@ -60,6 +60,31 @@
         {
           "cmd": "locale",
           "value": "en-US"
+        },
+        {
+          "cmd": "tap",
+          "id": "lab-job-",
+          "match": "contains"
+        },
+        {
+          "cmd": "expect",
+          "id": "^lab-job-\\d+$",
+          "match": "regex",
+          "count": 2
+        },
+        {
+          "cmd": "toggle",
+          "id": "new-ui",
+          "on": true
+        },
+        {
+          "cmd": "toggle",
+          "id": "new-ui",
+          "on": false
+        },
+        {
+          "cmd": "snapshot",
+          "note": "before saving"
         }
       ]
     }

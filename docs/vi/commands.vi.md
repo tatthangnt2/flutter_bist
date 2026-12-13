@@ -33,12 +33,12 @@ Tất cả các lệnh tìm kiếm widget đều chấp nhận những thuộc t
 | Thuộc tính | Ý nghĩa |
 |---|---|
 | `text` | Văn bản hiển thị, nhãn / gợi ý của ô nhập liệu, tooltip, nhãn Semantics (bao gồm cả nội dung được trả về từ `BistProvider.textsOf`). |
-| `match` | Cách so khớp `text` / `value`: `exact` (mặc định), `contains`, `regex`. |
+| `match` | Cách so khớp `text` / `value`: `exact` (mặc định), `contains`, `regex`. Có `id` mà không có `text` thì so khớp Key, dùng cho Key chứa mã dữ liệu: `id: "lab-job-", match: "contains"` hoặc `id: "^lab-job-\\d+$", match: "regex"` (không tự cuộn). |
 | `id` | `ValueKey` của widget. Đi cùng `text`: chữ nằm ở bất kỳ đâu bên trong phần tử mang Key đó, hoặc nhãn đã gộp như dòng snapshot (`id: "me-card", text: "Butta Review", match: "contains"`). |
 | `type` | Loại widget: `button`, `input`, `text`, `image`, `checkbox` (bao gồm cả switch), `radio`, `dropdown`. |
 | `icon` | Biểu tượng của các nút chỉ có icon: tên Material icon (`add`, `close`, `delete`, `edit`, `logout`, `menu`, `more_vert`, `search`, `send`, `settings`, …) hoặc tên file ảnh / SVG icon, không bao gồm thư mục, phần mở rộng và tiền tố `ic_`. Ví dụ: `assets/icons/ic_save.svg` → `save`. SVG cần được ứng dụng hỗ trợ thông qua provider: `BistProvider.iconOf`. |
 | `route` | Chỉ tìm kiếm bên trong màn hình có route tương ứng. |
-| `inside` | Chỉ tìm kiếm bên trong phần tử mang `Key` này (cả cây con), hoặc bên trong một khối giao diện (card, dòng trong danh sách, dialog) có chứa chính xác nội dung văn bản này. |
+| `inside` | Chỉ tìm kiếm bên trong phần tử mang `Key` này (cả cây con), hoặc bên trong khối gần nhất bao quanh chính xác văn bản này: `Card`, `ListTile`, dòng trong danh sách, dialog / bottom sheet, hoặc nút chứa thêm nội dung khác (thẻ bấm được). Nút nằm ngoài khối đó (tiêu đề danh sách) không tính. |
 
 Bộ thực thi sẽ chờ tối đa `timeout` (mặc định 5000 ms). Nếu widget của bước có `id` hoặc `text` khớp đúng không nằm trong vùng hiển thị, BIST sẽ tự động cuộn danh sách lớn nhất còn cuộn được; cả bước (chờ, cuộn, cuộn trả về) kết thúc trong khoảng `timeout` (+0,5 giây): trang dài (Key ở cuối trang, chưa được dựng) thì đặt `timeout` dài hơn. `contains` / `regex`, chỉ `type` hoặc chỉ `icon` thì không cuộn. Không thấy thì danh sách được cuộn về vị trí cũ trước khi báo lỗi. `type: button` khớp cả nút đang tắt, kể cả `InkWell` / `GestureDetector` không có `onTap`. Nếu bàn phím đang che khuất widget, BIST sẽ tự động đóng bàn phím.
 
@@ -96,6 +96,7 @@ Nên tìm bằng `id` (Key) thay vì `text`: chữ đổi theo ngôn ngữ của
 | `nav(path)` | Mở trực tiếp một route. Route mà ứng dụng chuyển hướng (`/m/12` → `/sounds/12`) vẫn đạt khi ứng dụng dừng ở route khác route cũ và không phải trang lỗi; log ghi `redirected to …`. |
 | `server(name)` | Chuyển đổi máy chủ (provider). |
 | `locale(code)` | Chuyển ngôn ngữ của ứng dụng (`vi`, `en-US`) bằng `BistProvider.switchLocale` và chờ màn hình dựng lại. Không tự chuyển lại (khác với `locale` của bộ / ca). |
+| `toggle(id, on)` | Bật / tắt công tắc tính năng thử của ứng dụng (`BistProvider.toggles`, cũng bật được trong ⚙ Cài đặt của BIST): `{"cmd":"toggle","id":"new-checkout","on":true}`. Không tự trả lại. `id` không có thì bước lỗi và liệt kê các công tắc. |
 
 ## Vòng lặp, dữ liệu và biến
 
@@ -154,6 +155,7 @@ Cách này giúp các lần kiểm thử sử dụng ngày khác nhau, tránh l�
 | Lệnh | Ý nghĩa |
 |---|---|
 | `log(message)` | Ghi thông điệp vào log của bước kiểm thử và dòng console `BIST|`. |
+| `snapshot()` | Lưu danh sách phần tử trên màn (như tệp của MCP `snapshot`, giá trị ô mật khẩu được ẩn) vào `snapshot_<phase>_<step>.txt` trong thư mục kết quả của ca, cạnh ảnh chụp, để tester gửi kèm khi báo lỗi. |
 | `toast(message)` | Hiển thị thông báo ngắn trên màn hình. |
 | `confirm(message, {yes, no})` | Yêu cầu kiểm thử viên xác nhận. Nếu chọn "no", bước kiểm thử được đánh dấu thất bại. |
 | `ask(name, message, {initial, hint})` | Yêu cầu kiểm thử viên nhập một giá trị (ví dụ: mã OTP), sau đó lưu vào biến `{{name}}`. |

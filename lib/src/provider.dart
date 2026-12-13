@@ -52,6 +52,32 @@ class BistOffline extends BistMockResult {
   const BistOffline();
 }
 
+/// A test toggle the app's developers declare in [BistProvider.toggles]: a feature still being tried, a debug switch…
+/// The BIST ⚙ Settings screen shows one switch per toggle; scripts turn it on / off with
+/// `{"cmd":"toggle","id":"<id>","on":true}`; MCP `app_info` lists them.
+///
+/// ```dart
+/// @override
+/// List<BistToggle> get toggles => [
+///   BistToggle('new-checkout', 'New checkout screen', read: () => flags.newCheckout, write: (on) => flags.newCheckout = on),
+/// ];
+/// ```
+class BistToggle {
+  /// Used by the `toggle` command, e.g. `new-checkout`
+  final String id;
+
+  /// Shown next to the switch in Settings
+  final String label;
+
+  /// Current state
+  final bool Function() read;
+
+  /// Turns it on / off (may be async: the step waits for it)
+  final FutureOr<void> Function(bool on) write;
+
+  const BistToggle(this.id, this.label, {required this.read, required this.write});
+}
+
 /// Called by the app's HTTP layer for every request while mocking is on: a fake result, or `null` to send it for real
 typedef BistNetworkHook = Future<BistMockResult?> Function(String method, Uri uri);
 
@@ -107,6 +133,23 @@ class BistProvider {
 
   /// Folder for screenshots of failed steps and sample files of `pickFile`
   Future<Directory> tempDir() async => Directory.systemTemp;
+
+  /// Folder kept across app starts, for what the BIST Settings screen remembers (script source, the downloaded / pasted
+  /// scripts). Default: the app's own data folder on iOS (`Library/Application Support/flutter_bist`) and Android
+  /// (`files/flutter_bist`), else `<tempDir>/flutter_bist`. With path_provider:
+  /// `Directory('${(await getApplicationSupportDirectory()).path}/flutter_bist')`.
+  Future<Directory> storageDir() async {
+    if (!kIsWeb) {
+      // systemTemp is `<app>/tmp` on iOS, `<app data>/cache` (or code_cache) on Android
+      final home = Directory.systemTemp.parent.path;
+      if (Platform.isIOS) return Directory('$home/Library/Application Support/flutter_bist');
+      if (Platform.isAndroid) return Directory('$home/files/flutter_bist');
+    }
+    return Directory('${(await tempDir()).path}/flutter_bist');
+  }
+
+  /// Test toggles the app declares ([BistToggle]): a switch each in the BIST Settings screen, the `toggle` command
+  List<BistToggle> get toggles => const [];
 
   // ── Navigation ──
 

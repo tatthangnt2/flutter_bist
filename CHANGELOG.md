@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- BIST box like the TLT popup: a draggable "BIST" `FloatingActionButton` (60 % blue); open, a white box 95 % × 85 % of
+  the screen over the dimmed app (a tap on the top 10 % / bottom 20 % closes it); title bar ‹ · "BIST v…" with the script
+  source and server under it · ⚙. Sections renamed **Scripts** / **Results** (were Test units / Test results), titles
+  blue and bold while open; "Test data" stays closed at the bottom.
+- `Bist.init(showBistOverlay: true)` / `--dart-define=SHOW_BIST_OVERLAY=true` shows the button in release builds
+  (testers); `BistView.overlay` defaults to `Bist.instance.showOverlay` – unchanged when neither is set.
+- ⚙ Settings, in the same box: **script source**, one at a time and remembered across starts (`BistProvider.storageDir`):
+  in the app (assets), a URL (downloaded with `HttpClient`, a saved copy used offline – "saved copy from HH:mm"; not on
+  the web), or pasted JSON (one suite or a list), checked like the assets – an error keeps the scripts.
+  `Bist.loadUrl` / `loadPasted` / `useAppScripts`, `Bist.source`. **Test toggles** the app declares
+  (`BistProvider.toggles`, `BistToggle`): a switch each, the new `toggle(id, on)` step, MCP `app_info.toggles`.
+- New step `snapshot()`: saves the screen's elements (snapshot file lines) to `snapshot_<phase>_<step>.txt` next to the
+  screenshots. ☑ **Check scripts** in Scripts shows the `check_scripts` report (`Bist.checkScripts()`).
+- `inside: "<text>"` only looks in the closest card / list row / dialog / tappable card around the text (was: up to 10
+  ancestors, so a button outside the card – a list header – matched).
+- `id` without `text` takes `match: contains` / `regex` (Keys with a data id: `lab-job-<id>`); such steps do not scroll.
+- MCP `logs` takes `find` (tag or data contains it, case and accents ignored).
+
 - Language: suites / cases take `locale` (`vi`, `en-US`) – the app is switched to it before the first step (before a
   suite's `pre`) and back after, with the new `BistProvider.switchLocale(code)` (not supported by default; an app already
   in that language still runs, another language fails before the first step). New command `locale(code)`. MCP

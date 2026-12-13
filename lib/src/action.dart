@@ -105,10 +105,10 @@ class BistAction {
   /// Only search in the screen with this route; alone in `expect` / `notExpect`: wait until that screen is (not) open
   String? get route => _json['route'] as String?;
 
-  /// Only search inside the element with this Key (its subtree), or the block (card, list row, dialog) that contains this text
+  /// Only search inside the element with this Key (its subtree), or the closest block (card, list row, dialog) around this text
   String? get inside => _json['inside'] as String?;
 
-  /// How [text] / [value] are compared: exact (default), contains, regex
+  /// How [text] / [value] are compared (without [text]: how [id] is): exact (default), contains, regex
   TextMatch get match => TextMatch.values.where((e) => e.name == _json['match']).firstOrNull ?? TextMatch.exact;
 
   /// Has any widget-finding property (besides [route])
@@ -594,6 +594,24 @@ class LocaleBistAction extends BistAction {
 
 /// Command `locale` – see [LocaleBistAction].
 final locale = LocaleBistAction.new;
+
+/// Turns the app's test toggle [id] on / off (`BistProvider.toggles`, declared by the app's developers). Not turned back
+/// by itself.
+class ToggleBistAction extends BistAction {
+  ToggleBistAction(String id, bool on, {super.timeout, super.note, super.onError}) : super('toggle', args: {'id': id, 'on': on});
+}
+
+/// Command `toggle` – see [ToggleBistAction].
+final toggle = ToggleBistAction.new;
+
+/// Saves every element on screen (the lines of MCP `snapshot`: type, label, Key, state) as `snapshot_<phase>_<step>.txt`
+/// in the test's result folder, next to its screenshots – for the tester to send with a bug report.
+class SnapshotBistAction extends BistAction {
+  SnapshotBistAction({super.note}) : super('snapshot');
+}
+
+/// Command `snapshot` – see [SnapshotBistAction].
+final snapshot = SnapshotBistAction.new;
 
 /// Waits for a new app log whose `tag` contains [tag], with [level] if given. New = since the previous step started, or
 /// [since]: `'case'` (since the test started), `'run'` (since the run started) or a step number of the test (`3`: since

@@ -565,7 +565,7 @@ const MAIN = {
   runTest: ['script'], loop: ['from', 'to', 'steps'], loopWhile: ['condition', 'steps'], randInt: ['name', 'min', 'max'],
   randText: ['name', 'minLength', 'maxLength'], getText: ['name'], getLog: ['name', 'tag'], getEnv: ['name', 'key'], log: ['message'],
   toast: ['message'], confirm: ['message'], ask: ['name', 'message'], nav: ['path'], server: ['name'], expectLog: ['tag'],
-  mockApi: ['api'],
+  locale: ['value'], toggle: ['id', 'on'], mockApi: ['api'],
 };
 const NEED_OBJ = new Set(['tap', 'tapLong', 'tapDouble', 'expect', 'notExpect', 'getText']);
 const VERSION = /^(\d+)\.(\d+)\.(\d+)(?:\+(\d+))?$/;

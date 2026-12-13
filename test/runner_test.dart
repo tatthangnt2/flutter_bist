@@ -38,6 +38,13 @@ class _TestProvider extends BistProvider {
   @override
   bool get isProduction => production;
 
+  /// Test toggles (`toggle` command)
+  final newUi = ValueNotifier(false);
+  bool withToggles = false;
+
+  @override
+  List<BistToggle> get toggles => withToggles ? [BistToggle('new-ui', 'New UI', read: () => newUi.value, write: (on) => newUi.value = on)] : const [];
+
   @override
   String? get serverName => server;
 
@@ -1475,6 +1482,124 @@ void main() {
         '1 "Text" step 6.e1: finds by text but no locale is set – add id or locale',
       ]);
       expect(BistSuite.validate(g.toRootJson()), isEmpty, reason: 'warnings only');
+    });
+  });
+
+  group('PR 10 (13/12/2026)', () {
+    testWidgets('inside a text: only the closest card / row around it, not a button outside it (a list header)', (tester) async {
+      final taps = <String>[];
+      await setUpScreen(
+        tester,
+        Column(
+          children: [
+            // header above the cards: a smaller "Play" than the one in the card
+            GestureDetector(onTap: () => taps.add('header'), child: const Text('Play')),
+            Card(
+              child: Column(
+                children: [
+                  const Text('Song A'),
+                  SizedBox(
+                    width: 300,
+                    child: ElevatedButton(onPressed: () => taps.add('A'), child: const Text('Play')),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(
+              height: 200,
+              child: ListView(
+                children: [
+                  for (final n in ['B', 'C'])
+                    Row(
+                      children: [
+                        Text('Song $n'),
+                        TextButton(onPressed: () => taps.add(n), child: const Text('Play')),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+      final r = await runSteps(tester, [
+        b.tap(text: 'Play', inside: 'Song A'),
+        b.tap(text: 'Play', inside: 'Song C'),
+        b.expect(text: 'Play', inside: 'Song B', count: 1),
+      ]);
+      expect(r.status, BistStatus.passed, reason: firstError(r));
+      expect(taps, ['A', 'C']);
+    });
+
+    testWidgets('id with match contains / regex: Keys that carry a data id (lab-job-<id>)', (tester) async {
+      final taps = <String>[];
+      await setUpScreen(
+        tester,
+        Column(
+          children: [
+            for (final id in [17, 42]) TextButton(key: ValueKey('lab-job-$id'), onPressed: () => taps.add('$id'), child: Text('Job $id')),
+            const Text('other', key: ValueKey('calendar-event-9')),
+          ],
+        ),
+      );
+      final r = await runSteps(tester, [
+        b.tap(id: 'lab-job-', match: TextMatch.contains),
+        b.expect(id: r'^lab-job-\d+$', match: TextMatch.regex, count: 2),
+        b.expect(id: 'event-', match: TextMatch.contains, count: 1),
+        b.notExpect(id: 'lab-job-', timeout: 300), // exact: no Key is just "lab-job-"
+      ]);
+      expect(r.status, BistStatus.passed, reason: firstError(r));
+      expect(taps, ['17']);
+      final miss = await runSteps(tester, [b.tap(id: 'lab-task-', match: TextMatch.contains, timeout: 300)]);
+      expect(firstError(miss), contains('id contains "lab-task-"'));
+      expect(
+        BistSuite.validate(
+          jsonDecode('{"schema":4,"type":"suite","id":"x","name":"x","units":[{"type":"case","name":"c","steps":[{"cmd":"tap","id":"(","match":"regex"}]}]}'),
+        ).join(),
+        contains('id is not a valid regex'),
+      );
+    });
+
+    testWidgets('toggle: turns a test toggle of the provider; unknown id lists the toggles', (tester) async {
+      _provider
+        ..withToggles = true
+        ..newUi.value = false;
+      addTearDown(() => _provider.withToggles = false);
+      await setUpScreen(tester, ValueListenableBuilder(valueListenable: _provider.newUi, builder: (_, on, _) => Text(on ? 'New UI' : 'Old UI')));
+      final r = await runSteps(tester, [b.toggle('new-ui', true), b.expect(text: 'New UI'), b.toggle('new-ui', false), b.expect(text: 'Old UI')]);
+      expect(r.status, BistStatus.passed, reason: firstError(r));
+      expect(log(r, 'step'), contains('toggle new-ui on'));
+      final bad = await runSteps(tester, [b.toggle('nope', true)]);
+      expect(firstError(bad), 'No toggle "nope" (toggles: new-ui)');
+      expect(b.toggle('x', false).toJson(), {'cmd': 'toggle', 'id': 'x', 'on': false});
+    });
+
+    testWidgets('snapshot: saves the elements on screen next to the screenshots, password values hidden', (tester) async {
+      final pass = TextEditingController(text: 'Secret#123');
+      await setUpScreen(
+        tester,
+        Column(
+          children: [
+            TextField(
+              controller: pass,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Password'),
+            ),
+            ElevatedButton(key: const ValueKey('sign-in'), onPressed: () {}, child: const Text('SIGN IN')),
+            const Text('Welcome'),
+          ],
+        ),
+      );
+      final r = await runSteps(tester, [b.snapshot()]);
+      expect(r.status, BistStatus.passed, reason: firstError(r));
+      final file = File('${r.cases.single.dir}/snapshot_step_1.txt');
+      expect(file.existsSync(), isTrue);
+      final text = file.readAsStringSync();
+      expect(text, startsWith('# flutter_bist snapshot'));
+      expect(text, contains('button "SIGN IN" #sign-in'));
+      expect(text, contains('text "Welcome"'));
+      expect(text, isNot(contains('Secret#123')));
+      expect(log(r, 'step'), contains('snapshot: snapshot_step_1.txt'));
     });
   });
 

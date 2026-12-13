@@ -82,6 +82,9 @@ const FIELDS = {
     nav: { main: ['path'], extra: [], find: false },
     server: { main: ['name'], extra: [], find: false },
     locale: { main: ['value'], extra: [], find: false },
+    toggle: { main: ['id', 'on'], extra: [], find: false },
+    // save what is on screen (snapshot lines) next to the screenshots, for bug reports
+    snapshot: { main: [], extra: [], find: false },
     expectLog: { main: ['tag'], extra: ['level', 'since'], find: false },
     // mock server (removed automatically when the run ends)
     mockApi: { main: ['api'], extra: ['status', 'body', 'delay', 'times', 'method', 'keep'], find: false },
@@ -131,10 +134,10 @@ function validateStep(raw, p, nested, e) {
     if (st.match != null) {
         if (!Object.values(TextMatch).includes(st.match))
             e.push(`${p}: match must be ${Object.values(TextMatch).join(' | ')}`);
-        if (st.text == null && st.value == null && st.route == null)
-            e.push(`${p}: match needs text, value or route`);
+        if (st.text == null && st.value == null && st.route == null && st.id == null)
+            e.push(`${p}: match needs text, id, value or route`);
         if (st.match === 'regex') {
-            for (const k of ['text', 'value', 'route']) {
+            for (const k of ['text', 'value', 'route', ...(st.text == null ? ['id'] : [])]) {
                 const v = st[k];
                 if (typeof v === 'string' && !v.includes('{{')) {
                     try {
@@ -456,6 +459,10 @@ export const nav = (path, o = {}) => build('nav', { path, ...opt(o) });
 export const server = (name, o = {}) => build('server', { name, ...opt(o) });
 /** Switches the app's language (`vi`, `en-US`) and waits for the rebuilt screen (`BistProvider.switchLocale`). Not switched back by itself – a suite / case `locale` is. */
 export const locale = (code, o = {}) => build('locale', { value: code, ...opt(o) });
+/** Turns the app's test toggle `id` on / off (`BistProvider.toggles`, declared by the app's developers). Not turned back by itself. */
+export const toggle = (id, on, o = {}) => build('toggle', { id, on, ...opt(o) });
+/** Saves every element on screen (type, label, Key, state – like MCP snapshot) as `snapshot_<phase>_<step>.txt` in the test's result folder, next to its screenshots */
+export const snapshot = (o = {}) => build('snapshot', { note: o.note });
 /** Waits for a new app log whose tag contains `tag` – new since the previous step started, or `since`: `'case'` (the test
  *  started), `'run'` (the run started) or a step number of the test (when optional steps sit between the action and the check) */
 export const expectLog = (tag, o = {}) => build('expectLog', { tag, level: o.level, since: o.since, ...opt(o) });

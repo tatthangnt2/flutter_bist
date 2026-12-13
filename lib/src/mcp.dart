@@ -220,7 +220,11 @@ class BistMcpServer {
   static const _node = {'type': 'string', 'description': 'Node number (e.g. "1.2.3") or id'};
 
   static final _tools = [
-    _tool('app_info', 'The app: name, version, device, server (production or not), language (locale), current route, whether a run is in progress.'),
+    _tool(
+      'app_info',
+      'The app: name, version, device, server (production or not), language (locale), test toggles (turn with the toggle step), '
+          'current route, whether a run is in progress.',
+    ),
     _tool('list_scripts', 'Outline of the loaded scripts: number, type, name, id, last status, flags (writes, tester, manual).', {
       'node': {..._node, 'description': 'Only this node (number or id); default: every script'},
       'depth': {'type': 'integer', 'description': 'Levels below the node to show (default: all)'},
@@ -243,7 +247,7 @@ class BistMcpServer {
           '{"cmd":"tap","text":"Login"} (or "id": Key, "icon"), {"cmd":"input","text":"Phone","value":"0900000000"} (value = '
           'what to type), {"cmd":"expect","text":"Home"}, {"cmd":"nav","path":"/settings"}, {"cmd":"runTest","script":"<node id>"}, '
           '{"cmd":"mockApi","api":"/posts/1","status":404,"body":{"message":"Gone"}}, {"cmd":"offline","keep":true} '
-          '(kept across calls until {"cmd":"resetApi"}), {"cmd":"locale","value":"vi"}. Prefer "id" (Key) to "text": texts '
+          '(kept across calls until {"cmd":"resetApi"}), {"cmd":"locale","value":"vi"}, {"cmd":"toggle","id":"new-ui","on":true}, {"cmd":"snapshot"}. Prefer "id" (Key) to "text": texts '
           'change with the language – with text steps pass locale. Wrong steps are not run: the answer names each step and key to fix. '
           'Returns the result like run, then the screen it ended on (name, element count; with find / only: the matching '
           'lines, as snapshot).',
@@ -298,6 +302,7 @@ class BistMcpServer {
     _tool('logs', 'Newest app logs (API calls, errors…), oldest first, one short line each; secret values hidden.', {
       'errors': {'type': 'boolean', 'description': 'Only errors (level error / damage)'},
       'tag': {'type': 'string', 'description': 'Only logs whose tag contains this'},
+      'find': {'type': 'string', 'description': 'Only logs whose line (tag or data) contains this text (case and Vietnamese accents ignored)'},
       'limit': {'type': 'integer', 'description': 'Most lines (default 30)'},
     }),
     _tool(
@@ -332,6 +337,7 @@ class BistMcpServer {
           'server': p.serverName,
           'production': p.isProduction,
           'locale': ?_locale(p),
+          if (p.toggles.isNotEmpty) 'toggles': [for (final t in p.toggles) _toggleJson(t)],
           'route': p.currentRoute,
           'page': ?_BistScreen.pushedPage(p.currentRoute),
           'ready': p.isReady,
@@ -421,33 +427,18 @@ class BistMcpServer {
       case 'logs':
         final limit = a['limit'] is int ? a['limit'] as int : 30;
         final tag = a['tag'] is String ? a['tag'] as String : null;
-        final list = _logs.where((l) => (a['errors'] != true || l.isError) && (tag == null || l.tag.contains(tag))).toList();
-        final shown = list.skip(math.max(0, list.length - limit)).map(_logLine);
+        final find = a['find'] is String && (a['find'] as String).trim().isNotEmpty ? _BistScreen.fold((a['find'] as String).trim()) : null;
+        final list = _logs
+            .where((l) => (a['errors'] != true || l.isError) && (tag == null || l.tag.contains(tag)))
+            .map(_logLine)
+            .where((line) => find == null || _BistScreen.fold(line).contains(find))
+            .toList();
+        final shown = list.skip(math.max(0, list.length - limit));
         return _text([if (list.length > limit) '… ${list.length - limit} older', ...shown].join('\n'));
       case 'snapshot':
         return _withScreen(null, a);
       case 'check_scripts':
-        final missing = _BistScreen.missingSteps(bist);
-        final screen = _BistScreen.name(p.currentRoute);
-        final warnings = [
-          for (final r in bist.scripts)
-            for (final w in localeWarnings(r.toRootJson())) '${r.id}: $w',
-        ];
-        return _text(
-          [
-            if (missing.isEmpty)
-              'screen $screen: every script step checked here is on screen'
-            else ...[
-              'screen $screen: ${missing.length} script steps not on screen',
-              ...missing,
-            ],
-            if (warnings.isNotEmpty) ...[
-              'locale: ${warnings.length} steps find by text in a suite / case without locale (app in "${_locale(p) ?? '?'}")',
-              ...warnings.take(20),
-              if (warnings.length > 20) '… ${warnings.length - 20} more',
-            ],
-          ].join('\n'),
-        );
+        return _text(bist.checkScripts().join('\n'));
       case 'tap_ref':
         if (bist.isRunning) throw const _ToolError('A run is in progress');
         final e = _BistExecutor._refs[a['ref']];
@@ -459,6 +450,14 @@ class BistMcpServer {
         return _text(['route ${p.currentRoute ?? '?'}${page == null ? '' : ' · page $page'}', ..._BistExecutor._snapshot()].join('\n'));
     }
     throw _ToolError('Unknown tool: $name');
+  }
+
+  static Map<String, Object?> _toggleJson(BistToggle t) {
+    bool? on;
+    try {
+      on = t.read();
+    } catch (_) {}
+    return {'id': t.id, 'label': t.label, 'on': on};
   }
 
   static String? _locale(BistProvider p) {

@@ -5,7 +5,21 @@ import 'package:flutter_bist/flutter_bist.dart' hide expect;
 import 'package:flutter_bist/flutter_bist.dart' as b;
 import 'package:flutter_test/flutter_test.dart';
 
-/// BistView: Test units (long-press → run dialog), Test results (result tree), BistView.overlay
+/// BistView: Scripts (long-press → run dialog), Results (result tree), ⚙ Settings, BistView.overlay
+class _SettingsProvider extends BistProvider {
+  final storage = Directory.systemTemp.createTempSync('bist_view_storage');
+  bool newUi = false;
+
+  @override
+  Future<Directory> storageDir() async => storage;
+
+  @override
+  String? get serverName => 'DEV';
+
+  @override
+  List<BistToggle> get toggles => [BistToggle('new-ui', 'New UI', read: () => newUi, write: (on) => newUi = on)];
+}
+
 void main() {
   var gid = 0;
 
@@ -52,7 +66,7 @@ void main() {
         home: Scaffold(body: BistView(onRun: () => runs++)),
       ),
     );
-    expect(find.textContaining('Test units ('), findsOneWidget);
+    expect(find.textContaining('Scripts ('), findsOneWidget);
 
     await tester.longPress(find.text('1. Login'));
     await tester.pumpAndSettle();
@@ -72,7 +86,7 @@ void main() {
     expect(tester.widget<Text>(find.text('1.1. Account').last).style?.color, Colors.red); // group with a failed test
   });
 
-  testWidgets('BistView.overlay: the BIST button opens BistView in a dialog, × closes it', (tester) async {
+  testWidgets('BistView.overlay: the BIST button opens BistView in a box, ‹ closes it', (tester) async {
     Bist.instance.add(script());
     await tester.pumpWidget(
       MaterialApp(
@@ -80,14 +94,14 @@ void main() {
         home: const Scaffold(body: Text('App')),
       ),
     );
-    expect(find.textContaining('Test units ('), findsNothing);
-    await tester.tap(find.byType(BistIcon));
+    expect(find.textContaining('Scripts ('), findsNothing);
+    await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Test units ('), findsOneWidget);
+    expect(find.textContaining('Scripts ('), findsOneWidget);
     expect(find.text('1. Login'), findsOneWidget);
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Test units ('), findsNothing);
+    expect(find.textContaining('Scripts ('), findsNothing);
     expect(find.text('App'), findsOneWidget);
   });
 
@@ -122,7 +136,7 @@ void main() {
 
     await pump({'vi': custom}); // no English entry → fallback
     await tester.pumpAndSettle();
-    expect(find.textContaining('Test units ('), findsOneWidget);
+    expect(find.textContaining('Scripts ('), findsOneWidget);
     expect(find.byTooltip('BIST'), findsOneWidget);
   });
 
@@ -131,7 +145,7 @@ void main() {
     expect(kBistVersion, m?.group(1));
   });
 
-  testWidgets('floating button: BistIcon; a progress ring (share of tests run) around it while a script runs', (tester) async {
+  testWidgets('floating button: "BIST" FloatingActionButton; a progress ring (share of tests run) around it while a script runs', (tester) async {
     Bist.instance.add(script());
     await tester.pumpWidget(
       MaterialApp(
@@ -139,7 +153,7 @@ void main() {
         home: const Scaffold(body: Text('App')),
       ),
     );
-    expect(find.byType(BistIcon), findsOneWidget);
+    expect(find.byType(FloatingActionButton), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
     Bist.instance.run(Bist.instance.scripts.first.units.first).ignore(); // group "Account": 2 tests
     await tester.pump(const Duration(milliseconds: 20));
@@ -157,6 +171,91 @@ void main() {
     }
     await tester.pump();
     expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
+  testWidgets('PR 10: title bar like TLT ("BIST v…", source · server); ⚙ opens Settings in the same box, ‹ goes back', (tester) async {
+    final p = _SettingsProvider();
+    await Bist.init(provider: p, dartDefine: false);
+    Bist.instance.add(script());
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (c, child) => BistView.overlay(c, child, enabled: true),
+        home: const Scaffold(body: Text('App')),
+      ),
+    );
+    expect(find.text('BIST'), findsOneWidget); // the floating button
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    expect(find.text('BIST v$kBistVersion'), findsOneWidget);
+    expect(find.text('in the app · 0 suites · DEV'), findsOneWidget);
+    expect(find.textContaining('Scripts ('), findsOneWidget);
+    expect(tester.widget<Icon>(find.byIcon(Icons.settings)).color, Colors.grey);
+
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Script source'), findsOneWidget);
+    expect(find.textContaining('Scripts ('), findsNothing);
+    expect(tester.widget<Icon>(find.byIcon(Icons.settings)).color, Colors.blueAccent);
+
+    // Test toggles: one switch per toggle of the provider
+    await tester.tap(find.byKey(const ValueKey('bist-toggle-new-ui')));
+    await tester.pumpAndSettle();
+    expect(p.newUi, isTrue);
+
+    // Paste: wrong JSON keeps the scripts and says why; a script replaces them
+    await tester.tap(find.text('Paste'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('bist-source-paste')), '{oops');
+    await tester.tap(find.text('Load'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Not JSON'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('bist-source-paste')),
+      '{"schema":4,"type":"suite","id":"pasted","name":"Pasted","units":[{"type":"case","name":"c","steps":[{"cmd":"wait","ms":1}]}]}',
+    );
+    await tester.tap(find.text('Load'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Not JSON'), findsNothing);
+    expect(find.textContaining(RegExp(r'^pasted at \d\d:\d\d · 1 suite · DEV$')), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('1. Pasted'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('BIST v$kBistVersion'), findsNothing);
+    await Bist.init(dartDefine: false);
+  });
+
+  testWidgets('PR 10: Check scripts (☑ in Scripts) shows what MCP check_scripts reports for the screen now', (tester) async {
+    Bist.instance.add(
+      BistSuite(
+        id: 'chk${gid++}',
+        name: 'Check',
+        units: [
+          BistCase(
+            name: 'Home',
+            steps: [
+              b.nav('/'),
+              b.tap(id: 'missing-button'),
+            ],
+          ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorObservers: [Bist.navigatorObserver],
+        home: const Scaffold(body: BistView()),
+      ),
+    );
+    await tester.tap(find.byTooltip('Check scripts'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('1 script steps not on screen'), findsOneWidget);
+    expect(find.textContaining('tap #missing-button'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('tap #missing-button'), findsNothing);
   });
 
   test('BistLocalizationVi: Vietnamese texts, English defaults for the rest', () {

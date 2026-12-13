@@ -30,6 +30,11 @@ class Bist extends ChangeNotifier {
   // ignore: constant_identifier_names – same name as the --dart-define key
   static const BIST_MCP_SHARED = bool.fromEnvironment('BIST_MCP_SHARED');
 
+  /// Show the floating BIST button in release builds too (`--dart-define=SHOW_BIST_OVERLAY=true`), e.g. a build for
+  /// testers; see [Bist.init] `showBistOverlay`
+  // ignore: constant_identifier_names – same name as the --dart-define key
+  static const SHOW_BIST_OVERLAY = bool.fromEnvironment('SHOW_BIST_OVERLAY');
+
   /// Token of the MCP server (`--dart-define=BIST_MCP_TOKEN=...`), see [serveMcp]
   // ignore: constant_identifier_names – same name as the --dart-define key
   static const BIST_MCP_TOKEN = String.fromEnvironment('BIST_MCP_TOKEN');
@@ -69,10 +74,24 @@ class Bist extends ChangeNotifier {
   /// runApp(const MyApp());
   /// ```
   ///
+  /// - [showBistOverlay]: show the floating button of [BistView.overlay] – `true` also in release builds (a build for
+  ///   testers), `false` never; `null` (default): `--dart-define=SHOW_BIST_OVERLAY=true` shows it in every build, else
+  ///   debug / profile builds only ([showOverlay]).
+  ///
+  /// The script source picked in the ⚙ Settings of [BistView] (a URL, pasted JSON) is remembered: the next start loads
+  /// it instead of [scriptAssets] ([source]); a URL loads its saved copy first, then downloads it again in the
+  /// background.
+  ///
   /// [bundle] replaces `rootBundle` (tests).
-  static Future<int> init({BistProvider? provider, String? scriptAssets, bool dartDefine = true, AssetBundle? bundle}) async {
+  static Future<int> init({BistProvider? provider, String? scriptAssets, bool dartDefine = true, AssetBundle? bundle, bool? showBistOverlay}) async {
     instance.provider = provider ?? BistProvider();
-    final count = scriptAssets == null ? 0 : await instance.loadAssets(scriptAssets, bundle: bundle);
+    instance.showOverlay = overlayShown(flag: showBistOverlay, define: SHOW_BIST_OVERLAY, release: kReleaseMode);
+    instance._assetPrefix = scriptAssets;
+    instance._bundle = bundle;
+    instance._source = const BistSource(BistSourceKind.app);
+    var count = scriptAssets == null ? 0 : await instance.loadAssets(scriptAssets, bundle: bundle);
+    instance._source = BistSource(BistSourceKind.app, suites: instance._scripts.length);
+    count = await instance._restoreSource() ?? count;
     if (dartDefine) unawaited(instance.reportInterrupted());
     if (dartDefine) unawaited(instance.runFromEnvironment());
     if (dartDefine && BIST_MCP_PORT > 0 && !kIsWeb && instance.mcp == null) {
@@ -83,6 +102,205 @@ class Bist extends ChangeNotifier {
       );
     }
     return count;
+  }
+
+  /// [BistView.overlay] shows its floating button (set by [init] from `showBistOverlay` / `SHOW_BIST_OVERLAY`)
+  bool showOverlay = !kReleaseMode;
+
+  /// Whether the floating button shows: [flag] when given, else in every build with [define]
+  /// (`SHOW_BIST_OVERLAY=true`), else only when not [release]
+  static bool overlayShown({bool? flag, bool define = false, bool release = false}) => flag ?? (define || !release);
+
+  // ==== Script source (⚙ Settings): in the app, a URL, pasted JSON – one at a time, remembered ====
+
+  String? _assetPrefix;
+  AssetBundle? _bundle;
+  BistSource _source = const BistSource(BistSourceKind.app);
+
+  /// Where the loaded scripts come from now
+  BistSource get source => _source;
+
+  /// Downloads the text at a URL (replace in tests). Default: `HttpClient` of `dart:io` (not on the web), 20 s.
+  @visibleForTesting
+  Future<String> Function(Uri url) download = httpGet;
+
+  /// The default [download]: GET with `HttpClient`, the body as text; throws on a status other than 200
+  static Future<String> httpGet(Uri url) async {
+    if (kIsWeb) throw UnsupportedError('Loading scripts from a URL is not supported on the web');
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+    try {
+      final req = await client.getUrl(url).timeout(const Duration(seconds: 20));
+      final res = await req.close().timeout(const Duration(seconds: 20));
+      final body = await utf8.decoder.bind(res).join().timeout(const Duration(seconds: 20));
+      if (res.statusCode != 200) throw HttpException('HTTP ${res.statusCode}', uri: url);
+      return body;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  /// Script roots in [text]: one root (`{"schema":…,"type":"suite",…}`, a script file) or a list of them. Checked like the
+  /// script assets; throws [FormatException] with the errors.
+  static List<BistSuite> parseScripts(String text) {
+    final Object? json;
+    try {
+      json = jsonDecode(text);
+    } on FormatException catch (e) {
+      throw FormatException('Not JSON: ${e.message}');
+    }
+    final list = json is List ? json : [json];
+    if (list.isEmpty) throw const FormatException('No scripts: an empty list');
+    final out = <BistSuite>[];
+    for (final (i, r) in list.indexed) {
+      if (r is! Map) throw FormatException('Script ${i + 1}: an object like {"schema":$kTestScriptSchema,"type":"suite",…}, not ${r.runtimeType}');
+      try {
+        out.add(BistSuite.fromJson(Map<String, Object?>.from(r)));
+      } on UnsupportedError catch (e) {
+        throw FormatException('${e.message}');
+      }
+    }
+    return out;
+  }
+
+  /// Uses the scripts that come with the app ([init] `scriptAssets`) and remembers it. Returns an error or `null`.
+  Future<String?> useAppScripts() async {
+    final roots = <BistSuite>[];
+    final prefix = _assetPrefix;
+    final before = List.of(_scripts);
+    try {
+      _scripts.clear();
+      if (prefix != null) await loadAssets(prefix, bundle: _bundle);
+      roots.addAll(_scripts);
+    } catch (e) {
+      _scripts
+        ..clear()
+        ..addAll(before);
+      notifyListeners();
+      return '$e';
+    }
+    _source = BistSource(BistSourceKind.app, suites: roots.length);
+    await _saveSource();
+    notifyListeners();
+    return null;
+  }
+
+  /// Downloads the scripts at [url] (one root or a list, see [parseScripts]) and uses them instead of the current ones;
+  /// remembered with a saved copy for the next start. Returns an error (download / JSON) or `null`: on error the
+  /// current scripts stay.
+  Future<String?> loadUrl(String url) async {
+    final uri = Uri.tryParse(url.trim());
+    if (uri == null || !uri.hasScheme || !uri.scheme.startsWith('http') || uri.host.isEmpty) return 'Not a URL: $url';
+    final String text;
+    try {
+      text = await download(uri);
+    } catch (e) {
+      return 'Cannot download: $e';
+    }
+    final err = _use(text, BistSource(BistSourceKind.url, url: uri.toString(), time: DateTime.now()));
+    if (err != null) return err;
+    await _saveSource(text);
+    return null;
+  }
+
+  /// Uses the pasted scripts [text] (one root or a list, see [parseScripts]) instead of the current ones; remembered for
+  /// the next start. Returns the errors or `null`: on error the current scripts stay.
+  Future<String?> loadPasted(String text) async {
+    final err = _use(text, BistSource(BistSourceKind.paste, time: DateTime.now()));
+    if (err != null) return err;
+    await _saveSource(text);
+    return null;
+  }
+
+  /// Replaces the scripts with those in [text]; an error (nothing changed) or `null`
+  String? _use(String text, BistSource from) {
+    final List<BistSuite> roots;
+    try {
+      roots = parseScripts(text);
+    } on FormatException catch (e) {
+      return e.message;
+    }
+    _scripts
+      ..clear()
+      ..addAll(roots);
+    _source = from.withSuites(roots.length);
+    for (final r in roots) {
+      for (final w in localeWarnings(r.toRootJson()).take(10)) {
+        debugPrint('[BIST] ${r.id}: $w');
+      }
+    }
+    notifyListeners();
+    return null;
+  }
+
+  Future<File> _sourceFile(String name) async {
+    final dir = await provider.storageDir();
+    if (!dir.existsSync()) dir.createSync(recursive: true);
+    return File('${dir.path}/$name');
+  }
+
+  /// Remembers [source] (and the scripts of a URL / paste: [text])
+  Future<void> _saveSource([String? text]) async {
+    try {
+      final s = _source;
+      if (text != null) (await _sourceFile('scripts_${s.kind.name}.json')).writeAsStringSync(text, flush: true);
+      (await _sourceFile('source.json')).writeAsStringSync(jsonEncode(s.toJson()), flush: true);
+    } catch (e) {
+      debugPrint('[BIST] cannot save the script source: $e');
+    }
+  }
+
+  /// Loads the remembered source (a URL: its saved copy, then a fresh download in the background). Returns the number of
+  /// roots loaded, `null` when the source is the app's scripts (or nothing was remembered).
+  Future<int?> _restoreSource() async {
+    try {
+      final f = await _sourceFile('source.json');
+      if (!f.existsSync()) return null;
+      final saved = BistSource.fromJson(Map<String, Object?>.from(jsonDecode(f.readAsStringSync()) as Map));
+      if (saved.kind == BistSourceKind.app) return null;
+      final copy = await _sourceFile('scripts_${saved.kind.name}.json');
+      if (!copy.existsSync()) return null;
+      final err = _use(copy.readAsStringSync(), saved.kind == BistSourceKind.url ? saved.asSavedCopy() : saved);
+      if (err != null) {
+        debugPrint('[BIST] the saved scripts (${saved.kind.name}) are invalid, using the app scripts: $err');
+        return null;
+      }
+      if (saved.kind == BistSourceKind.url && saved.url != null) {
+        // Fresh copy in the background; offline: the saved copy stays ("saved copy from …")
+        unawaited(
+          loadUrl(saved.url!).then((err) {
+            if (err != null) debugPrint('[BIST] $err – using the copy saved ${saved.time}');
+          }),
+        );
+      }
+      return _scripts.length;
+    } catch (e) {
+      debugPrint('[BIST] cannot read the script source: $e');
+      return null;
+    }
+  }
+
+  /// Every problem of the loaded scripts on the screen now, as MCP `check_scripts` reports it: steps that run on this
+  /// screen whose element is not on it, steps that find by text without a `locale`. The first line sums it up.
+  List<String> checkScripts() {
+    final missing = _BistScreen.missingSteps(this);
+    final screen = _BistScreen.name(provider.currentRoute);
+    final warnings = [
+      for (final r in scripts)
+        for (final w in localeWarnings(r.toRootJson())) '${r.id}: $w',
+    ];
+    return [
+      if (missing.isEmpty)
+        'screen $screen: every script step checked here is on screen'
+      else ...[
+        'screen $screen: ${missing.length} script steps not on screen',
+        ...missing,
+      ],
+      if (warnings.isNotEmpty) ...[
+        'locale: ${warnings.length} steps find by text in a suite / case without locale (app in "${BistMcpServer._locale(provider) ?? '?'}")',
+        ...warnings.take(20),
+        if (warnings.length > 20) '… ${warnings.length - 20} more',
+      ],
+    ];
   }
 
   /// MCP server started by [serveMcp] (`null`: not started)
@@ -395,4 +613,56 @@ class TestVersion implements Comparable<TestVersion> {
 
   @override
   String toString() => '${name.join('.')}${code == null ? '' : '+$code'}';
+}
+
+/// Kind of script source picked in the BIST ⚙ Settings
+enum BistSourceKind {
+  /// The scripts that come with the app (assets, `Bist.init(scriptAssets:)`)
+  app,
+
+  /// Downloaded from a URL (a saved copy is used offline)
+  url,
+
+  /// JSON pasted in Settings
+  paste,
+}
+
+/// Where the loaded scripts come from ([Bist.source]): shown under the [BistView] title
+class BistSource {
+  final BistSourceKind kind;
+
+  /// URL of [BistSourceKind.url]
+  final String? url;
+
+  /// When they were downloaded / pasted
+  final DateTime? time;
+
+  /// The download failed (offline): the copy saved at [time] is used
+  final bool savedCopy;
+
+  /// Number of script roots (suites) loaded
+  final int suites;
+
+  const BistSource(this.kind, {this.url, this.time, this.savedCopy = false, this.suites = 0});
+
+  BistSource withSuites(int n) => BistSource(kind, url: url, time: time, savedCopy: savedCopy, suites: n);
+
+  BistSource asSavedCopy() => BistSource(kind, url: url, time: time, savedCopy: true, suites: suites);
+
+  /// Short URL for the title line: host and the last part of the path (`example.com/…/login.json`)
+  String? get shortUrl {
+    final u = url == null ? null : Uri.tryParse(url!);
+    if (u == null) return url;
+    final parts = u.pathSegments.where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return u.host;
+    return parts.length == 1 ? '${u.host}/${parts.single}' : '${u.host}/…/${parts.last}';
+  }
+
+  Map<String, Object?> toJson() => {'kind': kind.name, 'url': ?url, 'time': ?time?.toIso8601String()};
+
+  factory BistSource.fromJson(Map<String, Object?> j) => BistSource(
+    BistSourceKind.values.where((k) => k.name == j['kind']).firstOrNull ?? BistSourceKind.app,
+    url: j['url'] as String?,
+    time: j['time'] is String ? DateTime.tryParse(j['time']! as String) : null,
+  );
 }

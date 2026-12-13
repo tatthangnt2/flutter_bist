@@ -15,8 +15,8 @@ class BistLocalizations {
 
   const BistLocalizations({
     this.title = 'BIST',
-    this.units = 'Test units',
-    this.results = 'Test results',
+    this.units = 'Scripts',
+    this.results = 'Results',
     this.data = 'Test data',
     this.noData = 'Data and files that come with the scripts – coming soon',
     this.noScripts = 'No scripts – Bist.init(scriptAssets: ...) / Bist.instance.add(...)',
@@ -48,6 +48,19 @@ class BistLocalizations {
     this.notReached = 'not reached',
     this.folder = 'Folder',
     this.status = _status,
+    this.back = 'Back',
+    this.settings = 'Settings',
+    this.checkScripts = 'Check scripts',
+    this.sourceTitle = 'Script source',
+    this.sourceNow = 'Now',
+    this.load = 'Load',
+    this.loadFailed = 'Not loaded, the scripts stay as they were',
+    this.urlHint = 'https://…/scripts.json',
+    this.pasteHint = 'Script JSON: one suite, or a list of suites',
+    this.togglesTitle = 'Test toggles',
+    this.noToggles = 'The app declares no toggles (BistProvider.toggles)',
+    this.sourceKind = _sourceKind,
+    this.sourceLine = _sourceLine,
   });
 
   final String title, units, results, data, noData, noScripts, noResults;
@@ -65,6 +78,16 @@ class BistLocalizations {
   final String Function(String? min, String? max) versions;
   final String Function(String version) notForVersion;
 
+  /// Title bar, ⚙ Settings, Check scripts
+  final String back, settings, checkScripts, sourceTitle, sourceNow, load, loadFailed, urlHint, pasteHint, togglesTitle, noToggles;
+
+  /// Name of a script source in Settings: In the app / URL / Paste
+  final String Function(BistSourceKind kind) sourceKind;
+
+  /// Script source under the title: `in the app · 2 suites`, `example.com/…/a.json · 1 suite`, `pasted at 14:05 · …`,
+  /// `saved copy from 14:05` (a URL not reachable now)
+  final String Function(BistSource source) sourceLine;
+
   /// Results
   final String today, inProgress, runningUnit, waiting, notReached, folder;
   final String Function(BistStatus s) status;
@@ -75,6 +98,23 @@ class BistLocalizations {
   static String _versions(String? min, String? max) => 'versions ${min ?? ''}..${max ?? ''}';
   static String _notForVersion(String v) => 'not for version $v';
   static String _status(BistStatus s) => s.label;
+  static String _sourceKind(BistSourceKind k) => switch (k) {
+    BistSourceKind.app => 'In the app',
+    BistSourceKind.url => 'URL',
+    BistSourceKind.paste => 'Paste',
+  };
+  static String _sourceLine(BistSource s) {
+    final at = s.time == null ? '' : hhmm(s.time!);
+    final where = switch (s.kind) {
+      BistSourceKind.app => 'in the app',
+      BistSourceKind.url => '${s.shortUrl}${s.savedCopy ? ' (saved copy from $at)' : ''}',
+      BistSourceKind.paste => 'pasted at $at',
+    };
+    return '$where · ${s.suites == 1 ? '1 suite' : '${s.suites} suites'}';
+  }
+
+  /// `14:05`
+  static String hhmm(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 }
 
 /// Vietnamese texts of [BistView] (tiếng Việt): `localizations: const BistLocalizationVi()` on [BistView] /
@@ -84,7 +124,7 @@ class BistLocalizationVi extends BistLocalizations {
     : super(
         noData: 'Dữ liệu, file đi kèm kịch bản – sẽ có sau',
         noScripts: 'Chưa có kịch bản – Bist.init(scriptAssets: ...)',
-        noResults: 'Chưa chạy lần nào – giữ lâu một mục ở Test units để chạy',
+        noResults: 'Chưa chạy lần nào – giữ lâu một mục ở Scripts để chạy',
         sequential: 'tuần tự',
         writes: '✎ ghi DEV',
         needsTester: 'cần tester',
@@ -110,7 +150,34 @@ class BistLocalizationVi extends BistLocalizations {
         waiting: 'chờ chạy',
         notReached: 'không chạy tới',
         folder: 'Thư mục',
+        back: 'Quay lại',
+        settings: 'Cài đặt',
+        checkScripts: 'Kiểm kịch bản',
+        sourceTitle: 'Nguồn kịch bản',
+        sourceNow: 'Đang dùng',
+        load: 'Tải',
+        loadFailed: 'Không nạp được, giữ kịch bản cũ',
+        pasteHint: 'JSON kịch bản: một bộ hoặc danh sách bộ',
+        togglesTitle: 'Tính năng thử',
+        noToggles: 'App chưa khai báo công tắc nào (BistProvider.toggles)',
+        sourceKind: _viSourceKind,
+        sourceLine: _viSourceLine,
       );
+}
+
+String _viSourceKind(BistSourceKind k) => switch (k) {
+  BistSourceKind.app => 'Trong app',
+  BistSourceKind.url => 'URL',
+  BistSourceKind.paste => 'Dán',
+};
+String _viSourceLine(BistSource s) {
+  final at = s.time == null ? '' : BistLocalizations.hhmm(s.time!);
+  final where = switch (s.kind) {
+    BistSourceKind.app => 'trong app',
+    BistSourceKind.url => '${s.shortUrl}${s.savedCopy ? ' (bản lưu lúc $at)' : ''}',
+    BistSourceKind.paste => 'dán lúc $at',
+  };
+  return '$where · ${s.suites} bộ';
 }
 
 String _viTests(int n) => '$n bài';

@@ -6,9 +6,19 @@ import 'package:flutter_bist/flutter_bist.dart';
 /// `flutter run --dart-define=BIST_RUN_IDS=demo`
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // plain Flutter app: the default BistProvider is enough
-  await Bist.init(scriptAssets: 'assets/bist/');
+  // A plain Flutter app needs no more than the default BistProvider; DemoProvider only adds a test toggle.
+  // showBistOverlay: true would show the BIST button in release builds too (or --dart-define=SHOW_BIST_OVERLAY=true).
+  await Bist.init(provider: DemoProvider(), scriptAssets: 'assets/bist/');
   runApp(const DemoApp());
+}
+
+/// Shows the number of orders above the list – a feature still being tried, switched in BIST ⚙ Settings or by a script
+/// step `{"cmd":"toggle","id":"order-count","on":true}`
+final orderCount = ValueNotifier(false);
+
+class DemoProvider extends BistProvider {
+  @override
+  List<BistToggle> get toggles => [BistToggle('order-count', 'Order count above the list', read: () => orderCount.value, write: (on) => orderCount.value = on)];
 }
 
 class DemoApp extends StatelessWidget {
@@ -81,6 +91,17 @@ class _OrdersPageState extends State<OrdersPage> {
       actions: [IconButton(tooltip: 'Log out', icon: const Icon(Icons.logout), onPressed: () => Navigator.of(context).pushReplacementNamed('/login'))],
     ),
     floatingActionButton: FloatingActionButton(onPressed: () => setState(() => _orders.add('Order ${_orders.length + 1}')), child: const Icon(Icons.add)),
-    body: ListView(children: [for (final o in _orders) ListTile(title: Text(o))]),
+    body: ValueListenableBuilder(
+      valueListenable: orderCount,
+      builder: (context, count, _) => ListView(
+        children: [
+          if (count)
+            ListTile(
+              title: Text('${_orders.length} orders', style: const TextStyle(fontWeight: FontWeight.bold)),
+            ),
+          for (final o in _orders) ListTile(title: Text(o)),
+        ],
+      ),
+    ),
   );
 }

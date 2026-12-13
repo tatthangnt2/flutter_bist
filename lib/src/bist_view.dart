@@ -16,58 +16,72 @@ export 'logo.dart' show BistLogo, BistIcon;
 const _rowText = TextStyle(fontSize: 13, color: Color(0xFF222222));
 const _subText = TextStyle(fontSize: 11, color: Color(0xFF777777));
 
-/// Scripts (Test units) and run results (Test results) of [Bist.instance]:
+/// Scripts and run results of [Bist.instance], laid out like the TLT test popup:
 ///
-/// - Test units: the script tree (name, tags). Tap a suite to open / close it, **long-press** a node for the run dialog
-///   (what it is, "Screenshot on failure", Run); ▶ in the header runs everything.
-/// - Test results: one row per run (time · duration · counts, red when something failed); open it for the tree of what
+/// - Title bar: ‹ (close; back to the list from Settings), "BIST v…" with the script source and server under it, ⚙ Settings.
+/// - Scripts: the script tree (name, tags). Tap a suite to open / close it, **long-press** a node for the run dialog
+///   (what it is, "Screenshot on failure", Run); ▶ runs everything, ☑ checks the scripts against the screen now.
+/// - Results: one row per run (time · duration · counts, red when something failed); open it for the tree of what
 ///   ran – "name ✓ 1.2s" for passed tests, the error in red under failed ones, tap a test for its result folder and logs.
+/// - ⚙ Settings (in the same box): script source (in the app, a URL, pasted JSON – one at a time, remembered) and the
+///   app's test toggles ([BistProvider.toggles]).
 ///
 /// Scrollable; use [units] / [results] to put the sections into your own list.
-class BistView extends StatelessWidget {
+class BistView extends StatefulWidget {
   /// Called before a run starts (e.g. close / minimize this view so the app screen is visible)
   final VoidCallback? onRun;
 
-  /// Shown as a close button in the header
+  /// Shown as the ‹ close button in the title bar
   final VoidCallback? onClose;
 
-  /// Texts (English by default)
   /// Texts; `null` = [BistLocalizations.of] (from [BistLocalizationsDelegate], English when the app has none)
   final BistLocalizations? localizations;
 
   const BistView({super.key, this.onRun, this.onClose, this.localizations});
 
-  /// Test units section (not scrollable)
+  /// Scripts section (not scrollable)
   static Widget units({VoidCallback? onRun, BistLocalizations? localizations}) => _UnitsSection(onRun: onRun, localizations: localizations);
 
-  /// Test results section (not scrollable)
+  /// Results section (not scrollable)
   static Widget results({BistLocalizations? localizations}) => _ResultsSection(localizations: localizations);
 
-  /// For `MaterialApp.builder`: the app plus a small draggable "BIST" button; tapping it opens [BistView] in a dialog,
-  /// running a script closes the dialog. Shown when [enabled] (default: debug / profile builds).
+  /// For `MaterialApp.builder`: the app plus a draggable "BIST" button; tapping it opens [BistView] in a box over the app
+  /// (like the TLT popup), running a script closes it. Shown when [enabled]; default: [Bist.showOverlay] (debug / profile
+  /// builds, or every build with `Bist.init(showBistOverlay: true)` / `--dart-define=SHOW_BIST_OVERLAY=true`).
   static Widget overlay(BuildContext context, Widget? child, {bool? enabled, BistLocalizations? localizations}) =>
-      _BistOverlay(enabled: enabled ?? !const bool.fromEnvironment('dart.vm.product'), text: localizations, child: child);
+      _BistOverlay(enabled: enabled ?? Bist.instance.showOverlay, text: localizations, child: child);
+
+  @override
+  State<BistView> createState() => _BistViewState();
+}
+
+class _BistViewState extends State<BistView> {
+  bool _settings = false;
 
   @override
   Widget build(BuildContext context) {
-    final text = localizations ?? BistLocalizations.of(context);
+    final text = widget.localizations ?? BistLocalizations.of(context);
     return Material(
       color: Colors.white,
       child: Column(
         children: [
-          _Header(text: text, onClose: onClose),
-          const Divider(height: 1),
+          _Header(
+            text: text,
+            settings: _settings,
+            onBack: _settings ? () => setState(() => _settings = false) : widget.onClose,
+            onSettings: () => setState(() => _settings = !_settings),
+          ),
           Expanded(
-            child: ListView(
-              padding: const EdgeInsets.only(bottom: 16),
-              children: [
-                _DataSection(text: text),
-                const Divider(height: 1),
-                units(onRun: onRun, localizations: text),
-                const Divider(height: 1),
-                results(localizations: text),
-              ],
-            ),
+            child: _settings
+                ? _SettingsPage(text: text)
+                : ListView(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    children: [
+                      BistView.units(onRun: widget.onRun, localizations: text),
+                      BistView.results(localizations: text),
+                      _DataSection(text: text),
+                    ],
+                  ),
           ),
         ],
       ),
@@ -75,18 +89,18 @@ class BistView extends StatelessWidget {
   }
 }
 
-/// Header of [BistView]: BIST logo with the library version, the app (name, version, build mode) and device, close button
+/// Title bar like the TLT popup: ‹, "BIST v…" over `<script source> · <server>`, ⚙ (blue while Settings is open)
 class _Header extends StatelessWidget {
   final BistLocalizations text;
-  final VoidCallback? onClose;
+  final bool settings;
+  final VoidCallback? onBack;
+  final VoidCallback onSettings;
 
-  const _Header({required this.text, required this.onClose});
-
-  static String get _mode => kReleaseMode ? 'release' : (kProfileMode ? 'profile' : 'debug');
+  const _Header({required this.text, required this.settings, required this.onBack, required this.onSettings});
 
   static String _os() {
     if (kIsWeb) return 'Web';
-    final name = switch (defaultTargetPlatform) {
+    return switch (defaultTargetPlatform) {
       TargetPlatform.android => 'Android',
       TargetPlatform.iOS => 'iOS',
       TargetPlatform.macOS => 'macOS',
@@ -94,46 +108,51 @@ class _Header extends StatelessWidget {
       TargetPlatform.linux => 'Linux',
       TargetPlatform.fuchsia => 'Fuchsia',
     };
-    return name;
   }
 
   @override
   Widget build(BuildContext context) {
     final p = Bist.instance.provider;
-    final app = [?p.appName, if (p.appVersion != null) 'v${p.appVersion}', '($_mode)'].join(' ');
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: Colors.black12)),
+      ),
       child: Row(
         children: [
-          // Logo with the library version inside the same dark frame
-          Container(
-            padding: const EdgeInsets.only(bottom: 3),
-            decoration: BoxDecoration(color: const Color(0xFF202124), borderRadius: BorderRadius.circular(5)),
-            child: const Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                BistLogo(height: 26),
-                Text('v$kBistVersion', style: TextStyle(fontSize: 9, height: 1.1, color: Color(0xFFBDBDBD))),
-              ],
-            ),
+          IconButton(
+            tooltip: settings ? text.back : text.close,
+            onPressed: onBack,
+            padding: EdgeInsets.zero,
+            icon: const Icon(Icons.arrow_back_ios_new, size: 16),
           ),
-          const SizedBox(width: 12),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  app,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: _rowText.copyWith(fontSize: 14, fontWeight: FontWeight.w600),
-                ),
-                // Like the TLT panel title: device · server
-                Text([p.deviceName ?? _os(), ?p.serverName].join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis, style: _subText.copyWith(fontSize: 12)),
-              ],
+            child: ListenableBuilder(
+              listenable: Bist.instance,
+              builder: (context, _) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${text.title} v$kBistVersion',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF333333)),
+                  ),
+                  Text(
+                    [text.sourceLine(Bist.instance.source), p.serverName ?? p.deviceName ?? _os()].join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w400, fontSize: 12, color: Color(0xFF555555)),
+                  ),
+                ],
+              ),
             ),
           ),
-          if (onClose != null) IconButton(tooltip: text.close, icon: const Icon(Icons.close), onPressed: onClose),
+          IconButton(
+            tooltip: text.settings,
+            onPressed: onSettings,
+            icon: Icon(Icons.settings, size: 30, color: settings ? Colors.blueAccent : Colors.grey),
+          ),
         ],
       ),
     );
@@ -178,13 +197,19 @@ class _SectionState extends State<_Section> {
 
   @override
   Widget build(BuildContext context) {
+    // Title like a TLT tab: blue and bold while open, black when closed; grey line under it
+    final color = _open ? Colors.blueAccent : Colors.black;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         InkWell(
           onTap: () => setState(() => _open = !_open),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+          child: Container(
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: Color(0xFFDDDDDD))),
+            ),
+            padding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
+            constraints: const BoxConstraints(minHeight: 40),
             child: Row(
               children: [
                 Expanded(
@@ -193,7 +218,7 @@ class _SectionState extends State<_Section> {
                       children: [
                         TextSpan(
                           text: widget.title,
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF222222)),
+                          style: TextStyle(fontSize: 16, color: color, fontWeight: _open ? FontWeight.bold : FontWeight.normal),
                         ),
                         TextSpan(
                           text: ' (${widget.count})',
@@ -208,7 +233,7 @@ class _SectionState extends State<_Section> {
                 AnimatedRotation(
                   turns: _open ? .5 : 0,
                   duration: const Duration(milliseconds: 200),
-                  child: const Icon(Icons.expand_more, size: 24, color: Colors.grey),
+                  child: Icon(Icons.expand_more, size: 24, color: _open ? Colors.blueAccent : Colors.grey),
                 ),
               ],
             ),
@@ -245,6 +270,12 @@ class _UnitsSection extends StatelessWidget {
           title: text.units,
           count: roots.length,
           actions: [
+            IconButton(
+              tooltip: text.checkScripts,
+              visualDensity: VisualDensity.compact,
+              onPressed: roots.isEmpty ? null : () => _CheckDialog.show(context, text),
+              icon: const Icon(Icons.fact_check_outlined, color: Colors.blueGrey, size: 22),
+            ),
             IconButton(
               tooltip: text.runAll,
               visualDensity: VisualDensity.compact,
@@ -599,7 +630,7 @@ class _FoldState extends State<_Fold> {
   }
 }
 
-/// Run dialog (long-press in Test units): what the node is, run options, Run. Inserted into the nearest [Overlay], so it
+/// Run dialog (long-press in Scripts): what the node is, run options, Run. Inserted into the nearest [Overlay], so it
 /// also works above the app's Navigator (debug panels, [BistView.overlay]).
 class _RunDialog extends StatefulWidget {
   final BistUnit c;
@@ -744,15 +775,12 @@ class _BistOverlay extends StatefulWidget {
   State<_BistOverlay> createState() => _BistOverlayState();
 }
 
+/// Like the TLT popup: a draggable "BIST" button; open, a box 95 % × 85 % of the screen over a dimmed app – a tap on the
+/// dimmed band at the top (10 %) or bottom (20 %) puts it back as the button.
 class _BistOverlayState extends State<_BistOverlay> {
   bool _open = false;
   Offset? _pos;
-  late final _entry = OverlayEntry(builder: (context) => _layer(context, _currentPos(context)));
-
-  Offset _currentPos(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
-    return _pos ?? Offset(size.width - 72, size.height * .6);
-  }
+  late final _entry = OverlayEntry(builder: (context) => _layer(context));
 
   @override
   void setState(VoidCallback fn) {
@@ -764,7 +792,7 @@ class _BistOverlayState extends State<_BistOverlay> {
   Widget build(BuildContext context) {
     final child = widget.child ?? const SizedBox.shrink();
     if (!widget.enabled) return child;
-    // MaterialApp.builder sits above the Navigator: give BIST its own Overlay (the run dialog, tooltips need one)
+    // MaterialApp.builder sits above the Navigator: give BIST its own Overlay (the run dialog, tooltips, dragging need one)
     return Stack(
       children: [
         child,
@@ -773,91 +801,325 @@ class _BistOverlayState extends State<_BistOverlay> {
     );
   }
 
-  Widget _layer(BuildContext context, Offset pos) {
+  Widget _layer(BuildContext context) {
     void close() => setState(() => _open = false);
     final size = MediaQuery.sizeOf(context);
-    return Stack(
-      children: [
-        if (_open) ...[
-          Positioned.fill(
-            child: GestureDetector(
-              onTap: close,
-              child: const ColoredBox(color: Colors.black38),
-            ),
-          ),
-          // Dialog: BistView in a card, at most 560 wide and 85 % of the screen high
-          Center(
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: 560, maxHeight: size.height * .85),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: BistView(onClose: close, onRun: close, localizations: widget.text),
-                  ),
-                ),
+    if (_open) {
+      return Positioned.fill(
+        child: GestureDetector(
+          onTapUp: (e) {
+            final y = e.globalPosition.dy;
+            if (y < .1 * size.height || y > .8 * size.height) close();
+          },
+          child: Container(
+            alignment: Alignment.center,
+            color: const Color(0x40000000),
+            child: Container(
+              width: .95 * size.width,
+              height: .85 * size.height,
+              clipBehavior: Clip.antiAlias,
+              decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.all(Radius.circular(12))),
+              // taps inside the box never close it
+              child: GestureDetector(
+                onTapUp: (_) {},
+                child: BistView(onClose: close, onRun: close, localizations: widget.text),
               ),
             ),
           ),
-        ] else
-          Positioned(
-            left: pos.dx,
-            top: pos.dy,
-            child: GestureDetector(
-              onPanUpdate: (d) => setState(() => _pos = pos + d.delta),
-              child: ListenableBuilder(
-                listenable: Bist.instance,
-                // While running the button lets touches through, so it never covers what the script taps
-                builder: (context, _) => IgnorePointer(
-                  ignoring: Bist.instance.isRunning,
-                  child: Tooltip(
-                    message: (widget.text ?? BistLocalizations.of(context)).title,
-                    child: _ButtonIcon(running: Bist.instance.isRunning, onTap: () => setState(() => _open = true)),
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
+        ),
+      );
+    }
+    final pos = _pos ?? Offset(size.width - 72, size.height * .5);
+    final text = widget.text ?? BistLocalizations.of(context);
+    Widget button() => ListenableBuilder(
+      listenable: Bist.instance,
+      // While running the button lets touches through, so it never covers what the script taps
+      builder: (context, _) => IgnorePointer(
+        ignoring: Bist.instance.isRunning,
+        child: _BistButton(title: text.title, running: Bist.instance.isRunning, onTap: () => setState(() => _open = true)),
+      ),
+    );
+    return Positioned(
+      left: pos.dx,
+      top: pos.dy,
+      child: Draggable<Object>(
+        data: Object(),
+        feedback: Material(type: MaterialType.transparency, child: button()),
+        childWhenDragging: const SizedBox.shrink(),
+        onDragEnd: (d) => setState(() {
+          // Keep at least half of the button on screen
+          _pos = Offset(d.offset.dx.clamp(-28, size.width - 28), d.offset.dy.clamp(0, size.height - 28));
+        }),
+        child: button(),
+      ),
     );
   }
 }
 
-/// [BistIcon] for the floating button; a progress ring around it while a script runs
-class _ButtonIcon extends StatelessWidget {
+/// Floating button like the TLT one: "BIST" in white bold on a 60 % blue FloatingActionButton; a progress ring around it
+/// while a script runs (share of the tests already run)
+class _BistButton extends StatelessWidget {
+  final String title;
   final bool running;
   final VoidCallback onTap;
 
-  const _ButtonIcon({required this.running, required this.onTap});
+  const _BistButton({required this.title, required this.running, required this.onTap});
 
   @override
   Widget build(BuildContext context) => SizedBox.square(
-    dimension: 52,
+    dimension: 60,
     child: Stack(
       alignment: Alignment.center,
       children: [
-        Material(
-          type: MaterialType.circle,
-          color: Colors.transparent,
-          elevation: 4,
-          child: InkWell(customBorder: const CircleBorder(), onTap: onTap, child: const BistIcon(size: 44)),
+        FloatingActionButton(
+          heroTag: null,
+          onPressed: onTap,
+          tooltip: title,
+          backgroundColor: Colors.blue.withValues(alpha: .6),
+          child: Text(
+            title,
+            style: const TextStyle(color: Colors.white, fontSize: 16, decoration: TextDecoration.none, fontWeight: FontWeight.bold),
+          ),
         ),
-        // Share of the tests already run
         if (running && Bist.instance.results.isNotEmpty)
-          ListenableBuilder(
-            listenable: Bist.instance.results.first,
-            builder: (context, _) => SizedBox.square(
-              dimension: 52,
-              child: CircularProgressIndicator(
-                value: Bist.instance.results.first.progress,
-                strokeWidth: 3,
-                color: const Color(0xFF2EB84F),
-                backgroundColor: const Color(0x332EB84F),
+          IgnorePointer(
+            child: ListenableBuilder(
+              listenable: Bist.instance.results.first,
+              builder: (context, _) => SizedBox.square(
+                dimension: 60,
+                child: CircularProgressIndicator(
+                  value: Bist.instance.results.first.progress,
+                  strokeWidth: 3,
+                  color: const Color(0xFF2EB84F),
+                  backgroundColor: const Color(0x332EB84F),
+                ),
               ),
             ),
           ),
       ],
     ),
   );
+}
+
+/// "Check scripts" (☑ in Scripts): the report of [Bist.checkScripts] for the screen under the box, like MCP `check_scripts`
+class _CheckDialog extends StatelessWidget {
+  final List<String> lines;
+  final VoidCallback onClose;
+  final BistLocalizations text;
+
+  const _CheckDialog({required this.lines, required this.onClose, required this.text});
+
+  static void show(BuildContext context, BistLocalizations text) {
+    final lines = Bist.instance.checkScripts();
+    OverlayEntry? e;
+    e = OverlayEntry(
+      builder: (_) => _CheckDialog(lines: lines, onClose: () => e?.remove(), text: text),
+    );
+    Overlay.maybeOf(context)?.insert(e);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ok = lines.length == 1 && lines.first.contains('every script step');
+    return GestureDetector(
+      onTap: onClose,
+      child: Container(
+        color: Colors.black26,
+        alignment: Alignment.center,
+        padding: const EdgeInsets.all(24),
+        child: GestureDetector(
+          onTap: () {},
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: 480, maxHeight: MediaQuery.sizeOf(context).height * .7),
+            child: Material(
+              borderRadius: BorderRadius.circular(12),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 8, 8),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(ok ? Icons.check_circle : Icons.warning_amber_rounded, size: 18, color: ok ? Colors.green : Colors.orange),
+                        const SizedBox(width: 6),
+                        Text(text.checkScripts, style: _rowText.copyWith(fontSize: 15, fontWeight: FontWeight.w600)),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Flexible(
+                      child: SingleChildScrollView(
+                        child: SelectableText(lines.join('\n'), style: _subText.copyWith(fontSize: 12, color: const Color(0xFF333333))),
+                      ),
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(onPressed: onClose, child: Text(text.close)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// ⚙ Settings, inside the same box: script source (one at a time) and the app's test toggles
+class _SettingsPage extends StatefulWidget {
+  final BistLocalizations text;
+
+  const _SettingsPage({required this.text});
+
+  @override
+  State<_SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<_SettingsPage> {
+  late BistSourceKind _kind = Bist.instance.source.kind;
+  late final _url = TextEditingController(text: Bist.instance.source.url ?? '');
+  final _paste = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _url.dispose();
+    _paste.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load(Future<String?> Function() f) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final err = await f();
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _error = err;
+    });
+  }
+
+  void _pick(BistSourceKind k) {
+    setState(() {
+      _kind = k;
+      _error = null;
+    });
+    // In the app: nothing to type, switch now; URL / paste switch on Load
+    if (k == BistSourceKind.app && Bist.instance.source.kind != BistSourceKind.app) _load(Bist.instance.useAppScripts);
+  }
+
+  Widget _title(String s) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+    decoration: const BoxDecoration(
+      border: Border(bottom: BorderSide(color: Color(0xFFDDDDDD))),
+    ),
+    child: Text(
+      s,
+      style: const TextStyle(fontSize: 16, color: Colors.blueAccent, fontWeight: FontWeight.bold),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final text = widget.text;
+    final bist = Bist.instance;
+    final toggles = bist.provider.toggles;
+    final kinds = [BistSourceKind.app, if (!kIsWeb) BistSourceKind.url, BistSourceKind.paste];
+    final loadButton = FilledButton(
+      onPressed: _busy || bist.isRunning ? null : () => _load(() => _kind == BistSourceKind.url ? bist.loadUrl(_url.text) : bist.loadPasted(_paste.text)),
+      child: _busy ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)) : Text(text.load),
+    );
+    return ListenableBuilder(
+      listenable: bist,
+      builder: (context, _) => ListView(
+        padding: const EdgeInsets.only(bottom: 16),
+        children: [
+          _title(text.sourceTitle),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+            child: SegmentedButton<BistSourceKind>(
+              showSelectedIcon: false,
+              segments: [for (final k in kinds) ButtonSegment(value: k, label: Text(text.sourceKind(k)))],
+              selected: {_kind},
+              onSelectionChanged: _busy ? null : (v) => _pick(v.first),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+            child: Text('${text.sourceNow}: ${text.sourceLine(bist.source)}', style: _subText),
+          ),
+          if (_kind == BistSourceKind.url)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      key: const ValueKey('bist-source-url'),
+                      controller: _url,
+                      keyboardType: TextInputType.url,
+                      autocorrect: false,
+                      style: _rowText,
+                      decoration: InputDecoration(isDense: true, hintText: text.urlHint, border: const OutlineInputBorder()),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  loadButton,
+                ],
+              ),
+            ),
+          if (_kind == BistSourceKind.paste) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+              child: TextField(
+                key: const ValueKey('bist-source-paste'),
+                controller: _paste,
+                minLines: 4,
+                maxLines: 8,
+                autocorrect: false,
+                style: _rowText.copyWith(fontFamily: 'monospace', fontSize: 12),
+                decoration: InputDecoration(isDense: true, hintText: text.pasteHint, border: const OutlineInputBorder()),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+              child: Align(alignment: Alignment.centerRight, child: loadButton),
+            ),
+          ],
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+              child: SelectableText('${text.loadFailed}: $_error', style: _subText.copyWith(color: Colors.red)),
+            ),
+          const SizedBox(height: 12),
+          _title(text.togglesTitle),
+          if (toggles.isEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+              child: Text(text.noToggles, style: _subText),
+            ),
+          for (final t in toggles)
+            SwitchListTile(
+              key: ValueKey('bist-toggle-${t.id}'),
+              dense: true,
+              title: Text(t.label, style: _rowText),
+              subtitle: Text(t.id, style: _subText),
+              value: t.read(),
+              onChanged: bist.isRunning
+                  ? null
+                  : (v) async {
+                      await t.write(v);
+                      if (mounted) setState(() {});
+                    },
+            ),
+        ],
+      ),
+    );
+  }
 }

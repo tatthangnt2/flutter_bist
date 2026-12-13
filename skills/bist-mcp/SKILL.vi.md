@@ -37,7 +37,9 @@ Hướng dẫn: `docs/vi/bridge.vi.md` của flutter_bist; danh sách công cụ
      trong `logs`. `body` của `mockApi` có thể là đối tượng JSON.
    - `expectLog` sau một bước tuỳ chọn (hộp thoại có thể hiện): `"since": "case"` hoặc số bước của thao tác.
    - Kiểm tra từng kết quả mong đợi bằng `expect` (hoặc một `snapshot` mới).
-   - Khi thất bại: `logs` với `errors: true` (lỗi API, exception), sau đó `read_file` để đọc log của bước. Dừng luồng.
+   - Khi thất bại: `logs` với `errors: true` (lỗi API, exception; `find: "<chữ>"` để lọc), sau đó `read_file` để đọc log của bước. Dừng luồng.
+   - Key chứa mã dữ liệu (`#lab-job-482`): `{"id":"lab-job-","match":"contains"}` (hoặc `regex`). `inside: "<chữ>"` là thẻ / dòng gần nhất bao quanh chữ đó.
+   - Công tắc tính năng thử (`app_info` → `toggles`): `{"cmd":"toggle","id":"<id>","on":true}`. Bước `{"cmd":"snapshot"}` trong kịch bản lưu danh sách phần tử cạnh ảnh chụp (để tester gửi kèm khi báo lỗi).
 3. **Bên ngoài ứng dụng**:
    - Hộp thoại hệ thống, cảnh 3D, video, bản đồ: `device_ocr` (có thể kèm `find`) đọc chữ trên toàn bộ màn hình thiết bị.
    - Deep link: `device_open_url`. Thông báo đẩy trên iOS Simulator: `device_push`.

@@ -51,6 +51,7 @@ Future<void> main() async {
 ```
 
 Thêm các kịch bản vào assets (`flutter: assets: [assets/bist/]`), chạy ứng dụng, nhấn **BIST**, sau đó nhấn **▶** tại kịch bản muốn chạy.
+Bản build cho tester muốn hiện nút cả ở bản Release: `Bist.init(scriptAssets: 'assets/bist/', showBistOverlay: true)` hoặc `flutter build … --dart-define=SHOW_BIST_OVERLAY=true` (không đặt thì như cũ: chỉ bản Debug / Profile). Trong bảng, ⚙ Cài đặt chọn nguồn kịch bản (trong app, URL, dán JSON; nhớ qua các lần mở) và công tắc tính năng thử của ứng dụng (`BistProvider.toggles`).
 
 Xem [ `example/`](example) – ứng dụng mẫu gồm màn hình đăng nhập và danh sách đơn hàng, kèm kịch bản kiểm thử các chức năng này (`cd example && flutter test` để chạy kiểm thử).
 

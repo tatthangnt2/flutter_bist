@@ -27,6 +27,8 @@ of the project (or your agent's skills folder).
      says should be there) or `only: "button,input"`; without them it gives buttons and inputs only. The whole screen is
      in the file it names (bridge `--out`): read it only when needed. `diff: true` for data that changed. A card line
      `button "Name · Admin · …" #me-card`: find it by `id`, with `text` + `match: "contains"`, or `inside: "me-card"`.
+     A Key with a data id (`#lab-job-482`): `{"id":"lab-job-","match":"contains"}` (or `regex`), not the number.
+     `inside: "<text>"` means the closest card / list row around that text.
    - Write a script screen by screen: `nav` to the closest route, one `snapshot`, the steps of that screen in one
      `run_steps` (it ends with the screen it reached), then the next screen; at the end `run` the whole script once.
    - `check_scripts` (or the `scripts:` line of `snapshot`): steps of saved scripts that would fail on this screen.
@@ -42,7 +44,10 @@ of the project (or your agent's skills folder).
      `mockApi` `body` may be a JSON object.
    - `expectLog` after an optional step (a dialog that may show): `"since": "case"` or the step number of the action.
    - Check every expected result with `expect` (or a new `snapshot`).
-   - On a failure: `logs` with `errors: true` (API errors, exceptions), then `read_file` on the step log. Stop the flow.
+   - On a failure: `logs` with `errors: true` (API errors, exceptions; `find: "<text>"` to filter), then `read_file` on
+     the step log. Stop the flow.
+   - App test toggles (`app_info` → `toggles`): `{"cmd":"toggle","id":"<id>","on":true}`. `{"cmd":"snapshot"}` in a
+     saved script stores the screen's elements next to its screenshots (for testers' bug reports).
 3. **Outside the app**:
    - System dialog, 3D scene, video, map: `device_ocr` (optionally `find`) reads the text of the whole device screen.
    - Deep link: `device_open_url`. Push on the iOS simulator: `device_push`.

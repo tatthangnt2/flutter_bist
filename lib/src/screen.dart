@@ -216,13 +216,14 @@ abstract final class _BistScreen {
           continue;
         }
         final stepRoute = j['route'] is String ? j['route']! as String : route;
-        final finds = j['text'] is String || j['id'] is String || j['icon'] is String;
+        // `toggle` has an id too, but finds nothing
+        final finds = kFindCommands.contains(cmd) && (j['text'] is String || j['id'] is String || j['icon'] is String);
         if (cmd == 'expect' && !finds && j['route'] is String) route = j['route']! as String;
         if (finds && cmd != 'notExpect' && stepRoute != null && !jsonEncode(j).contains('{{')) {
           if (_BistExecutor._trimRoute(stepRoute.split(RegExp('[?#]')).first) == now && !_shown(j)) out.add('$where step ${i + 1}: ${_describe(j)}');
         }
         // A tap / back / sub-test may open another screen: the route of the next steps is unknown
-        if (!{'expect', 'notExpect', 'wait', 'input', 'log', 'note', 'perf'}.contains(cmd)) route = null;
+        if (!{'expect', 'notExpect', 'wait', 'input', 'log', 'note', 'perf', 'snapshot'}.contains(cmd)) route = null;
       }
     }
 
@@ -266,7 +267,7 @@ abstract final class _BistScreen {
     if (text != null) {
       base = _BistExecutor._all((e) => _W.textsOf(e.widget).any((t) => t != null && q.textMatches(t.trim())));
     } else if (key != null) {
-      base = _BistExecutor._all((e) => _BistExecutor._keyOf(e.widget) == key);
+      base = _BistExecutor._all((e) => q.idMatches(_BistExecutor._keyOf(e.widget)));
     } else {
       base = _BistExecutor._all((e) => e.widget is Icon && (e.widget as Icon).icon?.codePoint == _W.icons[icon]?.codePoint);
     }

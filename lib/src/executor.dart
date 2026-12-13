@@ -39,6 +39,9 @@ class _BistExecutor {
   String? _info;
   String? lastError;
 
+  /// Content of the file a `snapshot` step saves (written next to the screenshots by [_runStep])
+  String? _snapText;
+
   _BistExecutor(this.bist, this.result) {
     _stopLogs = _p.listenLogs(_logs.add);
     _stopOwnLogs = bist._listenOwnLogs(_logs.add);
@@ -379,6 +382,7 @@ class _BistExecutor {
     final errorCount = _logs.where((e) => e.isError).length;
     lastError = null;
     _info = null;
+    _snapText = null;
 
     String? error;
     if (owner.isWrites && step.cmd != 'server' && _p.isProduction) {
@@ -419,6 +423,8 @@ class _BistExecutor {
     final target = _case == null || (owner is BistSuite && _phase == 'pre') ? null : _case;
     final shotName = 'shot_${_phase}_$id.jpg';
     final shotPath = bist.screenshots && (error != null || step.shot) ? await _shot(target, shotName) : null;
+    final snapName = 'snapshot_${_phase}_$id.txt';
+    final snapPath = _snapText == null ? null : _saveText(target, snapName, _snapText!);
     final line = [
       '$id ${error == null ? '✓' : '✗'} $cmd',
       if (step.note != null) '   note: ${step.note}',
@@ -426,6 +432,7 @@ class _BistExecutor {
       if (newErrors.isNotEmpty) '   app errors: ${newErrors.join(', ')}',
       if (screen.isNotEmpty) '   screen: ${screen.join(' | ')}',
       if (shotPath != null) '   shot: $shotName',
+      if (snapPath != null) '   snapshot: $snapName',
     ].join('\n');
     if (target == null) {
       _pendingLines.add((_phase, line));
@@ -441,6 +448,7 @@ class _BistExecutor {
       'note': ?step.note,
       if (newErrors.isNotEmpty) 'appErrors': newErrors,
       'shot': ?shotPath,
+      'snapshot': ?snapPath,
       if (screen.isNotEmpty) 'screen': screen,
     });
 
@@ -610,6 +618,25 @@ class _BistExecutor {
 
       case 'server':
         return _p.switchServer(_value(step.name!), timeout);
+
+      case 'toggle':
+        final id = _value(step.id!);
+        final on = step['on'] == true;
+        final all = _p.toggles;
+        final t = all.where((t) => t.id == id).firstOrNull;
+        if (t == null)
+          return 'No toggle "$id" (${all.isEmpty ? 'the app declares none: BistProvider.toggles' : 'toggles: ${all.map((t) => t.id).join(', ')}'})';
+        await t.write(on);
+        await BistTouch.wait(BistTouch.settle);
+        if (t.read() != on) return 'toggle "$id": still ${on ? 'off' : 'on'} after switching';
+        _info = 'toggle $id ${on ? 'on' : 'off'}';
+        return null;
+
+      case 'snapshot':
+        final lines = _snapLines();
+        _snapText = _mask(_BistScreen.fileText(_p, _BistScreen.name(_p.currentRoute), lines));
+        _info = '${lines.length} elements';
+        return null;
 
       case 'locale':
         final want = _value(step.value!);
@@ -1128,7 +1155,7 @@ class _BistExecutor {
       // id + text: also the element with that Key when its label (texts of a card joined, as the snapshot shows it) matches
       if (key != null) base.addAll(_all((e) => _keyOf(e.widget) == key && q.textMatches(_labelAround(e))).where((e) => !base.contains(e)));
     } else if (key != null) {
-      base = _all((e) => _keyOf(e.widget) == key);
+      base = _all((e) => q.idMatches(_keyOf(e.widget)));
     } else if (icon != null) {
       // The button around the icon is what gets tapped (an image / SVG icon itself may take no touches)
       base = _all((e) => _isIcon(e.widget, icon)).map((e) => _buttonOf(e) ?? e).toSet().toList();
@@ -1136,12 +1163,13 @@ class _BistExecutor {
       base = _all((e) => _isType(e, q.type!));
     }
 
+    final blocks = q.inside == null ? null : _insideBlocks(q.inside!);
     return base.where((e) {
       if (key != null && q.text != null && !_hasKeyAround(e, key)) return false;
       if (icon != null && (q.text != null || key != null) && !_hasIconAround(e, icon)) return false;
       if (q.type != null && !_isType(e, q.type!)) return false;
       if (q.route != null && !_inRoute(e, q.route!)) return false;
-      if (q.inside != null && !_isInside(e, q.inside!)) return false;
+      if (q.inside != null && !_isInside(e, q.inside!, blocks!)) return false;
       return true;
     }).toList();
   }
@@ -1225,31 +1253,68 @@ class _BistExecutor {
     WidgetType.checkbox || WidgetType.radio || WidgetType.dropdown => _ancestorOrSelf(e, (w) => _W.widgetOf(w) == type, levels: 40) != null,
   };
 
-  /// [e] is inside the element with `Key` [text] (its whole subtree), or inside a close block (up to 10 levels) that
-  /// contains text [text] – card / list row / dialog
-  static bool _isInside(Element e, String text) {
+  /// [e] is inside the element with `Key` [text] (its whole subtree), or inside one of [blocks] ([_insideBlocks]: the
+  /// closest card / list row / dialog around each text [text])
+  static bool _isInside(Element e, String text, List<Element> blocks) {
     if (_hasKeyAround(e, text)) return true;
-    var found = false, level = 0;
-    bool hasText(Element root) {
-      var rs = false;
-      void visit(Element c) {
-        if (rs) return;
-        if (_W.textOf(c.widget)?.trim() == text) {
-          rs = true;
-          return;
-        }
-        c.visitChildren(visit);
-      }
-
-      visit(root);
-      return rs;
-    }
-
+    if (blocks.any((b) => identical(b, e))) return true;
+    var found = false;
     e.visitAncestorElements((a) {
-      found = hasText(a);
-      return !found && ++level < 10;
+      found = blocks.any((b) => identical(b, a));
+      return !found;
     });
     return found;
+  }
+
+  /// Blocks of `inside: <text>`: for each text [text] on screen, the closest block around it – a `Card`, `ListTile`,
+  /// dialog / bottom sheet, row of a list (child of a sliver list), or a button that holds more than that text (a
+  /// tappable card). Not a block further up: a button outside the card (a list header) no longer counts as inside.
+  /// No such block within 40 levels: the closest ancestor (up to 10 levels) that holds something besides the text.
+  static List<Element> _insideBlocks(String text) {
+    final out = <Element>[];
+    for (final t in _all((e) => _W.textOf(e.widget)?.trim() == text)) {
+      Element? block, fallback;
+      var level = 0;
+      t.visitAncestorElements((a) {
+        level++;
+        final w = a.widget;
+        final isBlock =
+            w is Card ||
+            w is ListTile ||
+            w is Dialog ||
+            w is AlertDialog ||
+            w is BottomSheet ||
+            w is CupertinoAlertDialog ||
+            (a.renderObject?.parent is RenderSliverMultiBoxAdaptor) ||
+            (_W.isButton(w) && _holdsMore(a, t));
+        if (isBlock) {
+          block = a;
+          return false;
+        }
+        if (fallback == null && level <= 10 && _holdsMore(a, t)) fallback = a;
+        return level < 40;
+      });
+      final b = block ?? fallback;
+      if (b != null && !out.contains(b)) out.add(b);
+    }
+    return out;
+  }
+
+  /// [root] holds a text, button, input or icon outside the subtree of [t]
+  static bool _holdsMore(Element root, Element t) {
+    var more = false;
+    void visit(Element c) {
+      if (more || identical(c, t)) return;
+      final w = c.widget;
+      if ((_W.textOf(w)?.trim().isNotEmpty ?? false) || w is Icon || w is EditableText) {
+        more = true;
+        return;
+      }
+      c.visitChildren(visit);
+    }
+
+    visit(root);
+    return more;
   }
 
   /// [e] is on the screen with route [route] (route of its page; unknown → the current route)
@@ -1303,7 +1368,8 @@ class _BistExecutor {
       origin,
       hittable: hittable,
       input: input,
-      autoScroll: autoScroll && (q.id != null || (q.text != null && q.match == TextMatch.exact)),
+      // An exact Key / text only (a Key compared by contains / regex does not scroll either)
+      autoScroll: autoScroll && ((q.id != null && (q.text != null || q.match == TextMatch.exact)) || (q.text != null && q.match == TextMatch.exact)),
       where: where,
       whereLabel: whereLabel,
     );
@@ -1668,6 +1734,23 @@ class _BistExecutor {
     }
   }
 
+  /// Text file `<folder of [r]>/<name>` (no test yet: the run folder, moved with the screenshots). Returns the path.
+  String? _saveText(BistResult? r, String name, String text) {
+    try {
+      final dir = r == null ? _runDir : _caseDir(r);
+      if (dir == null) return null;
+      var file = File('${dir.path}/$name');
+      if (r == null) {
+        file = File('${dir.path}/.pending_${_pendingShots.length}_$name');
+        _pendingShots.add((name, file));
+      }
+      file.writeAsStringSync(text, flush: true);
+      return r == null ? name : file.path;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// JPEG of the whole window now, at logical size (`null` if it can't, e.g. nothing painted yet)
   static Future<List<int>?> _captureJpg() async {
     // The whole window (the root layer), not the first RepaintBoundary: that is the bottom page of the Navigator, not
@@ -1743,8 +1826,24 @@ class _Query {
   final TextMatch match;
   final RegExp? _re;
 
+  /// `match` compares the Key (no `text` in the step)
+  final RegExp? _idRe;
+
   _Query({this.text, this.id, this.type, this.icon, this.route, this.inside, this.match = TextMatch.exact})
-    : _re = match == TextMatch.regex && text != null ? RegExp(text) : null;
+    : _re = match == TextMatch.regex && text != null ? RegExp(text) : null,
+      _idRe = match == TextMatch.regex && text == null && id != null ? RegExp(id) : null;
+
+  /// Key [key] is [id]: compared by `match` when the step has no `text` (`lab-job-` contains, `^lab-job-\d+$` regex),
+  /// else exactly
+  bool idMatches(String? key) {
+    if (key == null) return false;
+    if (text != null) return key == id;
+    return switch (match) {
+      TextMatch.exact => key == id,
+      TextMatch.contains => key.contains(id!),
+      TextMatch.regex => _idRe!.hasMatch(key),
+    };
+  }
 
   /// Whether [s] (trimmed) matches `text` according to [match]
   bool textMatches(String s) => switch (match) {
@@ -1767,7 +1866,7 @@ class _Query {
 
   String describe() => [
     if (text != null) match == TextMatch.exact ? 'text "$text"' : 'text ${match.name} "$text"',
-    if (id != null) 'id "$id"',
+    if (id != null) text == null && match != TextMatch.exact ? 'id ${match.name} "$id"' : 'id "$id"',
     if (type != null) 'type ${type!.name}',
     if (icon != null) 'icon $icon',
     if (route != null) 'route $route',
