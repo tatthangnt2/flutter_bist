@@ -74,8 +74,7 @@ BistSuite({ id: 'login', name: 'Login', locale: 'en', units: [
 
 Save it as a `.bist` file, or use **View JSON for the app** to copy the JSON and paste it in the app (Step 3).
 
-<!-- Screenshot of the BIST Editor goes here (docs/images/bist-editor.png) – not taken yet. -->
-> *Screenshot of the BIST Editor: coming soon.*
+<img src="docs/images/bist-editor.png" alt="BIST Editor: the suite tree on the left, the steps of the selected test in the middle, its properties on the right and the analysis below" width="800">
 
 ### Step 3. Run on the app
 
