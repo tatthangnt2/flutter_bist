@@ -3,6 +3,7 @@
   "type": "suite",
   "id": "demo",
   "name": "Demo app",
+  "locale": "en",
   "units": [
     {
       "type": "suite",

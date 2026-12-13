@@ -12,6 +12,8 @@ printJson(
   BistSuite({
     id: 'demo',
     name: 'Demo app',
+    // The texts below are English: the app is switched to English first (or the run stops when it can't switch)
+    locale: 'en',
     units: [
       BistSuite({
         id: 'login',

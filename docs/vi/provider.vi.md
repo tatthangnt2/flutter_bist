@@ -55,6 +55,15 @@ Một script hoặc suite có `writes: true` sẽ tạo mới hoặc thay đổi
 
 Nếu không chắc chắn môi trường hiện tại có phải Production hay không, hãy trả về `true`.
 
+## Ngôn ngữ
+
+| Phương thức | Mặc định |
+|---|---|
+| `currentLocale` | Ngôn ngữ của `Localizations` của ứng dụng (`MaterialApp`), không có thì lấy của thiết bị, ví dụ `vi`, `en-US`. `app_info` của MCP hiển thị giá trị này. |
+| `switchLocale(code)` (`locale`, `locale` của bộ / ca) | Không được hỗ trợ. |
+
+Kịch bản tìm phần tử theo chữ chỉ đúng với một ngôn ngữ. Bộ / ca có `locale: 'vi'` chuyển ứng dụng sang ngôn ngữ đó trước bước đầu và chuyển lại khi xong. Cài `switchLocale` giống thao tác đổi ngôn ngữ trong ứng dụng, chờ màn hình dựng lại rồi trả về ngôn ngữ đang dùng (ví dụ ở [provider.md](../provider.md#language)). Chưa cài thì kịch bản có `locale` vẫn chạy khi ứng dụng đang đúng ngôn ngữ; khác ngôn ngữ thì báo lỗi trước bước đầu.
+
 ## Dữ liệu kiểm thử và log
 
 | Phương thức | Chức năng |

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Language: suites / cases take `locale` (`vi`, `en-US`) – the app is switched to it before the first step (before a
+  suite's `pre`) and back after, with the new `BistProvider.switchLocale(code)` (not supported by default; an app already
+  in that language still runs, another language fails before the first step). New command `locale(code)`. MCP
+  `app_info` shows `locale` (`BistProvider.currentLocale`: the app's `Localizations`, else the device), `run_steps`
+  takes `locale`. Steps that find by `text` only in a suite / case without `locale` give a warning (app load,
+  `check_scripts`, `bin/bist.mjs`, editor); a text step failing in another language than the script's says so.
+- A step ends within about its `timeout` (+0.5 s), searching, scrolling and scrolling back included: no more going on
+  up to 15 s while scrolling a long page (a failed `expect` with `timeout: 2000` took 4–18 s). Give a long page a longer
+  `timeout`.
+- `onError: []` is the same as no `onError` (was refused: "onError must be a list of commands"), in Dart and `bist.ts`.
 - `id` + `text`: the text may sit anywhere inside the element with that Key (a card's `InkWell` with a `Column` of
   texts), or match the card's joined label (`match: contains`); `inside` also takes a Key (the element's subtree).
 - Snapshot: a button with a long label keeps its `#id` – also a text Key inside it (a card's `KeyedSubtree`) – with its
@@ -19,8 +29,7 @@
   smaller button inside a tappable card has its own line. Labels cut at 60 characters.
 - `nav` to a route the app redirects (`/m/12` → `/sounds/12`) passes when it ends on another route that is not an error
   page (`redirected to …` in the log).
-- Finding a widget scrolls the largest list that can scroll, from 500 ms, and goes on up to 15 s past `timeout` while it
-  is still scrolling through a long page (a `Key` at the end, not built yet).
+- Finding a widget scrolls the largest list that can scroll, from 500 ms (within `timeout`, see above).
 - `expect(type: button)` matches disabled buttons (`InkWell` / `GestureDetector` without `onTap`); `enabled: false`
   checks a disabled one (it was ignored).
 - `expectLog(since: 'case' | 'run' | <step number>)`: logs from earlier than the previous step.

@@ -49,6 +49,29 @@ With go_router / beamer / auto_route, override `currentRoute` and `go` with the 
 A script (or suite) with `writes: true` creates or changes data: BIST refuses to run its steps while `isProduction` is
 true. Return `true` when you aren't sure.
 
+## Language
+
+| Method | Default |
+|---|---|
+| `currentLocale` | locale of the app's `Localizations` (`MaterialApp`), else the device's – e.g. `vi`, `en-US`; shown by MCP `app_info` |
+| `switchLocale(code)` (`locale`, suite / case `locale`) | not supported |
+
+Scripts that find widgets by text are written for one language. A suite / case with `locale: 'vi'` switches the app to
+it before its first step and back after; the `locale` command switches it in the middle of a test. Implement
+`switchLocale` like the app's own language setting, wait until the screen is rebuilt and return the language used now:
+
+```dart
+@override
+Future<String?> switchLocale(String code) async {
+  await AppSettings.instance.setLocale(Locale(code)); // whatever the app's language setting does
+  await WidgetsBinding.instance.endOfFrame;            // rebuilt in the new language
+  return currentLocale;
+}
+```
+
+Without it, a script with `locale` still runs when the app is already in that language; otherwise it fails before its
+first step with `The script is written for locale "vi" but the app is in "en" and cannot switch`.
+
 ## Test data, logs
 
 | Method | Used by |

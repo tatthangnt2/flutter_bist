@@ -23,6 +23,7 @@ Mọi node (`BistUnit` là class cơ sở của cả ba thành phần trên) đ�
 | `minVersion` / `maxVersion` | Giới hạn phiên bản ứng dụng được phép chạy, ví dụ `1.0.0+10`. Nếu phiên bản hiện tại nằm ngoài phạm vi, kết quả là "Not for this version". |
 | `manual` | Lý do không thể tự động hóa kiểm thử. Kết quả hiển thị "Needs a tester", không được tính là lỗi. |
 | `writes` | Đánh dấu kịch bản có tạo mới hoặc thay đổi dữ liệu. Các kịch bản này sẽ bị từ chối chạy trên máy chủ Production. |
+| `locale` | Ngôn ngữ các bước được viết theo (`vi`, `en-US`): trước bước đầu (trước cả `pre` của bộ) ứng dụng được chuyển sang ngôn ngữ này bằng `BistProvider.switchLocale`, chạy xong thì chuyển lại. Node con kế thừa. Ứng dụng chưa cài `switchLocale` mà đang đúng ngôn ngữ thì vẫn chạy; khác ngôn ngữ thì node báo lỗi trước bước đầu, không chạy bước nào. |
 | `tags` | Danh sách nhãn, ví dụ mã ca kiểm thử trong kho ca (`DN-001`) hoặc nhóm (`smoke`). Node con kế thừa nhãn của node cha. `--dart-define=BIST_RUN_TAGS=smoke` chạy mọi bài kiểm thử có một trong các nhãn đó. Nhãn được ghi vào `junit.xml`. Mỗi nhãn không chứa khoảng trắng hoặc dấu phẩy. |
 
 ## Tìm kiếm widget
@@ -39,7 +40,7 @@ Tất cả các lệnh tìm kiếm widget đều chấp nhận những thuộc t
 | `route` | Chỉ tìm kiếm bên trong màn hình có route tương ứng. |
 | `inside` | Chỉ tìm kiếm bên trong phần tử mang `Key` này (cả cây con), hoặc bên trong một khối giao diện (card, dòng trong danh sách, dialog) có chứa chính xác nội dung văn bản này. |
 
-Bộ thực thi sẽ chờ tối đa `timeout` (mặc định 5000 ms). Nếu widget của bước có `id` hoặc `text` khớp đúng không nằm trong vùng hiển thị, BIST sẽ tự động cuộn danh sách lớn nhất còn cuộn được; trang dài (Key ở cuối trang, chưa được dựng) thì vẫn cuộn tiếp tối đa 15 giây sau `timeout` trước khi báo không thấy. `contains` / `regex`, chỉ `type` hoặc chỉ `icon` thì không cuộn. Không thấy thì danh sách được cuộn về vị trí cũ trước khi báo lỗi. `type: button` khớp cả nút đang tắt, kể cả `InkWell` / `GestureDetector` không có `onTap`. Nếu bàn phím đang che khuất widget, BIST sẽ tự động đóng bàn phím.
+Bộ thực thi sẽ chờ tối đa `timeout` (mặc định 5000 ms). Nếu widget của bước có `id` hoặc `text` khớp đúng không nằm trong vùng hiển thị, BIST sẽ tự động cuộn danh sách lớn nhất còn cuộn được; cả bước (chờ, cuộn, cuộn trả về) kết thúc trong khoảng `timeout` (+0,5 giây): trang dài (Key ở cuối trang, chưa được dựng) thì đặt `timeout` dài hơn. `contains` / `regex`, chỉ `type` hoặc chỉ `icon` thì không cuộn. Không thấy thì danh sách được cuộn về vị trí cũ trước khi báo lỗi. `type: button` khớp cả nút đang tắt, kể cả `InkWell` / `GestureDetector` không có `onTap`. Nếu bàn phím đang che khuất widget, BIST sẽ tự động đóng bàn phím.
 
 **Các tùy chọn dùng chung cho mọi bước:**
 
@@ -48,7 +49,9 @@ Bộ thực thi sẽ chờ tối đa `timeout` (mặc định 5000 ms). Nếu wi
 | `timeout` | Thời gian chờ tối đa (ms). |
 | `note` | Ghi chú, hiển thị trong kết quả kiểm thử và log. |
 | `shot` | Chụp ảnh màn hình ngay cả khi bước kiểm thử thành công. |
-| `onError` | Các hành động thực hiện khi bước kiểm thử thất bại. Nếu các hành động này thành công, bước kiểm thử được tính là thành công. Chỉ hỗ trợ một cấp lồng nhau. |
+| `onError` | Các hành động thực hiện khi bước kiểm thử thất bại. Nếu các hành động này thành công, bước kiểm thử được tính là thành công. Chỉ hỗ trợ một cấp lồng nhau. `onError: []` coi như không có. |
+
+Nên tìm bằng `id` (Key) thay vì `text`: chữ đổi theo ngôn ngữ của máy / ứng dụng. Bộ hoặc ca có bước chỉ tìm bằng `text` (không có `id`) mà không đặt `locale` sẽ bị cảnh báo (không chặn chạy) khi ứng dụng nạp kịch bản, trong `check_scripts` của MCP và từ `bin/bist.mjs` / trình soạn. Bước tìm theo chữ bị lỗi khi ứng dụng đang ở ngôn ngữ khác `locale` của kịch bản thì lỗi ghi rõ lý do.
 
 ## Chạm và nhập liệu
 
@@ -92,6 +95,7 @@ Bộ thực thi sẽ chờ tối đa `timeout` (mặc định 5000 ms). Nếu wi
 | `runTest(id)` | Chạy một node kiểm thử khác (ví dụ: đăng nhập) ngay trong kịch bản hiện tại. Hỗ trợ tối đa 5 cấp lồng nhau (ví dụ: bài kiểm thử → mở trang cá nhân → đăng nhập → đăng xuất). |
 | `nav(path)` | Mở trực tiếp một route. Route mà ứng dụng chuyển hướng (`/m/12` → `/sounds/12`) vẫn đạt khi ứng dụng dừng ở route khác route cũ và không phải trang lỗi; log ghi `redirected to …`. |
 | `server(name)` | Chuyển đổi máy chủ (provider). |
+| `locale(code)` | Chuyển ngôn ngữ của ứng dụng (`vi`, `en-US`) bằng `BistProvider.switchLocale` và chờ màn hình dựng lại. Không tự chuyển lại (khác với `locale` của bộ / ca). |
 
 ## Vòng lặp, dữ liệu và biến
 

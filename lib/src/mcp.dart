@@ -220,7 +220,7 @@ class BistMcpServer {
   static const _node = {'type': 'string', 'description': 'Node number (e.g. "1.2.3") or id'};
 
   static final _tools = [
-    _tool('app_info', 'The app: name, version, device, server (production or not), current route, whether a run is in progress.'),
+    _tool('app_info', 'The app: name, version, device, server (production or not), language (locale), current route, whether a run is in progress.'),
     _tool('list_scripts', 'Outline of the loaded scripts: number, type, name, id, last status, flags (writes, tester, manual).', {
       'node': {..._node, 'description': 'Only this node (number or id); default: every script'},
       'depth': {'type': 'integer', 'description': 'Levels below the node to show (default: all)'},
@@ -243,7 +243,8 @@ class BistMcpServer {
           '{"cmd":"tap","text":"Login"} (or "id": Key, "icon"), {"cmd":"input","text":"Phone","value":"0900000000"} (value = '
           'what to type), {"cmd":"expect","text":"Home"}, {"cmd":"nav","path":"/settings"}, {"cmd":"runTest","script":"<node id>"}, '
           '{"cmd":"mockApi","api":"/posts/1","status":404,"body":{"message":"Gone"}}, {"cmd":"offline","keep":true} '
-          '(kept across calls until {"cmd":"resetApi"}). Wrong steps are not run: the answer names each step and key to fix. '
+          '(kept across calls until {"cmd":"resetApi"}), {"cmd":"locale","value":"vi"}. Prefer "id" (Key) to "text": texts '
+          'change with the language – with text steps pass locale. Wrong steps are not run: the answer names each step and key to fix. '
           'Returns the result like run, then the screen it ended on (name, element count; with find / only: the matching '
           'lines, as snapshot).',
       {
@@ -254,6 +255,10 @@ class BistMcpServer {
         },
         'name': {'type': 'string', 'description': 'Name of the test (default "MCP")'},
         'writes': {'type': 'boolean', 'description': 'The steps create / change / delete data (refused on production)'},
+        'locale': {
+          'type': 'string',
+          'description': 'Language the steps are written for (e.g. "vi"): the app switches to it first and back after (BistProvider.switchLocale)',
+        },
         ..._screenFilters,
       },
       ['steps'],
@@ -326,6 +331,7 @@ class BistMcpServer {
           'device': p.deviceName,
           'server': p.serverName,
           'production': p.isProduction,
+          'locale': ?_locale(p),
           'route': p.currentRoute,
           'page': ?_BistScreen.pushedPage(p.currentRoute),
           'ready': p.isReady,
@@ -363,7 +369,13 @@ class BistMcpServer {
             'id': 'mcp',
             'name': 'MCP',
             'units': [
-              {'type': 'case', 'name': a['name'] is String ? a['name'] : 'MCP', 'writes': a['writes'] == true, 'steps': steps},
+              {
+                'type': 'case',
+                'name': a['name'] is String ? a['name'] : 'MCP',
+                'writes': a['writes'] == true,
+                if (a['locale'] is String) 'locale': a['locale'],
+                'steps': steps,
+              },
             ],
           });
         } on FormatException catch (e) {
@@ -378,7 +390,18 @@ class BistMcpServer {
               {'type': 'text', 'text': 'renamed: ${renamed.join(', ')} – use the real names next time'},
             ],
           };
-        final failed = bist.results.firstOrNull?.status == BistStatus.failed;
+        final failed = bist.results.firstOrNull?.status.isFailure ?? false;
+        // A text step failed without a locale: say which language the app shows (the texts may be another language's)
+        final textSteps = localeWarnings({'type': 'case', 'locale': a['locale'], 'steps': steps});
+        if (failed && textSteps.isNotEmpty) {
+          out = {
+            ...out,
+            'content': [
+              ...out['content']! as List,
+              {'type': 'text', 'text': 'the app is in locale "${_locale(p) ?? '?'}": text steps depend on the language – find by id, or pass locale'},
+            ],
+          };
+        }
         return _withScreen(out, a, quiet: a['find'] == null && a['only'] == null, failed: failed);
       case 'results':
         final i = a['run'];
@@ -406,10 +429,24 @@ class BistMcpServer {
       case 'check_scripts':
         final missing = _BistScreen.missingSteps(bist);
         final screen = _BistScreen.name(p.currentRoute);
+        final warnings = [
+          for (final r in bist.scripts)
+            for (final w in localeWarnings(r.toRootJson())) '${r.id}: $w',
+        ];
         return _text(
-          missing.isEmpty
-              ? 'screen $screen: every script step checked here is on screen'
-              : ['screen $screen: ${missing.length} script steps not on screen', ...missing].join('\n'),
+          [
+            if (missing.isEmpty)
+              'screen $screen: every script step checked here is on screen'
+            else ...[
+              'screen $screen: ${missing.length} script steps not on screen',
+              ...missing,
+            ],
+            if (warnings.isNotEmpty) ...[
+              'locale: ${warnings.length} steps find by text in a suite / case without locale (app in "${_locale(p) ?? '?'}")',
+              ...warnings.take(20),
+              if (warnings.length > 20) '… ${warnings.length - 20} more',
+            ],
+          ].join('\n'),
         );
       case 'tap_ref':
         if (bist.isRunning) throw const _ToolError('A run is in progress');
@@ -422,6 +459,14 @@ class BistMcpServer {
         return _text(['route ${p.currentRoute ?? '?'}${page == null ? '' : ' · page $page'}', ..._BistExecutor._snapshot()].join('\n'));
     }
     throw _ToolError('Unknown tool: $name');
+  }
+
+  static String? _locale(BistProvider p) {
+    try {
+      return p.currentLocale;
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Steps of `run_steps` as the agent wrote them: `steps` (or `actions`; a list, one step, or JSON text), names agents

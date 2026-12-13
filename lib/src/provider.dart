@@ -137,6 +137,41 @@ class BistProvider {
   /// Switches to server [name] and waits until the app uses it; returns an error message or `null`
   Future<String?> switchServer(String name, Duration timeout) async => throw BistUnsupportedError('server');
 
+  // ── Language (`locale` command, suite / case `locale`) ──
+
+  /// Language the app shows now, e.g. `vi` or `en-US` (`app_info`, and a suite's `locale` is only switched when it
+  /// differs). Default: the locale of the app's `Localizations` (the first one below the root, i.e. `MaterialApp`'s),
+  /// else the device's ([ui.PlatformDispatcher.locale]).
+  String? get currentLocale {
+    Locale? found;
+    void visit(Element e) {
+      if (found != null) return;
+      if (e.widget is Localizations) {
+        found = (e.widget as Localizations).locale;
+        return;
+      }
+      e.visitChildren(visit);
+    }
+
+    final root = WidgetsBinding.instance.rootElement;
+    if (root != null) visit(root);
+    return (found ?? WidgetsBinding.instance.platformDispatcher.locale).toLanguageTag();
+  }
+
+  /// Switches the app to language [code] (`vi`, `en-US`), waits until the screen is rebuilt in it and returns the
+  /// language used now (`null` = [code]). Throws [BistUnsupportedError] by default: a script whose suite / case sets a
+  /// `locale` still runs when the app is already in that language, otherwise it fails before its first step.
+  ///
+  /// ```dart
+  /// @override
+  /// Future<String?> switchLocale(String code) async {
+  ///   appSettings.locale.value = Locale(code);           // what the app's language setting does
+  ///   await WidgetsBinding.instance.endOfFrame;          // rebuilt in the new language
+  ///   return currentLocale;
+  /// }
+  /// ```
+  Future<String?> switchLocale(String code) async => throw BistUnsupportedError('locale');
+
   // ── Test data, logs ──
 
   /// Test data for `{{tc:<group>.<field>}}` (e.g. test accounts), `null` = unknown (the placeholder stays as is)

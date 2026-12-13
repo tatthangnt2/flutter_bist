@@ -958,6 +958,10 @@ function validateAll() {
     const msg = m.replace(/^(?:[\d.]+|Root) (?:"[^"]*")?\s*/, '').replace(/^:\s*/, '');
     list.push({ level: 'bad', message: msg, node: (mm && byNum.get(mm[1])) || root });
   }
+  for (const m of bistLib.localeWarnings(toJson())) {
+    const mm = /^([\d.]+) /.exec(m);
+    list.push({ level: 'warn', message: m.replace(/^(?:[\d.]+ )?(?:"[^"]*")?\s*/, ''), node: (mm && byNum.get(mm[1])) || root });
+  }
   walk(root, (n) => {
     const visit = (s) => {
       if (s.cmd === 'runTest' && !ids.has(s.script)) list.push({ level: 'warn', message: `runTest('${s.script}') – id not in this file (must exist in another script loaded by the app)`, node: n });

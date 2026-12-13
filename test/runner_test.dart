@@ -19,6 +19,21 @@ class _TestProvider extends BistProvider {
   BistNetworkHook? hook;
   final logs = <void Function(BistLog)>[];
   String? server = 'DEV';
+  final localeNow = ValueNotifier('en');
+  bool localeSupported = true;
+  int localeSwitches = 0;
+
+  @override
+  String? get currentLocale => localeNow.value;
+
+  @override
+  Future<String?> switchLocale(String code) async {
+    if (!localeSupported) throw BistUnsupportedError('locale');
+    localeSwitches++;
+    localeNow.value = code;
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    return code;
+  }
 
   @override
   bool get isProduction => production;
@@ -75,7 +90,11 @@ void main() {
 
   setUp(() {
     Bist.init(provider: _provider);
-    _provider.production = false;
+    _provider
+      ..production = false
+      ..localeSupported = true
+      ..localeSwitches = 0
+      ..localeNow.value = 'en';
     Bist.instance.screenshots = false;
     Bist.instance.skipTester = false;
     // The runner waits with plain timers; the pump loop in run() moves time forward (no nested tester.pump)
@@ -102,6 +121,22 @@ void main() {
     final until = DateTime.now().add(const Duration(seconds: 20));
     while (rs == null && DateTime.now().isBefore(until)) {
       await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(rs, isNotNull, reason: 'the runner did not finish');
+    return rs!;
+  }
+
+  /// Like [run], but the fake clock follows the real one (timers fire after as much real time as they ask): to measure
+  /// how long a step really takes
+  Future<BistResult> runReal(WidgetTester tester, BistUnit c) async {
+    Bist.instance.add(BistSuite(id: 'g${gid++}', name: 'Test group', units: [c]));
+    BistResult? rs;
+    Bist.instance.run(c).then((r) => rs = r).ignore();
+    final until = DateTime.now().add(const Duration(seconds: 40));
+    while (rs == null && DateTime.now().isBefore(until)) {
+      final t = DateTime.now();
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(DateTime.now().difference(t));
     }
     expect(rs, isNotNull, reason: 'the runner did not finish');
     return rs!;
@@ -1067,7 +1102,7 @@ void main() {
       expect(log(r, 'step'), contains('redirected to /sounds/7'));
     });
 
-    testWidgets('13: a Key at the end of a long list (not built yet) is scrolled to even past the timeout', (tester) async {
+    testWidgets('13: a Key at the end of a long list (not built yet) is scrolled to within the timeout', (tester) async {
       await setUpScreen(
         tester,
         ListView.builder(
@@ -1077,7 +1112,7 @@ void main() {
               : SizedBox(height: 60, child: Text('Row $i')),
         ),
       );
-      final r = await runSteps(tester, [b.tap(id: 'settings-sign-out', timeout: 1000)]);
+      final r = await runSteps(tester, [b.tap(id: 'settings-sign-out', timeout: 8000)]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
     });
 
@@ -1184,9 +1219,262 @@ void main() {
       final contains = await runSteps(tester, [b.expect(text: 'Row 79', match: TextMatch.contains, timeout: 1000)]);
       expect(contains.status, BistStatus.failed, reason: 'contains does not scroll');
       expect(c.offset, 300);
-      final exact = await runSteps(tester, [b.expect(text: 'Row 79', timeout: 1000)]);
+      final exact = await runSteps(tester, [b.expect(text: 'Row 79', timeout: 8000)]);
       expect(exact.status, BistStatus.passed, reason: firstError(exact));
       expect(c.offset, greaterThan(300), reason: 'found: the list stays there for the next step');
+    });
+  });
+
+  group('Trial use 13/12/2026 (PR 9)', () {
+    Widget rows(ScrollController c, {int count = 80, String? keyAt}) => ListView.builder(
+      controller: c,
+      itemCount: count,
+      itemBuilder: (_, i) => SizedBox(height: 60, child: Text('Row $i', key: keyAt == 'row-$i' ? ValueKey(keyAt) : null)),
+    );
+
+    testWidgets('1: a failed find ends within its timeout (+0.5 s), scrolls and the way back included', (tester) async {
+      final c = ScrollController();
+      await setUpScreen(tester, rows(c));
+      c.jumpTo(300);
+      await tester.pump();
+      for (final step in [b.expect(text: 'Nope', timeout: 2000), b.tap(id: 'nope', timeout: 2000)]) {
+        final watch = Stopwatch()..start();
+        final r = await runReal(tester, BistCase(name: 'Miss', steps: [step]));
+        watch.stop();
+        expect(r.status, BistStatus.failed);
+        expect(firstError(r), startsWith('Not found'));
+        expect(watch.elapsedMilliseconds, lessThan(2500), reason: '${step.describe()} took ${watch.elapsedMilliseconds} ms');
+        expect(c.offset, 300, reason: 'the list is back where it was');
+      }
+    });
+
+    testWidgets('1: scrolling uses the time left: a Key a few screens down is still found', (tester) async {
+      final c = ScrollController();
+      await setUpScreen(tester, rows(c, keyAt: 'row-25'));
+      final r = await runReal(
+        tester,
+        BistCase(
+          name: 'Find',
+          steps: [b.expect(id: 'row-25', timeout: 5000)],
+        ),
+      );
+      expect(r.status, BistStatus.passed, reason: firstError(r));
+    });
+
+    test('2: onError: [] is no onError (JSON, builder, script check)', () {
+      expect(BistAction.fromJson({'cmd': 'tap', 'text': 'Save', 'onError': <Object?>[]}).onError, isEmpty);
+      expect(tap(text: 'Save', onError: []).toJson().containsKey('onError'), isFalse);
+      final json = {
+        'schema': kTestScriptSchema,
+        'type': 'suite',
+        'id': 's',
+        'name': 'S',
+        'units': [
+          {
+            'type': 'case',
+            'name': 'C',
+            'steps': [
+              {'cmd': 'tap', 'text': 'Save', 'onError': <Object?>[]},
+            ],
+          },
+        ],
+      };
+      expect(BistSuite.validate(json), isEmpty);
+      expect(() => BistAction.fromJson({'cmd': 'tap', 'text': 'Save', 'onError': 'x'}), throwsFormatException);
+    });
+
+    testWidgets('2: a failing step with onError: [] fails like one without', (tester) async {
+      await setUpScreen(tester, const Text('Home'));
+      final r = await runSteps(tester, [
+        BistAction.fromJson({'cmd': 'tap', 'text': 'Nope', 'timeout': 300, 'onError': <Object?>[]}),
+      ]);
+      expect(r.status, BistStatus.failed);
+      expect(firstError(r), contains('Not found'));
+    });
+
+    Widget saveButton() => ValueListenableBuilder(
+      valueListenable: _provider.localeNow,
+      builder: (_, l, _) => TextButton(onPressed: () {}, child: Text(l.startsWith('vi') ? 'Lưu' : 'Save')),
+    );
+
+    testWidgets('3: a case written for vi switches the app first, and back after', (tester) async {
+      await setUpScreen(tester, saveButton());
+      final ok = await run(
+        tester,
+        BistCase(
+          name: 'Lưu',
+          locale: 'vi',
+          steps: [tap(text: 'Lưu', timeout: 500)],
+        ),
+      );
+      expect(ok.status, BistStatus.passed, reason: firstError(ok));
+      expect(_provider.localeNow.value, 'en');
+      expect(_provider.localeSwitches, 2);
+    });
+
+    testWidgets('3: a suite locale covers its pre and children; a child already in it does not switch again', (tester) async {
+      await setUpScreen(tester, saveButton());
+      final suite = BistSuite(
+        id: 'vi${gid++}',
+        name: 'Vietnamese',
+        locale: 'vi-VN',
+        pre: [b.expect(text: 'Lưu', timeout: 500)],
+        units: [
+          BistCase(
+            name: 'A',
+            steps: [tap(text: 'Lưu', timeout: 500)],
+          ),
+          BistCase(
+            name: 'B',
+            locale: 'vi',
+            steps: [b.expect(text: 'Lưu', timeout: 500)],
+          ),
+        ],
+      );
+      Bist.instance.add(suite);
+      BistResult? rs;
+      Bist.instance.run(suite).then((r) => rs = r).ignore();
+      while (rs == null) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(rs!.status, BistStatus.passed, reason: rs!.cases.map((c) => c.error).join());
+      expect(_provider.localeSwitches, 2, reason: 'to vi-VN once, back to en once');
+      expect(_provider.localeNow.value, 'en');
+    });
+
+    testWidgets('3: an app without switchLocale: runs when already in the language, else stops before the first step', (tester) async {
+      await setUpScreen(tester, saveButton());
+      _provider
+        ..localeSupported = false
+        ..localeNow.value = 'vi';
+      final same = await run(
+        tester,
+        BistCase(
+          name: 'Same',
+          locale: 'vi',
+          steps: [tap(text: 'Lưu', timeout: 500)],
+        ),
+      );
+      expect(same.status, BistStatus.passed, reason: firstError(same));
+      _provider.localeNow.value = 'en';
+      await tester.pump();
+      final other = await run(tester, BistCase(name: 'Other', locale: 'vi', pre: [b.log('pre ran')], steps: [b.log('step ran')], after: [b.log('after ran')]));
+      expect(other.cases.single.status, BistStatus.preFailed);
+      expect(firstError(other), contains('written for locale "vi" but the app is in "en" and cannot switch'));
+      final dir = other.cases.single.dir;
+      for (final f in ['pre', 'step', 'after']) {
+        expect(dir != null && File('$dir/$f.log').existsSync(), isFalse, reason: 'no $f action run');
+      }
+    });
+
+    testWidgets('3: locale command; a text step failing in another language says why', (tester) async {
+      await setUpScreen(tester, saveButton());
+      final r = await run(
+        tester,
+        BistCase(
+          name: 'Switch',
+          locale: 'vi',
+          steps: [
+            locale('en'),
+            b.expect(text: 'Lưu', timeout: 300),
+          ],
+        ),
+      );
+      expect(r.status, BistStatus.failed);
+      expect(firstError(r), contains('the app is in locale "en", the script is written for "vi"'));
+      expect(log(r, 'step'), contains('locale en'));
+      final cmd = await runSteps(tester, [locale('vi'), b.expect(text: 'Lưu', timeout: 300)]);
+      expect(cmd.status, BistStatus.passed, reason: firstError(cmd));
+    });
+
+    testWidgets('3: default currentLocale reads the app Localizations', (tester) async {
+      await tester.pumpWidget(
+        Localizations(locale: const Locale('vi', 'VN'), delegates: const [DefaultWidgetsLocalizations.delegate], child: const SizedBox()),
+      );
+      expect(BistProvider().currentLocale, 'vi-VN');
+      expect(() => BistProvider().switchLocale('vi'), throwsA(isA<BistUnsupportedError>()));
+    });
+
+    test('3: locale field / command: JSON round trip, checked; sameLocale', () {
+      final g = BistSuite(
+        id: 'loc',
+        name: 'Loc',
+        locale: 'vi',
+        units: [
+          BistCase(name: 'C', locale: 'en-US', steps: [locale('vi')]),
+        ],
+      );
+      final back = BistSuite.decode(g.encode());
+      expect(back.encode(), g.encode());
+      expect(back.locale, 'vi');
+      expect(back.units.single.effectiveLocale, 'en-US');
+      Map<String, Object?> root(Object? loc, [String value = 'vi']) => {
+        'schema': kTestScriptSchema,
+        'type': 'suite',
+        'id': 'r',
+        'name': 'R',
+        'locale': loc,
+        'units': [
+          {
+            'type': 'case',
+            'name': 'C',
+            'steps': [
+              {'cmd': 'locale', 'value': value},
+            ],
+          },
+        ],
+      };
+      expect(BistSuite.validate(root('vi')), isEmpty);
+      expect(BistSuite.validate(root('Vietnamese')).single, contains('locale must be a language code'));
+      expect(BistSuite.validate(root(1)).single, contains('locale must be a language code'));
+      expect(BistSuite.validate(root('vi', 'v')).single, contains('locale value must be a language code'));
+      expect(sameLocale('vi', 'vi-VN'), isTrue);
+      expect(sameLocale('en_US', 'en-us'), isTrue);
+      expect(sameLocale('en-US', 'en-GB'), isFalse);
+      expect(sameLocale('en', 'vi'), isFalse);
+    });
+
+    test('3: warnings for steps that find by text only without a locale (not errors)', () {
+      final g = BistSuite(
+        id: 'w',
+        name: 'W',
+        pre: [tap(text: 'Đóng')],
+        units: [
+          BistCase(
+            name: 'Text',
+            steps: [
+              tap(text: 'Lưu'),
+              tap(id: 'save', text: 'Lưu'),
+              tap(icon: 'add'),
+              b.expect(text: '{{orderNo}}'),
+              b.expect(text: '120'),
+              getEnv('u', 'user.name', onError: [tap(text: 'Đăng nhập')]),
+            ],
+          ),
+          BistCase(
+            name: 'Vi',
+            locale: 'vi',
+            steps: [tap(text: 'Lưu')],
+          ),
+          BistSuite(
+            name: 'Vi suite',
+            locale: 'vi',
+            units: [
+              BistCase(
+                name: 'Inner',
+                steps: [tap(text: 'Lưu')],
+              ),
+            ],
+          ),
+        ],
+      );
+      final w = localeWarnings(g.toRootJson());
+      expect(w, [
+        '"W" step pre1: finds by text but no locale is set – add id or locale',
+        '1 "Text" step 1: finds by text but no locale is set – add id or locale',
+        '1 "Text" step 6.e1: finds by text but no locale is set – add id or locale',
+      ]);
+      expect(BistSuite.validate(g.toRootJson()), isEmpty, reason: 'warnings only');
     });
   });
 

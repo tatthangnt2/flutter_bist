@@ -8,6 +8,7 @@
       "type": "case",
       "id": "p.1",
       "name": "Lệnh mới",
+      "locale": "vi",
       "steps": [
         {
           "cmd": "expect",
@@ -55,6 +56,10 @@
           "cmd": "tap",
           "text": "Lưu",
           "type": "button"
+        },
+        {
+          "cmd": "locale",
+          "value": "en-US"
         }
       ]
     }

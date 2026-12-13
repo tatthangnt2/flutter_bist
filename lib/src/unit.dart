@@ -114,6 +114,7 @@ const _fields = <String, ({List<String> main, List<String> extra, bool find})>{
   // for developers
   'nav': (main: ['path'], extra: [], find: false),
   'server': (main: ['name'], extra: [], find: false),
+  'locale': (main: ['value'], extra: [], find: false),
   'expectLog': (main: ['tag'], extra: ['level', 'since'], find: false),
   // fake server (removed automatically when the run ends)
   'mockApi': (main: ['api'], extra: ['status', 'body', 'delay', 'times', 'method', 'keep'], find: false),
@@ -123,6 +124,12 @@ const _fields = <String, ({List<String> main, List<String> extra, bool find})>{
 
 /// Commands of the current `schema`
 final List<String> kTestCommands = List.unmodifiable(_fields.keys);
+
+/// Commands that find a widget (`text`, `id`, `type`…)
+final List<String> kFindCommands = List.unmodifiable([
+  for (final e in _fields.entries)
+    if (e.value.find) e.key,
+]);
 
 /// Placeholders replaced at run time (in every string parameter):
 /// - `{{tc:<group>.<field>}}` – test data provided by the app (test accounts), see [tc]
@@ -146,6 +153,70 @@ String tc(String group, String field) => '{{tc:$group.$field}}';
 /// Environment info used directly in text, e.g. `expect(text: env('user.name'))` (see [getEnv])
 String env(String key) => '{{env:$key}}';
 
+/// Language code of `locale`: `vi`, `en`, `en-US`, `zh-Hant-TW` (`_` is accepted for `-`)
+final kLocalePattern = RegExp(r'^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})*$');
+
+/// [a] and [b] name the same language: same language part, and the same region when both give one (`vi` = `vi-VN`,
+/// `en-US` ≠ `en-GB`), case and `_` / `-` ignored
+bool sameLocale(String a, String b) {
+  List<String> parts(String s) => s.toLowerCase().replaceAll('_', '-').split('-');
+  final x = parts(a), y = parts(b);
+  if (x.first != y.first) return false;
+  final n = math.min(x.length, y.length);
+  for (var i = 1; i < n; i++) {
+    if (x[i] != y[i]) return false;
+  }
+  return true;
+}
+
+/// Commands that find a widget by its text only (`text` / `inside` without `id`): their texts change with the language
+/// (a text made only of placeholders / digits, e.g. `{{orderNo}}`, is data, not a translated label)
+bool _findsByText(Map step) {
+  final t = step['text'];
+  return _fields[step['cmd']]?.find == true &&
+      step['id'] == null &&
+      t is String &&
+      t.replaceAll(kTestValuePattern, '').contains(RegExp(r'[^\d\s\p{P}\p{S}]', unicode: true));
+}
+
+/// Warnings of a script file's JSON (not errors – the script still runs): steps that find a widget by text only in a
+/// suite / case without `locale` – they fail on a device in another language. One line each:
+/// `1 "Wrong code" step 2: finds by text but no locale is set – add id or locale` (number of the node, as in `validate`).
+List<String> localeWarnings(Map json) {
+  final w = <String>[];
+  void actions(Object? list, String where, String label) {
+    if (list is! List) return;
+    for (var i = 0; i < list.length; i++) {
+      final s = list[i];
+      if (s is! Map) continue;
+      final n = '$label${i + 1}';
+      if (_findsByText(s)) w.add('$where step $n: finds by text but no locale is set – add id or locale');
+      actions(s['onError'], where, '$n.e');
+      actions(s['steps'], where, '$n.');
+      if (s['condition'] is Map) actions([s['condition']], where, '$n.c');
+    }
+  }
+
+  void visit(Map u, String p, bool hasLocale) {
+    final has = hasLocale || u['locale'] is String;
+    final where = [if (p.isNotEmpty) p, if (u['name'] is String) '"${u['name']}"'].join(' ');
+    if (!has) {
+      actions(u['pre'], where, 'pre');
+      actions(u['after'], where, 'after');
+      actions(u['steps'], where, '');
+    }
+    final units = u['units'];
+    if (units is List) {
+      for (var i = 0; i < units.length; i++) {
+        if (units[i] is Map) visit(units[i] as Map, p.isEmpty ? '${i + 1}' : '$p.${i + 1}', has);
+      }
+    }
+  }
+
+  visit(json, '', false);
+  return w;
+}
+
 /// A node of the script tree: [BistCase], [BistSuite], [BistSequence]
 abstract class BistUnit {
   final String name;
@@ -162,6 +233,11 @@ abstract class BistUnit {
   /// Creates / changes data: only runs on non-production servers. Set on a suite, every child counts as writing.
   final bool writes;
 
+  /// Language the steps are written for (`vi`, `en-US`): the app is switched to it before the first step (before the
+  /// suite's `pre`) and back after the unit ([BistProvider.switchLocale]). Set on a suite, every child uses it. Steps that
+  /// find by `text` only should have one: texts change with the language of the device.
+  final String? locale;
+
   /// Labels: ids of the test cases this node covers in a case store (`DN-001`), or groups such as `smoke`. Run every
   /// test with a tag by `--dart-define=BIST_RUN_TAGS=smoke` ([Bist.findTagged]); written to `junit.xml`.
   final List<String> tags;
@@ -172,10 +248,20 @@ abstract class BistUnit {
 
   BistSuite? _parent;
 
-  BistUnit._(this.name, this.id, this.minVersion, this.maxVersion, this.manual, this.writes, List<BistAction>? pre, List<BistAction>? after, List<String>? tags)
-    : pre = List.unmodifiable(pre ?? const []),
-      after = List.unmodifiable(after ?? const []),
-      tags = List.unmodifiable(tags ?? const []);
+  BistUnit._(
+    this.name,
+    this.id,
+    this.minVersion,
+    this.maxVersion,
+    this.manual,
+    this.writes,
+    List<BistAction>? pre,
+    List<BistAction>? after,
+    List<String>? tags, [
+    this.locale,
+  ]) : pre = List.unmodifiable(pre ?? const []),
+       after = List.unmodifiable(after ?? const []),
+       tags = List.unmodifiable(tags ?? const []);
 
   BistSuite? get parent => _parent;
 
@@ -192,6 +278,9 @@ abstract class BistUnit {
 
   /// [writes] of this node or a parent suite
   bool get isWrites => writes || (_parent?.isWrites ?? false);
+
+  /// [locale] of this node or the nearest parent that has one
+  String? get effectiveLocale => locale ?? _parent?.effectiveLocale;
 
   /// [tags] of this node and every parent
   Set<String> get allTags => {...?_parent?.allTags, ...tags};
@@ -219,6 +308,7 @@ abstract class BistUnit {
     if (maxVersion != null) 'maxVersion': maxVersion,
     if (manual != null) 'manual': manual,
     if (writes) 'writes': true,
+    if (locale != null) 'locale': locale,
     if (tags.isNotEmpty) 'tags': tags,
     if (pre.isNotEmpty) 'pre': pre.map((e) => e.toJson()).toList(),
     if (after.isNotEmpty) 'after': after.map((e) => e.toJson()).toList(),
@@ -231,6 +321,7 @@ abstract class BistUnit {
     final name = json['name'] as String, id = json['id'] as String?, minV = json['minVersion'] as String?, maxV = json['maxVersion'] as String?;
     final manual = json['manual'] as String?, writes = json['writes'] == true;
     final tags = (json['tags'] as List?)?.cast<String>();
+    final locale = json['locale'] as String?;
     if (type == 'case') {
       return BistCase(
         name: name,
@@ -240,6 +331,7 @@ abstract class BistUnit {
         manual: manual,
         writes: writes,
         tags: tags,
+        locale: locale,
         pre: actions('pre'),
         after: actions('after'),
         steps: actions('steps') ?? const [],
@@ -255,6 +347,7 @@ abstract class BistUnit {
             manual: manual,
             writes: writes,
             tags: tags,
+            locale: locale,
             pre: actions('pre'),
             after: actions('after'),
             units: units,
@@ -267,6 +360,7 @@ abstract class BistUnit {
             manual: manual,
             writes: writes,
             tags: tags,
+            locale: locale,
             pre: actions('pre'),
             after: actions('after'),
             units: units,
@@ -297,11 +391,12 @@ class BistCase extends BistUnit {
     String? manual,
     bool writes = false,
     List<String>? tags,
+    String? locale,
     List<BistAction>? pre,
     List<BistAction>? after,
     List<BistAction> steps = const [],
   }) : steps = List.unmodifiable(steps),
-       super._(name, id, minVersion, maxVersion, manual, writes, pre, after, tags);
+       super._(name, id, minVersion, maxVersion, manual, writes, pre, after, tags, locale);
 
   @override
   String get _type => 'case';
@@ -329,11 +424,12 @@ class BistSuite extends BistUnit {
     String? manual,
     bool writes = false,
     List<String>? tags,
+    String? locale,
     List<BistAction>? pre,
     List<BistAction>? after,
     required List<BistUnit> units,
   }) : units = List.unmodifiable(units),
-       super._(name, id, minVersion, maxVersion, manual, writes, pre, after, tags) {
+       super._(name, id, minVersion, maxVersion, manual, writes, pre, after, tags, locale) {
     for (final c in units) {
       c._parent = this;
     }
@@ -453,6 +549,7 @@ class BistSequence extends BistSuite {
     super.manual,
     super.writes,
     super.tags,
+    super.locale,
     super.pre,
     super.after,
     required super.units,
@@ -485,6 +582,8 @@ void _validateCase(Object? raw, String p, Set<String> ids, List<String> e, {bool
   }
   if (raw['manual'] != null && raw['manual'] is! String) e.add('$where: manual must be a string (the reason)');
   if (raw['writes'] != null && raw['writes'] is! bool) e.add('$where: writes must be true | false');
+  final locale = raw['locale'];
+  if (locale != null && (locale is! String || !kLocalePattern.hasMatch(locale))) e.add('$where: locale must be a language code like vi, en or en-US');
   final tags = raw['tags'];
   if (tags != null && (tags is! List || tags.any((t) => t is! String || !RegExp(r'^[^\s,]+$').hasMatch(t)))) {
     e.add('$where: tags must be a list of words without spaces or commas');
@@ -497,6 +596,7 @@ void _validateCase(Object? raw, String p, Set<String> ids, List<String> e, {bool
     'maxVersion',
     'manual',
     'writes',
+    'locale',
     'tags',
     'pre',
     'after',
@@ -649,6 +749,9 @@ void _validateStep(Object? raw, String p, bool nested, String? scriptId, List<St
       e.add('$p: variable name "$n" may only contain letters, digits, _ and must not be ${_reservedVars.join(', ')}');
     }
   }
+  if (cmd == 'locale' && st['value'] is String && !kLocalePattern.hasMatch(st['value'] as String) && !(st['value'] as String).contains('{{')) {
+    e.add('$p: locale value must be a language code like vi, en or en-US');
+  }
   if (cmd == 'pickFile' && st['url'] is String && !RegExp(r'^(https://|\{\{)').hasMatch(st['url'] as String)) e.add('$p: url must start with https://');
   if (st['type'] != null && !WidgetType.values.any((t) => t.name == st['type'])) e.add('$p: type must be ${WidgetType.values.map((t) => t.name).join(' | ')}');
   if (st['direction'] != null && !SwipeDirection.values.any((t) => t.name == st['direction'])) {
@@ -678,10 +781,11 @@ void _validateStep(Object? raw, String p, bool nested, String? scriptId, List<St
   }
   if (cmd == 'runTest' && scriptId != null && st['script'] == scriptId) e.add('$p: a script must not call itself');
   final list = st['onError'];
-  if (list != null) {
+  // `onError: []` = no onError
+  if (list != null && !(list is List && list.isEmpty)) {
     if (nested) {
       e.add('$p: commands inside onError cannot have their own onError (one level only)');
-    } else if (list is! List || list.isEmpty) {
+    } else if (list is! List) {
       e.add("$p: onError must be a list of commands, e.g. [nav('login')]");
     } else {
       for (var j = 0; j < list.length; j++) {
