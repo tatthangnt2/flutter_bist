@@ -73,7 +73,7 @@ BistScript({ id: 'login', name: 'Login', locale: 'en', appIds: { 'android:com.ex
 
 Lưu thành tệp `.bist`, hoặc dùng **View JSON for the app** để sao chép JSON rồi dán vào ứng dụng (Bước 3).
 
-<img src="docs/images/bist-editor.png" alt="BIST Editor: cây bộ kiểm thử bên trái, các bước của bài đang chọn ở giữa, thuộc tính bên phải và phần phân tích bên dưới" width="800">
+<img src="docs/images/bist-editor.png" alt="BIST Editor: cây bộ kiểm thử bên trái, mã của mục đang chọn ở giữa (kịch bản: các unit pre / after), thuộc tính bên phải và phần phân tích bên dưới" width="800">
 
 ### Bước 3. Chạy trên ứng dụng
 

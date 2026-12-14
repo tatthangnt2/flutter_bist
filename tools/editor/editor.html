@@ -10,7 +10,8 @@
   - A .bist file = compact JSON of one BistScript (schema 5) – sent straight to the app to run. Old files (root BistSuite /
     BistSequence, schema 4) are converted when opened (bist.ts `migrate`); Save writes the new format.
   - Left: project tree (name, id). Center: steps of the selected item as
-    `export default { pre: [...], steps: [...], after: [...] }`. Right: properties. Bottom: Analysis (errors, warnings).
+    `export default { pre: [...], steps: [...], after: [...] }`; the script's own pre / after units are in its code
+    (`export default { pre: [BistCase({ ... })], after: [...] }`), not in the tree. Right: properties. Bottom: Analysis (errors, warnings).
   The bist.ts library is embedded below (source in tools/editor; run `npm run build` there after editing bist.ts or this file).
 -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
@@ -558,7 +559,8 @@ const BIST_PATH = '/node_modules/flutter_bist/index.ts';
 const LIB_PATH = '/lib.bist.d.ts';
 const NODE_PATH = '/node.ts';
 // Tool / tree-building functions of bist.ts – not suggested in the steps editor
-const HIDE = new Set(['transpile', 'typecheck', 'bundleMjs', 'validate', 'collectIds', 'toRootJson', 'MINI_LIB', 'SCHEMA', 'OLD_SCHEMA', 'PLATFORMS', 'DATA_KEY', 'SECRET_PATTERN', 'VALUE_PATTERN', 'COMMANDS', 'printJson', 'migrate', 'formatWarnings', 'BistScript', 'BistSetting', 'BistSuite', 'BistCase', 'BistSequence']);
+const HIDE = new Set(['transpile', 'typecheck', 'bundleMjs', 'validate', 'collectIds', 'toRootJson', 'MINI_LIB', 'SCHEMA', 'OLD_SCHEMA', 'PLATFORMS', 'DATA_KEY', 'SECRET_PATTERN', 'VALUE_PATTERN', 'COMMANDS', 'printJson', 'migrate', 'formatWarnings', 'runTestIds', 'BistScript', 'BistSetting']);
+// BistCase / BistSuite / BistSequence stay: the script's pre / after units are written with them
 const NON_CALL = new Set(['WidgetType', 'LogLevel', 'SwipeDirection']);
 // Positional parameters of each command (same as `FIELDS.main` in bist.ts); the rest go into the trailing object
 const MAIN = {
@@ -594,7 +596,7 @@ const q = (s) => "'" + String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").rep
 const keyStr = (k) => (/^[A-Za-z_$][\w$]*$/.test(k) ? k : q(k));
 function valueCode(v, ind) {
   if (Array.isArray(v)) return listCode(v, ind);
-  if (v && typeof v === 'object') return v.cmd ? stepCode(v, ind) : objCode(v, ind);
+  if (v && typeof v === 'object') return v.cmd ? stepCode(v, ind) : UNIT_FN[v.type] ? unitCode(v, ind) : objCode(v, ind);
   if (typeof v === 'string') return q(v);
   return JSON.stringify(v);
 }
@@ -614,6 +616,9 @@ function listCode(list, ind) {
   const ind2 = ind + '  ';
   return '[\n' + list.map((x) => ind2 + valueCode(x, ind2) + ',').join('\n') + '\n' + ind + ']';
 }
+// A unit in code (the script's pre / after): BistCase({ name, steps: [...] }), BistSuite({ name, units: [...] })
+const UNIT_FN = { case: 'BistCase', suite: 'BistSuite', sequence: 'BistSequence' };
+function unitCode(u, ind) { const { type, ...rest } = u; return `${UNIT_FN[type]}(${objCode(rest, ind)})`; }
 function stepCode(s, ind = '') {
   const main = MAIN[s.cmd] ?? [];
   const args = main.map((k) => valueCode(s[k], ind));
@@ -624,22 +629,25 @@ function stepCode(s, ind = '') {
 }
 const isSuite = (n) => n && n.type !== 'case';
 const isScript = (n) => n && n.type === 'script';
-// The script (root) has no steps of its own: its pre / after are units (in the tree)
-const sections = (n) => (n.type === 'case' ? ['pre', 'steps', 'after'] : isScript(n) ? [] : ['pre', 'after']);
-// Lists of children: a script has pre units, units, after units; a suite its units
-const kidLists = (n) => (!isSuite(n) ? [] : isScript(n) ? [['pre', 'pre'], ['units', ''], ['after', 'after']] : [['units', '']]);
+// The script (root) has no steps of its own: its pre / after are units, written in its code (not in the tree)
+const sections = (n) => (n.type === 'case' ? ['pre', 'steps', 'after'] : ['pre', 'after']);
+// Children in the tree: the units of a script / suite
+const kidLists = (n) => (!isSuite(n) ? [] : [['units', '']]);
+// Every unit, the script's pre / after units too (ids, runTest checks, validation messages `pre1 …`)
+const allLists = (n) => (!isSuite(n) ? [] : isScript(n) ? [['pre', 'pre'], ['units', ''], ['after', 'after']] : [['units', '']]);
 const kidCount = (n) => kidLists(n).reduce((a, [k]) => a + (n[k] ?? []).length, 0);
 // The list of the parent that holds n (units, or the script's pre / after)
 const listOf = (n) => { const p = parentOf(n); if (!p) return null; for (const [k] of kidLists(p)) if ((p[k] ?? []).includes(n)) return p[k]; return null; };
 const nowIso = () => { const d = new Date(), t = (x) => String(x).padStart(2, '0'); return `${d.getFullYear()}-${t(d.getMonth() + 1)}-${t(d.getDate())}T${t(d.getHours())}:${t(d.getMinutes())}:${t(d.getSeconds())}`; };
 const today = () => nowIso().slice(0, 10);
 const SECTION_NOTE = {
-  pre: (n) => (n.type === 'case' ? 'Preconditions – run before the steps' : n.type === 'sequence' ? 'Preconditions – run once before the whole sequence' : 'Preconditions – run before EACH child'),
+  pre: (n) => (isScript(n) ? 'Units run once before all the units (e.g. log in) – one fails → the tests are Blocked' : n.type === 'case' ? 'Preconditions – run before the steps' : n.type === 'sequence' ? 'Preconditions – run once before the whole sequence' : 'Preconditions – run before EACH child'),
   steps: () => 'Test steps',
-  after: (n) => (n.type === 'case' ? 'Cleanup – run after the steps' : n.type === 'sequence' ? 'Cleanup – run once after the whole sequence' : 'Cleanup – run after EACH child'),
+  after: (n) => (isScript(n) ? 'Units run once after all the units, always' : n.type === 'case' ? 'Cleanup – run after the steps' : n.type === 'sequence' ? 'Cleanup – run once after the whole sequence' : 'Cleanup – run after EACH child'),
 };
 function nodeCode(n) {
-  if (isScript(n)) return 'export default {\n  // The script has no steps of its own: its pre / after units (in the tree) run once before / after all its units.\n  // Apps, publish, data and run settings are in Properties.\n};\n';
+  if (isScript(n)) return 'export default {\n  // Apps, publish, data and run settings are in Properties. Units: BistCase({ name, id, steps: [...] }), BistSuite({ name, units: [...] })\n' +
+    sections(n).map((sec) => `  // ${SECTION_NOTE[sec](n)}\n  ${sec}: ${listCode(n[sec] ?? [], '  ')},\n`).join('') + '};\n';
   return 'export default {\n' + sections(n).map((sec) => `  // ${SECTION_NOTE[sec](n)}\n  ${sec}: ${listCode(n[sec] ?? [], '  ')},\n`).join('') + '};\n';
 }
 // Run the steps editor code with the BIST library → { pre, steps, after }
@@ -649,22 +657,25 @@ function evalNodeCode(code, n) {
   const r = new Function(...bistNames, body)(...bistNames.map((k) => bistLib[k]));
   if (!r || typeof r !== 'object' || Array.isArray(r)) throw new Error('`export default` must be an object { pre, steps, after }');
   const allowed = sections(n);
-  for (const k of Object.keys(r)) if (!allowed.includes(k)) throw new Error(`Unknown block "${k}" – a ${n.type === 'case' ? 'test' : 'suite'} only has ${allowed.join(', ')}`);
+  for (const k of Object.keys(r)) if (!allowed.includes(k)) throw new Error(`Unknown block "${k}" – a ${n.type === 'case' ? 'test' : isScript(n) ? 'script' : 'suite'} only has ${allowed.join(', ')}`);
   const out = {};
   for (const k of allowed) {
     const v = r[k] ?? [];
     if (!Array.isArray(v)) throw new Error(`${k} must be a list [ … ]`);
-    v.forEach((s, i) => { if (!s || typeof s !== 'object' || !s.cmd) throw new Error(`${k}: item ${i + 1} is not a BIST command`); });
+    if (isScript(n)) v.forEach((u, i) => { if (!u || typeof u !== 'object' || !UNIT_FN[u.type]) throw new Error(`${k}: item ${i + 1} is not a unit – BistCase({ name, steps: [...] }) or BistSuite({ name, units: [...] })`); });
+    else v.forEach((s, i) => { if (!s || typeof s !== 'object' || !s.cmd) throw new Error(`${k}: item ${i + 1} is not a BIST command`); });
     out[k] = v;
   }
   return JSON.parse(JSON.stringify(out));
 }
 
 // ===== Tree =====
-function walk(n, fn, num = '', parent = null, depth = 0) {
+function walk(n, fn, num = '', parent = null, depth = 0, lists = kidLists) {
   fn(n, num, parent, depth);
-  for (const [k, lab] of kidLists(n)) (n[k] ?? []).forEach((c, i) => walk(c, fn, lab ? `${lab}${i + 1}` : num ? `${num}.${i + 1}` : `${i + 1}`, n, depth + 1));
+  for (const [k, lab] of lists(n)) (n[k] ?? []).forEach((c, i) => walk(c, fn, lab ? `${lab}${i + 1}` : num ? `${num}.${i + 1}` : `${i + 1}`, n, depth + 1, lists));
 }
+// Every unit (the script's pre / after units too)
+const walkAll = (n, fn) => walk(n, fn, '', null, 0, allLists);
 const parentOf = (t) => { let p = null; walk(root, (n, _x, par) => { if (n === t) p = par; }); return p; };
 const numberOf = (t) => { let r = ''; walk(root, (n, num) => { if (n === t) r = num; }); return r; };
 const nodeLabel = (n) => (numberOf(n) ? numberOf(n) + '. ' : '') + (n.name || '(untitled)');
@@ -689,7 +700,7 @@ function renderTree() {
       `<span class="num"></span><span class="nm"></span><span class="id"></span><span class="badge"></span><span class="fill"></span>` +
       `<button class="ibtn more" title="Actions">${icon('more')}</button>`;
     li.querySelector('.num').textContent = num ? num + '.' : '';
-    li.querySelector('.nm').textContent = (n.name || '(untitled)') + (n.type === 'sequence' ? ' ⇢' : '') + (/^(pre|after)\d+$/.test(num) ? ` · ${num.startsWith('pre') ? 'runs first' : 'runs last'}` : '');
+    li.querySelector('.nm').textContent = (n.name || '(untitled)') + (n.type === 'sequence' ? ' ⇢' : '');
     li.querySelector('.id').textContent = n.id ? `#${n.id}` : '';
     li.querySelector('.badge').textContent = [n.writes ? '✎' : '', n.manual ? '✋' : '', bad ? '⚠' : ''].join(' ');
     if (inner) { const d = document.createElement('span'); d.className = 'errdot'; d.title = 'Contains items with errors'; li.querySelector('.badge').after(d); }
@@ -711,7 +722,7 @@ function renderTree() {
 function toggle(n) { if (!kidCount(n)) return; if (collapsed.has(n)) collapsed.delete(n); else collapsed.add(n); renderTree(); }
 
 function uniqueId(base) {
-  const ids = new Set(); walk(root, (n) => n.id && ids.add(n.id));
+  const ids = new Set(); walkAll(root, (n) => n.id && ids.add(n.id));
   if (!base || !ids.has(base)) return base;
   let i = 2; while (ids.has(`${base}_${i}`)) i++;
   return `${base}_${i}`;
@@ -720,7 +731,8 @@ function addNode(type, at = sel ?? root, list = 'units') {
   if (!root) return;
   commitEditor();
   const n = type === 'case' ? { type: 'case', name: list === 'pre' ? 'Log in' : list === 'after' ? 'Clean up' : 'New test', steps: [] } : { type: 'suite', name: 'New suite', units: [] };
-  if (list !== 'units') { (root[list] ??= []).push(n); collapsed.delete(root); }
+  // The script's pre / after units are written in its code: add one there and show it
+  if (list !== 'units') { (root[list] ??= []).push(n); changed(); if (sel === root) loadEditor(); else select(root); return; }
   else if (isSuite(at)) { at.units.push(n); collapsed.delete(at); }
   else { const l = listOf(at); l.splice(l.indexOf(at) + 1, 0, n); }
   changed(); select(n);
@@ -800,8 +812,8 @@ function nodeItems(n) {
     { icon: 'folder', label: isSuite(n) ? 'Add suite inside' : 'Add suite below', run: () => addNode('suite', n) },
     { icon: 'test', label: isSuite(n) ? 'Add test inside' : 'Add test below', run: () => addNode('case', n) },
     ...(isRoot ? [
-      { icon: 'test', label: 'Add pre unit (runs once first, e.g. log in)', run: () => addNode('case', root, 'pre') },
-      { icon: 'test', label: 'Add after unit (runs once last, always)', run: () => addNode('case', root, 'after') },
+      { icon: 'test', label: 'Add pre unit to the script code (runs once first, e.g. log in)', run: () => addNode('case', root, 'pre') },
+      { icon: 'test', label: 'Add after unit to the script code (runs once last, always)', run: () => addNode('case', root, 'after') },
     ] : []),
     '-',
     { icon: 'edit', label: isRoot ? 'Rename project' : 'Rename', run: () => focusName(n) },
@@ -980,7 +992,7 @@ function checkProps() {
   const n = sel; if (!n || !$('p-id')) return;
   let idErr = '';
   if (n.id && !ID_RE.test(n.id)) idErr = 'Only letters, digits, _ . -';
-  else if (n.id) { let c = 0; walk(root, (x) => x.id === n.id && c++); if (c > 1) idErr = 'Id already used by another item'; }
+  else if (n.id) { let c = 0; walkAll(root, (x) => x.id === n.id && c++); if (c > 1) idErr = 'Id already used by another item'; }
   else if (n === root) idErr = 'The project (root) needs an id';
   $('e-id').textContent = idErr;
   $('p-id').classList.toggle('bad-input', !!idErr);
@@ -1004,7 +1016,8 @@ function validateAll() {
   errNodes.clear();
   const list = [];
   if (!root) return list;
-  const ids = new Set(); walk(root, (n) => n.id && ids.add(n.id));
+  const ids = new Set(); walkAll(root, (n) => n.id && ids.add(n.id));
+  // pre1 / after1: units in the script's code → the script
   const byNum = new Map(); walk(root, (n, num) => byNum.set(num, n));
   const NUM = /^((?:pre|after)?\d+(?:\.\d+)*) /;
   for (const m of bistLib.validate(toJson())) {
@@ -1017,12 +1030,20 @@ function validateAll() {
     const mm = NUM.exec(m);
     list.push({ level: 'warn', message: m.replace(/^(?:(?:pre|after)?\d+(?:\.\d+)* )?(?:"[^"]*")?\s*/, '').replace(/^:\s*/, ''), node: (mm && byNum.get(mm[1])) || root });
   }
-  walk(root, (n) => {
+  // A unit of the script's pre / after is not in the tree: its messages go to the script
+  const inTree = new Set(); walk(root, (n) => inTree.add(n));
+  walkAll(root, (n) => {
+    const at = inTree.has(n) ? n : root;
     const visit = (s) => {
-      if (s.cmd === 'runTest' && !ids.has(s.script)) list.push({ level: 'warn', message: `runTest('${s.script}') – id not in this file (must exist in another script loaded by the app)`, node: n });
+      if (s.cmd === 'runTest') {
+        // runTest('login.{{data.account}}'): every id it can become (choice / toggle settings, data values)
+        const all = bistLib.runTestIds(s.script, root);
+        if (all == null) list.push({ level: 'warn', message: `runTest('${s.script}') – not checked: the values of its {{…}} are not known (only {{data.<key>}} of a setting or of data)`, node: at });
+        else for (const id of all) if (!ids.has(id)) list.push({ level: 'warn', message: `runTest('${s.script}')${id === s.script ? '' : ` → '${id}'`} – id not in this file (must exist in another script loaded by the app)`, node: at });
+      }
       (s.onError ?? []).forEach(visit); (s.steps ?? []).forEach(visit); if (s.condition) visit(s.condition);
     };
-    [...(n.pre ?? []), ...(n.after ?? []), ...(n.steps ?? [])].forEach(visit);
+    [...(isScript(n) ? [] : [...(n.pre ?? []), ...(n.after ?? [])]), ...(n.steps ?? [])].forEach(visit);
   });
   for (const e of list) if (e.level === 'bad') errNodes.set(e.node, [...(errNodes.get(e.node) ?? []), e.message]);
   return list;
@@ -1617,7 +1638,7 @@ function showHint(manual) {
 function idHint(cur, line) {
   const m = /runTest\(\s*(['"])([\w.\-]*)$/.exec(line.slice(0, cur.ch));
   if (!m) return null;
-  const nodes = []; walk(root, (n) => n.id && nodes.push(n));
+  const nodes = []; walkAll(root, (n) => n.id && nodes.push(n));
   const list = nodes.filter((n) => n.id.startsWith(m[2])).map((n) => ({
     text: n.id,
     render(el) { el.innerHTML = '<span class="hint-kind">id</span><span></span><span class="hint-src"></span>'; el.children[1].textContent = n.id; el.children[2].textContent = n.name; },
@@ -2237,7 +2258,7 @@ function applyAction(kind, target, body) {
   try { node = JSON.parse(body); } catch (e) { throw new Error('invalid JSON: ' + e.message); }
   const errs = bistLib.validate({ schema: bistLib.SCHEMA, type: 'script', id: '__check', name: 'check', units: [node] }).filter((m) => !/^(Root|Script)/.test(m));
   if (errs.length) throw new Error(errs[0]);
-  const ids = new Set(); walk(root, (n) => n.id && ids.add(n.id));
+  const ids = new Set(); walkAll(root, (n) => n.id && ids.add(n.id));
   let dup = null; walk(node, (n) => { if (n.id && ids.has(n.id)) dup = n.id; });
   if (dup) throw new Error(`id "${dup}" already exists`);
   target.units.push(node); collapsed.delete(target);

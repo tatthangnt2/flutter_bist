@@ -74,7 +74,7 @@ BistScript({ id: 'login', name: 'Login', locale: 'en', appIds: { 'android:com.ex
 
 Save it as a `.bist` file, or use **View JSON for the app** to copy the JSON and paste it in the app (Step 3).
 
-<img src="docs/images/bist-editor.png" alt="BIST Editor: the suite tree on the left, the steps of the selected test in the middle, its properties on the right and the analysis below" width="800">
+<img src="docs/images/bist-editor.png" alt="BIST Editor: the suite tree on the left, the code of the selected item in the middle (the script: its pre / after units), its properties on the right and the analysis below" width="800">
 
 ### Step 3. Run on the app
 
