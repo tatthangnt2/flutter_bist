@@ -102,9 +102,10 @@ const _subText = TextStyle(fontSize: 11, color: Color(0xFF777777));
 /// Scripts and run results of [Bist.instance], laid out like the TLT test popup:
 ///
 /// - Title bar: ‹ (close; back to the list from Settings), "BIST v…" with the script source and server under it, ⚙ Settings.
-/// - Scripts: the script tree (name, tags). Tap a suite to open / close it, **long-press** a node for the run dialog
+/// - Test data (closed while empty): data and files that come with the scripts (coming soon).
+/// - Test script: the script tree (name, tags). Tap a suite to open / close it, **long-press** a node for the run dialog
 ///   (what it is, "Screenshot on failure", Run); ▶ runs everything, ☑ checks the scripts against the screen now.
-/// - Results: one row per run (time · duration · counts, red when something failed); open it for the tree of what
+/// - Test result: one row per run (time · duration · counts, red when something failed); open it for the tree of what
 ///   ran – "name ✓ 1.2s" for passed tests, the error in red under failed ones, tap a test for its result folder and logs.
 /// - ⚙ Settings (in the same box): script source (in the app, a URL, pasted JSON – one at a time, remembered) and the
 ///   app's test toggles ([BistProvider.toggles]).
@@ -126,10 +127,10 @@ class BistView extends StatefulWidget {
   /// whatever the app's theme is
   static ThemeData get theme => _theme;
 
-  /// Scripts section (not scrollable)
+  /// Test script section (not scrollable)
   static Widget units({VoidCallback? onRun, BistLocalizations? localizations}) => _themed(_UnitsSection(onRun: onRun, localizations: localizations));
 
-  /// Results section (not scrollable)
+  /// Test result section (not scrollable)
   static Widget results({BistLocalizations? localizations}) => _themed(_ResultsSection(localizations: localizations));
 
   /// Opens [page] inside the nearest [BistView] (over ⚙ Settings or one of its screens); ‹ in the title bar goes back.
@@ -190,9 +191,9 @@ class _BistViewState extends State<BistView> {
                       : ListView(
                           padding: const EdgeInsets.only(bottom: 16),
                           children: [
+                            _DataSection(text: text),
                             BistView.units(onRun: widget.onRun, localizations: text),
                             BistView.results(localizations: text),
-                            _DataSection(text: text),
                           ],
                         ),
                 ),
@@ -827,7 +828,7 @@ class _FoldState extends State<_Fold> {
   }
 }
 
-/// Run dialog: every run from the Scripts section goes through it (▶ Run all, ▶ of a row, a tap on a test, long-press)
+/// Run dialog: every run from the Test script section goes through it (▶ Run all, ▶ of a row, a tap on a test, long-press)
 /// – what will run, the run settings of its scripts, Run / Cancel. MCP, CI and `BIST_RUN_IDS` never show it. Inserted
 /// into the nearest [Overlay], so it also works above the app's Navigator (debug panels, [BistView.overlay]).
 class _RunDialog extends StatefulWidget {

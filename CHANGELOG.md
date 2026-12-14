@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- BIST box sections in a new order and with new names: **Test data** (closed while empty) → **Test script** (was
+  Scripts) → **Test result** (was Results); Vietnamese (`BistLocalizationVi`): Dữ liệu thử, Kịch bản, Kết quả. Same
+  buttons and behaviour (☑ check, ▶ run all, ▶ per row, run popup); apps or tests that look for "Scripts (" / "Results ("
+  should look for "Test script (" / "Test result (".
 - **Breaking – script schema 5: the root of every script file is a `BistScript`** (`"type": "script"`) with `name`,
   `id`, `appIds` (`{"android:vn.butta.app": "1.107.0", "ios:…": …, "web:<name>": …}` – the apps and the version name it
   is written for), `publish` / `publishDate` / `createDate` / `lastModify`, `data`, `settings`, `pre` / `after` (lists of

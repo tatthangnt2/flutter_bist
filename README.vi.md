@@ -80,20 +80,22 @@ Lưu thành tệp `.bist`, hoặc dùng **View JSON for the app** để sao ché
 Mở ứng dụng và chạm nút tròn **BIST** (kéo được đi chỗ khác). Bảng BIST mở ra trên ứng dụng:
 
 <p>
-  <img src="docs/images/bist-board.png" alt="Bảng BIST: Scripts, Results, Test data" width="260">
+  <img src="docs/images/bist-board.png" alt="Bảng BIST: Test data, Test script, Test result" width="260">
   <img src="docs/images/bist-sources.png" alt="Nguồn kịch bản trong Cài đặt" width="260">
   <img src="docs/images/bist-add.png" alt="Thêm nguồn kịch bản: tên và URL hoặc JSON kịch bản" width="260">
 </p>
 
 - **Thanh tiêu đề** ghi phiên bản BIST, nguồn kịch bản đang dùng và máy chủ. ‹ đóng bảng; chạm vào vùng phía trên hoặc
-  phía dưới bảng cũng đóng.
-- **Scripts** liệt kê kịch bản đã nạp dạng cây, mỗi kịch bản kèm phiên bản ứng dụng nó viết cho và người xuất bản. Muốn
+  phía dưới bảng cũng đóng. Bên dưới là ba mục, chạm tiêu đề để mở / gập (chữ tiếng Việt với `BistLocalizationVi`:
+  Dữ liệu thử, Kịch bản, Kết quả):
+- **Test data** – dữ liệu, tệp đi kèm kịch bản (sẽ có sau); gập khi chưa có gì.
+- **Test script** liệt kê kịch bản đã nạp dạng cây, mỗi kịch bản kèm phiên bản ứng dụng nó viết cho và người xuất bản. Muốn
   chạy, chạm **▶** trên một dòng (kịch bản, bộ hoặc bài), chạm một bài, giữ lâu một dòng, hoặc chạm **▶** ở tiêu đề
-  Scripts để chạy tất cả. Luôn hiện hộp thoại trước: những gì sẽ chạy, **cài đặt lần chạy** của kịch bản nếu có (tài
+  Test script để chạy tất cả. Luôn hiện hộp thoại trước: những gì sẽ chạy, **cài đặt lần chạy** của kịch bản nếu có (tài
   khoản nào, ngôn ngữ nào…), chụp màn hình khi lỗi, bỏ qua bài cần kiểm thử viên – chỉ khi chạm **Run** mới chạy
   (**Cancel** thì không chạy gì). ☑ **Check scripts** liệt kê các bước mà phần tử không có trên màn hiện tại – hữu ích
   khi có bản build mới.
-- **Results** mỗi lần chạy một dòng, kèm cây kết quả: đạt, lỗi, bỏ qua, "cần kiểm thử viên", thời gian và lỗi của từng
+- **Test result** mỗi lần chạy một dòng, kèm cây kết quả: đạt, lỗi, bỏ qua, "cần kiểm thử viên", thời gian và lỗi của từng
   bài. Chạm một bài để xem thư mục và log (mỗi bước một dòng, lỗi, log lỗi của ứng dụng, ảnh chụp bước lỗi). Khi một bước
   cần bạn – `confirm` hoặc `ask` – hộp thoại hiện lên để bạn trả lời.
 - **⚙ Cài đặt** chọn nơi lấy kịch bản: **In the app (default)** – kịch bản có sẵn trong ứng dụng – hoặc nguồn bạn thêm.

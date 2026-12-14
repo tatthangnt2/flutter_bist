@@ -846,7 +846,7 @@ void main() {
     Future<void> openPanel(WidgetTester tester) async {
       await tester.tap(find.byType(FloatingActionButton));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Scripts ('), findsOneWidget);
+      expect(find.textContaining('Test script ('), findsOneWidget);
     }
 
     testWidgets('open panel: run_steps closes it first (no "Covered"), snapshot leaves it out, tap_ref closes it', (tester) async {
@@ -862,19 +862,19 @@ void main() {
       expect(jsonDecode(_textOf(r)), containsPair('status', 'passed'));
       expect(count.value, 1);
       await tester.pumpAndSettle();
-      expect(find.textContaining('Scripts ('), findsNothing, reason: 'like a run started from the panel, it stays closed');
+      expect(find.textContaining('Test script ('), findsNothing, reason: 'like a run started from the panel, it stays closed');
 
       await openPanel(tester);
       final snap = _textOf(await _call(tester, 'snapshot'));
       expect(snap, contains('BIST panel is open over the app'));
       expect(snap, contains('button "Add 1" #add'));
-      expect(snap, isNot(contains('Scripts (')));
+      expect(snap, isNot(contains('Test script (')));
       final add = RegExp(r'(e\d+) button "Add 1"').firstMatch(snap)!.group(1)!;
       final after = await _call(tester, 'tap_ref', {'ref': add});
       expect(after['isError'], isNot(true), reason: _textOf(after));
       expect(count.value, 2);
       await tester.pumpAndSettle();
-      expect(find.textContaining('Scripts ('), findsNothing);
+      expect(find.textContaining('Test script ('), findsNothing);
     });
 
     testWidgets('a step aimed at the BIST button fails with a clear error, not "Covered", and opens nothing', (tester) async {
@@ -888,7 +888,7 @@ void main() {
       expect(all(r), isNot(contains('Covered')));
       expect(all(r), contains('cannot tap the BIST button'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Scripts ('), findsNothing);
+      expect(find.textContaining('Test script ('), findsNothing);
     });
   });
 }
