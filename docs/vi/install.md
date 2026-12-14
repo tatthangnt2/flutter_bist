@@ -72,14 +72,14 @@ bản có `appIds` chỉ gồm ứng dụng khác thì hiện "Not applicable" v
 
 `builder: BistView.overlay` đặt một nút tròn **BIST** kéo được lên trên ứng dụng. Chạm vào nút thì bảng BIST mở ra trên
 nền ứng dụng làm mờ: thanh tiêu đề (‹ · "BIST v…" kèm nguồn kịch bản và máy chủ ở dòng dưới · ⚙), rồi tới các mục
-**Scripts**, **Results** và **Test data**. Cách kiểm thử viên dùng: [Tổng quan, Bước 3](../../README.vi.md#bước-3-chạy-trên-ứng-dụng).
+**Test data**, **Test script** và **Test result** (tiếng Việt: Dữ liệu thử, Kịch bản, Kết quả). Cách kiểm thử viên dùng: [Tổng quan, Bước 3](../../README.vi.md#bước-3-chạy-trên-ứng-dụng).
 
 | Muốn | Làm |
 |---|---|
 | Có nút ở bản debug / profile (mặc định) | Không cần làm gì. |
 | Có nút ở bản Release cho kiểm thử viên | `Bist.init(..., showBistOverlay: true)` hoặc `flutter build … --dart-define=SHOW_BIST_OVERLAY=true`. |
 | Không bao giờ có nút (vd. bản store vẫn chạy `BIST_RUN_IDS`) | `showBistOverlay: false`, hoặc `BistView.overlay(context, child, enabled: false)`. |
-| Đặt các mục vào màn gỡ lỗi riêng của ứng dụng | `BistView.units()` (Scripts) và `BistView.results()` (Results), hoặc cả `BistView()`. |
+| Đặt các mục vào màn gỡ lỗi riêng của ứng dụng | `BistView.units()` (Test script) và `BistView.results()` (Test result), hoặc cả `BistView()`. |
 | Chữ tiếng Việt | `BistView.overlay(context, child, localizations: const BistLocalizationVi())`, hoặc theo ngôn ngữ ứng dụng: `localizationsDelegates: [const BistLocalizationsDelegate({'vi': BistLocalizationVi()}), ...]`. |
 
 Không đưa nút vào bản phát hành lên store: ai cũng có thể chạy kịch bản trên tài khoản thật.

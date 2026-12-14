@@ -28,6 +28,9 @@ class _Provider extends BistProvider {
 
   @override
   String get platform => 'android';
+
+  @override
+  String? testData(String group, String field) => group == 'Admin' && field == 'password' ? 'Secret#123' : null;
 }
 
 final _provider = _Provider();
@@ -106,6 +109,83 @@ void main() {
       final r = await run(tester, c, settings: {'account': 'review'});
       expect(r.status, BistStatus.passed, reason: r.cases.map((x) => x.error).join());
       expect(stepLog(r, '1.1'), contains('→ case|Hanoi|review|An|2'));
+    });
+
+    testWidgets('PR 14: runTest picks the case by a run setting (login.{{data.account}}); no case → the id after replacing', (tester) async {
+      await screen(tester);
+      final main = BistCase(
+        id: 'main',
+        name: 'Main',
+        steps: [
+          b.runTest('login.{{data.account}}'),
+          b.expect(text: 'Home'),
+        ],
+      );
+      final missing = BistCase(id: 'missing', name: 'Missing', data: {'who': 'nobody'}, steps: [b.runTest('login.{{data.who}}')]);
+      final s = BistScript(
+        id: 's${gid++}',
+        name: 'Accounts',
+        settings: [
+          BistSetting.choice('account', 'Account', ['test', 'review'], 'test'),
+        ],
+        units: [
+          BistSuite(
+            name: 'Login',
+            units: [
+              BistCase(id: 'login.test', name: 'As test', steps: [b.log('logged in as test')]),
+              BistCase(id: 'login.review', name: 'As review', steps: [b.log('logged in as review')]),
+            ],
+          ),
+          main,
+          missing,
+        ],
+      );
+      Bist.instance.add(s);
+      var r = await run(tester, main, settings: {'account': 'review'});
+      expect(r.status, BistStatus.passed, reason: r.cases.map((x) => x.error).join());
+      var log = stepLog(r, '2');
+      expect(log, contains('runTest login.review'));
+      expect(log, contains('logged in as review'));
+      expect(log, isNot(contains('{{data.account}}')));
+
+      r = await run(tester, main); // default: test
+      expect(stepLog(r, '2'), contains('logged in as test'));
+
+      r = await run(tester, missing);
+      expect(r.cases.single.error, contains('No test: "login.nobody" (from "login.{{data.who}}")'));
+    });
+
+    testWidgets('PR 14: logs show steps with their values ({{data.…}} replaced), tc() values hidden as ••••', (tester) async {
+      String? typed;
+      await screen(
+        tester,
+        Column(
+          children: [
+            TextButton(key: const ValueKey('text-size-xlarge'), onPressed: () {}, child: const Text('XL')),
+            TextField(key: const ValueKey('pw'), onChanged: (v) => typed = v),
+          ],
+        ),
+      );
+      final c = BistCase(
+        name: 'Values',
+        data: {'coChu': 'xlarge'},
+        steps: [
+          b.tap(id: 'text-size-{{data.coChu}}', note: 'size {{data.coChu}}'),
+          b.input(tc('Admin', 'password'), id: 'pw'),
+          b.expect(text: 'Secret#123 is not here', timeout: 300),
+        ],
+      );
+      Bist.instance.add(BistScript(id: 's${gid++}', name: 'Log', units: [c]));
+      final r = await run(tester, c);
+      expect(typed, 'Secret#123', reason: 'the app gets the real value');
+      final log = stepLog(r, '1');
+      expect(log, contains('tap id "text-size-xlarge"'));
+      expect(log, contains('note: size xlarge'));
+      expect(log, contains('input = "••••" id "pw"'));
+      expect(log, isNot(contains('{{data.coChu}}')));
+      expect(log, isNot(contains('Secret#123')));
+      expect(r.cases.single.error, isNot(contains('Secret#123')));
+      expect(r.cases.single.error, contains('••••'));
     });
 
     test('dataValue(), validation of keys, secret-looking keys warn', () {

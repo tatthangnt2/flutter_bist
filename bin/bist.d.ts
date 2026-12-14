@@ -214,6 +214,13 @@ export declare function migrate(json: Json): Json;
  * locale is set – add id or locale`.
  */
 export declare function localeWarnings(json: Json): string[];
+/**
+ * Ids a `runTest` id can become: `login.{{data.account}}` → `login.test`, `login.review` (each value of the
+ * `{{data.<key>}}`: options of a choice setting, true / false of a toggle, the default of a text setting, the values of
+ * `data.<key>` anywhere in the script). An id without `{{…}}` → itself. `null`: a placeholder whose values are not known
+ * (another kind of `{{…}}`, a key with no value anywhere) – not checked.
+ */
+export declare function runTestIds(id: string, root: BistUnitNode | BistScriptNode): string[] | null;
 /** Every id and every `runTest` in the tree */
 export declare function collectIds(root: BistUnitNode | BistScriptNode): {
     ids: string[];

@@ -90,7 +90,7 @@ matching widgets on screen), `checked` (checkbox / switch / radio), `selected` (
 | `back()` | Close the top dialog / screen |
 | `swipe(direction, find?)` | `up` = see what's below, `down` = pull down; inside the scrollable of the found widget, else the largest |
 | `wait(ms)` | Only when there is nothing to expect |
-| `runTest(id)` | Run another node (e.g. login) inline, up to 5 levels deep (test → open profile → login → logout) |
+| `runTest(id)` | Run another node (e.g. login) inline, up to 5 levels deep (test → open profile → login → logout). The id may hold `{{data.…}}`: `runTest('login.{{data.account}}')` runs the login case of the chosen run setting ([Scripts, section 3](script.md#3-data-and-run-settings)) |
 | `nav(path)` | Open a route directly. A route the app redirects (`/m/12` → `/sounds/12`) passes when the app ends on another route than before that is not an error page; the log says `redirected to …` |
 | `server(name)` | Switch server (provider) |
 | `locale(code)` | Switch the app language (`vi`, `en-US`) with `BistProvider.switchLocale` and wait for the rebuilt screen; not switched back by itself (a suite / case `locale` is) |
@@ -109,7 +109,8 @@ matching widgets on screen), `checked` (checkbox / switch / radio), `selected` (
 
 Placeholders in every string: `{{now}}` (run start `HHmmss`, unique text to find data the run created), `{{date}}`,
 `{{date:+1}}` (`dd/MM/yyyy`; other formats with `|`: `{{date:+1|d}}` = day number, `{{date|dd-MM-yyyy}}`; tokens `yyyy MM M dd d`; offset from a variable: `randInt('days', 30, 300)` then `{{date:+days}}` – a different day each run, e.g. so forms do not repeat a date), `{{i}}`, `{{env:key}}`, `{{tc:group.field}}` (test data), `{{data.key}}` (`data` and run settings; `{{data.user.name}}` reads inside an object; builder `dataValue('key')`), `{{name}}` (variables). Secret-looking keys and
-paths (token, password, cookie, authorization…) are refused.
+paths (token, password, cookie, authorization…) are refused. Placeholders are replaced before the step runs, and the
+logs show the values (`tap id "text-size-xlarge"`); values of `tc()` show as `••••`.
 
 ## Print, ask the tester, developer tools
 

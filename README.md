@@ -74,27 +74,29 @@ BistScript({ id: 'login', name: 'Login', locale: 'en', appIds: { 'android:com.ex
 
 Save it as a `.bist` file, or use **View JSON for the app** to copy the JSON and paste it in the app (Step 3).
 
-<img src="docs/images/bist-editor.png" alt="BIST Editor: the suite tree on the left, the steps of the selected test in the middle, its properties on the right and the analysis below" width="800">
+<img src="docs/images/bist-editor.png" alt="BIST Editor: the suite tree on the left, the code of the selected item in the middle (the script: its pre / after units), its properties on the right and the analysis below" width="800">
 
 ### Step 3. Run on the app
 
 Open the app and tap the round **BIST** button (drag it anywhere). The BIST box opens over the app:
 
 <p>
-  <img src="docs/images/bist-board.png" alt="BIST box: Scripts, Results, Test data" width="260">
-  <img src="docs/images/bist-sources.png" alt="Script sources in Settings" width="260">
-  <img src="docs/images/bist-add.png" alt="Add a script source: name and URL or script JSON" width="260">
+  <img src="docs/images/bist-board.png" alt="BIST box: Test data, Test script, Test result" width="200">
+  <img src="docs/images/bist-sources.png" alt="Script sources in Settings" width="200">
+  <img src="docs/images/bist-add.png" alt="Add a script source: name and URL or script JSON" width="200">
+  <img src="docs/images/bist-run.png" alt="Run popup: what will run, the run settings (Sign in as), Screenshot on failure, Cancel / Run" width="200">
 </p>
 
 - **The title bar** shows the BIST version, the script source in use and the server. ‹ closes the box; a tap above or
-  below the box closes it too.
-- **Scripts** lists the loaded scripts as a tree, each script with the app version it is for and who published it.
-  To run, tap **▶** on a row (a script, a suite or a test), tap a test, long-press a row, or tap **▶** in the Scripts
+  below the box closes it too. Below it come three sections, each opens and closes with a tap on its title:
+- **Test data** – data and files that come with the scripts (coming soon); closed while it is empty.
+- **Test script** lists the loaded scripts as a tree, each script with the app version it is for and who published it.
+  To run, tap **▶** on a row (a script, a suite or a test), tap a test, long-press a row, or tap **▶** in the Test script
   title to run everything. A popup always opens first: what will run, the script's **run settings** if it has some
   (which account, which language…), screenshot on failure, skip tests that need a tester – the run starts only when you
   tap **Run** (**Cancel** runs nothing). ☑ **Check scripts** lists steps whose element is not on the current screen –
   useful on a new build.
-- **Results** has one row per run with its result tree: passed, failed, skipped, "Needs a tester", the time and the error
+- **Test result** has one row per run with its result tree: passed, failed, skipped, "Needs a tester", the time and the error
   of each test. Tap a test to see its folder and logs (one line per step, the error, the app's error logs, screenshots of
   failed steps). When a step needs you – `confirm` or `ask` – a dialog asks you to answer.
 - **⚙ Settings** chooses where the scripts come from: **In the app (default)** – the scripts built into the app – or a

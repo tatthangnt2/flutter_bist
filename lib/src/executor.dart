@@ -438,6 +438,11 @@ class _BistExecutor {
     lastError = null;
     _info = null;
     _snapText = null;
+    // Placeholders replaced once, before the step runs: it runs with the values and the logs show them
+    // (`tap id "text-size-xlarge"`, not `{{data.coChu}}`); values from tc() show as •••• in the logs
+    final template = step;
+    final shown = _resolve(step, hideSecrets: true);
+    step = _resolve(step);
 
     String? error;
     if (owner.isWrites && step.cmd != 'server' && _p.isProduction) {
@@ -445,7 +450,7 @@ class _BistExecutor {
     } else {
       try {
         if (step.cmd == 'runTest') {
-          error = await _runTest(step, label, depth);
+          error = await _runTest(step, template, label, depth);
         } else if (step.cmd == 'loop' || step.cmd == 'loopWhile') {
           error = await _loop(owner, step, label, depth);
         } else {
@@ -470,7 +475,7 @@ class _BistExecutor {
     // Values typed into password inputs never leave the runner (log files, `BIST|` lines, results, MCP)
     if (error != null) error = _mask(error);
     final screen = error != null && step.cmd != 'runTest' ? _screenTexts().map(_mask).toList() : const <String>[];
-    final cmd = _mask([step.describe(), ?_info].join(' → '));
+    final cmd = _mask([shown.describe(), ?_info].join(' → '));
     // Step id in the file names / log lines: `2`, `1` (of pre1), `2.1.3` (inside runTest); a suite's actions: `<suite>_<n>`
     var id = _phase != 'step' && label.startsWith(_phase) ? label.substring(_phase.length) : label;
     if (owner is BistSuite) id = '${bist.numberOf(owner)}_$id';
@@ -482,7 +487,7 @@ class _BistExecutor {
     final snapPath = _snapText == null ? null : _saveText(target, snapName, _snapText!);
     final line = [
       '$id ${error == null ? '✓' : '✗'} $cmd',
-      if (step.note != null) '   note: ${step.note}',
+      if (shown.note != null) '   note: ${shown.note}',
       if (error != null) '   → $error',
       if (newErrors.isNotEmpty) '   app errors: ${newErrors.join(', ')}',
       if (screen.isNotEmpty) '   screen: ${screen.join(' | ')}',
@@ -500,7 +505,7 @@ class _BistExecutor {
       'cmd': cmd,
       'ok': error == null,
       'error': ?error,
-      'note': ?step.note,
+      'note': ?shown.note,
       if (newErrors.isNotEmpty) 'appErrors': newErrors,
       'shot': ?shotPath,
       'snapshot': ?snapPath,
@@ -519,9 +524,14 @@ class _BistExecutor {
     return false;
   }
 
-  Future<String?> _runTest(BistAction step, String label, int depth) async {
+  /// [step] with its placeholders replaced, [template] as written (`runTest('login.{{data.account}}')`)
+  Future<String?> _runTest(BistAction step, BistAction template, String label, int depth) async {
     final c = bist.find(step.script!);
-    if (c == null) return 'No test: ${step.script}';
+    if (c == null) {
+      final from = template.script == step.script ? '' : ' (from "${template.script}")';
+      final left = kTestValuePattern.hasMatch(step.script!) ? ' – a placeholder has no value (data / run settings)' : '';
+      return 'No test: "${step.script}"$from$left';
+    }
     // 5: test → shared step (open profile) → login.<role> → logout → … (guard against a runTest loop)
     if (depth >= 5) return 'runTest nested more than 5 levels: ${step.script}';
     final ok = await _execInline(c, '$label.', depth + 1);
@@ -937,13 +947,33 @@ class _BistExecutor {
   /// Values typed into obscured (password) inputs in this run
   final _secrets = <String>{};
 
-  /// [s] with every secret of this run replaced by `***`
+  /// Values of `{{tc:…}}` used in this run (test data: passwords, test accounts)
+  final _testData = <String>{};
+
+  /// [s] with every secret of this run replaced: typed into a password input → `***`, test data from tc() → `••••`
   String _mask(String s) {
     for (final x in _secrets) {
       s = s.replaceAll(x, '***');
     }
+    for (final x in _testData) {
+      if (x.length >= 3) s = s.replaceAll(x, '••••');
+    }
     return s;
   }
+
+  /// [step] with the placeholders of its text fields replaced (`{{data.…}}`, `{{env:…}}`, variables…); nested steps
+  /// (`onError`, `steps`, `condition`) are replaced when they run. [hideSecrets]: `{{tc:…}}` becomes `••••` (for logs).
+  BistAction _resolve(BistAction step, {bool hideSecrets = false}) {
+    Map<String, Object?>? json;
+    step.toJson().forEach((k, v) {
+      if (k == 'cmd' || v is! String || !v.contains('{{')) return;
+      final r = _value(hideSecrets ? v.replaceAll(_tcPattern, '••••') : v);
+      if (r != v) (json ??= step.toJson())[k] = r;
+    });
+    return json == null ? step : BistAction.custom(step.cmd, json!);
+  }
+
+  static final _tcPattern = RegExp(r'\{\{tc:[^{}]+\}\}');
 
   // ==== Frame timing (`perf`) ====
 
@@ -1864,7 +1894,10 @@ class _BistExecutor {
     final dot = key.indexOf('.');
     final group = key.substring(3, dot < 0 ? key.length : dot);
     final field = dot < 0 ? '' : key.substring(dot + 1);
-    return _p.testData(group, field) ?? m[0]!;
+    final v = _p.testData(group, field);
+    if (v == null) return m[0]!;
+    _testData.add(v);
+    return v;
   });
 
   /// `{{data.<path>}}`: the owner's merged `data` with the run's settings on top; `user.name` reads inside an object

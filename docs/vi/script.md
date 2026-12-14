@@ -103,6 +103,27 @@ chạm **Run** mới chạy. Giá trị đã chọn được nhớ tới khi đ�
 đọc `{{data.account}}`. Không có hộp thoại thì dùng mặc định: AI Agent truyền `settings: {"account": "review"}` cho công
 cụ MCP `run`, CI build với `--dart-define=BIST_SETTINGS={"account":"review"}`.
 
+**Chọn ca đăng nhập theo cài đặt.** `runTest` thay `{{data.…}}` trong id trước khi tìm nút, nên một bước gọi đúng ca
+kiểm thử viên đã chọn:
+
+```ts
+settings: [BistSetting.choice('account', 'Đăng nhập bằng', ['test', 'review'], 'test')],
+units: [
+  BistSuite({ name: 'Đăng nhập', units: [
+    BistCase({ id: 'login.test', name: 'Bằng test@', steps: [/* … */] }),
+    BistCase({ id: 'login.review', name: 'Bằng review@', steps: [/* … */] }),
+  ] }),
+  BistCase({ name: 'Đơn hàng', steps: [runTest('login.{{data.account}}'), /* … */] }),
+]
+```
+
+Không có nút nào mang id sau khi thay thì bước lỗi, báo id đó (`No test: "login.prod" (from "login.{{data.account}}")`).
+Bộ xuất TypeScript (`bin/bist.mjs`) kiểm mọi id có thể có: các lựa chọn của cài đặt `choice`, `true` / `false` của
+cài đặt bật / tắt, các giá trị của khoá đó trong `data`; chỗ thay khác không kiểm được (có cảnh báo).
+
+Log (`step.log`, kết quả, MCP) ghi bước với giá trị đã thay: `tap id "text-size-xlarge"`, không phải `{{data.coChu}}`.
+Dữ liệu thử từ `tc()` hiện là `••••`.
+
 ## 4. Ba cách viết kịch bản
 
 Cả ba cách đều cho ra cùng một JSON (`schema: 5`) mà ứng dụng nạp được.
@@ -112,9 +133,11 @@ Cả ba cách đều cho ra cùng một JSON (`schema: 5`) mà ứng dụng nạ
 Mở [`bin/editor.html`](../../bin/editor.html) bằng Chrome hoặc Edge: tải tệp về rồi bấm đúp. Không cần cài gì, nhưng cần
 có mạng (phần soạn mã được tải từ CDN).
 
-- Bên trái: cây – kịch bản, các unit `pre` ("runs first"), các bài kiểm thử, các unit `after` ("runs last"). Ở giữa:
-  các bước, có gợi ý, chữ ký lệnh và báo lỗi. Bên phải: thuộc tính của nút đang chọn – với kịch bản: tên, id, ứng dụng
+- Bên trái: cây – kịch bản và các bài kiểm thử. Ở giữa: mã của nút đang chọn, có gợi ý, chữ ký lệnh và báo lỗi. Bên phải: thuộc tính của nút đang chọn – với kịch bản: tên, id, ứng dụng
   (`nền tảng:package = phiên bản`, mỗi dòng một), người / ngày xuất bản, data và settings (JSON).
+- Các unit `pre` / `after` của kịch bản (chạy một lần trước / sau mọi unit) nằm trong mã của kịch bản, không nằm trong
+  cây: `export default { pre: [BistCase({ name: 'Đăng nhập', steps: [...] })], after: [...] }`. **Add pre unit** /
+  **Add after unit** trong menu ⋯ của kịch bản thêm một unit vào đó.
 - Mở tệp cũ (gốc `BistSuite`) thì editor tự chuyển thành kịch bản; **Save** ghi định dạng mới và điền `createDate` /
   `lastModify`; **Publish…** hỏi tên bạn, điền `publish` / `publishDate` rồi lưu.
 - Tìm / thay, tìm trong dự án, hoàn tác / làm lại.

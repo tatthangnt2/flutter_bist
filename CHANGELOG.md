@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- BIST box sections in a new order and with new names: **Test data** (closed while empty) → **Test script** (was
+  Scripts) → **Test result** (was Results); Vietnamese (`BistLocalizationVi`): Dữ liệu thử, Kịch bản, Kết quả. Same
+  buttons and behaviour (☑ check, ▶ run all, ▶ per row, run popup); apps or tests that look for "Scripts (" / "Results ("
+  should look for "Test script (" / "Test result (".
+- `runTest` replaces `{{data.…}}` in the id before it looks for the node: `runTest('login.{{data.account}}')` runs the
+  login case of the chosen run setting; no node → the error names the id after replacing. `bin/bist.mjs` checks every
+  id it can become (choice / toggle settings, `data` values) and only warns for other placeholders.
+- Placeholders are replaced in every text field of a step before it runs, and the logs (`step.log`, results, `BIST|`
+  lines, MCP) show the values (`tap id "text-size-xlarge"`, not `{{data.coChu}}`); test data from `tc()` shows as `••••`,
+  also inside error messages.
+- BIST Editor: the script's `pre` / `after` units left the tree; they are written in the script's code
+  (`export default { pre: [BistCase({...})], after: [...] }`), the JSON is the same. `BistCase` / `BistSuite` /
+  `BistSequence` are available in the code.
 - **Breaking – script schema 5: the root of every script file is a `BistScript`** (`"type": "script"`) with `name`,
   `id`, `appIds` (`{"android:vn.butta.app": "1.107.0", "ios:…": …, "web:<name>": …}` – the apps and the version name it
   is written for), `publish` / `publishDate` / `createDate` / `lastModify`, `data`, `settings`, `pre` / `after` (lists of

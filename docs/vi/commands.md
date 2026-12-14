@@ -102,7 +102,7 @@ Nên tìm bằng `id` (Key) thay vì `text`: chữ đổi theo ngôn ngữ của
 | `back()` | Đóng dialog hoặc màn hình trên cùng. |
 | `swipe(direction, find?)` | Vuốt theo hướng chỉ định. `up` = xem nội dung phía dưới; `down` = kéo xuống. Nếu có widget được tìm thấy, thao tác vuốt thực hiện trong vùng cuộn chứa widget đó; nếu không, sử dụng vùng cuộn lớn nhất. |
 | `wait(ms)` | Chờ trong khoảng thời gian chỉ định. Chỉ sử dụng khi không có điều kiện nào khác để chờ. |
-| `runTest(id)` | Chạy một node kiểm thử khác (ví dụ: đăng nhập) ngay trong kịch bản hiện tại. Hỗ trợ tối đa 5 cấp lồng nhau (ví dụ: bài kiểm thử → mở trang cá nhân → đăng nhập → đăng xuất). |
+| `runTest(id)` | Chạy một node kiểm thử khác (ví dụ: đăng nhập) ngay trong kịch bản hiện tại. Hỗ trợ tối đa 5 cấp lồng nhau (ví dụ: bài kiểm thử → mở trang cá nhân → đăng nhập → đăng xuất). Id có thể chứa `{{data.…}}`: `runTest('login.{{data.account}}')` chạy ca đăng nhập theo cài đặt lần chạy đã chọn ([Kịch bản, mục 3](script.md#3-dữ-liệu-và-cài-đặt-lần-chạy)). |
 | `nav(path)` | Mở trực tiếp một route. Route mà ứng dụng chuyển hướng (`/m/12` → `/sounds/12`) vẫn đạt khi ứng dụng dừng ở route khác route cũ và không phải trang lỗi; log ghi `redirected to …`. |
 | `server(name)` | Chuyển đổi máy chủ (provider). |
 | `locale(code)` | Chuyển ngôn ngữ của ứng dụng (`vi`, `en-US`) bằng `BistProvider.switchLocale` và chờ màn hình dựng lại. Không tự chuyển lại (khác với `locale` của bộ / ca). |
@@ -135,6 +135,8 @@ Nên tìm bằng `id` (Key) thay vì `text`: chữ đổi theo ngôn ngữ của
 | `{{tc:group.field}}` | Dữ liệu kiểm thử thuộc nhóm `group`, trường `field`. |
 | `{{data.key}}` | Giá trị `key` trong `data` (và cài đặt lần chạy); `{{data.user.name}}` đọc vào trong object. Hàm dựng `dataValue('key')`. |
 | `{{name}}` | Giá trị của biến `name`. |
+
+Chỗ thay được thay trước khi bước chạy, log ghi giá trị đã thay (`tap id "text-size-xlarge"`); giá trị từ `tc()` hiện là `••••`.
 
 **Tùy chỉnh định dạng ngày:**
 

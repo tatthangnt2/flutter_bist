@@ -15,8 +15,8 @@ class BistLocalizations {
 
   const BistLocalizations({
     this.title = 'BIST',
-    this.units = 'Scripts',
-    this.results = 'Results',
+    this.units = 'Test script',
+    this.results = 'Test result',
     this.data = 'Test data',
     this.noData = 'Data and files that come with the scripts – coming soon',
     this.noScripts = 'No scripts – Bist.init(scriptAssets: ...) / Bist.instance.add(...)',
@@ -160,6 +160,9 @@ class BistLocalizations {
 class BistLocalizationVi extends BistLocalizations {
   const BistLocalizationVi()
     : super(
+        units: 'Kịch bản',
+        results: 'Kết quả',
+        data: 'Dữ liệu thử',
         noData: 'Dữ liệu, file đi kèm kịch bản – sẽ có sau',
         noScripts: 'Chưa có kịch bản – Bist.init(scriptAssets: ...)',
         noResults: 'Chưa chạy lần nào – chạm ▶ ở một kịch bản để chạy',

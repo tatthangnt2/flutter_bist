@@ -72,15 +72,15 @@ source whose scripts are all for other apps is refused. For this, return the pac
 ## 4. The BIST button and box
 
 `builder: BistView.overlay` puts a draggable round **BIST** button above the app. A tap opens the BIST box over the dimmed
-app: a title bar (‹ · "BIST v…" with the script source and server under it · ⚙), then **Scripts**, **Results** and
-**Test data**. How testers use it: [Overview, Step 3](../README.md#step-3-run-on-the-app).
+app: a title bar (‹ · "BIST v…" with the script source and server under it · ⚙), then **Test data**, **Test script** and
+**Test result**. How testers use it: [Overview, Step 3](../README.md#step-3-run-on-the-app).
 
 | You want | Do |
 |---|---|
 | The button in debug / profile builds (default) | Nothing |
 | The button in a release build for testers | `Bist.init(..., showBistOverlay: true)` or `flutter build … --dart-define=SHOW_BIST_OVERLAY=true` |
 | Never the button (e.g. a store build that still runs `BIST_RUN_IDS`) | `showBistOverlay: false`, or `BistView.overlay(context, child, enabled: false)` |
-| The sections inside your own debug screen | `BistView.units()` (Scripts) and `BistView.results()` (Results), or the whole `BistView()` |
+| The sections inside your own debug screen | `BistView.units()` (Test script) and `BistView.results()` (Test result), or the whole `BistView()` |
 | Vietnamese texts | `BistView.overlay(context, child, localizations: const BistLocalizationVi())`, or by the app locale: `localizationsDelegates: [const BistLocalizationsDelegate({'vi': BistLocalizationVi()}), ...]` |
 
 Never ship the button in a store build: anyone could run scripts on a real account.
