@@ -59,10 +59,15 @@ flutter:
     - assets/bist/
 ```
 
-A script file is one root suite whose `id` equals the file name; files load in name order. Scripts can also be added
+A script file is one `BistScript` whose `id` equals the file name; files load in name order. Files of the old format (root
+`BistSuite`, schema 4) still load with an "old format" warning – convert them once with
+`dart run flutter_bist:migrate assets/bist` (add `--dry-run` to only list the changes). Scripts can also be added
 in code (`Bist.instance.add(...)`, `Bist.instance.loadAssets(...)`) or by testers from a URL / pasted JSON
 ([step 5](#5-script-sources--settings)). The app checks every script when it loads it: errors are printed and the file is
-skipped; warnings (a step that finds by text in a suite without `locale`) are printed only.
+skipped; warnings (a step that finds by text in a suite without `locale`, an old format, a script written for another version)
+are printed only. A script whose `appIds` list other apps only is shown "Not applicable" and does not run; a URL / pasted
+source whose scripts are all for other apps is refused. For this, return the package name in
+`BistProvider.appPackage` ([below](#screen-app)).
 
 ## 4. The BIST button and box
 
@@ -106,7 +111,7 @@ The same from code:
 | `Bist.instance.useAppScripts()` | Back to the app's scripts (`useSource('app')`) |
 | `Bist.instance.removeSource(id)` | Forgets an added source; if it was in use, the app's scripts are used |
 | `Bist.isUrl(text)` | How the Add box tells a URL from JSON |
-| `Bist.instance.checkScripts()` | The **Check scripts** report: steps of the loaded scripts whose element is not on this screen, and text-without-locale warnings |
+| `Bist.instance.checkScripts()` | The **Check scripts** report: steps of the loaded scripts whose element is not on this screen, text-without-locale warnings, and scripts in the old format or for another app / version |
 
 The Settings screen also shows the app's **test toggles** – switches for features being tried, declared in
 `BistProvider.toggles` ([below](#test-toggles-toggle--settings)).
@@ -115,7 +120,8 @@ The Settings screen also shows the app's **test toggles** – switches for featu
 
 - `flutter run --dart-define=BIST_RUN_IDS=login,orders.add` runs these scripts (ids or numbers like `1.2`) once the app
   is ready (`BistProvider.isReady`); `--dart-define=BIST_RUN_TAGS=smoke` runs every test with one of these tags. Debug /
-  profile builds only.
+  profile builds only. `--dart-define=BIST_SETTINGS={"account":"review"}` sets the scripts' run settings (otherwise their
+  defaults).
 - Every step prints a `BIST|{...}` JSON line – read it in the `flutter run` output or with
   `adb logcat -d | grep "BIST|"` – so a script can be checked without looking at the screen.
 - Each run writes a result folder under `BistProvider.tempDir()/bist/<yyyy-MM-dd HH-mm-ss>/`: one folder per test
@@ -165,7 +171,9 @@ library extends it further (e.g. to add a Dio adapter). The groups of methods:
 | `rootContext` | `WidgetsBinding.rootElement` | You render into another root |
 | `dialogContext` | the `Navigator` seen by `Bist.navigatorObserver` | `confirm` / `ask` dialogs need another Navigator |
 | `isReady` | root element and a Navigator exist | `runFromEnvironment` (`BIST_RUN_IDS`) must wait for login / splash |
-| `appVersion` | `null` (every script applies) | You use `minVersion` / `maxVersion` – return `'1.2.0+15'` (see `TestVersion.tryFrom`) |
+| `appVersion` | `null` (no version check) | Return `'1.2.0+15'`: a script whose `appIds` give another version runs with a warning |
+| `appPackage` | `null` (every script applies) | Return the package name / bundle id (`vn.butta.app`; package_info_plus `packageName`; on the web the name the scripts use): scripts whose `appIds` list other apps only are "Not applicable" |
+| `platform` | `android`, `ios`, `web`… of the running app | The platform part of the `appIds` keys differs |
 | `env(key)` | `null` | `getEnv` / `{{env:key}}`: `user.name`, `app.version`… (secret-looking keys never reach you) |
 | `toast(message)` | `SnackBar` | You have your own toast |
 | `tempDir()` | `Directory.systemTemp` | Result folders (`bist/<run time>/<test number>/`: logs, error, screenshots) and sample files – should go elsewhere (e.g. `path_provider`) |

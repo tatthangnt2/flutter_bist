@@ -53,14 +53,14 @@ kiểm thử chúng (`cd example && flutter run`, hoặc `flutter test` để ch
 
 ### Bước 2. Viết kịch bản
 
-Mở `bin/editor.html` trong thư mục vừa tải bằng Chrome hoặc Edge (bấm đúp). Tạo một bộ, thêm một bài kiểm thử, rồi viết
+Mở `bin/editor.html` trong thư mục vừa tải bằng Chrome hoặc Edge (bấm đúp). Tạo một kịch bản (ghi kịch bản dành cho ứng dụng nào), thêm một bài kiểm thử, rồi viết
 các bước – editor gợi ý lệnh và báo lỗi ngay khi gõ. Mọi lệnh: [Lệnh](docs/vi/commands.md); thêm về kịch bản:
 [Kịch bản](docs/vi/script.md).
 
 Ví dụ ngắn – đăng nhập với ô trống và kiểm tra thông báo lỗi:
 
 ```ts
-BistSuite({ id: 'login', name: 'Login', locale: 'en', units: [
+BistScript({ id: 'login', name: 'Login', locale: 'en', appIds: { 'android:com.example.app': '1.0.0' }, units: [
   BistCase({ name: 'Missing fields', steps: [
     nav('/login'),
     input('', { id: 'login-user' }),
@@ -149,6 +149,7 @@ giúp AI Agent). BIST không thay unit test; BIST lo các luồng đầu cuối 
 | `lib/flutter_bist.dart` | Thư viện công khai duy nhất: mọi thứ bên dưới đều được export từ đây |
 | `lib/src/bist.dart` | `Bist` (bộ chạy, nguồn kịch bản), `BistSource` |
 | `lib/src/unit.dart` | Cây kịch bản: `BistUnit` / `BistCase` / `BistSuite` / `BistSequence`, kiểm tra hợp lệ |
+| `lib/src/script.dart` | Gốc kịch bản `BistScript` (ứng dụng, thông tin xuất bản, `data`, `settings`, unit `pre` / `after`), `BistSetting`, chuyển định dạng cũ – là `part` của `unit.dart` |
 | `lib/src/action.dart` | Lệnh kịch bản: `BistAction`, các class `<Command>BistAction` và tên lệnh (`tap`, `input`, …) – là `part` của `unit.dart` |
 | `lib/src/provider.dart` | `BistProvider`, `BistToggle`, `BistNavigatorObserver` |
 | `lib/src/bist_view.dart` | `BistView`, `BistView.overlay`, `BistView.units` / `BistView.results`, `BistView.theme`, `BistSettingItem` |

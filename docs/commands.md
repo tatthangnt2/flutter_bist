@@ -5,7 +5,7 @@ English · [Tiếng Việt](vi/commands.md) · [Overview](../README.md) · [Scri
 
 Every command a script can use, with its options. How a script is built and how to write one: [Scripts](script.md).
 
-Script JSON `schema: 4`. Builders have the same names in TypeScript (`import … from 'flutter_bist'`, options in an object:
+Script JSON `schema: 5` (files with `schema: 4` – root `BistSuite` – still load, with an "old format" warning). Builders have the same names in TypeScript (`import … from 'flutter_bist'`, options in an object:
 `tap({ text: 'Send' })`) and Dart (`package:flutter_bist/flutter_bist.dart`, named parameters: `tap(text: 'Send')`).
 In Dart each command is a class extending `BistAction` (`<Command>BistAction`: `TapBistAction`, `InputBistAction`, …) and the
 command name is its constructor: `final tap = TapBistAction.new;` – `tap(...)` and `TapBistAction(...)` are the same.
@@ -14,18 +14,26 @@ command name is its constructor: `final tap = TapBistAction.new;` – `tap(...)`
 
 | Node | Meaning |
 |---|---|
-| `BistSuite` | Children are independent: a failing child doesn't stop the others. `pre` / `after` run before / after **each** child. A script file is one root suite whose `id` equals the file name. |
+| `BistScript` | The root of every script file; `id` equals the file name. `appIds` (`{"android:vn.butta.app": "1.107.0"}`: `<platform>:<package>` → version name the script is written for; on another app the whole script is "Not applicable", on another version it runs with a warning), `publish` / `publishDate` / `createDate` / `lastModify` (who published it and when; shown in the BIST box), `data`, `settings` (below), `pre` / `after`: **units** run once before / after all `units` (`after` always runs; a failing `pre` unit marks the tests "Blocked"). |
+| `BistSuite` | Children are independent: a failing child doesn't stop the others. `pre` / `after` (steps) run before / after **each** child. |
 | `BistSequence` | Children run in order (they share `{{now}}` and variables); after a failure the rest is skipped. Running one child alone runs the children before it first. `pre` / `after` run once. |
 | `BistCase` | One test: `steps`, plus its own `pre` / `after`. |
 
-Every node (`BistUnit`, the base of the three): `name`, `id` (unique, `[A-Za-z0-9._-]`, for `runTest` and `BIST_RUN_IDS`), `minVersion` / `maxVersion`
-(`1.0.0+10`, outside the range → "Not for this version"), `manual` (reason it can't be automated → "Needs a tester",
+Every node (`BistUnit`, the base of the three): `name`, `id` (unique, `[A-Za-z0-9._-]`, for `runTest` and `BIST_RUN_IDS`), `data` (values for `{{data.key}}`, merged script → suite → case, the nearest wins; never secrets – use `tc()`),
+`manual` (reason it can't be automated → "Needs a tester",
 not a failure), `writes` (creates / changes data → refused on production servers), `locale` (language the steps are
 written for, `vi` / `en-US`: the app is switched to it before the first step – before a suite's `pre` – and back after the
 node, with `BistProvider.switchLocale`; children inherit it; an app already in that language runs without `switchLocale`,
 otherwise the node fails before its first step), `tags` (ids of the cases it covers in a
 case store, or groups such as `smoke`; inherited by the children; `--dart-define=BIST_RUN_TAGS=smoke` runs every test with one
-of them; written to `junit.xml`).
+of them; written to `junit.xml`). `minVersion` / `maxVersion` were removed in schema 5 (ignored, with a warning, in old
+files): check conditions in `pre` instead.
+
+Run settings (`BistSetting`, in the script's `settings`): `{ id, label, type: 'text' | 'bool' | 'choice', default,
+options (choice), hint }` – builders `BistSetting.text(id, label, default)`, `BistSetting.toggle(id, label, default)`,
+`BistSetting.choice(id, label, options, default)`. The BIST box asks them in a popup before a run (long-press);
+MCP `run` takes `settings: {"id": value}`, CI `--dart-define=BIST_SETTINGS={"id":value}`; otherwise the defaults. The values
+go into `data` under the same key and win over it.
 
 ## Finding widgets
 
@@ -100,7 +108,7 @@ matching widgets on screen), `checked` (checkbox / switch / radio), `selected` (
 | `getEnv(name, key, {value})` | Environment value into `{{name}}`; with `value`: fails (→ `onError`) when different, case-insensitive – e.g. log in only when not already that user |
 
 Placeholders in every string: `{{now}}` (run start `HHmmss`, unique text to find data the run created), `{{date}}`,
-`{{date:+1}}` (`dd/MM/yyyy`; other formats with `|`: `{{date:+1|d}}` = day number, `{{date|dd-MM-yyyy}}`; tokens `yyyy MM M dd d`; offset from a variable: `randInt('days', 30, 300)` then `{{date:+days}}` – a different day each run, e.g. so forms do not repeat a date), `{{i}}`, `{{env:key}}`, `{{tc:group.field}}` (test data), `{{name}}` (variables). Secret-looking keys and
+`{{date:+1}}` (`dd/MM/yyyy`; other formats with `|`: `{{date:+1|d}}` = day number, `{{date|dd-MM-yyyy}}`; tokens `yyyy MM M dd d`; offset from a variable: `randInt('days', 30, 300)` then `{{date:+days}}` – a different day each run, e.g. so forms do not repeat a date), `{{i}}`, `{{env:key}}`, `{{tc:group.field}}` (test data), `{{data.key}}` (`data` and run settings; `{{data.user.name}}` reads inside an object; builder `dataValue('key')`), `{{name}}` (variables). Secret-looking keys and
 paths (token, password, cookie, authorization…) are refused.
 
 ## Print, ask the tester, developer tools

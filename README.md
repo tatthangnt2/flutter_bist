@@ -54,14 +54,14 @@ tests them (`cd example && flutter run`, or `flutter test` to run the script in 
 
 ### Step 2. Write a script
 
-Open `bin/editor.html` from the cloned folder in Chrome or Edge (double-click it). Create a suite, add a test, and write
+Open `bin/editor.html` from the cloned folder in Chrome or Edge (double-click it). Create a script (it says which app it is for), add a test, and write
 its steps – the editor completes the commands and shows mistakes as you type. Every command: [Commands](docs/commands.md);
 more on scripts: [Scripts](docs/script.md).
 
 A short example – log in with an empty form and check the error message:
 
 ```ts
-BistSuite({ id: 'login', name: 'Login', locale: 'en', units: [
+BistScript({ id: 'login', name: 'Login', locale: 'en', appIds: { 'android:com.example.app': '1.0.0' }, units: [
   BistCase({ name: 'Missing fields', steps: [
     nav('/login'),
     input('', { id: 'login-user' }),
@@ -150,6 +150,7 @@ dialogs for an agent). It doesn't replace unit tests; it covers the end-to-end f
 | `lib/flutter_bist.dart` | The only public library: everything below is exported from it |
 | `lib/src/bist.dart` | `Bist` (runner, script sources), `BistSource` |
 | `lib/src/unit.dart` | Script tree: `BistUnit` / `BistCase` / `BistSuite` / `BistSequence`, validation |
+| `lib/src/script.dart` | Script root `BistScript` (apps, publish info, `data`, `settings`, `pre` / `after` units), `BistSetting`, old-format conversion – part of `unit.dart` |
 | `lib/src/action.dart` | Script actions: `BistAction`, the `<Command>BistAction` classes and the command names (`tap`, `input`, …) – part of `unit.dart` |
 | `lib/src/provider.dart` | `BistProvider`, `BistToggle`, `BistNavigatorObserver` |
 | `lib/src/bist_view.dart` | `BistView`, `BistView.overlay`, `BistView.units` / `BistView.results`, `BistView.theme`, `BistSettingItem` |
