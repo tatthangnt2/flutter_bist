@@ -188,7 +188,7 @@ void main() {
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
     expect(find.text('BIST v$kBistVersion'), findsOneWidget);
-    expect(find.text('in the app · 0 suites · DEV'), findsOneWidget);
+    expect(find.text('in the app · 0 scripts · DEV'), findsOneWidget);
     expect(find.textContaining('Scripts ('), findsOneWidget);
     expect(tester.widget<Icon>(find.byIcon(Icons.settings)).color, Colors.grey);
 
@@ -197,7 +197,7 @@ void main() {
     expect(find.textContaining('Scripts ('), findsNothing);
     expect(tester.widget<Icon>(find.byIcon(Icons.settings)).color, Colors.blueAccent);
     // Settings rows like TLT: "BIST v…" with the source in use, one CupertinoSwitch row per toggle
-    expect(find.descendant(of: find.byKey(const ValueKey('bist-setting-source')), matching: find.text('in the app · 0 suites')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const ValueKey('bist-setting-source')), matching: find.text('in the app · 0 scripts')), findsOneWidget);
     await tester.tap(find.descendant(of: find.byKey(const ValueKey('bist-toggle-new-ui')), matching: find.byType(CupertinoSwitch)));
     await tester.pumpAndSettle();
     expect(p.newUi, isTrue);
@@ -228,7 +228,7 @@ void main() {
     expect(find.text('Add a script source'), findsNothing);
     expect(find.text('Mine (Paste)'), findsOneWidget);
     expect(find.text('SET'), findsOneWidget, reason: 'App is not in use now');
-    expect(find.textContaining(RegExp(r'^Mine · pasted \d\d:\d\d · 1 suite · DEV$')), findsOneWidget); // title bar
+    expect(find.textContaining(RegExp(r'^Mine · pasted \d\d:\d\d · 1 script · DEV$')), findsOneWidget); // title bar
 
     // SET App again, then delete Mine (long-press → Delete)
     await tester.tap(find.text('SET'));
@@ -348,7 +348,20 @@ void main() {
     expect(vi.run, 'Chạy');
     expect(vi.tests(3), '3 bài');
     expect(vi.stats(5, 2), '5 bài · 2 bài cần tester');
-    expect(vi.notForVersion('1.0.0'), 'không áp dụng cho bản 1.0.0');
+    expect(
+      vi.scriptInfo(
+        BistScript(
+          name: 's',
+          appIds: {'ios:a.b': '1.2.0'},
+          publish: 'An',
+          publishDate: '2026-12-14',
+          units: [
+            BistCase(name: 'c', steps: [log('x')]),
+          ],
+        ),
+      ),
+      'cho bản 1.2.0 · xuất bản bởi An 2026-12-14',
+    );
     expect(vi.units, const BistLocalizations().units);
     expect(const BistLocalizationsDelegate({'vi': BistLocalizationVi()}).translations['vi'], isA<BistLocalizationVi>());
   });

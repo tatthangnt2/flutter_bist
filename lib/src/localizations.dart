@@ -24,15 +24,18 @@ class BistLocalizations {
     this.sequential = 'sequential',
     this.writes = '✎ writes data',
     this.needsTester = 'needs a tester',
-    this.notApplicable = 'not for this version',
+    this.notApplicable = 'not for this app',
+    this.hasSettings = '⚙ settings',
+    this.oldFormat = 'old format',
+    this.script = 'Script',
+    this.runSettings = 'Run settings',
+    this.scriptInfo = _scriptInfo,
     this.suite = 'Suite',
     this.sequence = 'Sequential suite',
     this.test = 'Test',
     this.tests = _tests,
     this.writesInfo = 'writes data – runs on non-production servers only',
     this.needsTesterInfo = _needsTesterInfo,
-    this.versions = _versions,
-    this.notForVersion = _notForVersion,
     this.screenshotOnFailure = 'Screenshot on failure',
     this.skipTester = 'Skip tests that need a tester',
     this.stats = _stats,
@@ -53,7 +56,7 @@ class BistLocalizations {
     this.checkScripts = 'Check scripts',
     this.loadFailed = 'Not loaded, the scripts stay as they were',
     this.urlOrJson = 'URL or script JSON',
-    this.urlOrJsonHint = 'https://…/scripts.json, or the JSON: one suite or a list of suites',
+    this.urlOrJsonHint = 'https://…/scripts.json, or the JSON: one script or a list of scripts',
     this.togglesTitle = 'Test toggles',
     this.noToggles = 'The app declares no toggles (BistProvider.toggles)',
     this.add = 'Add',
@@ -72,17 +75,19 @@ class BistLocalizations {
   final String title, units, results, data, noData, noScripts, noResults;
 
   /// Tags after a script name
-  final String sequential, writes, needsTester, notApplicable;
+  final String sequential, writes, needsTester, notApplicable, hasSettings, oldFormat;
+
+  /// Second line of a script: version it is for, published by / on, last saved (`for 1.107.0 · published by An
+  /// 2026-12-14 · saved 2026-12-14 09:30`); empty when the script has none of them
+  final String Function(BistScript script) scriptInfo;
 
   /// Run dialog
-  final String suite, sequence, test, writesInfo, screenshotOnFailure, skipTester, cancel, run, runAll, busy, close;
+  final String script, runSettings, suite, sequence, test, writesInfo, screenshotOnFailure, skipTester, cancel, run, runAll, busy, close;
 
   /// Statistics line of the run dialog: tests in the node, how many need a tester
   final String Function(int total, int tester) stats;
   final String Function(int count) tests;
   final String Function(String reason) needsTesterInfo;
-  final String Function(String? min, String? max) versions;
-  final String Function(String version) notForVersion;
 
   /// Title bar, ⚙ Settings, Check scripts
   final String back, settings, checkScripts, loadFailed, urlOrJson, urlOrJsonHint, togglesTitle, noToggles;
@@ -107,15 +112,36 @@ class BistLocalizations {
   static String _tests(int n) => n == 1 ? '1 test' : '$n tests';
   static String _stats(int total, int tester) => '${_tests(total)} · $tester need a tester';
   static String _needsTesterInfo(String reason) => 'needs a tester: $reason';
-  static String _versions(String? min, String? max) => 'versions ${min ?? ''}..${max ?? ''}';
-  static String _notForVersion(String v) => 'not for version $v';
+  static String _scriptInfo(BistScript s) => _info(s, 'for', 'published', 'by', 'saved');
+
+  /// [s] metadata in words: [forW] version, [published] [by] who date, [saved] date
+  static String _info(BistScript s, String forW, String published, String by, String saved) {
+    final versions = {
+      for (final v in s.appIds.values)
+        if (v.isNotEmpty) v,
+    };
+    return [
+      if (versions.isNotEmpty) '$forW ${versions.join(', ')}',
+      if (s.publish != null || s.publishDate != null) [published, if (s.publish != null) '$by ${s.publish}', ?_day(s.publishDate)].join(' '),
+      if (s.lastModify != null) '$saved ${_day(s.lastModify)}',
+    ].join(' · ');
+  }
+
+  /// `2026-12-14T09:30:00` → `2026-12-14 09:30`
+  static String? _day(String? iso) {
+    final t = iso == null ? null : DateTime.tryParse(iso);
+    if (t == null) return iso;
+    final d = '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';
+    return t.hour == 0 && t.minute == 0 && !iso!.contains('T') ? d : '$d ${hhmm(t)}';
+  }
+
   static String _status(BistStatus s) => s.label;
   static String _sourceKind(BistSourceKind k) => switch (k) {
     BistSourceKind.app => 'In the app',
     BistSourceKind.url => 'URL',
     BistSourceKind.paste => 'Paste',
   };
-  static String _suites(int n) => n == 1 ? '1 suite' : '$n suites';
+  static String _suites(int n) => n == 1 ? '1 script' : '$n scripts';
   static String _sourceLine(BistSource s) {
     final at = s.time == null ? '' : hhmm(s.time!);
     return switch (s.kind) {
@@ -140,15 +166,18 @@ class BistLocalizationVi extends BistLocalizations {
         sequential: 'tuần tự',
         writes: '✎ ghi DEV',
         needsTester: 'cần tester',
-        notApplicable: 'không áp dụng',
+        notApplicable: 'không dành cho app này',
+        hasSettings: '⚙ có cài đặt',
+        oldFormat: 'định dạng cũ',
+        script: 'Kịch bản',
+        runSettings: 'Cài đặt lần chạy',
+        scriptInfo: _viScriptInfo,
         suite: 'Nhóm',
         sequence: 'Nhóm chạy lần lượt',
         test: 'Bài test',
         tests: _viTests,
         writesInfo: 'ghi dữ liệu – chỉ chạy trên máy chủ DEV',
         needsTesterInfo: _viNeedsTesterInfo,
-        versions: _viVersions,
-        notForVersion: _viNotForVersion,
         screenshotOnFailure: 'Chụp màn hình khi lỗi',
         skipTester: 'Bỏ qua bài cần tester',
         stats: _viStats,
@@ -167,7 +196,7 @@ class BistLocalizationVi extends BistLocalizations {
         checkScripts: 'Kiểm kịch bản',
         loadFailed: 'Không nạp được, giữ kịch bản cũ',
         urlOrJson: 'URL hoặc JSON kịch bản',
-        urlOrJsonHint: 'https://…/scripts.json, hoặc JSON: một bộ hoặc danh sách bộ',
+        urlOrJsonHint: 'https://…/scripts.json, hoặc JSON: một kịch bản hoặc danh sách kịch bản',
         togglesTitle: 'Tính năng thử',
         noToggles: 'App chưa khai báo công tắc nào (BistProvider.toggles)',
         add: 'Thêm',
@@ -188,21 +217,20 @@ String _viSourceKind(BistSourceKind k) => switch (k) {
   BistSourceKind.url => 'URL',
   BistSourceKind.paste => 'Dán',
 };
-String _viSuites(int n) => '$n bộ';
+String _viSuites(int n) => '$n kịch bản';
 String _viSourceLine(BistSource s) {
   final at = s.time == null ? '' : BistLocalizations.hhmm(s.time!);
   return switch (s.kind) {
-    BistSourceKind.app => 'trong app · ${s.suites} bộ',
-    BistSourceKind.url => '${s.name} · URL · ${s.suites} bộ${s.savedCopy ? ' · bản lưu lúc $at' : ''}',
-    BistSourceKind.paste => '${s.name} · dán lúc $at · ${s.suites} bộ',
+    BistSourceKind.app => 'trong app · ${s.suites} kịch bản',
+    BistSourceKind.url => '${s.name} · URL · ${s.suites} kịch bản${s.savedCopy ? ' · bản lưu lúc $at' : ''}',
+    BistSourceKind.paste => '${s.name} · dán lúc $at · ${s.suites} kịch bản',
   };
 }
 
 String _viTests(int n) => '$n bài';
 String _viStats(int total, int tester) => '$total bài · $tester bài cần tester';
 String _viNeedsTesterInfo(String reason) => 'cần tester: $reason';
-String _viVersions(String? min, String? max) => 'bản ${min ?? ''}..${max ?? ''}';
-String _viNotForVersion(String v) => 'không áp dụng cho bản $v';
+String _viScriptInfo(BistScript s) => BistLocalizations._info(s, 'cho bản', 'xuất bản', 'bởi', 'lưu');
 
 /// Loads [BistLocalizations] for the app locale (by language code); other languages get [fallback] (English by default).
 ///

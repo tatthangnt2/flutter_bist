@@ -1,8 +1,97 @@
 {
-  "schema": 4,
-  "type": "suite",
+  "schema": 5,
+  "type": "script",
   "id": "parity",
   "name": "Parity",
+  "appIds": {
+    "android:vn.demo.app": "1.2.0",
+    "ios:vn.demo.app": "",
+    "web:demo": "1.2.0"
+  },
+  "publish": "An",
+  "publishDate": "2026-12-14",
+  "createDate": "2026-12-01T08:00:00",
+  "lastModify": "2026-12-14T09:30:00",
+  "writes": true,
+  "locale": "vi",
+  "tags": [
+    "smoke"
+  ],
+  "data": {
+    "customer": "Cửa hàng BIST",
+    "user": {
+      "name": "An"
+    },
+    "amounts": [
+      1,
+      2
+    ]
+  },
+  "settings": [
+    {
+      "id": "account",
+      "label": "Tài khoản",
+      "type": "choice",
+      "default": "test",
+      "options": [
+        "test",
+        "review"
+      ],
+      "hint": "tc() group"
+    },
+    {
+      "id": "slow",
+      "label": "Chậm",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "id": "note",
+      "label": "Ghi chú",
+      "type": "text",
+      "default": ""
+    }
+  ],
+  "pre": [
+    {
+      "type": "case",
+      "id": "p.login",
+      "name": "Đăng nhập",
+      "data": {
+        "who": "test"
+      },
+      "steps": [
+        {
+          "cmd": "input",
+          "value": "{{data.user.name}}",
+          "id": "user"
+        },
+        {
+          "cmd": "input",
+          "value": "{{tc:Admin.password}}",
+          "id": "pass"
+        }
+      ]
+    }
+  ],
+  "after": [
+    {
+      "type": "sequence",
+      "name": "Dọn",
+      "units": [
+        {
+          "type": "case",
+          "name": "Đăng xuất",
+          "steps": [
+            {
+              "cmd": "tap",
+              "icon": "logout"
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "units": [
     {
       "type": "case",
@@ -86,7 +175,10 @@
           "cmd": "snapshot",
           "note": "before saving"
         }
-      ]
+      ],
+      "data": {
+        "n": 1
+      }
     }
   ]
 }

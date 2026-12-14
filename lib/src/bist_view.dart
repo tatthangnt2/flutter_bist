@@ -423,10 +423,11 @@ class _UnitsSection extends StatelessWidget {
 
   const _UnitsSection({required this.onRun, required this.localizations});
 
-  Future<void> _runAll(List<BistSuite> roots) async {
+  /// Runs every script, each with the settings chosen last time in its Run dialog (else the defaults)
+  Future<void> _runAll(List<BistScript> roots) async {
     onRun?.call();
     for (final r in roots) {
-      await Bist.instance.run(r);
+      await Bist.instance.run(r, settings: Bist.instance.lastSettings[r.id]);
     }
   }
 
@@ -493,10 +494,18 @@ class _UnitRowState extends State<_UnitRow> {
     final c = widget.c;
     final text = widget.text;
     final bist = Bist.instance;
-    final version = bist.appVersion;
-    final applies = version == null || c.appliesTo(version);
+    final script = c.script;
+    final applies = script == null || bist.notForApp(script) == null;
     final suite = c is BistSuite ? c : null;
-    final tags = [if (c is BistSequence) text.sequential, if (c.writes) text.writes, if (c.manual != null) text.needsTester, if (!applies) text.notApplicable];
+    final tags = [
+      if (c is BistSequence) text.sequential,
+      if (c.writes) text.writes,
+      if (c.manual != null) text.needsTester,
+      if (!applies && c is BistScript) text.notApplicable,
+      if (c is BistScript && c.settings.isNotEmpty) text.hasSettings,
+      if (c is BistScript && c.oldFormat) text.oldFormat,
+    ];
+    final info = c is BistScript ? text.scriptInfo(c) : '';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -521,6 +530,8 @@ class _UnitRowState extends State<_UnitRow> {
                           style: _rowText.copyWith(color: applies ? null : Colors.grey),
                         ),
                         if (tags.isNotEmpty) TextSpan(text: '  ${tags.join(' · ')}', style: _subText),
+                        // Which copy of the script: published by / on, last saved, the app version it is for
+                        if (info.isNotEmpty) TextSpan(text: '\n$info', style: _subText),
                       ],
                     ),
                   ),
@@ -530,7 +541,7 @@ class _UnitRowState extends State<_UnitRow> {
           ),
         ),
         if (suite != null && _expanded)
-          for (final child in suite.units) _UnitRow(c: child, level: widget.level + 1, onRun: widget.onRun, text: text),
+          for (final child in suite.allUnits) _UnitRow(c: child, level: widget.level + 1, onRun: widget.onRun, text: text),
       ],
     );
   }
@@ -823,6 +834,62 @@ class _RunDialog extends StatefulWidget {
 class _RunDialogState extends State<_RunDialog> {
   BistUnit get c => widget.c;
 
+  /// Settings of the script of [c] being edited: the last chosen (else the defaults, `BIST_SETTINGS`)
+  late final BistScript? _script = c.script;
+  late final Map<String, Object?> _values = {
+    if (_script != null) ...Bist.instance.settingsFor(_script).$1,
+    if (_script != null) ...?Bist.instance.lastSettings[_script.id],
+  };
+  late final _texts = {
+    for (final s in _script?.settings ?? const <BistSetting>[])
+      if (s.type == BistSettingType.text) s.id: TextEditingController(text: '${_values[s.id] ?? s.defaultValue}'),
+  };
+
+  @override
+  void dispose() {
+    for (final t in _texts.values) {
+      t.dispose();
+    }
+    super.dispose();
+  }
+
+  /// One setting: a text box, a checkbox, or chips to pick one option
+  Widget _setting(BistSetting s) => switch (s.type) {
+    BistSettingType.boolean => _check(s.label, _values[s.id] == true, (v) => _values[s.id] = v),
+    BistSettingType.text => Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 6, right: 8),
+      child: TextField(
+        key: ValueKey('bist-setting-${s.id}'),
+        controller: _texts[s.id],
+        style: _rowText,
+        decoration: InputDecoration(labelText: s.label, helperText: s.hint, isDense: true),
+        onChanged: (v) => _values[s.id] = v,
+      ),
+    ),
+    BistSettingType.choice => Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 4, right: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(s.label, style: _subText),
+          Wrap(
+            spacing: 6,
+            children: [
+              for (final o in s.options)
+                ChoiceChip(
+                  label: Text(o, style: _rowText),
+                  selected: _values[s.id] == o,
+                  visualDensity: VisualDensity.compact,
+                  onSelected: (_) => setState(() => _values[s.id] = o),
+                ),
+            ],
+          ),
+          if (s.hint != null) Text(s.hint!, style: _subText),
+        ],
+      ),
+    ),
+  };
+
   /// Compact checkbox, ~10 dp to its label (CheckboxListTile leaves a wide gap)
   Widget _check(String label, bool value, void Function(bool v) set) => InkWell(
     onTap: () => setState(() => set(!value)),
@@ -846,7 +913,14 @@ class _RunDialogState extends State<_RunDialog> {
   void _run() {
     widget.onClose();
     widget.onRun?.call();
-    Bist.instance.run(c);
+    final script = _script;
+    if (script != null && script.settings.isNotEmpty) {
+      final chosen = {for (final s in script.settings) s.id: _values[s.id]};
+      if (script.id != null) Bist.instance.lastSettings[script.id!] = chosen;
+      Bist.instance.run(c, settings: chosen);
+    } else {
+      Bist.instance.run(c);
+    }
   }
 
   @override
@@ -855,10 +929,12 @@ class _RunDialogState extends State<_RunDialog> {
     final text = widget.text;
     final c = this.c;
     final units = c is BistSuite ? c.cases : [c as BistCase];
-    final version = bist.appVersion;
     final tester = units.where((u) => u.needsTester).length;
+    final script = _script;
+    final warning = script == null ? null : bist.appWarning(script);
     final info = [
       switch (c) {
+        BistScript() => text.script,
         BistSequence() => text.sequence,
         BistSuite() => text.suite,
         _ => text.test,
@@ -866,9 +942,9 @@ class _RunDialogState extends State<_RunDialog> {
       if (c.id != null) 'id: ${c.id}',
       if (c.isWrites) text.writesInfo,
       if (c.manual != null) text.needsTesterInfo(c.manual!),
-      if (c.minVersion != null || c.maxVersion != null) text.versions(c.minVersion, c.maxVersion),
-      if (version != null && !c.appliesTo(version)) text.notForVersion('$version'),
+      if (c is BistScript && text.scriptInfo(c).isNotEmpty) text.scriptInfo(c),
     ];
+    final settings = script?.settings ?? const <BistSetting>[];
     return GestureDetector(
       onTap: widget.onClose,
       child: Container(
@@ -881,33 +957,42 @@ class _RunDialogState extends State<_RunDialog> {
             constraints: const BoxConstraints(maxWidth: 480),
             child: Material(
               borderRadius: BorderRadius.circular(12),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 8, 8),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('${bist.numberOf(c)}. ${c.name}', style: _rowText.copyWith(fontSize: 15, fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 4),
-                    Text(info.join(' · '), style: _subText),
-                    const SizedBox(height: 2),
-                    // Statistics: tests in this node, how many need a tester (manual / confirm / ask)
-                    Text(text.stats(units.length, tester), style: _subText.copyWith(color: const Color(0xFF444444))),
-                    const SizedBox(height: 8),
-                    _check(text.screenshotOnFailure, bist.screenshots, (v) => bist.screenshots = v),
-                    if (tester > 0) _check(text.skipTester, bist.skipTester, (v) => bist.skipTester = v),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        TextButton(onPressed: widget.onClose, child: Text(text.cancel)),
-                        FilledButton.icon(
-                          onPressed: bist.isRunning ? null : _run,
-                          icon: const Icon(Icons.play_arrow_rounded, size: 20),
-                          label: Text(bist.isRunning ? text.busy : text.run),
-                        ),
+              child: SingleChildScrollView(
+                // many settings: the dialog scrolls instead of overflowing
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 8, 8),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${bist.numberOf(c)}. ${c.name}', style: _rowText.copyWith(fontSize: 15, fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 4),
+                      Text(info.join(' · '), style: _subText),
+                      const SizedBox(height: 2),
+                      // Statistics: tests in this node, how many need a tester (manual / confirm / ask)
+                      Text(text.stats(units.length, tester), style: _subText.copyWith(color: const Color(0xFF444444))),
+                      if (warning != null) Text(warning, style: _subText.copyWith(color: Colors.deepOrange)),
+                      if (settings.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Text(text.runSettings, style: _rowText.copyWith(fontWeight: FontWeight.w600)),
+                        for (final s in settings) _setting(s),
                       ],
-                    ),
-                  ],
+                      const SizedBox(height: 8),
+                      _check(text.screenshotOnFailure, bist.screenshots, (v) => bist.screenshots = v),
+                      if (tester > 0) _check(text.skipTester, bist.skipTester, (v) => bist.skipTester = v),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          TextButton(onPressed: widget.onClose, child: Text(text.cancel)),
+                          FilledButton.icon(
+                            onPressed: bist.isRunning ? null : _run,
+                            icon: const Icon(Icons.play_arrow_rounded, size: 20),
+                            label: Text(bist.isRunning ? text.busy : text.run),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
