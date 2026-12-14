@@ -81,9 +81,10 @@ Save it as a `.bist` file, or use **View JSON for the app** to copy the JSON and
 Open the app and tap the round **BIST** button (drag it anywhere). The BIST box opens over the app:
 
 <p>
-  <img src="docs/images/bist-board.png" alt="BIST box: Test data, Test script, Test result" width="260">
-  <img src="docs/images/bist-sources.png" alt="Script sources in Settings" width="260">
-  <img src="docs/images/bist-add.png" alt="Add a script source: name and URL or script JSON" width="260">
+  <img src="docs/images/bist-board.png" alt="BIST box: Test data, Test script, Test result" width="200">
+  <img src="docs/images/bist-sources.png" alt="Script sources in Settings" width="200">
+  <img src="docs/images/bist-add.png" alt="Add a script source: name and URL or script JSON" width="200">
+  <img src="docs/images/bist-run.png" alt="Run popup: what will run, the run settings (Sign in as), Screenshot on failure, Cancel / Run" width="200">
 </p>
 
 - **The title bar** shows the BIST version, the script source in use and the server. ‹ closes the box; a tap above or

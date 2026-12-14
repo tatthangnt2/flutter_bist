@@ -80,9 +80,10 @@ Lưu thành tệp `.bist`, hoặc dùng **View JSON for the app** để sao ché
 Mở ứng dụng và chạm nút tròn **BIST** (kéo được đi chỗ khác). Bảng BIST mở ra trên ứng dụng:
 
 <p>
-  <img src="docs/images/bist-board.png" alt="Bảng BIST: Test data, Test script, Test result" width="260">
-  <img src="docs/images/bist-sources.png" alt="Nguồn kịch bản trong Cài đặt" width="260">
-  <img src="docs/images/bist-add.png" alt="Thêm nguồn kịch bản: tên và URL hoặc JSON kịch bản" width="260">
+  <img src="docs/images/bist-board.png" alt="Bảng BIST: Test data, Test script, Test result" width="200">
+  <img src="docs/images/bist-sources.png" alt="Nguồn kịch bản trong Cài đặt" width="200">
+  <img src="docs/images/bist-add.png" alt="Thêm nguồn kịch bản: tên và URL hoặc JSON kịch bản" width="200">
+  <img src="docs/images/bist-run.png" alt="Hộp thoại chạy: những gì sẽ chạy, cài đặt lần chạy (Sign in as), Screenshot on failure, Cancel / Run" width="200">
 </p>
 
 - **Thanh tiêu đề** ghi phiên bản BIST, nguồn kịch bản đang dùng và máy chủ. ‹ đóng bảng; chạm vào vùng phía trên hoặc
