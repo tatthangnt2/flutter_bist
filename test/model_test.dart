@@ -8,10 +8,21 @@ List<BistAction> login(String user, String pass) => [
 ];
 
 void main() {
-  final script = BistSuite(
+  final script = BistScript(
     id: 'app',
     name: 'App',
-    pre: [server('DEV')],
+    appIds: {'android:com.example.app': '1.0.21', 'ios:com.example.app': '1.0.21'},
+    publish: 'An',
+    publishDate: '2026-12-14',
+    createDate: '2026-12-01',
+    lastModify: '2026-12-14T09:30:00',
+    data: {'customer': 'BIST shop'},
+    settings: [
+      BistSetting.choice('server', 'Server', ['DEV', 'STAGING'], 'DEV'),
+    ],
+    pre: [
+      BistCase(id: 'server', name: 'Server', steps: [server('{{data.server}}')]),
+    ],
     units: [
       BistSuite(
         id: 'login',
@@ -41,7 +52,6 @@ void main() {
       BistSequence(
         name: 'Leave request',
         writes: true,
-        minVersion: '1.0.20+140',
         units: [
           BistCase(
             name: 'Create',
@@ -52,7 +62,6 @@ void main() {
           ),
           BistCase(
             name: 'Detail',
-            maxVersion: '2.0.0',
             steps: [
               swipe(SwipeDirection.up),
               expectLog('Detail', level: LogLevel.success),
@@ -96,10 +105,6 @@ void main() {
       t.expect(TestVersion.parse('1.0.21').compareTo(TestVersion.parse('1.0.21+1')), 0);
       t.expect(() => TestVersion.parse('1.0'), t.throwsFormatException);
       t.expect(TestVersion.tryFrom('1.2.0-beta', 15).toString(), '1.2.0+15');
-      final seq = script.units[1];
-      t.expect(seq.appliesTo(TestVersion.parse('1.0.20+139')), false);
-      t.expect(seq.appliesTo(TestVersion.parse('1.0.21+1')), true);
-      t.expect((seq as BistSuite).units[1].appliesTo(TestVersion.parse('2.0.1')), false);
     });
 
     t.test('invalid scripts are reported', () {
@@ -131,7 +136,8 @@ void main() {
           {'type': 'case', 'id': 'x', 'name': 'v', 'minVersion': '1.0', 'steps': []},
         ],
       });
-      t.expect(errors, t.hasLength(t.greaterThanOrEqualTo(4)));
+      // minVersion of the old format: ignored (a warning, formatWarnings), not an error
+      t.expect(errors, t.hasLength(t.greaterThanOrEqualTo(3)));
       t.expect(errors.join('\n'), t.contains('unknown command'));
       t.expect(errors.join('\n'), t.contains('is duplicated'));
       t.expect(() => BistSuite.fromJson({'schema': kTestScriptSchema + 1, 'type': 'suite', 'id': 'a', 'name': 'a', 'units': []}), t.throwsUnsupportedError);

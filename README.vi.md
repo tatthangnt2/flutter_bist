@@ -53,14 +53,14 @@ kiểm thử chúng (`cd example && flutter run`, hoặc `flutter test` để ch
 
 ### Bước 2. Viết kịch bản
 
-Mở `bin/editor.html` trong thư mục vừa tải bằng Chrome hoặc Edge (bấm đúp). Tạo một bộ, thêm một bài kiểm thử, rồi viết
+Mở `bin/editor.html` trong thư mục vừa tải bằng Chrome hoặc Edge (bấm đúp). Tạo một kịch bản (ghi kịch bản dành cho ứng dụng nào), thêm một bài kiểm thử, rồi viết
 các bước – editor gợi ý lệnh và báo lỗi ngay khi gõ. Mọi lệnh: [Lệnh](docs/vi/commands.md); thêm về kịch bản:
 [Kịch bản](docs/vi/script.md).
 
 Ví dụ ngắn – đăng nhập với ô trống và kiểm tra thông báo lỗi:
 
 ```ts
-BistSuite({ id: 'login', name: 'Login', locale: 'en', units: [
+BistScript({ id: 'login', name: 'Login', locale: 'en', appIds: { 'android:com.example.app': '1.0.0' }, units: [
   BistCase({ name: 'Missing fields', steps: [
     nav('/login'),
     input('', { id: 'login-user' }),
@@ -87,9 +87,12 @@ Mở ứng dụng và chạm nút tròn **BIST** (kéo được đi chỗ khác)
 
 - **Thanh tiêu đề** ghi phiên bản BIST, nguồn kịch bản đang dùng và máy chủ. ‹ đóng bảng; chạm vào vùng phía trên hoặc
   phía dưới bảng cũng đóng.
-- **Scripts** liệt kê kịch bản đã nạp dạng cây. Giữ lâu một bộ hoặc một bài để chạy (tùy chọn: chụp màn hình khi lỗi, bỏ
-  qua bài cần kiểm thử viên); **▶** chạy tất cả; ☑ **Check scripts** liệt kê các bước mà phần tử không có trên màn hiện
-  tại – hữu ích khi có bản build mới.
+- **Scripts** liệt kê kịch bản đã nạp dạng cây, mỗi kịch bản kèm phiên bản ứng dụng nó viết cho và người xuất bản. Muốn
+  chạy, chạm **▶** trên một dòng (kịch bản, bộ hoặc bài), chạm một bài, giữ lâu một dòng, hoặc chạm **▶** ở tiêu đề
+  Scripts để chạy tất cả. Luôn hiện hộp thoại trước: những gì sẽ chạy, **cài đặt lần chạy** của kịch bản nếu có (tài
+  khoản nào, ngôn ngữ nào…), chụp màn hình khi lỗi, bỏ qua bài cần kiểm thử viên – chỉ khi chạm **Run** mới chạy
+  (**Cancel** thì không chạy gì). ☑ **Check scripts** liệt kê các bước mà phần tử không có trên màn hiện tại – hữu ích
+  khi có bản build mới.
 - **Results** mỗi lần chạy một dòng, kèm cây kết quả: đạt, lỗi, bỏ qua, "cần kiểm thử viên", thời gian và lỗi của từng
   bài. Chạm một bài để xem thư mục và log (mỗi bước một dòng, lỗi, log lỗi của ứng dụng, ảnh chụp bước lỗi). Khi một bước
   cần bạn – `confirm` hoặc `ask` – hộp thoại hiện lên để bạn trả lời.
@@ -149,6 +152,7 @@ giúp AI Agent). BIST không thay unit test; BIST lo các luồng đầu cuối 
 | `lib/flutter_bist.dart` | Thư viện công khai duy nhất: mọi thứ bên dưới đều được export từ đây |
 | `lib/src/bist.dart` | `Bist` (bộ chạy, nguồn kịch bản), `BistSource` |
 | `lib/src/unit.dart` | Cây kịch bản: `BistUnit` / `BistCase` / `BistSuite` / `BistSequence`, kiểm tra hợp lệ |
+| `lib/src/script.dart` | Gốc kịch bản `BistScript` (ứng dụng, thông tin xuất bản, `data`, `settings`, unit `pre` / `after`), `BistSetting`, chuyển định dạng cũ – là `part` của `unit.dart` |
 | `lib/src/action.dart` | Lệnh kịch bản: `BistAction`, các class `<Command>BistAction` và tên lệnh (`tap`, `input`, …) – là `part` của `unit.dart` |
 | `lib/src/provider.dart` | `BistProvider`, `BistToggle`, `BistNavigatorObserver` |
 | `lib/src/bist_view.dart` | `BistView`, `BistView.overlay`, `BistView.units` / `BistView.results`, `BistView.theme`, `BistSettingItem` |

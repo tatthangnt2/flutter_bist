@@ -836,9 +836,10 @@ void main() {
         await tester.pump(const Duration(milliseconds: 50));
       }
       final r = rs!;
-      expect(r.unit, same(top));
+      // A root sequence (old format) is the one unit of its script
+      expect((r.unit as BistScript).wrapped, same(top));
       expect(r.target, same(target));
-      expect(r.children.map((c) => c.unit.name), ['A', 'Inner']);
+      expect(r.find(top)!.children.map((c) => c.unit.name), ['A', 'Inner']);
       expect(r.cases.map((c) => c.status), [BistStatus.passed, BistStatus.passed, BistStatus.failed, BistStatus.skipped]);
       expect(r.find(target)!.status, BistStatus.failed);
       expect(r.status, BistStatus.failed);
@@ -1475,11 +1476,12 @@ void main() {
           ),
         ],
       );
+      // A root suite with pre actions (old format) becomes the one unit of its script: its tests are numbered 1.x
       final w = localeWarnings(g.toRootJson());
       expect(w, [
-        '"W" step pre1: finds by text but no locale is set – add id or locale',
-        '1 "Text" step 1: finds by text but no locale is set – add id or locale',
-        '1 "Text" step 6.e1: finds by text but no locale is set – add id or locale',
+        '1 "W" step pre1: finds by text but no locale is set – add id or locale',
+        '1.1 "Text" step 1: finds by text but no locale is set – add id or locale',
+        '1.1 "Text" step 6.e1: finds by text but no locale is set – add id or locale',
       ]);
       expect(BistSuite.validate(g.toRootJson()), isEmpty, reason: 'warnings only');
     });

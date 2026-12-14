@@ -2,7 +2,7 @@ part of '../flutter_bist.dart';
 
 /// Loads and runs BIST scripts. Use the single instance: `Bist.instance` (static helpers forward to it).
 ///
-/// Scripts (JSON of the script model `src/unit.dart`, the root is a `BistSuite`) are added with [add] / [loadAssets]; [run]
+/// Scripts (JSON of the script model `src/unit.dart`, the root is a [BistScript]) are added with [add] / [loadAssets]; [run]
 /// runs a node and its preconditions, results go to [results]. Agents can run scripts without tapping:
 /// `--dart-define=BIST_RUN_IDS=<id or number>[,...]` (debug / profile builds). Every action also prints a `BIST|{...}` line.
 class Bist extends ChangeNotifier {
@@ -38,6 +38,12 @@ class Bist extends ChangeNotifier {
   /// Token of the MCP server (`--dart-define=BIST_MCP_TOKEN=...`), see [serveMcp]
   // ignore: constant_identifier_names – same name as the --dart-define key
   static const BIST_MCP_TOKEN = String.fromEnvironment('BIST_MCP_TOKEN');
+
+  /// Values of the script settings for runs without the popup (CI, `BIST_RUN_IDS`, MCP without `settings`):
+  /// `--dart-define=BIST_SETTINGS={"account":"review","slow":true}` – a key applies to every script that has a setting
+  /// with that id
+  // ignore: constant_identifier_names – same name as the --dart-define key
+  static const BIST_SETTINGS = String.fromEnvironment('BIST_SETTINGS');
 
   /// Connects BIST to the app; replace it with [init]
   BistProvider provider = BistProvider();
@@ -150,9 +156,9 @@ class Bist extends ChangeNotifier {
     }
   }
 
-  /// Script roots in [text]: one root (`{"schema":…,"type":"suite",…}`, a script file) or a list of them. Checked like the
-  /// script assets; throws [FormatException] with the errors.
-  static List<BistSuite> parseScripts(String text) {
+  /// Scripts in [text]: one script file (`{"schema":5,"type":"script",…}`; the old format with a root suite too) or a
+  /// list of them. Checked like the script assets; throws [FormatException] with the errors.
+  static List<BistScript> parseScripts(String text) {
     final Object? json;
     try {
       json = jsonDecode(text);
@@ -161,11 +167,11 @@ class Bist extends ChangeNotifier {
     }
     final list = json is List ? json : [json];
     if (list.isEmpty) throw const FormatException('No scripts: an empty list');
-    final out = <BistSuite>[];
+    final out = <BistScript>[];
     for (final (i, r) in list.indexed) {
-      if (r is! Map) throw FormatException('Script ${i + 1}: an object like {"schema":$kTestScriptSchema,"type":"suite",…}, not ${r.runtimeType}');
+      if (r is! Map) throw FormatException('Script ${i + 1}: an object like {"schema":$kTestScriptSchema,"type":"script",…}, not ${r.runtimeType}');
       try {
-        out.add(BistSuite.fromJson(Map<String, Object?>.from(r)));
+        out.add(BistScript.fromJson(Map<String, Object?>.from(r)));
       } on UnsupportedError catch (e) {
         throw FormatException('${e.message}');
       }
@@ -208,11 +214,15 @@ class Bist extends ChangeNotifier {
     } else {
       text = json!;
     }
-    final List<BistSuite> roots;
+    final List<BistScript> roots;
     try {
       roots = parseScripts(text);
     } on FormatException catch (e) {
       return e.message;
+    }
+    final id = appId;
+    if (roots.every((r) => !r.isFor(id))) {
+      return 'Not for this app ($id): the scripts are for ${{for (final r in roots) ...r.appIds.keys}.join(', ')}';
     }
     final added = BistSource('s${DateTime.now().microsecondsSinceEpoch}', kind, n, url: uri?.toString(), time: DateTime.now(), suites: roots.length);
     _added.add(added);
@@ -307,18 +317,72 @@ class Bist extends ChangeNotifier {
     if (i >= 0) _added[i] = s;
   }
 
-  void _apply(List<BistSuite> roots, BistSource from) {
+  void _apply(List<BistScript> roots, BistSource from) {
     _scripts
       ..clear()
       ..addAll(roots);
     _source = from;
     for (final r in roots) {
-      for (final w in localeWarnings(r.toRootJson()).take(10)) {
+      for (final w in scriptWarnings(r).take(10)) {
         debugPrint('[BIST] ${r.id}: $w');
       }
     }
     notifyListeners();
   }
+
+  /// Warnings of a loaded script that do not stop it: old format, `minVersion` ignored, not for this app, written for
+  /// another app version, steps that find by text without `locale`
+  List<String> scriptWarnings(BistScript s) => [...s.warnings, ?appWarning(s), ...localeWarnings(s.toRootJson())];
+
+  /// `<platform>:<package>` of the app (`android:vn.butta.app`), `null` when [BistProvider.appPackage] is not given
+  String? get appId {
+    final p = provider.appPackage;
+    return p == null || p.isEmpty ? null : '${provider.platform}:$p';
+  }
+
+  /// Why [s] does not run in this app (`appIds` without this app), `null` = it runs
+  String? notForApp(BistScript s) => s.isFor(appId) ? null : 'Not for this app ($appId): the script is for ${s.appIds.keys.join(', ')}';
+
+  /// Warning when [s] is not for this app, or was written for another version of it (`null`: none)
+  String? appWarning(BistScript s) {
+    final na = notForApp(s);
+    if (na != null) return na;
+    final want = s.versionFor(appId), have = provider.appVersion;
+    if (want == null || have == null) return null;
+    String name(String v) => v.split('+').first.trim();
+    return name(want) == name(have) ? null : 'written for version $want, the app is $have';
+  }
+
+  /// Settings values of a run of [s]: the defaults, then `BIST_SETTINGS`, then [given] (the popup, MCP `run`). Returns
+  /// (values, errors): [given] keys that are not settings of [s] or wrong values are errors.
+  (Map<String, Object?>, List<String>) settingsFor(BistScript s, [Map<String, Object?>? given]) {
+    final values = s.settingDefaults;
+    final errors = <String>[];
+    void put(Map<String, Object?> from, {required bool strict}) {
+      for (final MapEntry(:key, :value) in from.entries) {
+        final setting = s.settings.where((x) => x.id == key).firstOrNull;
+        if (setting == null) {
+          if (strict) errors.add('no setting "$key" in ${s.id} (${s.settings.isEmpty ? 'it has none' : s.settings.map((x) => x.id).join(', ')})');
+          continue;
+        }
+        final (v, err) = setting.parse(value);
+        err == null ? values[key] = v : errors.add(err);
+      }
+    }
+
+    if (BIST_SETTINGS.isNotEmpty) {
+      try {
+        put(Map<String, Object?>.from(jsonDecode(BIST_SETTINGS) as Map), strict: false);
+      } catch (e) {
+        errors.add('BIST_SETTINGS is not a JSON object: $e');
+      }
+    }
+    if (given != null) put(given, strict: true);
+    return (values, errors);
+  }
+
+  /// Settings chosen in the popup last time, by script id (the popup starts from them)
+  final lastSettings = <String, Map<String, Object?>>{};
 
   Future<File> _sourceFile(String name) async {
     final dir = await provider.storageDir();
@@ -394,6 +458,10 @@ class Bist extends ChangeNotifier {
       for (final r in scripts)
         for (final w in localeWarnings(r.toRootJson())) '${r.id}: $w',
     ];
+    final format = [
+      for (final r in scripts)
+        for (final w in [...r.warnings, ?appWarning(r)]) '${r.id}: $w',
+    ];
     return [
       if (missing.isEmpty)
         'screen $screen: every script step checked here is on screen'
@@ -401,6 +469,7 @@ class Bist extends ChangeNotifier {
         'screen $screen: ${missing.length} script steps not on screen',
         ...missing,
       ],
+      if (format.isNotEmpty) ...['scripts: ${format.length} warnings (format, app, version)', ...format],
       if (warnings.isNotEmpty) ...[
         'locale: ${warnings.length} steps find by text in a suite / case without locale (app in "${BistMcpServer._locale(provider) ?? '?'}")',
         ...warnings.take(20),
@@ -437,7 +506,7 @@ class Bist extends ChangeNotifier {
     await server?.close();
   }
 
-  final _scripts = <BistSuite>[];
+  final _scripts = <BistScript>[];
   final _results = <BistResult>[];
   final _lastStatus = Expando<BistStatus>('bistStatus');
   _BistExecutor? _current;
@@ -456,7 +525,7 @@ class Bist extends ChangeNotifier {
   final currentCase = ValueNotifier<BistCase?>(null);
 
   /// Roots of the loaded scripts (one per script file)
-  List<BistSuite> get scripts => List.unmodifiable(_scripts);
+  List<BistScript> get scripts => List.unmodifiable(_scripts);
 
   /// Runs, newest first
   List<BistResult> get results => List.unmodifiable(_results);
@@ -465,8 +534,10 @@ class Bist extends ChangeNotifier {
 
   void _changed() => notifyListeners();
 
-  /// Adds a script tree (replaces the one with the same root id)
-  void add(BistSuite root) {
+  /// Adds a script (replaces the one with the same id). A plain [BistSuite] (the old format) is turned into a script
+  /// ([BistScript.wrap]); running that suite runs the script.
+  void add(BistSuite suite) {
+    final root = BistScript.wrap(suite);
     final i = _scripts.indexWhere((e) => e.id == root.id);
     if (i >= 0) {
       _scripts[i] = root;
@@ -498,14 +569,15 @@ class Bist extends ChangeNotifier {
     for (final key in keys) {
       try {
         final json = Map<String, Object?>.from(jsonDecode(await b.loadString(key)) as Map);
-        add(BistSuite.fromJson(json));
+        final script = BistScript.fromJson(json);
+        add(script);
         count++;
-        // Not errors: steps that find by text in a suite / case without locale fail on a device in another language
-        final warnings = localeWarnings(json);
+        // Not errors: old format, not for this app / version, steps that find by text without locale
+        final warnings = scriptWarnings(script);
         for (final w in warnings.take(10)) {
           debugPrint('[BIST] $key: $w');
         }
-        if (warnings.length > 10) debugPrint('[BIST] $key: … ${warnings.length - 10} more steps find by text without locale');
+        if (warnings.length > 10) debugPrint('[BIST] $key: … ${warnings.length - 10} more warnings');
       } catch (e) {
         debugPrint('[BIST] Skipped $key: $e');
       }
@@ -526,26 +598,32 @@ class Bist extends ChangeNotifier {
     return parts.length == 1 ? root : root.findNumber(parts.skip(1).join('.'));
   }
 
-  /// Number of [c] in the list of scripts (the n-th root → `n`, children → `n.1.2`)
+  /// Number of [c] in the list of scripts (the n-th root → `n`, children → `n.1.2`, the script's pre units → `n.pre1`)
   String numberOf(BistUnit c) {
+    c = _unwrap(c);
     final root = c.path.first;
-    final i = _scripts.indexOf(root as BistSuite) + 1;
+    final i = _scripts.indexWhere((s) => identical(s, root)) + 1;
     return c.number.isEmpty ? '$i' : '$i.${c.number}';
   }
 
+  /// The script made from [c] when [c] is a plain suite given to [add]
+  BistUnit _unwrap(BistUnit c) => c is BistSuite && c is! BistScript && c.parent == null ? _scripts.where((s) => identical(s.wrapped, c)).firstOrNull ?? c : c;
+
   /// Status of the last run of [c] (a test, or a suite: failed if a child failed)
   BistStatus lastStatus(BistUnit c) {
+    c = _unwrap(c);
     if (c is BistCase) return _lastStatus[c] ?? BistStatus.none;
     final all = (c as BistSuite).cases.map(lastStatus).toList();
     if (all.any((e) => e == BistStatus.running)) return BistStatus.running;
     if (all.any((e) => e.isFailure)) return BistStatus.failed;
+    if (all.any((e) => e == BistStatus.blocked)) return BistStatus.blocked;
     if (all.isNotEmpty && all.every((e) => e == BistStatus.passed || e == BistStatus.manual || e == BistStatus.notApplicable)) {
       return all.any((e) => e == BistStatus.passed) ? BistStatus.passed : all.first;
     }
     return BistStatus.none;
   }
 
-  /// App version for `minVersion` / `maxVersion` (`null` = unknown, every script applies)
+  /// App version (`null` = unknown), compared with the version in the script `appIds` (a warning when it differs)
   TestVersion? get appVersion {
     final v = provider.appVersion;
     if (v == null) return null;
@@ -628,7 +706,10 @@ class Bist extends ChangeNotifier {
     return rs;
   }
 
-  Future<BistResult> run(BistUnit c) async {
+  /// [settings]: values of the script settings (the popup, MCP `run`), over the defaults and `BIST_SETTINGS` – wrong
+  /// ones end the run at once with the error ([settingsFor])
+  Future<BistResult> run(BistUnit c, {Map<String, Object?>? settings}) async {
+    c = _unwrap(c);
     final result = BistResult(c.path.first, numberOf(c.path.first), target: c);
     result.node(c, numberOf).fill(numberOf);
     if (_current != null) {
@@ -636,8 +717,18 @@ class Bist extends ChangeNotifier {
       _print({'run': numberOf(c), 'ok': false, 'error': 'Another run is in progress'});
       return result;
     }
+    final script = c.script;
+    final (values, errors) = script == null ? (const <String, Object?>{}, const <String>[]) : settingsFor(script, settings);
+    if (errors.isNotEmpty) {
+      result
+        ..done = true
+        ..error = errors.join('; ');
+      _print({'run': numberOf(c), 'ok': false, 'error': result.error});
+      return result;
+    }
+    if (script != null) result.warnings.addAll([...script.warnings, ?appWarning(script)]);
     _results.insert(0, result);
-    final r = _current = _BistExecutor(this, result);
+    final r = _current = _BistExecutor(this, result, values);
     notifyListeners();
     try {
       // The BIST box (or a popup of it) open over the app would cover every element the steps tap: close it first, like
@@ -670,6 +761,7 @@ class Bist extends ChangeNotifier {
       'ms': result.duration.inMilliseconds,
       'dir': ?result.dir,
       if (r.unusedFiles > 0) 'warn': '${r.unusedFiles} pickFile file(s) never used (no file picker opened after them)',
+      if (result.warnings.isNotEmpty) 'warnings': result.warnings,
     });
     notifyListeners();
     return result;

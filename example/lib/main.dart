@@ -6,7 +6,7 @@ import 'package:flutter_bist/flutter_bist.dart';
 /// `flutter run --dart-define=BIST_RUN_IDS=demo`
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // A plain Flutter app needs no more than the default BistProvider; DemoProvider only adds a test toggle.
+  // A plain Flutter app needs no more than the default BistProvider; DemoProvider only adds a test toggle and the version.
   // showBistOverlay: true would show the BIST button in release builds too (or --dart-define=SHOW_BIST_OVERLAY=true).
   await Bist.init(provider: DemoProvider(), scriptAssets: 'assets/bist/');
   runApp(const DemoApp());
@@ -17,6 +17,11 @@ Future<void> main() async {
 final orderCount = ValueNotifier(false);
 
 class DemoProvider extends BistProvider {
+  /// Compared with the version in the scripts' appIds (another version: a warning). An app with package_info_plus also
+  /// gives `appPackage` (then scripts for other apps are "Not applicable").
+  @override
+  String? get appVersion => '1.0.0+1';
+
   @override
   List<BistToggle> get toggles => [BistToggle('order-count', 'Order count above the list', read: () => orderCount.value, write: (on) => orderCount.value = on)];
 }

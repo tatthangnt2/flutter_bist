@@ -232,10 +232,17 @@ class BistMcpServer {
     _tool('get_script', 'The JSON of one node (its steps, pre / after actions, children).', {'node': _node}, ['node']),
     _tool(
       'run',
-      'Runs a node (a test or a suite) with the preconditions of its suites and the items before it in a sequence. '
-          'Waits for the end and returns the result tree (status, error, screen texts, folder and files of each test).',
+      'Runs a node (a script, a suite or a test) with the pre units of its script, the preconditions of its suites and the '
+          'items before it in a sequence. Waits for the end and returns the result tree (status, error, screen texts, folder '
+          'and files of each test).',
       {
         'node': _node,
+        'settings': {
+          'type': 'object',
+          'description':
+              'Values of the script settings (see list_scripts / get_script), e.g. {"account":"review","slow":true}; '
+              'the others keep their default. Steps read them as {{data.<id>}}',
+        },
         'wait': {'type': 'boolean', 'description': 'Wait for the end (default true); false: start and return, then call results'},
         'skipTester': {'type': 'boolean', 'description': 'Skip tests that need a tester (confirm / ask), default true'},
       },
@@ -333,6 +340,7 @@ class BistMcpServer {
         return _json({
           'app': p.appName,
           'version': p.appVersion,
+          'appId': ?bist.appId,
           'device': p.deviceName,
           'server': p.serverName,
           'production': p.isProduction,
@@ -359,7 +367,17 @@ class BistMcpServer {
         return _json(_find(a['node']).toJson());
       case 'run':
         final node = _find(a['node']);
-        return _run(node, wait: a['wait'] != false, skipTester: a['skipTester'] != false);
+        final given = a['settings'];
+        if (given != null && given is! Map) throw const _ToolError('settings: an object {"<setting id>": value}');
+        final settings = given == null ? null : Map<String, Object?>.from(given as Map);
+        final script = node.script;
+        if (script != null) {
+          final (_, errors) = bist.settingsFor(script, settings);
+          if (errors.isNotEmpty) throw _ToolError('Not run: ${errors.join('; ')}');
+        } else if (settings != null && settings.isNotEmpty) {
+          throw const _ToolError('Not run: this node has no script settings');
+        }
+        return _run(node, wait: a['wait'] != false, skipTester: a['skipTester'] != false, settings: settings);
       case 'run_steps':
         final (steps, renamed, errors) = _readSteps(a);
         if (errors.isNotEmpty) {
@@ -367,11 +385,11 @@ class BistMcpServer {
           final msg = ['Steps not run – fix and call run_steps again:', ...errors, if (renamed.isNotEmpty) 'renamed: ${renamed.join(', ')}'].join('\n');
           return _withScreen(_text(msg, error: true), a, quiet: a['find'] == null && a['only'] == null, header: 'Screen now:');
         }
-        final BistSuite root;
+        final BistScript root;
         try {
-          root = BistSuite.fromJson({
+          root = BistScript.fromJson({
             'schema': kTestScriptSchema,
-            'type': 'suite',
+            'type': 'script',
             'id': 'mcp',
             'name': 'MCP',
             'units': [
@@ -529,6 +547,7 @@ class BistMcpServer {
 
   void _outline(BistUnit u, int level, int depth, List<String> lines) {
     final type = switch (u) {
+      BistScript() => 'script',
       BistSequence() => 'sequence',
       BistSuite() => 'suite',
       _ => 'case',
@@ -538,7 +557,15 @@ class BistMcpServer {
       if (u.writes) 'writes',
       if (u is BistCase && u.needsTester) 'tester',
       if (u.manual != null) 'manual',
-      if (u.minVersion != null || u.maxVersion != null) 'version ${u.minVersion ?? ''}..${u.maxVersion ?? ''}',
+      if (u.data.isNotEmpty) 'data: ${u.data.keys.join(', ')}',
+      if (u is BistScript) ...[
+        if (u.appIds.isNotEmpty) 'apps: ${u.appIds.entries.map((e) => e.value.isEmpty ? e.key : '${e.key} ${e.value}').join(', ')}',
+        if (u.publish != null || u.publishDate != null) 'published ${[?u.publish, ?u.publishDate].join(' ')}',
+        if (u.lastModify != null) 'modified ${u.lastModify}',
+        if (u.settings.isNotEmpty) 'settings: ${u.settings.map((x) => '${x.id}=${x.defaultValue}').join(', ')}',
+        if (u.oldFormat) 'old format',
+        ?bist.appWarning(u),
+      ],
     ];
     lines.add(
       '${'  ' * level}${bist.numberOf(u)} [$type] ${u.name}'
@@ -547,7 +574,7 @@ class BistMcpServer {
       '${flags.isEmpty ? '' : ' {${flags.join(', ')}}'}',
     );
     if (u is BistSuite && level < depth) {
-      for (final c in u.units) {
+      for (final c in u.allUnits) {
         _outline(c, level + 1, depth, lines);
       }
     }
@@ -593,11 +620,11 @@ class BistMcpServer {
     };
   }
 
-  Future<Map<String, Object?>> _run(BistUnit node, {required bool wait, required bool skipTester}) async {
+  Future<Map<String, Object?>> _run(BistUnit node, {required bool wait, required bool skipTester, Map<String, Object?>? settings}) async {
     if (bist.isRunning) throw const _ToolError('Another run is in progress – wait for it (results) and try again');
     final before = bist.skipTester;
     bist.skipTester = skipTester;
-    final future = bist.run(node).whenComplete(() => bist.skipTester = before);
+    final future = bist.run(node, settings: settings).whenComplete(() => bist.skipTester = before);
     if (!wait) {
       unawaited(future);
       return _text('Started ${bist.numberOf(node)} "${node.name}" – call results (run 0) to follow it');
@@ -630,7 +657,7 @@ class BistMcpServer {
       } catch (_) {}
     }
     return {
-      if (root) ...{'target': bist.numberOf(r.target), 'done': r.done, 'counts': _counts(r)},
+      if (root) ...{'target': bist.numberOf(r.target), 'done': r.done, 'counts': _counts(r), if (r.warnings.isNotEmpty) 'warnings': r.warnings},
       'number': r.number,
       'name': r.unit.name,
       'id': ?r.unit.id,

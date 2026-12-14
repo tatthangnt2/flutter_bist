@@ -111,8 +111,25 @@ class BistProvider {
   /// The app is started and shows its first screen – `BIST_RUN_IDS` auto runs wait for this
   bool get isReady => WidgetsBinding.instance.rootElement != null && Bist.navigatorObserver.navigator != null;
 
-  /// App version `1.2.0+15` for `minVersion` / `maxVersion` (`null` = unknown, every script applies)
+  /// App version `1.2.0+15` (`null` = unknown): a script written for another version (its `appIds`) gets a warning
   String? get appVersion => null;
+
+  /// Package name / bundle id of the app (`vn.butta.app`; on the web any name, the same as in the scripts' `appIds`).
+  /// With it a script whose `appIds` list other apps only is "Not applicable"; `null` (default): every script runs.
+  /// With package_info_plus: `String? get appPackage => _info.packageName;`
+  String? get appPackage => null;
+
+  /// Platform part of the `appIds` keys: `android`, `ios`, `web`, `macos`, `windows`, `linux`
+  String get platform => kIsWeb
+      ? 'web'
+      : switch (defaultTargetPlatform) {
+          TargetPlatform.android => 'android',
+          TargetPlatform.iOS => 'ios',
+          TargetPlatform.macOS => 'macos',
+          TargetPlatform.windows => 'windows',
+          TargetPlatform.linux => 'linux',
+          TargetPlatform.fuchsia => 'fuchsia',
+        };
 
   /// App name shown in the [BistView] header (`null` = not shown)
   String? get appName => null;

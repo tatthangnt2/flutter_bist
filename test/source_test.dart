@@ -83,15 +83,15 @@ void main() {
   test('starts with the app scripts', () {
     expect(ids(), ['app']);
     expect(Bist.instance.source.kind, BistSourceKind.app);
-    expect(const BistLocalizations().sourceLine(Bist.instance.source), 'in the app · 1 suite');
-    expect(const BistLocalizationVi().sourceLine(Bist.instance.source), 'trong app · 1 bộ');
+    expect(const BistLocalizations().sourceLine(Bist.instance.source), 'in the app · 1 script');
+    expect(const BistLocalizationVi().sourceLine(Bist.instance.source), 'trong app · 1 kịch bản');
   });
 
   test('add pasted JSON: one root or a list; invalid JSON / script / name adds nothing and keeps the scripts', () async {
     expect(await Bist.instance.addSource(name: 'Mine', json: '[${_suite('p1')},${_suite('p2')}]'), isNull);
     expect(ids(), ['p1', 'p2']);
     expect(Bist.instance.source.kind, BistSourceKind.paste);
-    expect(const BistLocalizations().sourceLine(Bist.instance.source), matches(RegExp(r'^Mine · pasted \d\d:\d\d · 2 suites$')));
+    expect(const BistLocalizations().sourceLine(Bist.instance.source), matches(RegExp(r'^Mine · pasted \d\d:\d\d · 2 scripts$')));
     expect(Bist.instance.sources.map((s) => s.name), ['App', 'Mine']);
 
     expect(await Bist.instance.addSource(name: 'Bad', json: '{oops'), startsWith('Not JSON'));
@@ -135,7 +135,7 @@ void main() {
     expect(await Bist.instance.addSource(name: 'Staging', url: 'https://example.com/bist/v2/s.json'), isNull);
     expect(ids(), ['u1']);
     expect(Bist.instance.source.shortUrl, 'example.com/…/s.json');
-    expect(const BistLocalizations().sourceLine(Bist.instance.source), 'Staging · URL · 1 suite');
+    expect(const BistLocalizations().sourceLine(Bist.instance.source), 'Staging · URL · 1 script');
 
     expect(await Bist.instance.addSource(name: 'Missing', url: 'https://example.com/missing.json'), contains('HTTP 404'));
     expect(ids(), ['u1'], reason: 'a failed download adds nothing');
@@ -150,7 +150,7 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 50)); // the background download fails
     expect(ids(), ['u1']);
     expect(Bist.instance.source.savedCopy, isTrue);
-    expect(const BistLocalizationVi().sourceLine(Bist.instance.source), matches(RegExp(r'^Staging · URL · 1 bộ · bản lưu lúc \d\d:\d\d$')));
+    expect(const BistLocalizationVi().sourceLine(Bist.instance.source), matches(RegExp(r'^Staging · URL · 1 kịch bản · bản lưu lúc \d\d:\d\d$')));
 
     Bist.instance.download = (_) async => _suite('u2');
     await Bist.init(provider: _Provider(storage), scriptAssets: 'assets/bist/', bundle: _Bundle(), dartDefine: false);

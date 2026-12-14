@@ -1,10 +1,11 @@
 /// BIST script model – pure Dart (no Flutter import inside), exported by `package:flutter_bist/flutter_bist.dart`.
 ///
-/// A script is a tree: [BistSuite] (children are independent) / [BistSequence] (children run in order) containing
-/// [BistCase]s (one test with a list of [BistAction]s) or sub-groups. Every node is a [BistUnit] with an optional `id`,
-/// `pre` / `after` (preconditions / cleanup), `writes`, `manual` and `minVersion` / `maxVersion` (`1.0.0+10`).
-/// One script file = one root [BistSuite]. The in-app runner (`package:flutter_bist/flutter_bist.dart`) reads the same JSON
-/// back with these classes ([BistSuite.fromJson]).
+/// One script file = one [BistScript]: who / which app it is for (`appIds`, `publish`, dates), its `data` and `settings`,
+/// units run once before / after the whole script (`pre` / `after`) and its tree of [units]: [BistSuite] (children are
+/// independent) / [BistSequence] (children run in order) containing [BistCase]s (one test with a list of [BistAction]s)
+/// or sub-groups. Every node is a [BistUnit] with an optional `id`, `data`, `pre` / `after` actions (preconditions /
+/// cleanup), `writes`, `manual`, `locale`, `tags`. The in-app runner (`package:flutter_bist/flutter_bist.dart`) reads the
+/// same JSON back with these classes ([BistScript.fromJson]; the old format – a root `BistSuite`, schema 4 – too).
 ///
 /// **Finding widgets:** every command that finds a widget accepts the properties below; the widget must match **all** of
 /// the properties given:
@@ -25,7 +26,7 @@
 ///   tap(text: 'SIGN IN', type: WidgetType.button),
 /// ];
 ///
-/// final script = BistSuite(id: 'login', name: 'Login', units: [
+/// final script = BistScript(id: 'login', name: 'Login', appIds: {'android:com.example.app': '1.2.0'}, units: [
 ///   BistCase(name: 'Missing fields', steps: [...login('', ''), expect(text: 'Please enter username and password.')]),
 ///   BistCase(id: 'login.admin', name: 'Admin', steps: [
 ///     ...login(tc('Admin', 'userName'), tc('Admin', 'password')),
@@ -40,12 +41,15 @@ library;
 import 'dart:convert';
 import 'dart:math' as math;
 
-import '../flutter_bist.dart' show TestVersion;
-
 part 'action.dart';
+part 'script.dart';
 
-/// JSON format version. The runner skips scripts with a higher number ("needs a newer app").
-const kTestScriptSchema = 4;
+/// JSON format version. The runner skips scripts with a higher number ("needs a newer app"). 5: the root is a
+/// [BistScript]; 4 (old format: the root is a `BistSuite` / `BistSequence`) is still read, see [BistScript.fromJson].
+const kTestScriptSchema = 5;
+
+/// Schema of the old format (root `BistSuite`), still read and converted ([BistScript.fromJson], `flutter_bist:migrate`)
+const kOldScriptSchema = 4;
 
 /// Kind of widget for the `type` property
 /// Kind of widget for `type:` ([BistProvider.widgetOf] decides which widgets are which).
@@ -78,7 +82,7 @@ const _opt = ['timeout', 'note', 'shot', 'onError'];
 const _fieldState = ['enabled', 'value', 'focused', 'obscured', 'maxLength', 'count', 'checked', 'selected'];
 
 /// Reserved variable names (not allowed for `randInt` / `randText` / …)
-const _reservedVars = ['now', 'date', 'tc', 'i'];
+const _reservedVars = ['now', 'date', 'tc', 'i', 'data', 'env'];
 
 /// Required / optional fields of each command (besides [_opt]); `find`: the command finds a widget
 const _fields = <String, ({List<String> main, List<String> extra, bool find})>{
@@ -142,8 +146,12 @@ final List<String> kFindCommands = List.unmodifiable([
 /// - `{{date}}`, `{{date:+1}}`, `{{date:-2}}` – today ± n days, `dd/MM/yyyy`
 /// - `{{i}}` – current iteration of [loop]
 /// - `{{env:<key>}}` – user / app / server info (see [getEnv]), used directly without a variable
+/// - `{{data.<key>}}` – a value of `data` (script → suite → case, the nearest wins; the chosen `settings` win over all),
+///   `{{data.user.name}}` reads inside an object, see [dataValue]
 /// - `{{<name>}}` – variables created by [randInt] / [randText] / [getText] / [getLog] / [getEnv] / [ask]
-final kTestValuePattern = RegExp(r'\{\{(tc:[^{}]+|env:[^{}]+|date(?::[+-](?:\d+|[A-Za-z_][A-Za-z0-9_]*))?(?:\|[dMy/.\- ]+)?|[A-Za-z_][A-Za-z0-9_]*)\}\}');
+final kTestValuePattern = RegExp(
+  r'\{\{(tc:[^{}]+|env:[^{}]+|data\.[A-Za-z0-9_.\-]+|date(?::[+-](?:\d+|[A-Za-z_][A-Za-z0-9_]*))?(?:\|[dMy/.\- ]+)?|[A-Za-z_][A-Za-z0-9_]*)\}\}',
+);
 
 /// Secret-looking keys / paths – [getEnv], [getLog] and `{{env:...}}` refuse them (no tokens, passwords in results)
 final kSecretPattern = RegExp(
@@ -157,6 +165,13 @@ String tc(String group, String field) => '{{tc:$group.$field}}';
 
 /// Environment info used directly in text, e.g. `expect(text: env('user.name'))` (see [getEnv])
 String env(String key) => '{{env:$key}}';
+
+/// A value of `data` used in text: `input(dataValue('customer'), id: 'name')` → `{{data.customer}}`. Never put
+/// passwords or codes in `data` (the script is plain text): use [tc].
+String dataValue(String key) => '{{data.$key}}';
+
+/// Keys of `data` / ids of `settings`: letters, digits, `_`, `-` (a dot reads inside an object: `{{data.user.name}}`)
+final kDataKeyPattern = RegExp(r'^[A-Za-z_][A-Za-z0-9_-]*$');
 
 /// Language code of `locale`: `vi`, `en`, `en-US`, `zh-Hant-TW` (`_` is accepted for `-`)
 final kLocalePattern = RegExp(r'^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})*$');
@@ -205,32 +220,38 @@ List<String> localeWarnings(Map json) {
   void visit(Map u, String p, bool hasLocale) {
     final has = hasLocale || u['locale'] is String;
     final where = [if (p.isNotEmpty) p, if (u['name'] is String) '"${u['name']}"'].join(' ');
-    if (!has) {
+    final script = u['type'] == 'script';
+    if (!has && !script) {
       actions(u['pre'], where, 'pre');
       actions(u['after'], where, 'after');
       actions(u['steps'], where, '');
     }
-    final units = u['units'];
-    if (units is List) {
-      for (var i = 0; i < units.length; i++) {
-        if (units[i] is Map) visit(units[i] as Map, p.isEmpty ? '${i + 1}' : '$p.${i + 1}', has);
+    void children(String key, String Function(int i) number) {
+      final list = u[key];
+      if (list is! List) return;
+      for (var i = 0; i < list.length; i++) {
+        if (list[i] is Map) visit(list[i] as Map, number(i), has);
       }
     }
+
+    if (script) {
+      children('pre', (i) => 'pre${i + 1}');
+      children('after', (i) => 'after${i + 1}');
+    }
+    children('units', (i) => p.isEmpty ? '${i + 1}' : '$p.${i + 1}');
   }
 
   visit(json, '', false);
   return w;
 }
 
-/// A node of the script tree: [BistCase], [BistSuite], [BistSequence]
+/// A node of the script tree: [BistCase], [BistSuite], [BistSequence] (and the root [BistScript])
 abstract class BistUnit {
   final String name;
 
   /// For calling it again (`runTest(id)`) and running it alone (`--dart-define=BIST_RUN_IDS=<id>`); unique in the whole tree
-  final String? id;
-
-  /// Only runs when the app version is within [minVersion]..[maxVersion] (inclusive, `1.0.0+10`); otherwise "Not applicable"
-  final String? minVersion, maxVersion;
+  String? get id => _id;
+  String? _id;
 
   /// A case that can't be automated (the reason): still shown in the tree, reported as "Needs a tester", not a failure
   final String? manual;
@@ -247,37 +268,48 @@ abstract class BistUnit {
   /// test with a tag by `--dart-define=BIST_RUN_TAGS=smoke` ([Bist.findTagged]); written to `junit.xml`.
   final List<String> tags;
 
+  /// Values the steps use as `{{data.<key>}}` (customer name, product, amount…): merged from the script down to this
+  /// node, the nearest wins ([effectiveData]). Plain text in the script file – passwords and codes go through `tc()`.
+  final Map<String, Object?> data;
+
   /// Preconditions (best written as "check first, act only if missing") and cleanup (runs even after a failure).
   /// On a [BistSuite]: before / after **each** child; on a [BistSequence]: once before / after the whole sequence.
+  /// (On the root [BistScript] these are empty: its `pre` / `after` are units, [BistScript.preUnits].)
   final List<BistAction> pre, after;
 
   BistSuite? _parent;
 
   BistUnit._(
     this.name,
-    this.id,
-    this.minVersion,
-    this.maxVersion,
+    this._id,
     this.manual,
     this.writes,
     List<BistAction>? pre,
     List<BistAction>? after,
-    List<String>? tags, [
+    List<String>? tags,
     this.locale,
-  ]) : pre = List.unmodifiable(pre ?? const []),
-       after = List.unmodifiable(after ?? const []),
-       tags = List.unmodifiable(tags ?? const []);
+    Map<String, Object?>? data,
+  ) : pre = List.unmodifiable(pre ?? const []),
+      after = List.unmodifiable(after ?? const []),
+      tags = List.unmodifiable(tags ?? const []),
+      data = Map.unmodifiable(data ?? const {});
 
   BistSuite? get parent => _parent;
 
   /// From the root to this node
   List<BistUnit> get path => [...?_parent?.path, this];
 
-  /// Number by position, e.g. `2.1.3` (the root has no number)
+  /// The script file this node belongs to (`null` for a tree not added as a [BistScript])
+  BistScript? get script {
+    final root = path.first;
+    return root is BistScript ? root : null;
+  }
+
+  /// Number by position, e.g. `2.1.3` (the root has no number); units of the script's `pre` / `after`: `pre1`, `after2.1`
   String get number {
     final p = _parent;
     if (p == null) return '';
-    final n = '${p.units.indexOf(this) + 1}';
+    final n = p is BistScript ? p._childNumber(this) : '${p.units.indexWhere((u) => identical(u, this)) + 1}';
     return p.number.isEmpty ? n : '${p.number}.$n';
   }
 
@@ -290,12 +322,9 @@ abstract class BistUnit {
   /// [tags] of this node and every parent
   Set<String> get allTags => {...?_parent?.allTags, ...tags};
 
-  /// Whether [version] is within the version range of this node and every parent
-  bool appliesTo(TestVersion version) {
-    if (minVersion != null && version.compareTo(TestVersion.parse(minVersion!)) < 0) return false;
-    if (maxVersion != null && version.compareTo(TestVersion.parse(maxVersion!)) > 0) return false;
-    return _parent?.appliesTo(version) ?? true;
-  }
+  /// [data] of the script, its suites and this node merged (`{...parent, ...child}`: the nearest wins). The runner adds
+  /// the chosen `settings` of the script on top.
+  Map<String, Object?> get effectiveData => {...?_parent?.effectiveData, ...data};
 
   /// Node with [id] in this subtree (including itself)
   BistUnit? findId(String id);
@@ -309,34 +338,33 @@ abstract class BistUnit {
     'type': _type,
     if (id != null) 'id': id,
     'name': name,
-    if (minVersion != null) 'minVersion': minVersion,
-    if (maxVersion != null) 'maxVersion': maxVersion,
     if (manual != null) 'manual': manual,
     if (writes) 'writes': true,
     if (locale != null) 'locale': locale,
     if (tags.isNotEmpty) 'tags': tags,
+    if (data.isNotEmpty) 'data': data,
     if (pre.isNotEmpty) 'pre': pre.map((e) => e.toJson()).toList(),
     if (after.isNotEmpty) 'after': after.map((e) => e.toJson()).toList(),
   };
 
-  /// Reads a node (already checked by [BistSuite.validate])
+  /// Reads a node (already checked by [BistScript.validate]); `minVersion` / `maxVersion` of the old format are ignored
   static BistUnit _fromValidJson(Map json) {
     List<BistAction>? actions(String k) => json[k] == null ? null : BistAction._actions(json[k]);
     final type = json['type'];
-    final name = json['name'] as String, id = json['id'] as String?, minV = json['minVersion'] as String?, maxV = json['maxVersion'] as String?;
+    final name = json['name'] as String, id = json['id'] as String?;
     final manual = json['manual'] as String?, writes = json['writes'] == true;
     final tags = (json['tags'] as List?)?.cast<String>();
     final locale = json['locale'] as String?;
+    final data = json['data'] == null ? null : Map<String, Object?>.from(json['data'] as Map);
     if (type == 'case') {
       return BistCase(
         name: name,
         id: id,
-        minVersion: minV,
-        maxVersion: maxV,
         manual: manual,
         writes: writes,
         tags: tags,
         locale: locale,
+        data: data,
         pre: actions('pre'),
         after: actions('after'),
         steps: actions('steps') ?? const [],
@@ -347,12 +375,11 @@ abstract class BistUnit {
         ? BistSequence(
             name: name,
             id: id,
-            minVersion: minV,
-            maxVersion: maxV,
             manual: manual,
             writes: writes,
             tags: tags,
             locale: locale,
+            data: data,
             pre: actions('pre'),
             after: actions('after'),
             units: units,
@@ -360,12 +387,11 @@ abstract class BistUnit {
         : BistSuite(
             name: name,
             id: id,
-            minVersion: minV,
-            maxVersion: maxV,
             manual: manual,
             writes: writes,
             tags: tags,
             locale: locale,
+            data: data,
             pre: actions('pre'),
             after: actions('after'),
             units: units,
@@ -391,17 +417,16 @@ class BistCase extends BistUnit {
   BistCase({
     required String name,
     String? id,
-    String? minVersion,
-    String? maxVersion,
     String? manual,
     bool writes = false,
     List<String>? tags,
     String? locale,
+    Map<String, Object?>? data,
     List<BistAction>? pre,
     List<BistAction>? after,
     List<BistAction> steps = const [],
   }) : steps = List.unmodifiable(steps),
-       super._(name, id, minVersion, maxVersion, manual, writes, pre, after, tags, locale);
+       super._(name, id, manual, writes, pre, after, tags, locale, data);
 
   @override
   String get _type => 'case';
@@ -417,24 +442,24 @@ class BistCase extends BistUnit {
 }
 
 /// Suite: children [units] are independent – a failing child doesn't block the others; the suite's [pre] / [after] run
-/// before / after **each** child. A script file is one root [BistSuite]: `void main() => script.printJson();`
+/// before / after **each** child. The root of a script file is a [BistScript] (a plain `BistSuite` root is the old
+/// format: [Bist.add] and [BistScript.fromJson] turn it into a script).
 class BistSuite extends BistUnit {
   final List<BistUnit> units;
 
   BistSuite({
     required String name,
     String? id,
-    String? minVersion,
-    String? maxVersion,
     String? manual,
     bool writes = false,
     List<String>? tags,
     String? locale,
+    Map<String, Object?>? data,
     List<BistAction>? pre,
     List<BistAction>? after,
     required List<BistUnit> units,
   }) : units = List.unmodifiable(units),
-       super._(name, id, minVersion, maxVersion, manual, writes, pre, after, tags, locale) {
+       super._(name, id, manual, writes, pre, after, tags, locale, data) {
     for (final c in units) {
       c._parent = this;
     }
@@ -443,7 +468,10 @@ class BistSuite extends BistUnit {
   @override
   String get _type => 'suite';
 
-  /// Every [BistCase] in the suite, in order
+  /// Every child: [units] (a [BistScript] also has its `pre` units first and `after` units last)
+  List<BistUnit> get allUnits => units;
+
+  /// Every [BistCase] in [units], in order (not those of a script's `pre` / `after`)
   List<BistCase> get cases => [
     for (final c in units) ...(c is BistSuite ? c.cases : [c as BistCase]),
   ];
@@ -451,7 +479,7 @@ class BistSuite extends BistUnit {
   @override
   BistUnit? findId(String id) {
     if (this.id == id) return this;
-    for (final c in units) {
+    for (final c in allUnits) {
       final rs = c.findId(id);
       if (rs != null) return rs;
     }
@@ -461,7 +489,7 @@ class BistSuite extends BistUnit {
   @override
   BistUnit? findNumber(String number) {
     if (this.number == number) return this;
-    for (final c in units) {
+    for (final c in allUnits) {
       final rs = c.findNumber(number);
       if (rs != null) return rs;
     }
@@ -471,29 +499,24 @@ class BistSuite extends BistUnit {
   @override
   Map<String, Object?> toJson() => {...super.toJson(), 'units': units.map((e) => e.toJson()).toList()};
 
-  /// JSON of the script file (root, with `schema`)
-  Map<String, Object?> toRootJson() => {'schema': kTestScriptSchema, ...toJson()};
+  /// JSON of the script file (root, with `schema`): this suite as the root of a script ([migrateScriptJson])
+  Map<String, Object?> toRootJson() => migrateScriptJson({'schema': kOldScriptSchema, ...toJson()});
 
   String encode() => const JsonEncoder.withIndent('  ').convert(toRootJson());
 
   /// Prints the JSON – `void main() => script.printJson();`. Throws instead of printing when the script is invalid.
   void printJson() {
-    final errors = validate(toRootJson());
+    final json = toRootJson();
+    final errors = BistScript.validate(json);
     if (errors.isNotEmpty) throw ArgumentError('$name:\n${errors.join('\n')}');
     // ignore: avoid_print
-    print(encode());
+    print(const JsonEncoder.withIndent('  ').convert(json));
   }
 
-  /// Reads a script file's JSON. Invalid → [FormatException]; `schema` above [kTestScriptSchema] → [UnsupportedError].
-  factory BistSuite.fromJson(Map<String, Object?> json) {
-    final schema = json['schema'];
-    if (schema is int && schema > kTestScriptSchema) throw UnsupportedError('Needs a newer app (schema $schema)');
-    final errors = validate(json);
-    if (errors.isNotEmpty) throw FormatException('${json['id'] ?? json['name']}:\n${errors.join('\n')}');
-    return BistUnit._fromValidJson(json) as BistSuite;
-  }
+  /// Reads a script file's JSON (new or old format) – same as [BistScript.fromJson]
+  factory BistSuite.fromJson(Map<String, Object?> json) = BistScript.fromJson;
 
-  factory BistSuite.decode(String source) => BistSuite.fromJson(Map<String, Object?>.from(jsonDecode(source) as Map));
+  factory BistSuite.decode(String source) = BistScript.decode;
 
   /// Ids called with `runTest` in the whole tree
   Set<String> get runTests {
@@ -509,7 +532,7 @@ class BistSuite extends BistUnit {
       actions(c.pre);
       actions(c.after);
       if (c is BistCase) actions(c.steps);
-      if (c is BistSuite) c.units.forEach(visit);
+      if (c is BistSuite) c.allUnits.forEach(visit);
     }
 
     visit(this);
@@ -521,50 +544,39 @@ class BistSuite extends BistUnit {
     final rs = <String>{};
     void visit(BistUnit c) {
       if (c.id != null) rs.add(c.id!);
-      if (c is BistSuite) c.units.forEach(visit);
+      if (c is BistSuite) c.allUnits.forEach(visit);
     }
 
     visit(this);
     return rs;
   }
 
-  /// Checks a script file's JSON, returns the errors (empty = valid). [fileName]: also checks the root `id` equals the file name.
-  static List<String> validate(Map<String, Object?> json, {String? fileName}) {
-    final e = <String>[];
-    if (json['schema'] != kTestScriptSchema) e.add('schema must be $kTestScriptSchema');
-    if (json['type'] != 'suite' && json['type'] != 'sequence') e.add('the root must be a BistSuite / BistSequence');
-    if (fileName != null) {
-      final base = fileName.replaceAll(RegExp(r'^.*[\\/]'), '').replaceAll(RegExp(r'\.(dart|m?js|ts|json|bist)$'), '');
-      if (base != json['id']) e.add('root id "${json['id']}" differs from the file name "$base"');
-    }
-    final ids = <String>{};
-    _validateCase(json, 'Root', ids, e, root: true);
-    return e;
-  }
+  /// Checks a script file's JSON – same as [BistScript.validate]
+  static List<String> validate(Map<String, Object?> json, {String? fileName}) => BistScript.validate(json, fileName: fileName);
 }
 
 /// Group that runs **in order**: a child relies on the previous ones (same `{{now}}`); after a failure the remaining
 /// children are skipped. Running one child alone runs the children before it first. [pre] / [after] run once.
 class BistSequence extends BistSuite {
-  BistSequence({
-    required super.name,
-    super.id,
-    super.minVersion,
-    super.maxVersion,
-    super.manual,
-    super.writes,
-    super.tags,
-    super.locale,
-    super.pre,
-    super.after,
-    required super.units,
-  });
+  BistSequence({required super.name, super.id, super.manual, super.writes, super.tags, super.locale, super.data, super.pre, super.after, required super.units});
 
   @override
   String get _type => 'sequence';
 }
 
-void _validateCase(Object? raw, String p, Set<String> ids, List<String> e, {bool root = false}) {
+void _validateData(Object? data, String where, List<String> e) {
+  if (data == null) return;
+  if (data is! Map) {
+    e.add('$where: data must be an object, e.g. {"customer": "BIST shop"}');
+    return;
+  }
+  for (final k in data.keys) {
+    if (k is! String || !kDataKeyPattern.hasMatch(k)) e.add('$where: data key "$k" may only contain letters, digits, _ and -');
+  }
+}
+
+/// [old]: the old format (schema 4) – `minVersion` / `maxVersion` are allowed there (ignored, a warning)
+void _validateCase(Object? raw, String p, Set<String> ids, List<String> e, {bool root = false, bool old = false}) {
   if (raw is! Map) {
     e.add('$p: must be a BistCase / BistSuite / BistSequence');
     return;
@@ -581,35 +593,29 @@ void _validateCase(Object? raw, String p, Set<String> ids, List<String> e, {bool
   } else if (root) {
     e.add('$where: the root needs an id (same as the file name)');
   }
-  for (final k in const ['minVersion', 'maxVersion']) {
-    final v = raw[k];
-    if (v != null && (v is! String || !TestVersion.isValid(v))) e.add('$where: $k must look like 1.0.0+10');
-  }
-  if (raw['manual'] != null && raw['manual'] is! String) e.add('$where: manual must be a string (the reason)');
-  if (raw['writes'] != null && raw['writes'] is! bool) e.add('$where: writes must be true | false');
-  final locale = raw['locale'];
-  if (locale != null && (locale is! String || !kLocalePattern.hasMatch(locale))) e.add('$where: locale must be a language code like vi, en or en-US');
-  final tags = raw['tags'];
-  if (tags != null && (tags is! List || tags.any((t) => t is! String || !RegExp(r'^[^\s,]+$').hasMatch(t)))) {
-    e.add('$where: tags must be a list of words without spaces or commas');
+  _validateCommon(raw, where, e);
+  if (!old) {
+    for (final k in const ['minVersion', 'maxVersion']) {
+      if (raw[k] != null) e.add('$where: $k was removed (schema 5) – put the app version in the script appIds, a condition in a pre unit');
+    }
   }
   final allowed = {
     'type',
     'id',
     'name',
-    'minVersion',
-    'maxVersion',
+    if (old) ...['minVersion', 'maxVersion'],
     'manual',
     'writes',
     'locale',
     'tags',
+    'data',
     'pre',
     'after',
     if (root) 'schema',
     if (type == 'case') 'steps' else 'units',
   };
   for (final k in raw.keys) {
-    if (!allowed.contains(k)) e.add('$where: unknown field "$k"');
+    if (!allowed.contains(k) && !(k == 'minVersion' || k == 'maxVersion')) e.add('$where: unknown field "$k"');
   }
   void actions(String k, {bool required = false}) {
     final list = raw[k];
@@ -637,10 +643,23 @@ void _validateCase(Object? raw, String p, Set<String> ids, List<String> e, {bool
       e.add('$where: units needs at least 1 item');
     } else {
       for (var i = 0; i < units.length; i++) {
-        _validateCase(units[i], '$p.${i + 1}'.replaceFirst('Root.', ''), ids, e);
+        _validateCase(units[i], '$p.${i + 1}'.replaceFirst('Root.', ''), ids, e, old: old);
       }
     }
   }
+}
+
+/// Fields every node has (the root script too): manual, writes, locale, tags, data
+void _validateCommon(Map raw, String where, List<String> e) {
+  if (raw['manual'] != null && raw['manual'] is! String) e.add('$where: manual must be a string (the reason)');
+  if (raw['writes'] != null && raw['writes'] is! bool) e.add('$where: writes must be true | false');
+  final locale = raw['locale'];
+  if (locale != null && (locale is! String || !kLocalePattern.hasMatch(locale))) e.add('$where: locale must be a language code like vi, en or en-US');
+  final tags = raw['tags'];
+  if (tags != null && (tags is! List || tags.any((t) => t is! String || !RegExp(r'^[^\s,]+$').hasMatch(t)))) {
+    e.add('$where: tags must be a list of words without spaces or commas');
+  }
+  _validateData(raw['data'], where, e);
 }
 
 void _validateStep(Object? raw, String p, bool nested, String? scriptId, List<String> e) {

@@ -54,14 +54,14 @@ tests them (`cd example && flutter run`, or `flutter test` to run the script in 
 
 ### Step 2. Write a script
 
-Open `bin/editor.html` from the cloned folder in Chrome or Edge (double-click it). Create a suite, add a test, and write
+Open `bin/editor.html` from the cloned folder in Chrome or Edge (double-click it). Create a script (it says which app it is for), add a test, and write
 its steps – the editor completes the commands and shows mistakes as you type. Every command: [Commands](docs/commands.md);
 more on scripts: [Scripts](docs/script.md).
 
 A short example – log in with an empty form and check the error message:
 
 ```ts
-BistSuite({ id: 'login', name: 'Login', locale: 'en', units: [
+BistScript({ id: 'login', name: 'Login', locale: 'en', appIds: { 'android:com.example.app': '1.0.0' }, units: [
   BistCase({ name: 'Missing fields', steps: [
     nav('/login'),
     input('', { id: 'login-user' }),
@@ -88,9 +88,12 @@ Open the app and tap the round **BIST** button (drag it anywhere). The BIST box 
 
 - **The title bar** shows the BIST version, the script source in use and the server. ‹ closes the box; a tap above or
   below the box closes it too.
-- **Scripts** lists the loaded scripts as a tree. Long-press a suite or a test to run it (options: screenshot on failure,
-  skip tests that need a tester); **▶** runs everything; ☑ **Check scripts** lists steps whose element is not on the
-  current screen – useful on a new build.
+- **Scripts** lists the loaded scripts as a tree, each script with the app version it is for and who published it.
+  To run, tap **▶** on a row (a script, a suite or a test), tap a test, long-press a row, or tap **▶** in the Scripts
+  title to run everything. A popup always opens first: what will run, the script's **run settings** if it has some
+  (which account, which language…), screenshot on failure, skip tests that need a tester – the run starts only when you
+  tap **Run** (**Cancel** runs nothing). ☑ **Check scripts** lists steps whose element is not on the current screen –
+  useful on a new build.
 - **Results** has one row per run with its result tree: passed, failed, skipped, "Needs a tester", the time and the error
   of each test. Tap a test to see its folder and logs (one line per step, the error, the app's error logs, screenshots of
   failed steps). When a step needs you – `confirm` or `ask` – a dialog asks you to answer.
@@ -150,6 +153,7 @@ dialogs for an agent). It doesn't replace unit tests; it covers the end-to-end f
 | `lib/flutter_bist.dart` | The only public library: everything below is exported from it |
 | `lib/src/bist.dart` | `Bist` (runner, script sources), `BistSource` |
 | `lib/src/unit.dart` | Script tree: `BistUnit` / `BistCase` / `BistSuite` / `BistSequence`, validation |
+| `lib/src/script.dart` | Script root `BistScript` (apps, publish info, `data`, `settings`, `pre` / `after` units), `BistSetting`, old-format conversion – part of `unit.dart` |
 | `lib/src/action.dart` | Script actions: `BistAction`, the `<Command>BistAction` classes and the command names (`tap`, `input`, …) – part of `unit.dart` |
 | `lib/src/provider.dart` | `BistProvider`, `BistToggle`, `BistNavigatorObserver` |
 | `lib/src/bist_view.dart` | `BistView`, `BistView.overlay`, `BistView.units` / `BistView.results`, `BistView.theme`, `BistSettingItem` |

@@ -7,7 +7,12 @@ class _BistExecutor {
   final DateTime startTime = DateTime.now();
   final _logs = <BistLog>[];
   void Function()? _stopLogs;
-  late final TestVersion? _version = bist.appVersion;
+
+  /// Values of the script settings for this run (over `data`: `{{data.<setting id>}}`)
+  final Map<String, Object?> settings;
+
+  /// Node whose step runs now – `{{data.…}}` reads its [BistUnit.effectiveData]
+  BistUnit? _owner;
 
   BistProvider get _p => bist.provider;
 
@@ -42,7 +47,7 @@ class _BistExecutor {
   /// Content of the file a `snapshot` step saves (written next to the screenshots by [_runStep])
   String? _snapText;
 
-  _BistExecutor(this.bist, this.result) {
+  _BistExecutor(this.bist, this.result, [this.settings = const {}]) {
     _stopLogs = _p.listenLogs(_logs.add);
     _stopOwnLogs = bist._listenOwnLogs(_logs.add);
   }
@@ -135,10 +140,7 @@ class _BistExecutor {
   Future<bool> _exec(BistUnit node, BistUnit? target) async {
     final full = target == null || identical(node, target);
     final scopeTarget = full ? null : target;
-    if (_version != null && !node.appliesTo(_version)) {
-      _mark(node, BistStatus.notApplicable, 'Needs version ${node.minVersion ?? ''}..${node.maxVersion ?? ''}, app is $_version');
-      return true;
-    }
+    if (node is BistScript) return _execScript(node, scopeTarget);
     if (node.manual != null) {
       _mark(node, BistStatus.manual, node.manual);
       return true;
@@ -157,6 +159,42 @@ class _BistExecutor {
     }
     try {
       return await _execSuite(g, scopeTarget);
+    } finally {
+      await _leaveLocale(old);
+    }
+  }
+
+  /// The script: not for this app → "Not applicable"; else its `pre` units once, the units (like a suite), its `after`
+  /// units (always). A `pre` unit fails → the units are "Blocked". Running a `pre` / `after` unit alone runs only it.
+  Future<bool> _execScript(BistScript s, BistUnit? scopeTarget) async {
+    final na = bist.notForApp(s);
+    if (na != null) {
+      _mark(scopeTarget ?? s, BistStatus.notApplicable, na);
+      return true;
+    }
+    final (old, err) = await _enterLocale(s);
+    if (err != null) {
+      _mark(scopeTarget ?? s, BistStatus.preFailed, err);
+      return false;
+    }
+    try {
+      if (scopeTarget != null && s.isSetup(scopeTarget)) {
+        final top = scopeTarget.path[1];
+        return await _exec(top, identical(top, scopeTarget) ? null : scopeTarget);
+      }
+      var ok = true;
+      for (final u in s.preUnits) {
+        if (await _exec(u, null)) continue;
+        ok = false;
+        final failed = lastError;
+        _mark(scopeTarget ?? s, BistStatus.blocked, 'Blocked: pre "${u.name}" failed${failed == null ? '' : ' ($failed)'}');
+        break;
+      }
+      if (ok) ok = await _execSuite(s, scopeTarget);
+      for (final u in s.afterUnits) {
+        ok = await _exec(u, null) && ok;
+      }
+      return ok;
     } finally {
       await _leaveLocale(old);
     }
@@ -272,8 +310,15 @@ class _BistExecutor {
     return ok;
   }
 
-  /// Runs [c] inside a `runTest` action (no separate test row in Test results)
+  /// Runs [c] inside a `runTest` action (no separate test row in Test results); a whole script: its units only
   Future<bool> _execInline(BistUnit c, String prefix, int depth) async {
+    if (c is BistScript) {
+      final na = bist.notForApp(c);
+      if (na != null) {
+        lastError = 'runTest "${c.name}": $na';
+        return false;
+      }
+    }
     if (c.manual != null) {
       lastError = 'runTest: "${c.name}" needs a tester (${c.manual})';
       return false;
@@ -375,6 +420,16 @@ class _BistExecutor {
   }
 
   Future<bool> _runStep(BistUnit owner, BistAction step, String label, int depth, {bool nested = false}) async {
+    final outer = _owner;
+    _owner = owner;
+    try {
+      return await _runStep1(owner, step, label, depth, nested: nested);
+    } finally {
+      _owner = outer;
+    }
+  }
+
+  Future<bool> _runStep1(BistUnit owner, BistAction step, String label, int depth, {bool nested = false}) async {
     final start = DateTime.now();
     final logStart = _prevStepStart;
     _prevStepStart = start;
@@ -1792,6 +1847,7 @@ class _BistExecutor {
     final key = m[1]!;
     if (key == 'now') return _two(startTime.hour) + _two(startTime.minute) + _two(startTime.second);
     if (key.startsWith('env:')) return _env(key.substring(4)) ?? m[0]!;
+    if (key.startsWith('data.')) return _data(key.substring(5)) ?? m[0]!;
     if (key.startsWith('date')) {
       // date[:±n][|format] – format tokens yyyy, MM, M, dd, d (default dd/MM/yyyy)
       final bar = key.indexOf('|');
@@ -1810,6 +1866,30 @@ class _BistExecutor {
     final field = dot < 0 ? '' : key.substring(dot + 1);
     return _p.testData(group, field) ?? m[0]!;
   });
+
+  /// `{{data.<path>}}`: the owner's merged `data` with the run's settings on top; `user.name` reads inside an object
+  /// (a key with the whole path is read first). Objects / lists as JSON.
+  String? _data(String path) {
+    final all = {...?_owner?.effectiveData, ...settings};
+    Object? v;
+    if (all.containsKey(path)) {
+      v = all[path];
+    } else {
+      Object? cur = all;
+      for (final part in path.split('.')) {
+        if (cur is Map && cur.containsKey(part)) {
+          cur = cur[part];
+        } else if (cur is List && int.tryParse(part) != null && int.parse(part) < cur.length) {
+          cur = cur[int.parse(part)];
+        } else {
+          return null;
+        }
+      }
+      v = cur;
+    }
+    if (v == null) return null;
+    return v is Map || v is List ? jsonEncode(v) : '$v';
+  }
 
   static String _two(int n) => n.toString().padLeft(2, '0');
 
