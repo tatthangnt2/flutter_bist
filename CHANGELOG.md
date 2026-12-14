@@ -18,6 +18,9 @@
     Long-press in the BIST box opens the run popup with them (remembered until the app closes); MCP `run` takes
     `settings: {...}`, CI `--dart-define=BIST_SETTINGS=<json>`; otherwise the defaults. Chosen values go into `data`
     under the same key and win over it.
+  - Every run from the BIST box opens the run popup first – ▶ in the Scripts title (all scripts), the new ▶ on each row,
+    a tap on a test, a long-press – with the run settings of the scripts involved; it runs only on **Run**. MCP, CI and
+    `BIST_RUN_IDS` never show it. Selected chips use BIST's light blue, not the app's colours.
   - The BIST box shows the script's version, publisher and dates under it, tags "⚙ has settings" / "old format";
     `list_scripts` shows them too; `app_info` gives `appId`; `run` results carry `warnings`.
 - **Breaking – `minVersion` / `maxVersion` removed** from `BistUnit` / `BistCase` / `BistSuite` / `BistSequence` (Dart

@@ -212,6 +212,89 @@ void main() {
       expect(stepLog(Bist.instance.results.first, '1'), contains('→ review/true/Shop 2'));
       expect(Bist.instance.lastSettings[s.id], {'account': 'review', 'slow': true, 'customer': 'Shop 2'});
     });
+
+    Future<void> waitDone(WidgetTester tester, int runs) async {
+      final until = DateTime.now().add(const Duration(seconds: 20));
+      while ((Bist.instance.results.length < runs || Bist.instance.results.any((r) => !r.done)) && DateTime.now().isBefore(until)) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    testWidgets('popup first: ▶ Run all, ▶ of a row and a tap on a test open it; Cancel runs nothing, Run runs', (tester) async {
+      final s = script();
+      final plain = BistScript(
+        id: 's${gid++}',
+        name: 'Plain',
+        units: [
+          BistCase(name: 'Only', steps: [b.log('plain')]),
+        ],
+      );
+      Bist.instance
+        ..add(s)
+        ..add(plain);
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorObservers: [Bist.navigatorObserver],
+          home: const Scaffold(body: BistView()),
+        ),
+      );
+
+      // ▶ in the Scripts title: every script, the settings of the one that has them
+      await tester.tap(find.byTooltip('Run all'));
+      await tester.pumpAndSettle();
+      expect(find.text('Run all'), findsWidgets);
+      expect(find.text('2 scripts'), findsOneWidget);
+      expect(find.text('Run settings – Settings'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(Bist.instance.results, isEmpty, reason: 'Cancel runs nothing');
+
+      // ▶ of a script without settings: only its info and Run
+      await tester.tap(find.byKey(const ValueKey('bist-run-2')));
+      await tester.pumpAndSettle();
+      expect(find.text('2. Plain'), findsWidgets);
+      expect(find.textContaining('Run settings'), findsNothing);
+      expect(Bist.instance.results, isEmpty, reason: 'the popup only');
+      await tester.tap(find.byKey(const ValueKey('bist-run')));
+      await waitDone(tester, 1);
+      expect(Bist.instance.results.single.cases.single.status, BistStatus.passed);
+
+      // a tap on a test opens its popup, with the settings of its script
+      await tester.tap(find.text('1.1. Shows'));
+      await tester.pumpAndSettle();
+      expect(find.text('Run settings'), findsOneWidget);
+      await tester.tap(find.widgetWithText(ChoiceChip, 'review'));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('bist-run')));
+      await waitDone(tester, 2);
+      expect(stepLog(Bist.instance.results.first, '1.1'), contains('→ review/false/BIST shop'));
+
+      // Run all now runs both, each with the settings chosen last
+      await tester.tap(find.byTooltip('Run all'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(ChoiceChip, 'review'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('bist-run')));
+      await waitDone(tester, 4);
+      expect(Bist.instance.results.length, 4);
+    });
+
+    testWidgets('chips use the BIST theme (light blue), also in a dark purple app', (tester) async {
+      Bist.instance.add(script());
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(colorSchemeSeed: Colors.deepPurple, brightness: Brightness.dark),
+          navigatorObservers: [Bist.navigatorObserver],
+          home: const Scaffold(body: BistView()),
+        ),
+      );
+      await tester.tap(find.byKey(const ValueKey('bist-run-1')));
+      await tester.pumpAndSettle();
+      final t = Theme.of(tester.element(find.widgetWithText(ChoiceChip, 'test')));
+      expect(t.chipTheme.selectedColor, const Color(0xFFE3EDFF));
+      expect(t.colorScheme.secondaryContainer, const Color(0xFFE3EDFF));
+      expect(t.colorScheme.primary, Colors.blueAccent);
+      expect(t.brightness, Brightness.light);
+    });
   });
 
   group('pre / after units', () {

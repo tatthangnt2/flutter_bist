@@ -88,9 +88,12 @@ Open the app and tap the round **BIST** button (drag it anywhere). The BIST box 
 
 - **The title bar** shows the BIST version, the script source in use and the server. ‹ closes the box; a tap above or
   below the box closes it too.
-- **Scripts** lists the loaded scripts as a tree. Long-press a suite or a test to run it (options: screenshot on failure,
-  skip tests that need a tester); **▶** runs everything; ☑ **Check scripts** lists steps whose element is not on the
-  current screen – useful on a new build.
+- **Scripts** lists the loaded scripts as a tree, each script with the app version it is for and who published it.
+  To run, tap **▶** on a row (a script, a suite or a test), tap a test, long-press a row, or tap **▶** in the Scripts
+  title to run everything. A popup always opens first: what will run, the script's **run settings** if it has some
+  (which account, which language…), screenshot on failure, skip tests that need a tester – the run starts only when you
+  tap **Run** (**Cancel** runs nothing). ☑ **Check scripts** lists steps whose element is not on the current screen –
+  useful on a new build.
 - **Results** has one row per run with its result tree: passed, failed, skipped, "Needs a tester", the time and the error
   of each test. Tap a test to see its folder and logs (one line per step, the error, the app's error logs, screenshots of
   failed steps). When a step needs you – `confirm` or `ask` – a dialog asks you to answer.

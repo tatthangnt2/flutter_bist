@@ -20,7 +20,7 @@ class BistLocalizations {
     this.data = 'Test data',
     this.noData = 'Data and files that come with the scripts – coming soon',
     this.noScripts = 'No scripts – Bist.init(scriptAssets: ...) / Bist.instance.add(...)',
-    this.noResults = 'No runs yet – long-press a script to run it',
+    this.noResults = 'No runs yet – tap ▶ on a script to run it',
     this.sequential = 'sequential',
     this.writes = '✎ writes data',
     this.needsTester = 'needs a tester',
@@ -162,7 +162,7 @@ class BistLocalizationVi extends BistLocalizations {
     : super(
         noData: 'Dữ liệu, file đi kèm kịch bản – sẽ có sau',
         noScripts: 'Chưa có kịch bản – Bist.init(scriptAssets: ...)',
-        noResults: 'Chưa chạy lần nào – giữ lâu một mục ở Scripts để chạy',
+        noResults: 'Chưa chạy lần nào – chạm ▶ ở một kịch bản để chạy',
         sequential: 'tuần tự',
         writes: '✎ ghi DEV',
         needsTester: 'cần tester',

@@ -31,7 +31,7 @@ files): check conditions in `pre` instead.
 
 Run settings (`BistSetting`, in the script's `settings`): `{ id, label, type: 'text' | 'bool' | 'choice', default,
 options (choice), hint }` – builders `BistSetting.text(id, label, default)`, `BistSetting.toggle(id, label, default)`,
-`BistSetting.choice(id, label, options, default)`. The BIST box asks them in a popup before a run (long-press);
+`BistSetting.choice(id, label, options, default)`. The BIST box asks them in the popup that opens before every run;
 MCP `run` takes `settings: {"id": value}`, CI `--dart-define=BIST_SETTINGS={"id":value}`; otherwise the defaults. The values
 go into `data` under the same key and win over it.
 

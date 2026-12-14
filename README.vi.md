@@ -87,9 +87,12 @@ Mở ứng dụng và chạm nút tròn **BIST** (kéo được đi chỗ khác)
 
 - **Thanh tiêu đề** ghi phiên bản BIST, nguồn kịch bản đang dùng và máy chủ. ‹ đóng bảng; chạm vào vùng phía trên hoặc
   phía dưới bảng cũng đóng.
-- **Scripts** liệt kê kịch bản đã nạp dạng cây. Giữ lâu một bộ hoặc một bài để chạy (tùy chọn: chụp màn hình khi lỗi, bỏ
-  qua bài cần kiểm thử viên); **▶** chạy tất cả; ☑ **Check scripts** liệt kê các bước mà phần tử không có trên màn hiện
-  tại – hữu ích khi có bản build mới.
+- **Scripts** liệt kê kịch bản đã nạp dạng cây, mỗi kịch bản kèm phiên bản ứng dụng nó viết cho và người xuất bản. Muốn
+  chạy, chạm **▶** trên một dòng (kịch bản, bộ hoặc bài), chạm một bài, giữ lâu một dòng, hoặc chạm **▶** ở tiêu đề
+  Scripts để chạy tất cả. Luôn hiện hộp thoại trước: những gì sẽ chạy, **cài đặt lần chạy** của kịch bản nếu có (tài
+  khoản nào, ngôn ngữ nào…), chụp màn hình khi lỗi, bỏ qua bài cần kiểm thử viên – chỉ khi chạm **Run** mới chạy
+  (**Cancel** thì không chạy gì). ☑ **Check scripts** liệt kê các bước mà phần tử không có trên màn hiện tại – hữu ích
+  khi có bản build mới.
 - **Results** mỗi lần chạy một dòng, kèm cây kết quả: đạt, lỗi, bỏ qua, "cần kiểm thử viên", thời gian và lỗi của từng
   bài. Chạm một bài để xem thư mục và log (mỗi bước một dòng, lỗi, log lỗi của ứng dụng, ảnh chụp bước lỗi). Khi một bước
   cần bạn – `confirm` hoặc `ask` – hộp thoại hiện lên để bạn trả lời.

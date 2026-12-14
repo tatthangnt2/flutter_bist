@@ -32,7 +32,7 @@ Mọi node (`BistUnit` là class cơ sở của cả ba thành phần trên) đ�
 
 Cài đặt lần chạy (`BistSetting`, trong `settings` của kịch bản): `{ id, label, type: 'text' | 'bool' | 'choice', default,
 options (với choice), hint }` – hàm dựng `BistSetting.text(id, label, default)`, `BistSetting.toggle(id, label, default)`,
-`BistSetting.choice(id, label, options, default)`. Bảng BIST hỏi trong hộp thoại trước khi chạy (nhấn giữ); MCP `run` nhận
+`BistSetting.choice(id, label, options, default)`. Bảng BIST hỏi trong hộp thoại hiện trước mỗi lần chạy; MCP `run` nhận
 `settings: {"id": giá trị}`, CI `--dart-define=BIST_SETTINGS={"id":giá trị}`; còn lại dùng mặc định. Giá trị đưa vào
 `data` với cùng khoá và thắng giá trị trong `data`.
 

@@ -98,8 +98,8 @@ settings: [
 ]
 ```
 
-Long-pressing a script (or a test in it) in the BIST box opens the run popup with these fields; the values chosen are
-remembered until the app closes (▶ Run all uses them too). The chosen value goes into `data` under the same key and wins
+Every run started from the BIST box (▶ on a row, a tap on a test, a long-press, ▶ Run all) opens the run popup first,
+with these fields; the run starts on **Run**. The values chosen are remembered until the app closes. The chosen value goes into `data` under the same key and wins
 over every `data`, so the steps read `{{data.account}}`. Without the popup the defaults are used: an AI agent passes
 `settings: {"account": "review"}` to the MCP `run` tool, CI builds with `--dart-define=BIST_SETTINGS={"account":"review"}`.
 

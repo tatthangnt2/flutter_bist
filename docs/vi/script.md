@@ -98,8 +98,8 @@ settings: [
 ]
 ```
 
-Nhấn giữ một kịch bản (hoặc một bài trong đó) ở bảng BIST sẽ mở hộp thoại chạy có các ô này; giá trị đã chọn được nhớ tới
-khi đóng ứng dụng (▶ Run all cũng dùng). Giá trị chọn được đưa vào `data` với cùng khoá và thắng mọi `data`, nên các bước
+Mọi lần chạy từ bảng BIST (▶ trên một dòng, chạm một bài, giữ lâu, ▶ Run all) đều mở hộp thoại chạy có các ô này trước;
+chạm **Run** mới chạy. Giá trị đã chọn được nhớ tới khi đóng ứng dụng. Giá trị chọn được đưa vào `data` với cùng khoá và thắng mọi `data`, nên các bước
 đọc `{{data.account}}`. Không có hộp thoại thì dùng mặc định: AI Agent truyền `settings: {"account": "review"}` cho công
 cụ MCP `run`, CI build với `--dart-define=BIST_SETTINGS={"account":"review"}`.
 
