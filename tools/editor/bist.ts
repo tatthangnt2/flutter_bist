@@ -587,6 +587,56 @@ export function localeWarnings(json: Json): string[] {
   return w;
 }
 
+/**
+ * Ids a `runTest` id can become: `login.{{data.account}}` → `login.test`, `login.review` (each value of the
+ * `{{data.<key>}}`: options of a choice setting, true / false of a toggle, the default of a text setting, the values of
+ * `data.<key>` anywhere in the script). An id without `{{…}}` → itself. `null`: a placeholder whose values are not known
+ * (another kind of `{{…}}`, a key with no value anywhere) – not checked.
+ */
+export function runTestIds(id: string, root: BistUnitNode | BistScriptNode): string[] | null {
+  const keys = [...id.matchAll(/\{\{([^{}]+)\}\}/g)].map((m) => m[1]);
+  if (!keys.length) return [id];
+  let ids = [id];
+  for (const key of new Set(keys)) {
+    if (!key.startsWith('data.')) return null;
+    const values = dataValues(root, key.slice(5));
+    if (!values.length) return null;
+    ids = ids.flatMap((x) => values.map((v) => x.split(`{{${key}}}`).join(v)));
+  }
+  return [...new Set(ids)];
+}
+
+/** Values `{{data.<path>}}` can take in [root]: from its settings and every `data` in the tree (plain values only) */
+function dataValues(root: BistUnitNode | BistScriptNode, path: string): string[] {
+  const out = new Set<string>();
+  const plain = (v: unknown) => {
+    if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') out.add(String(v));
+  };
+  if (root.type === 'script') {
+    for (const s of root.settings ?? []) {
+      if (s.id !== path) continue;
+      if (s.type === 'choice') (s.options ?? []).forEach(plain);
+      else if (s.type === 'bool') ['true', 'false'].forEach(plain);
+      else plain(s.default);
+    }
+  }
+  const read = (data: unknown) => {
+    if (!data || typeof data !== 'object') return;
+    const d = data as Record<string, unknown>;
+    if (path in d) return plain(d[path]);
+    let cur: unknown = d;
+    for (const part of path.split('.')) cur = cur && typeof cur === 'object' ? (cur as Record<string, unknown>)[part] : undefined;
+    plain(cur);
+  };
+  const visit = (n: BistUnitNode | BistScriptNode) => {
+    read(n.data);
+    if (n.type === 'script') [...(n.pre ?? []), ...(n.after ?? [])].forEach(visit);
+    if (n.type !== 'case') n.units.forEach(visit);
+  };
+  visit(root);
+  return [...out];
+}
+
 /** Every id and every `runTest` in the tree */
 export function collectIds(root: BistUnitNode | BistScriptNode): { ids: string[]; runTests: string[] } {
   const ids: string[] = [], runTests: string[] = [];
@@ -1041,7 +1091,14 @@ async function main(argv: string[]): Promise<number> {
       owner.set(id, file);
     }
   }
-  for (const [file, root] of roots) for (const id of collectIds(root).runTests) if (!owner.has(id)) errors.push(`${file}: runTest("${id}") – no item has this id`);
+  for (const [file, root] of roots) {
+    for (const id of collectIds(root).runTests) {
+      // runTest('login.{{data.account}}'): every id it can become must exist
+      const all = runTestIds(id, root);
+      if (all == null) console.warn(`${file}: warning: runTest("${id}") – not checked: the values of its {{…}} are not known (only {{data.<key>}} of a setting or of data)`);
+      else for (const x of all) if (!owner.has(x)) errors.push(`${file}: runTest("${id}") – no item has ${x === id ? 'this id' : `the id "${x}"`}`);
+    }
+  }
   if (errors.length) {
     console.error(errors.join('\n'));
     return 1;

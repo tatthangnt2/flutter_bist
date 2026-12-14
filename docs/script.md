@@ -103,6 +103,28 @@ with these fields; the run starts on **Run**. The values chosen are remembered u
 over every `data`, so the steps read `{{data.account}}`. Without the popup the defaults are used: an AI agent passes
 `settings: {"account": "review"}` to the MCP `run` tool, CI builds with `--dart-define=BIST_SETTINGS={"account":"review"}`.
 
+**Pick the login case by a setting.** `runTest` replaces `{{data.…}}` in the id before it looks for the node, so one
+step calls the case the tester chose:
+
+```ts
+settings: [BistSetting.choice('account', 'Sign in as', ['test', 'review'], 'test')],
+units: [
+  BistSuite({ name: 'Login', units: [
+    BistCase({ id: 'login.test', name: 'As test@', steps: [/* … */] }),
+    BistCase({ id: 'login.review', name: 'As review@', steps: [/* … */] }),
+  ] }),
+  BistCase({ name: 'Orders', steps: [runTest('login.{{data.account}}'), /* … */] }),
+]
+```
+
+No node with the id after replacing → the step fails with that id (`No test: "login.prod" (from
+"login.{{data.account}}")`). The TypeScript export (`bin/bist.mjs`) checks every id it can become: the options of a
+`choice` setting, `true` / `false` of a toggle, the values of that key in `data`; other placeholders are not checked
+(a warning says so).
+
+The logs (`step.log`, results, MCP) show each step with its values: `tap id "text-size-xlarge"`, not
+`{{data.coChu}}`. Test data from `tc()` shows as `••••`.
+
 ## 4. Three ways to write a script
 
 All three produce the same JSON (`schema: 5`), which the app loads.
@@ -112,9 +134,11 @@ All three produce the same JSON (`schema: 5`), which the app loads.
 Open [`bin/editor.html`](../bin/editor.html) in Chrome or Edge: download the file and double-click it. Nothing to install,
 but it needs the internet (the code editor part loads from a CDN).
 
-- Left: the tree – the script, its `pre` units ("runs first"), its tests, its `after` units ("runs last"). Middle: the
-  steps, with completion, signatures and error checks. Right: the properties of the selected node – for the script:
+- Left: the tree – the script and its tests. Middle: the code of the selected node, with completion, signatures and error checks. Right: the properties of the selected node – for the script:
   name, id, apps (`platform:package = version`, one per line), published by / date, data and settings (JSON).
+- The script's own `pre` / `after` units (run once before / after all the units) are in the script's code, not in the
+  tree: `export default { pre: [BistCase({ name: 'Log in', steps: [...] })], after: [...] }`. **Add pre unit** /
+  **Add after unit** in the script's ⋯ menu add one there.
 - Opening an old file (root `BistSuite`) converts it to a script; **Save** writes the new format and fills
   `createDate` / `lastModify`; **Publish…** asks your name and fills `publish` / `publishDate`, then saves.
 - Find / replace, find in project, undo / redo.
