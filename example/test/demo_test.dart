@@ -10,17 +10,20 @@ void main() {
     Bist.init();
     Bist.instance.screenshots = false;
     BistTouch.wait = (d) => Future<void>.delayed(d);
-    Bist.instance.add(BistSuite.decode(File('assets/bist/demo.json').readAsStringSync()));
+    Bist.instance.add(BistScript.decode(File('assets/bist/demo.json').readAsStringSync()));
     await tester.pumpWidget(const DemoApp());
 
     BistResult? result;
-    Bist.instance.run(Bist.instance.find('demo')!).then((r) => result = r).ignore();
+    // settings: like the popup / MCP run – {{data.user}} becomes bob
+    Bist.instance.run(Bist.instance.find('demo')!, settings: {'user': 'bob'}).then((r) => result = r).ignore();
     final until = DateTime.now().add(const Duration(seconds: 60));
     while (result == null && DateTime.now().isBefore(until)) {
       await tester.pump(const Duration(milliseconds: 50));
     }
     final failed = result!.cases.where((u) => u.status.isFailure).map((u) => '${u.number} ${u.unit.name}: ${u.error} (${u.dir})');
     expect(result!.status, BistStatus.passed, reason: failed.join('\n'));
-    expect(result!.cases.length, 4);
+    // 4 tests and the script's pre / after units
+    expect(result!.cases.length, 6);
+    expect(result!.cases.first.unit.name, 'Start on the login screen');
   });
 }
