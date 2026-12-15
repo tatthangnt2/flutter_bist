@@ -917,4 +917,67 @@ void main() {
       expect(all(r), contains('Covered'));
     });
   });
+  group('Snapshot as the agent reads it (trial on a web app, 15/12/2026)', () {
+    testWidgets('a label copied from a snapshot line ("Me · AF") taps that button', (tester) async {
+      var taps = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorObservers: [Bist.navigatorObserver],
+          home: Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () => taps++,
+                child: const Row(mainAxisSize: MainAxisSize.min, children: [Text('Me'), SizedBox(width: 8), Text('AF')]),
+              ),
+            ),
+          ),
+        ),
+      );
+      final snap = _textOf(await _call(tester, 'snapshot', {'only': 'button'}));
+      expect(snap, contains('button "Me · AF"'));
+      final r = await _call(tester, 'run_steps', {
+        'steps': [
+          {'cmd': 'tap', 'text': 'Me · AF', 'timeout': 500},
+        ],
+      });
+      expect(jsonDecode(_textOf(r)), containsPair('status', 'passed'), reason: _textOf(r));
+      expect(taps, 1);
+    });
+
+    testWidgets('with a dialog open, what lies under it is left out (and counted), the page in a nested navigator too', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorObservers: [Bist.navigatorObserver],
+          // The page sits in a nested navigator (a go_router shell), the dialog on the root one: the page stays the current
+          // route of its own navigator
+          home: Navigator(
+            onGenerateRoute: (_) => MaterialPageRoute<void>(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: ElevatedButton(
+                    key: const ValueKey('open'),
+                    onPressed: () => showDialog<void>(
+                      context: context,
+                      builder: (_) => AlertDialog(
+                        title: const Text('Switch?'),
+                        actions: [TextButton(key: const ValueKey('ok'), onPressed: () {}, child: const Text('OK'))],
+                      ),
+                    ),
+                    child: const Text('Open'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(_textOf(await _call(tester, 'snapshot', {'only': 'button'})), contains('#open'));
+      await tester.tap(find.byKey(const ValueKey('open')));
+      await tester.pumpAndSettle();
+      final snap = _textOf(await _call(tester, 'snapshot', {'only': 'button'}));
+      expect(snap, contains('#ok'));
+      expect(snap, isNot(contains('#open')));
+      expect(snap, contains('under the dialog left out'));
+    });
+  });
 }
