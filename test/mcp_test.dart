@@ -890,5 +890,31 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('Test script ('), findsNothing);
     });
+
+    testWidgets('a covered button of the app is "Covered", not the BIST button (the overlay is there)', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorObservers: [Bist.navigatorObserver],
+          builder: (c, child) => BistView.overlay(c, child, enabled: true),
+          home: Scaffold(
+            body: Stack(
+              children: [
+                Center(
+                  child: ElevatedButton(key: const ValueKey('continue'), onPressed: () {}, child: const Text('Continue')),
+                ),
+                const Positioned.fill(child: ColoredBox(color: Colors.white)),
+              ],
+            ),
+          ),
+        ),
+      );
+      final r = await _call(tester, 'run_steps', {
+        'steps': [
+          {'cmd': 'tap', 'id': 'continue', 'timeout': 300},
+        ],
+      });
+      expect(all(r), isNot(contains('BIST button')));
+      expect(all(r), contains('Covered'));
+    });
   });
 }

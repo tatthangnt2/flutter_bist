@@ -122,6 +122,8 @@ flutter run -d chrome --dart-define=BIST_MCP_WS=ws://127.0.0.1:7358/bist-ws --da
 Hoặc nối trong code: `await Bist.instance.connectMcp(Uri.parse('ws://127.0.0.1:7358/bist-ws'), token: '<token>')`. Khi trang
 tải lại hoặc cầu nối khởi động lại, ứng dụng tự nối lại sau mỗi 2 giây; cầu nối báo AI Agent là công cụ đã có lại.
 
+- `flutter run -d chrome` mở Chrome với hồ sơ trống mỗi lần: những gì app lưu trong `localStorage` (máy chủ đã chọn,
+  đăng nhập, nguồn kịch bản BIST) mất hết; sau mỗi lần chạy cần vài bước để đặt lại.
 - Cầu nối chỉ nghe trên `127.0.0.1`, từ chối `Origin` không phải localhost (403) và token sai (401).
 - Token được build vào JavaScript của trang: ai mở trang cũng đọc được. Chỉ dùng trên máy của dev, không bật trong bản gửi
   kiểm thử viên hay bản phát hành.

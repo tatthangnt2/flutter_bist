@@ -1079,9 +1079,11 @@ class _BistExecutor {
   /// A step found nothing in the app but [q] matches BIST's own button / box ([BistOwnUi]): say so instead of "Covered" /
   /// "Not found" (the button ignores touches while a script runs, the box closes before it)
   String? _ownUiError(_Query q) {
+    // Only what BIST's own UI adds: the app's own matches (covered, disabled…) are not the BIST button
+    final app = _match(q).toSet();
     _ownUi = true;
     try {
-      if (_match(q).isEmpty) return null;
+      if (_match(q).every(app.contains)) return null;
     } finally {
       _ownUi = false;
     }

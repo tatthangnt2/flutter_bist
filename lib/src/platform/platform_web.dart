@@ -18,9 +18,10 @@ class Directory {
 
 String get platformOs => 'web';
 
-Directory defaultTempDir() => const Directory('bist_mem://tmp');
+/// In-memory folders (no file system in a browser): relative names, so `dir` reads like a path on the other platforms
+Directory defaultTempDir() => const Directory('memory/tmp');
 
-Future<Directory> defaultStorageDir(Future<Directory> Function() tempDir) async => const Directory('bist_mem://storage');
+Future<Directory> defaultStorageDir(Future<Directory> Function() tempDir) async => const Directory('memory/storage');
 
 Future<String> platformHttpGet(Uri url) async {
   final web.Response res;
@@ -164,7 +165,7 @@ class PlatformReadFileResult {
 
 Future<PlatformReadFileResult> runReadBistFile(Future<Directory> Function() tempDir, String path) async {
   final root = _norm('${(await tempDir()).path}/bist');
-  final key = _norm(path.startsWith(root) || path.startsWith('bist_mem://') ? path : '$root/$path');
+  final key = _norm(path.startsWith('$root/') ? path : '$root/$path');
   if (!key.startsWith('$root/')) throw ArgumentError('Not a BIST file: $path');
   final entry = _memFiles[key];
   if (entry == null) throw ArgumentError('No such file: $path');

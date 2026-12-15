@@ -124,6 +124,8 @@ flutter run -d chrome --dart-define=BIST_MCP_WS=ws://127.0.0.1:7358/bist-ws --da
 Or connect from the code: `await Bist.instance.connectMcp(Uri.parse('ws://127.0.0.1:7358/bist-ws'), token: '<token>')`.
 When the page reloads or the bridge restarts, the app connects again every 2 s; the bridge tells the agent the tools are back.
 
+- `flutter run -d chrome` opens Chrome with an empty profile each time: what the app keeps in `localStorage` (the
+  chosen server, the sign-in, BIST script sources) starts over; set it again with a few steps after each start.
 - The bridge listens on `127.0.0.1` only, refuses an `Origin` that is not localhost (403) and a wrong token (401).
 - The token is built into the JavaScript of the page: anyone who opens the page can read it. Use it only on the developer's
   machine, never in a build sent to testers or published.

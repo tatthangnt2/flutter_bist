@@ -372,7 +372,9 @@ Future<void> _saveRunFiles(Map result) async {
     if (rel == null) continue;
     final r = await _callApp('read_file', {'path': path});
     final c = r?['content'];
-    final item = c is List ? c.whereType<Map>().firstOrNull : null;
+    // A screenshot comes as its path (text), then the image
+    final items = c is List ? c.whereType<Map>().toList() : const <Map>[];
+    final item = items.where((i) => i['type'] == 'image').firstOrNull ?? items.firstOrNull;
     if (item == null) continue;
     final file = File('$_out/runs/web/$rel');
     try {
