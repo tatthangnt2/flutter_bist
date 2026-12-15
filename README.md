@@ -2,29 +2,19 @@
 
 *English* · [Tiếng Việt](README.vi.md) &emsp;&emsp;&emsp;&emsp; **Overview** &emsp; [Scripts](docs/scripts.md) &emsp; [Commands](docs/commands.md) &emsp; [Install](docs/install.md) &emsp; [MCP](docs/mcp.md)  
 
-**Built-in self-test for Flutter apps.** Test scripts that run *inside* your app – on a real phone, in a release build, in
-front of a tester – and drive the UI like a finger: tap, type, scroll, check what's on screen, fake API errors, ask the
-tester to confirm what only a human can judge.
+**BIST** (**B**uilt-**I**n **S**elf-**T**est): test scripts that run *inside* the app – on a real device, in a Debug,
+Profile or Release build. They use the screen and check what it shows from start to finish (E2E), the way a user does.
 
-- **Runs anywhere the app runs.** No `flutter_driver`, no test harness, no computer attached. Ship the scripts with a
-  tester build; testers (or an AI agent) run them from a floating BIST button.
-- **Real input.** Touches go through `GestureBinding.handlePointerEvent`, text through the keyboard path, so covered buttons,
-  disabled buttons, input formatters and validation behave exactly as for users.
-- **Scripts are data.** A script is JSON (`.bist`), not code – the app never runs downloaded code. Write it in the
-  **BIST Editor** (one HTML file, double-click to open), in TypeScript / JavaScript, or in Dart.
-- **Works with any app, extends to any library.** The default `BistProvider` works with plain Flutter
-  (`Navigator`, Material / Cupertino widgets). Override a few methods to plug in your router, HTTP client, logs, servers or
-  custom widgets.
-- **AI agents can test too.** An MCP server in the app and an MCP bridge on the computer let Claude Code, Cursor or Codex
-  run scripts, write steps on the fly and read the screen as text.
-
-| | flutter_test / integration_test | flutter_bist |
-|---|---|---|
-| Where it runs | Your computer / CI, debug or profile build | Inside the app, any build, any device |
-| Who runs it | Developers, CI | Developers, testers, AI agents |
-| Script | Dart code compiled into the test | JSON data loaded at run time |
-| Real backend data | Usually mocked | Real server (writes refused on production), or `mockApi` |
-| Human checks | – | `confirm` / `ask` dialogs |
+- **Runs anywhere**: scripts run inside the app and are easy to load. No test framework, no computer plugged in.
+- **Real input**: typing on the keyboard, tapping, swiping and scrolling, so input formats and data checks behave exactly as
+  they do for a user.
+- **Scripts**: write them in **BIST Editor** – one HTML file, just download it and open it in a browser. The default syntax
+  is JavaScript / TypeScript, saved as JSON (a `.bist` file), so you can also write scripts in any programming language
+  you know.
+- **BistProvider**: the methods that connect BIST to your router, HTTP client, logs, servers and custom widgets, so it
+  works with any app and extends to any library.
+- **AI agent support**: an MCP Server in the app and an MCP Bridge on the computer let agents write and run scripts
+  quickly and efficiently.
 
 ## Documents
 
@@ -33,7 +23,7 @@ tester to confirm what only a human can judge.
 | **Overview** (this page) | Everyone | What BIST is, Quick start in 4 steps, running scripts and reading results on the app |
 | [Scripts](docs/scripts.md) | Testers, developers | How a script is built, finding things on the screen, the BIST Editor, TypeScript and Dart |
 | [Commands](docs/commands.md) | Script writers | Every command and option (`tap`, `input`, `expect`, `snapshot`, `toggle`, `mockApi`…) |
-| [Install](docs/install.md) | Developers | Adding BIST to an app, the BIST button for testers, script sources, `BistProvider` |
+| [Install](docs/install.md) | Developers | Integrate and set up BIST in the app: the BIST button for testers, script sources, `BistProvider` |
 | [MCP](docs/mcp.md) | Developers, AI agents | The MCP Server in the app, the MCP Bridge on the computer, every tool |
 
 ## Quick start
