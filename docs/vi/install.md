@@ -17,7 +17,7 @@ dependencies:
       ref: main
 ```
 
-flutter_bist không phụ thuộc plugin nào: chạy được trên Android, iOS, desktop và web (trên web không có MCP và nguồn URL).
+flutter_bist không phụ thuộc plugin nào: chạy được trên Android, iOS, desktop và web (JS và Wasm; MCP qua cầu nối, xem [mcp.md](mcp.md) mục 2.5).
 
 ## 2. Khởi chạy BIST trong `main()`
 
@@ -95,7 +95,8 @@ rồi các nguồn kiểm thử viên thêm – một URL "(URL)" hoặc JSON d�
 chuyển, giữ lâu để xoá nguồn đã thêm, **Add** mở popup gồm tên và một ô nhập: một dòng `http(s)://…` được hiểu là URL,
 còn lại là JSON kịch bản. Nguồn được kiểm như asset trước khi thêm (lỗi thì popup vẫn mở). Danh sách nguồn và nguồn
 đang dùng được nhớ qua các lần mở ứng dụng trong `BistProvider.storageDir()`; URL được tải lại khi mở ứng dụng, mất mạng
-thì dùng bản đã lưu ("saved copy from HH:mm"). Trên web không dùng được URL.
+thì dùng bản đã lưu ("saved copy from HH:mm"). Trên web, nguồn lưu trong `localStorage` của trình duyệt, URL do trình
+duyệt tải: máy chủ phải cho phép origin của trang (CORS), không thì báo lỗi.
 
 <img src="../images/bist-settings.png" alt="Cài đặt BIST: nguồn kịch bản và công tắc tính năng thử" width="260">
 

@@ -22,8 +22,9 @@ Usage: dart run flutter_bist:bist_mcp [options]
   --device <id>    Android device for adb (default: \$ANDROID_SERIAL, or the only device connected)
   --no-adb         Do not run adb forward (iOS simulator, desktop app)
   --simulator <id> iOS simulator for the device_* tools (default: booted)
-  --out <dir>      Folder for snapshot files (<dir>/snapshot/<platform>/<screen>.txt, one per screen, replaced) and
-                   relative screenshot `out` paths (default: \$BIST_OUT; none: nothing saved)
+  --out <dir>      Folder for snapshot files (<dir>/snapshot/<platform>/<screen>.txt, one per screen, replaced),
+                   relative screenshot `out` paths and, with --ws-port, the files of each run of the app
+                   (<dir>/runs/web/<run>/: logs, screenshots, junit.xml) (default: \$BIST_OUT; none: nothing saved)
   -h, --help       This text
 
 Claude Code:  claude mcp add bist -- dart run flutter_bist:bist_mcp
@@ -205,6 +206,7 @@ Future<void> _handle(String line) async {
     final result = body['result'] as Map;
     if (result['bistSave'] is Map) _saveSnapshot(result, result.remove('bistSave') as Map, args);
     if (tool == 'screenshot' && args['out'] is String) _saveScreenshot(result, args['out'] as String);
+    if (_wsServer != null && _out != null && (tool == 'run' || tool == 'run_steps')) await _saveRunFiles(result);
   }
   if (body != null) {
     _send(body);
@@ -299,13 +301,105 @@ void _saveScreenshot(Map result, String path) {
   }
 }
 
+// ==== Run files of a web app (it keeps them in memory) ====
+
+var _saveId = 0;
+
+/// Calls a tool of the app over the reverse WebSocket (for the bridge itself, not the agent)
+Future<Map?> _callApp(String tool, Map<String, Object?> args) async {
+  final (_, body) = await _sendViaWs(
+    jsonEncode({
+      'jsonrpc': '2.0',
+      'id': 'bist-save-${++_saveId}',
+      'method': 'tools/call',
+      'params': {'name': tool, 'arguments': args},
+    }),
+  );
+  return body is Map && body['result'] is Map && body['result']['isError'] != true ? body['result'] as Map : null;
+}
+
+/// Path of [dir] under the app's BIST folder (`2026-12-15 09-08-29/1.2`), `null` when it is not one
+String? _runRel(String dir) {
+  final i = dir.lastIndexOf('/bist/');
+  if (i < 0) return null;
+  final rel = dir.substring(i + 6);
+  return rel.isEmpty || rel.split('/').contains('..') ? null : rel;
+}
+
+/// A web app cannot write on this computer: copies the files of the run in [result] (logs, screenshots, junit.xml)
+/// to `<--out>/runs/web/<run folder>/`, and says where
+Future<void> _saveRunFiles(Map result) async {
+  final content = result['content'];
+  Map? tree;
+  for (final c in content is List ? content.whereType<Map>() : const <Map>[]) {
+    if (c['type'] != 'text' || c['text'] is! String) continue;
+    try {
+      final j = jsonDecode(c['text'] as String);
+      if (j is Map && j.containsKey('status')) {
+        tree = j;
+        break;
+      }
+    } on FormatException {
+      continue;
+    }
+  }
+  if (tree == null) return;
+  final files = <String>{};
+  String? runDir;
+  void walk(Map n) {
+    final dir = n['dir'];
+    if (dir is String) {
+      if (n['files'] is List) {
+        for (final f in (n['files'] as List).whereType<String>()) {
+          files.add('$dir/$f');
+        }
+      }
+      // No folder on the root: the run folder is the one holding the cases
+      if (runDir == null && n['files'] is List && dir.contains('/')) runDir = dir.substring(0, dir.lastIndexOf('/'));
+    }
+    for (final c in n['children'] is List ? (n['children'] as List).whereType<Map>() : const <Map>[]) {
+      walk(c);
+    }
+  }
+
+  if (tree['dir'] is String) runDir = tree['dir'] as String;
+  walk(tree);
+  if (runDir != null) files.add('$runDir/junit.xml');
+  var saved = 0;
+  String? folder;
+  for (final path in files) {
+    final rel = _runRel(path);
+    if (rel == null) continue;
+    final r = await _callApp('read_file', {'path': path});
+    final c = r?['content'];
+    final item = c is List ? c.whereType<Map>().firstOrNull : null;
+    if (item == null) continue;
+    final file = File('$_out/runs/web/$rel');
+    try {
+      file.parent.createSync(recursive: true);
+      if (item['type'] == 'image' && item['data'] is String) {
+        file.writeAsBytesSync(base64Decode(item['data'] as String));
+      } else if (item['text'] is String) {
+        file.writeAsStringSync(item['text'] as String);
+      } else {
+        continue;
+      }
+      saved++;
+      folder ??= '$_out/runs/web/${rel.split('/').first}';
+    } on FileSystemException catch (e) {
+      _note(result, 'run file not saved: ${e.message} (${file.path})');
+    }
+  }
+  if (saved > 0) _note(result, 'run files: $saved saved to $folder');
+}
+
 String get _notConnected => _wsServer != null
     ? 'No app connected to $_url yet. Start the Flutter Web (or mobile) app with '
-        '--dart-define=BIST_MCP_WS=$_url (or Bist.instance.connectMcp(Uri.parse(\'$_url\'))). '
-        'The tools appear automatically once it connects.'
+          '--dart-define=BIST_MCP_WS=$_url (or Bist.instance.connectMcp(Uri.parse(\'$_url\'))). '
+          'The tools appear automatically once it connects.'
     : 'The app is not reachable at $_url. Start it with BIST\'s MCP server on '
-        '(--dart-define=BIST_MCP_PORT=${_url.port}, or Bist.instance.serveMcp())'
-        '${_adb ? '; Android: the device must show in `adb devices`' : ''}. The tools appear once it is up.';
+          '(--dart-define=BIST_MCP_PORT=${_url.port}, or Bist.instance.serveMcp())'
+          '${_adb ? '; Android: the device must show in `adb devices`' : ''}. The tools appear once it is up.';
 
 Map<String, Object?> _error(Object? id, int code, String message) => {
   'jsonrpc': '2.0',

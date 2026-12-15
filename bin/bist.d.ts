@@ -238,6 +238,8 @@ export declare const tap: (f: Find & Opt) => BistAction;
 export declare const tapLong: (f: Find & Opt) => BistAction;
 /** Double tap */
 export declare const tapDouble: (f: Find & Opt) => BistAction;
+/** Moves the mouse over the widget (web, desktop: tooltips, hover menus) */
+export declare const hover: (f: Find & Opt) => BistAction;
 /** Enters text (replaces existing text, '' clears it); no finder = the focused field. Dropdown: the text of the item to pick. */
 export declare const input: (value: string, f?: Find & Opt) => BistAction;
 /** Picks a date `dd/MM/yyyy` (or `{{date:+1}}`) */

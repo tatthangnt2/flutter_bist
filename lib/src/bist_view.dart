@@ -622,14 +622,28 @@ class _ResultTile extends StatelessWidget {
         return _Fold(
           padding: const EdgeInsets.only(left: 4, right: 8, top: 4, bottom: 4),
           initiallyOpen: !result.done,
-          header: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          header: Row(
             children: [
-              Text(
-                '${Bist.instance.numberOf(result.target)}. ${result.target.name}',
-                style: _rowText.copyWith(fontWeight: failed ? FontWeight.w600 : null, color: failed ? Colors.red : null),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${Bist.instance.numberOf(result.target)}. ${result.target.name}',
+                      style: _rowText.copyWith(fontWeight: failed ? FontWeight.w600 : null, color: failed ? Colors.red : null),
+                    ),
+                    _statusLine(result.status, line, failed ? _subText.copyWith(color: Colors.red) : _subText),
+                  ],
+                ),
               ),
-              _statusLine(result.status, line, failed ? _subText.copyWith(color: Colors.red) : _subText),
+              // Web: the files are only in memory, the tester saves them
+              if (kIsWeb && result.done && result.dir != null)
+                IconButton(
+                  tooltip: text.downloadResult,
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => runDownload(result.dir!),
+                  icon: const Icon(Icons.download_rounded, color: Colors.blueGrey, size: 20),
+                ),
             ],
           ),
           children: [for (final r in result.children) ..._ResultTree(result, text).node(r, 1), const SizedBox(height: 6)],

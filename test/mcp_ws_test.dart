@@ -31,18 +31,12 @@ void main() {
     addTearDown(() => HttpOverrides.global = prevOverrides);
     await tester.runAsync(() async {
       final tmp = Directory.systemTemp.createTempSync('bist_mcp_ws_');
+      final out = Directory.systemTemp.createTempSync('bist_mcp_ws_out_');
       final port = await _freePort();
       const token = 'ws-secret-123';
 
       // Start the real MCP bridge in reverse WebSocket mode
-      final bridge = await Process.start('dart', [
-        'run',
-        'bin/bist_mcp.dart',
-        '--ws-port',
-        '$port',
-        '--token',
-        token,
-      ]);
+      final bridge = await Process.start('dart', ['run', 'bin/bist_mcp.dart', '--ws-port', '$port', '--token', token, '--out', out.path]);
 
       final stderrLines = <String>[];
       final ready = Completer<void>();
@@ -102,11 +96,7 @@ void main() {
                 body: Column(
                   children: [
                     Text('Count: $clicks'),
-                    ElevatedButton(
-                      key: const ValueKey('btn-inc'),
-                      onPressed: () => setState(() => clicks++),
-                      child: const Text('Increment'),
-                    ),
+                    ElevatedButton(key: const ValueKey('btn-inc'), onPressed: () => setState(() => clicks++), child: const Text('Increment')),
                   ],
                 ),
               ),
@@ -135,11 +125,30 @@ void main() {
         final snapResp = await rpc(4, 'tools/call', {'name': 'snapshot', 'arguments': <String, Object?>{}});
         final snapText = (((snapResp['result'] as Map)['content'] as List).first as Map)['text'] as String;
         expect(snapText, contains('#btn-inc'));
+
+        // 4. With --out the bridge copies the files of a run (the web app keeps them in memory) to <out>/runs/web/
+        final runResp = await rpc(5, 'tools/call', {
+          'name': 'run_steps',
+          'arguments': {
+            'steps': [
+              {'cmd': 'tap', 'id': 'btn-inc'},
+            ],
+          },
+        });
+        final runTexts = [
+          for (final c in ((runResp['result'] as Map)['content'] as List).cast<Map>())
+            if (c['text'] is String) c['text'] as String,
+        ].join('\n');
+        expect(runTexts, contains('run files:'));
+        final saved = Directory('${out.path}/runs/web').listSync(recursive: true).whereType<File>().map((f) => f.path).toList();
+        expect(saved.any((p) => p.endsWith('/step.log')), isTrue, reason: '$saved');
+        expect(saved.any((p) => p.endsWith('/junit.xml')), isTrue, reason: '$saved');
       } finally {
         await Bist.instance.stopMcp();
         await bridge.stdin.close();
         bridge.kill();
         if (tmp.existsSync()) tmp.deleteSync(recursive: true);
+        if (out.existsSync()) out.deleteSync(recursive: true);
       }
     });
   });

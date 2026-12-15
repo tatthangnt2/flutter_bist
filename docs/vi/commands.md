@@ -70,6 +70,7 @@ Nên tìm bằng `id` (Key) thay vì `text`: chữ đổi theo ngôn ngữ của
 | `tap(find)` | Chạm vào widget. |
 | `tapLong(find)` | Nhấn giữ widget trong 700 ms. |
 | `tapDouble(find)` | Nhấn đúp vào widget. |
+| `hover(find)` | Đưa chuột lên widget (web, máy tính: tooltip, menu hiện khi rê chuột, đổi màu khi rê chuột). |
 | `input(value, find)` | Thay thế nội dung của ô nhập liệu (`''` để xóa). `text` có thể là nhãn / gợi ý hoặc văn bản nằm ngay phía trên / trước ô nhập liệu. Nếu không cung cấp thuộc tính tìm kiếm, thao tác sẽ thực hiện trên ô nhập liệu đang được focus. Với dropdown, lệnh sẽ chọn phần tử có giá trị tương ứng với `value`. |
 | `inputDate(value, find)` | Nhập ngày. Hỗ trợ định dạng `dd/MM/yyyy` hoặc `{{date:+1}}`. Widget đặc thù của ứng dụng cần triển khai `BistProvider.inputDate`; với ô nhập liệu văn bản thông thường, BIST sẽ nhập nội dung dưới dạng văn bản. |
 | `inputDateRange(start, end, find)` | Nhập khoảng ngày bắt đầu và kết thúc. Hỗ trợ định dạng `dd/MM/yyyy` hoặc các placeholder ngày tương ứng. |

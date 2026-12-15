@@ -52,12 +52,7 @@ Future<void> storageDeleteSource(Future<io.Directory> Function() storageDir, Str
 
 String _two(int n) => n.toString().padLeft(2, '0');
 
-Future<String?> runOpenDir(
-  Future<io.Directory> Function() tempDir,
-  DateTime time,
-  String runningMarkerName,
-  String runningInfoJson,
-) async {
+Future<String?> runOpenDir(Future<io.Directory> Function() tempDir, DateTime time, String runningMarkerName, String runningInfoJson) async {
   final base =
       '${(await tempDir()).path}/bist/${time.year}-${_two(time.month)}-${_two(time.day)} '
       '${_two(time.hour)}-${_two(time.minute)}-${_two(time.second)}';
@@ -116,10 +111,7 @@ Future<String> runReadCaseLogs(String dir) async {
   return parts.join('\n');
 }
 
-Future<List<Map<String, Object?>>> runReadInterrupted(
-  Future<io.Directory> Function() tempDir,
-  String runningMarkerName,
-) async {
+Future<List<Map<String, Object?>>> runReadInterrupted(Future<io.Directory> Function() tempDir, String runningMarkerName) async {
   final rs = <Map<String, Object?>>[];
   final root = io.Directory('${(await tempDir()).path}/bist');
   if (!root.existsSync()) return rs;
@@ -129,9 +121,7 @@ Future<List<Map<String, Object?>>> runReadInterrupted(
     final info = jsonDecode(marker.readAsStringSync()) as Map<String, Object?>;
     final logs = dir.listSync(recursive: true).whereType<io.File>().where((f) => f.path.endsWith('.log')).toList()
       ..sort((a, b) => b.lastModifiedSync().compareTo(a.lastModifiedSync()));
-    final last = logs.isEmpty
-        ? null
-        : logs.first.readAsLinesSync().lastWhere((l) => l.trim().isNotEmpty && !l.startsWith(' '), orElse: () => '');
+    final last = logs.isEmpty ? null : logs.first.readAsLinesSync().lastWhere((l) => l.trim().isNotEmpty && !l.startsWith(' '), orElse: () => '');
     rs.add({...info, 'status': 'interrupted', 'lastStep': ?last, 'dir': dir.path});
     marker.renameSync('${dir.path}/interrupted');
   }
@@ -165,6 +155,9 @@ Future<PlatformReadFileResult> runReadBistFile(Future<io.Directory> Function() t
   return PlatformReadFileResult(isImage: false, text: io.File(real).readAsStringSync(), realPath: real);
 }
 
+/// Saves the files of a run as one HTML file in the browser's downloads: web only (here the files are on disk already)
+bool runDownload(String runDir) => false;
+
 // ==== MCP HTTP Server (IO) ====
 
 abstract class PlatformMcpHttpHandle {
@@ -182,12 +175,7 @@ class _IoMcpHttpHandle implements PlatformMcpHttpHandle {
   int get port => _server.port;
 
   @override
-  Uri get url => Uri(
-    scheme: 'http',
-    host: _server.address.isLoopback ? 'localhost' : _server.address.address,
-    port: port,
-    path: '/mcp',
-  );
+  Uri get url => Uri(scheme: 'http', host: _server.address.isLoopback ? 'localhost' : _server.address.address, port: port, path: '/mcp');
 
   @override
   Future<void> close() => _server.close(force: true);
@@ -294,7 +282,11 @@ class _IoMcpWsHandle implements PlatformMcpWsHandle {
           try {
             body = jsonDecode(data);
           } on FormatException {
-            _send({'jsonrpc': '2.0', 'id': null, 'error': {'code': -32700, 'message': 'Parse error'}});
+            _send({
+              'jsonrpc': '2.0',
+              'id': null,
+              'error': {'code': -32700, 'message': 'Parse error'},
+            });
             return;
           }
           try {

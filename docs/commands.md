@@ -69,6 +69,7 @@ that fails while the app shows another language than the script's `locale` says 
 | Command | |
 |---|---|
 | `tap(find)` / `tapLong(find)` / `tapDouble(find)` | Tap / long press (700 ms) / double tap |
+| `hover(find)` | Move the mouse over the widget (web, desktop: tooltips, hover menus, hover colours) |
 | `input(value, find)` | Replace the text of an input (`''` clears it). `text` = label / hint, or the text right above / before the input. No finding property → the focused input. Dropdowns: picks the item `value`. |
 | `inputDate(value, find)` / `inputDateRange(start, end, find)` | Date fields (`dd/MM/yyyy`, or `{{date:+1}}`) – app-specific widgets need `BistProvider.inputDate`; a plain text field gets the text typed |
 | `pickFile(url, {name})` | The next file / image picker returns this file (needs provider support) |

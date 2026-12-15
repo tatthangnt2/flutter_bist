@@ -55,12 +55,7 @@ class _BistExecutor {
   /// Creates the folder of this run: `tempDir/bist/<yyyy-MM-dd HH-mm-ss>` (` (2)`… when it exists)
   Future<void> open() async {
     try {
-      final path = await runOpenDir(
-        _p.tempDir,
-        result.time,
-        kBistRunningMarker,
-        jsonEncode({'run': bist.numberOf(result.unit), 'name': result.unit.name}),
-      );
+      final path = await runOpenDir(_p.tempDir, result.time, kBistRunningMarker, jsonEncode({'run': bist.numberOf(result.unit), 'name': result.unit.name}));
       _runDir = path;
       result.dir = path;
     } catch (e) {
@@ -545,6 +540,11 @@ class _BistExecutor {
           rs = await BistTouch.tap(e, name: name);
         }
         return rs;
+
+      case 'hover':
+        final (e, err) = await _find(q, timeout, hittable: true);
+        if (e == null) return err;
+        return BistTouch.hover(e, name: q.describe());
 
       case 'input':
         return _input(q, _value(step.value!), timeout);

@@ -87,12 +87,7 @@ class BistMcpServer {
     final cleanToken = token == null || token.isEmpty ? null : token;
     final mcp = BistMcpServer._(bist, cleanToken);
     mcp._listenLogs();
-    mcp._ws = await platformConnectMcpWs(
-      url: url,
-      token: cleanToken,
-      onJsonRpc: mcp._handleBody,
-      onLog: (String m) => debugPrint('[BIST] $m'),
-    );
+    mcp._ws = await platformConnectMcpWs(url: url, token: cleanToken, onJsonRpc: mcp._handleBody, onLog: (String m) => debugPrint('[BIST] $m'));
     return mcp;
   }
 

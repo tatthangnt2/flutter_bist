@@ -23,7 +23,15 @@ Directory defaultTempDir() => const Directory('bist_mem://tmp');
 Future<Directory> defaultStorageDir(Future<Directory> Function() tempDir) async => const Directory('bist_mem://storage');
 
 Future<String> platformHttpGet(Uri url) async {
-  final res = await web.window.fetch(url.toString().toJS).toDart.timeout(const Duration(seconds: 20));
+  final web.Response res;
+  try {
+    res = await web.window.fetch(url.toString().toJS).toDart.timeout(const Duration(seconds: 20));
+  } on TimeoutException {
+    rethrow;
+  } catch (_) {
+    // The browser hides why: almost always CORS (the server does not allow this page's origin) or no network
+    throw Exception('Cannot fetch $url: no network, or the server does not allow this page (CORS: Access-Control-Allow-Origin)');
+  }
   if (res.status != 200) throw Exception('HTTP ${res.status} ($url)');
   return (await res.text().toDart.timeout(const Duration(seconds: 20))).toDart;
 }
@@ -81,12 +89,7 @@ void _evictOldRuns() {
   }
 }
 
-Future<String?> runOpenDir(
-  Future<Directory> Function() tempDir,
-  DateTime time,
-  String runningMarkerName,
-  String runningInfoJson,
-) async {
+Future<String?> runOpenDir(Future<Directory> Function() tempDir, DateTime time, String runningMarkerName, String runningInfoJson) async {
   final root = _norm('${(await tempDir()).path}/bist');
   final base =
       '$root/${time.year}-${_two(time.month)}-${_two(time.day)} '
@@ -148,10 +151,7 @@ Future<String> runReadCaseLogs(String dir) async {
   return parts.join('\n');
 }
 
-Future<List<Map<String, Object?>>> runReadInterrupted(
-  Future<Directory> Function() tempDir,
-  String runningMarkerName,
-) async => const [];
+Future<List<Map<String, Object?>>> runReadInterrupted(Future<Directory> Function() tempDir, String runningMarkerName) async => const [];
 
 class PlatformReadFileResult {
   final bool isImage;
@@ -173,6 +173,41 @@ Future<PlatformReadFileResult> runReadBistFile(Future<Directory> Function() temp
     return PlatformReadFileResult(isImage: true, bytes: entry.bytes ?? const [], realPath: key);
   }
   return PlatformReadFileResult(isImage: false, text: entry.text ?? '', realPath: key);
+}
+
+String _escape(String s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+
+/// Saves the files of the run in [runDir] (logs, screenshots, junit.xml…) as one HTML file in the browser's downloads,
+/// through a Blob URL. `false`: nothing kept for this run (pushed out after the last 20 runs)
+bool runDownload(String runDir) {
+  final root = _norm(runDir);
+  final keys = _memFiles.keys.where((k) => k.startsWith('$root/')).toList()..sort();
+  if (keys.isEmpty) return false;
+  final name = root.split('/').last;
+  final html = StringBuffer(
+    '<!DOCTYPE html><html><head><meta charset="utf-8"><title>BIST ${_escape(name)}</title>'
+    '<style>body{font:14px sans-serif;margin:16px}pre{background:#f5f5f5;padding:8px;white-space:pre-wrap}'
+    'img{max-width:360px;border:1px solid #ccc}</style></head><body><h1>BIST ${_escape(name)}</h1>',
+  );
+  for (final k in keys) {
+    final entry = _memFiles[k]!;
+    html.write('<h3>${_escape(k.substring(root.length + 1))}</h3>');
+    final bytes = entry.bytes;
+    if (bytes != null) {
+      html.write('<img src="data:image/jpeg;base64,${base64Encode(bytes)}">');
+    } else {
+      html.write('<pre>${_escape(entry.text ?? '')}</pre>');
+    }
+  }
+  html.write('</body></html>');
+  final blob = web.Blob([html.toString().toJS].toJS, web.BlobPropertyBag(type: 'text/html'));
+  final url = web.URL.createObjectURL(blob);
+  (web.document.createElement('a') as web.HTMLAnchorElement)
+    ..href = url
+    ..download = 'bist $name.html'
+    ..click();
+  Timer(const Duration(seconds: 30), () => web.URL.revokeObjectURL(url));
+  return true;
 }
 
 // ==== MCP HTTP Server (not supported in browsers) ====
@@ -262,7 +297,11 @@ class _WebMcpWsHandle implements PlatformMcpWsHandle {
     try {
       body = jsonDecode(text);
     } on FormatException {
-      _send(ws, {'jsonrpc': '2.0', 'id': null, 'error': {'code': -32700, 'message': 'Parse error'}});
+      _send(ws, {
+        'jsonrpc': '2.0',
+        'id': null,
+        'error': {'code': -32700, 'message': 'Parse error'},
+      });
       return;
     }
     try {

@@ -90,6 +90,7 @@ const _fields = <String, ({List<String> main, List<String> extra, bool find})>{
   'tap': (main: [], extra: [], find: true),
   'tapLong': (main: [], extra: [], find: true),
   'tapDouble': (main: [], extra: [], find: true),
+  'hover': (main: [], extra: [], find: true),
   'input': (main: ['value'], extra: [], find: true),
   'inputDate': (main: ['value'], extra: [], find: true),
   'inputDateRange': (main: ['start', 'end'], extra: [], find: true),
@@ -715,7 +716,7 @@ void _validateStep(Object? raw, String p, bool nested, String? scriptId, List<St
     if (v is String && v.isEmpty && k != 'value') e.add('$p: $k must not be empty');
   }
   final hasTarget = ['text', 'id', 'icon', 'type'].any((k) => st[k] != null);
-  if (const ['tap', 'tapLong', 'tapDouble'].contains(cmd) && !hasTarget) e.add('$p: $cmd needs at least one of text, id, icon, type');
+  if (const ['tap', 'tapLong', 'tapDouble', 'hover'].contains(cmd) && !hasTarget) e.add('$p: $cmd needs at least one of text, id, icon, type');
   if ((cmd == 'expect' || cmd == 'notExpect') && !hasTarget && st['route'] == null) e.add('$p: $cmd needs at least one of ${kFindKeys.join(', ')}');
   for (final k in _fieldState) {
     if (cmd.endsWith('xpect') && st[k] != null && !hasTarget) e.add('$p: $k needs a widget to check (text, id, icon, type)');
@@ -839,6 +840,7 @@ const _cmdAliases = {
   'press': 'tap',
   'longpress': 'tapLong',
   'doubletap': 'tapDouble',
+  'mouseover': 'hover',
   'type': 'input',
   'fill': 'input',
   'enter': 'input',
