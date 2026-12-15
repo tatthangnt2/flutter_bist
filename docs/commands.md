@@ -1,7 +1,6 @@
 # Commands
 
-English · [Tiếng Việt](vi/commands.md) · [Overview](../README.md) · [Scripts](script.md) · **Commands** ·
-[Install](install.md) · [MCP](mcp.md)
+*English* · [Tiếng Việt](vi/commands.md) &emsp;&emsp;&emsp;&emsp; [Overview](../README.md) &emsp; [Scripts](script.md) &emsp; **Commands** &emsp; [Install](install.md) &emsp; [MCP](mcp.md)  
 
 Every command a script can use, with its options. How a script is built and how to write one: [Scripts](script.md).
 

@@ -1,7 +1,6 @@
 # Writing scripts
 
-English · [Tiếng Việt](vi/script.md) · [Overview](../README.md) · **Scripts** · [Commands](commands.md) ·
-[Install](install.md) · [MCP](mcp.md)
+*English* · [Tiếng Việt](vi/script.md) &emsp;&emsp;&emsp;&emsp; [Overview](../README.md) &emsp; **Scripts** &emsp; [Commands](commands.md) &emsp; [Install](install.md) &emsp; [MCP](mcp.md)  
 
 A BIST script describes what a tester would do on the app – open a screen, type, tap, check what shows – as a list of
 steps. It is data (JSON), not code: the app reads it and plays the steps on its own screens. This page explains how a

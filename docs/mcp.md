@@ -1,7 +1,6 @@
 # BIST over MCP – let an AI agent drive the app
 
-English · [Tiếng Việt](vi/mcp.md) · [Overview](../README.md) · [Scripts](script.md) · [Commands](commands.md) ·
-[Install](install.md) · **MCP**
+*English* · [Tiếng Việt](vi/mcp.md) &emsp;&emsp;&emsp;&emsp; [Overview](../README.md) &emsp; [Scripts](script.md) &emsp; [Commands](commands.md) &emsp; [Install](install.md) &emsp; **MCP**  
 
 An AI agent such as Claude Code, Cursor or Codex can test an app that has BIST the way a tester would: list and run the
 scripts, run steps it writes on the fly, read what is on the screen as text, read results, logs and screenshots. It

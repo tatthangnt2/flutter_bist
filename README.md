@@ -1,8 +1,6 @@
 # flutter_bist
 
-English · [Tiếng Việt](README.vi.md)
-
-**Overview** · [Scripts](docs/script.md) · [Commands](docs/commands.md) · [Install](docs/install.md) · [MCP](docs/mcp.md)
+*English* · [Tiếng Việt](README.vi.md) &emsp;&emsp;&emsp;&emsp; **Overview** &emsp; [Scripts](docs/script.md) &emsp; [Commands](docs/commands.md) &emsp; [Install](docs/install.md) &emsp; [MCP](docs/mcp.md)  
 
 **Built-in self-test for Flutter apps.** Test scripts that run *inside* your app – on a real phone, in a release build, in
 front of a tester – and drive the UI like a finger: tap, type, scroll, check what's on screen, fake API errors, ask the

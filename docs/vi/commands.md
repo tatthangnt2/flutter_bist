@@ -1,7 +1,6 @@
 # Danh sách lệnh
 
-[English](../commands.md) · Tiếng Việt · [Tổng quan](../../README.vi.md) · [Kịch bản](script.md) · **Lệnh** ·
-[Cài đặt](install.md) · [MCP](mcp.md)
+[English](../commands.md) · *Tiếng Việt* &emsp;&emsp;&emsp;&emsp; [Tổng quan](../../README.vi.md) &emsp; [Kịch bản](script.md) &emsp; **Tập lệnh** &emsp; [Cài đặt](install.md) &emsp; [MCP](mcp.md)  
 
 Mọi lệnh kịch bản dùng được, kèm tùy chọn. Kịch bản gồm những gì và cách viết: [Kịch bản](script.md).
 

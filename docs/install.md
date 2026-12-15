@@ -1,7 +1,6 @@
 # Install BIST
 
-English · [Tiếng Việt](vi/install.md) · [Overview](../README.md) · [Scripts](script.md) · [Commands](commands.md) ·
-**Install** · [MCP](mcp.md)
+*English* · [Tiếng Việt](vi/install.md) &emsp;&emsp;&emsp;&emsp; [Overview](../README.md) &emsp; [Scripts](script.md) &emsp; [Commands](commands.md) &emsp; **Install** &emsp; [MCP](mcp.md)  
 
 This page is for the developer who adds BIST to a Flutter app: what to put in `pubspec.yaml` and `main()`, how testers
 get the BIST button, where the scripts come from, and how to teach BIST about your router, HTTP client and widgets.

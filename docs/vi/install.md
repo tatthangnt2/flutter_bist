@@ -1,7 +1,6 @@
 # Cài đặt BIST
 
-[English](../install.md) · Tiếng Việt · [Tổng quan](../../README.vi.md) · [Kịch bản](script.md) · [Lệnh](commands.md) ·
-**Cài đặt** · [MCP](mcp.md)
+[English](../install.md) · *Tiếng Việt* &emsp;&emsp;&emsp;&emsp; [Tổng quan](../../README.vi.md) &emsp; [Kịch bản](script.md) &emsp; [Tập lệnh](commands.md) &emsp; **Cài đặt** &emsp; [MCP](mcp.md)  
 
 Trang này dành cho lập trình viên thêm BIST vào một ứng dụng Flutter: ghi gì vào `pubspec.yaml` và `main()`, làm sao để
 kiểm thử viên thấy nút BIST, kịch bản lấy từ đâu, và cách cho BIST biết router, HTTP client, widget riêng của ứng dụng.

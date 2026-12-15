@@ -1,11 +1,10 @@
 # Viết kịch bản
 
-[English](../script.md) · Tiếng Việt · [Tổng quan](../../README.vi.md) · **Kịch bản** · [Lệnh](commands.md) ·
-[Cài đặt](install.md) · [MCP](mcp.md)
+[English](../script.md) · *Tiếng Việt* &emsp;&emsp;&emsp;&emsp; [Tổng quan](../../README.vi.md) &emsp; **Kịch bản** &emsp; [Tập lệnh](commands.md) &emsp; [Cài đặt](install.md) &emsp; [MCP](mcp.md)  
 
 Một kịch bản BIST mô tả những gì kiểm thử viên làm trên ứng dụng – mở một màn, gõ chữ, chạm, kiểm tra điều hiện ra –
 thành danh sách các bước. Kịch bản là dữ liệu (JSON), không phải mã: ứng dụng đọc nó rồi tự thực hiện các bước trên màn
-hình của mình. Trang này giải thích kịch bản gồm những gì và ba cách viết. Mọi lệnh và tùy chọn: [Lệnh](commands.md).
+hình của mình. Trang này giải thích kịch bản gồm những gì và ba cách viết. Mọi lệnh và tùy chọn: [Tập lệnh](commands.md).
 
 ## 1. Kịch bản gồm những gì
 
