@@ -15,6 +15,8 @@ BIST MCP bridge – stdio MCP server that forwards to the MCP server inside the 
 Usage: dart run flutter_bist:bist_mcp [options]
 
   --port <n>       Port of the app's MCP server (default: \$BIST_MCP_PORT or 7357)
+  --ws-port <n>    Listen for reverse WebSocket connections from a Flutter Web (or mobile) app
+                   (default: \$BIST_MCP_WS_PORT; app connects with --dart-define=BIST_MCP_WS=ws://127.0.0.1:<n>/bist-ws)
   --host <h>       Host of the app (default: localhost; a device on Wi-Fi: its IP, then no adb forward)
   --token <t>      Token of the app's server (default: \$BIST_MCP_TOKEN)
   --device <id>    Android device for adb (default: \$ANDROID_SERIAL, or the only device connected)
@@ -47,8 +49,14 @@ bool _waitingForApp = false;
 
 final _client = HttpClient()..connectionTimeout = const Duration(seconds: 3);
 
+/// Reverse WebSocket server (when `--ws-port` / `$BIST_MCP_WS_PORT` is set)
+HttpServer? _wsServer;
+WebSocket? _wsClient;
+final _wsPending = <String, Completer<Object?>>{};
+
 Future<void> main(List<String> args) async {
   var port = int.tryParse(Platform.environment['BIST_MCP_PORT'] ?? '') ?? 7357;
+  var wsPort = int.tryParse(Platform.environment['BIST_MCP_WS_PORT'] ?? '');
   var host = 'localhost';
   _token = Platform.environment['BIST_MCP_TOKEN'];
   _device = Platform.environment['ANDROID_SERIAL'];
@@ -58,6 +66,8 @@ Future<void> main(List<String> args) async {
     switch (args[i]) {
       case '--port':
         port = int.tryParse(next()) ?? _fail('--port: a number');
+      case '--ws-port':
+        wsPort = int.tryParse(next()) ?? _fail('--ws-port: a number');
       case '--host':
         host = next();
       case '--token':
@@ -77,11 +87,18 @@ Future<void> main(List<String> args) async {
         _fail('Unknown option ${args[i]}\n\n$_usage');
     }
   }
-  // adb forward only makes sense for an app on this machine's loopback
-  if (host != 'localhost' && host != '127.0.0.1') _adb = false;
-  _url = Uri(scheme: 'http', host: host, port: port, path: '/mcp');
-  _log('forwarding to $_url${_adb ? ' (adb forward when an Android device is connected)' : ''}');
-  await _forward();
+  if (wsPort != null && wsPort > 0) {
+    _adb = false;
+    _url = Uri(scheme: 'ws', host: '127.0.0.1', port: wsPort, path: '/bist-ws');
+    await _startWsServer(wsPort);
+    _log('listening for reverse WebSocket on $_url');
+  } else {
+    // adb forward only makes sense for an app on this machine's loopback
+    if (host != 'localhost' && host != '127.0.0.1') _adb = false;
+    _url = Uri(scheme: 'http', host: host, port: port, path: '/mcp');
+    _log('forwarding to $_url${_adb ? ' (adb forward when an Android device is connected)' : ''}');
+    await _forward();
+  }
 
   // One JSON-RPC message per line; requests are handled at the same time (a long `run` must not block `results`)
   final pending = <Future<void>>{};
@@ -92,6 +109,8 @@ Future<void> main(List<String> args) async {
   });
   // stdin closed (the agent stopped): finish what is running, then quit (the poll timer must not keep us alive)
   await Future.wait(pending);
+  await _wsClient?.close();
+  await _wsServer?.close(force: true);
   _client.close(force: true);
   exit(0);
 }
@@ -280,10 +299,13 @@ void _saveScreenshot(Map result, String path) {
   }
 }
 
-String get _notConnected =>
-    'The app is not reachable at $_url. Start it with BIST\'s MCP server on '
-    '(--dart-define=BIST_MCP_PORT=${_url.port}, or Bist.instance.serveMcp())'
-    '${_adb ? '; Android: the device must show in `adb devices`' : ''}. The tools appear once it is up.';
+String get _notConnected => _wsServer != null
+    ? 'No app connected to $_url yet. Start the Flutter Web (or mobile) app with '
+        '--dart-define=BIST_MCP_WS=$_url (or Bist.instance.connectMcp(Uri.parse(\'$_url\'))). '
+        'The tools appear automatically once it connects.'
+    : 'The app is not reachable at $_url. Start it with BIST\'s MCP server on '
+        '(--dart-define=BIST_MCP_PORT=${_url.port}, or Bist.instance.serveMcp())'
+        '${_adb ? '; Android: the device must show in `adb devices`' : ''}. The tools appear once it is up.';
 
 Map<String, Object?> _error(Object? id, int code, String message) => {
   'jsonrpc': '2.0',
@@ -291,9 +313,114 @@ Map<String, Object?> _error(Object? id, int code, String message) => {
   'error': {'code': code, 'message': message},
 };
 
-/// POSTs [body] to the app. Returns (HTTP status, JSON answer); status `null` = not reachable. With [retry], runs adb
-/// forward again and retries once (the emulator restarted, the app was reinstalled…).
+/// Starts the reverse WebSocket server so browser / Flutter Web apps can connect in.
+Future<void> _startWsServer(int wsPort) async {
+  final server = _wsServer = await HttpServer.bind(InternetAddress.loopbackIPv4, wsPort);
+  server.listen((req) async {
+    final res = req.response;
+    if (req.uri.path != '/bist-ws' && req.uri.path != '/mcp') {
+      res.statusCode = HttpStatus.notFound;
+      await res.close();
+      return;
+    }
+    final origin = req.headers.value('origin');
+    if (origin != null && !const {'localhost', '127.0.0.1', '::1', '[::1]'}.contains(Uri.tryParse(origin)?.host)) {
+      res.statusCode = HttpStatus.forbidden;
+      await res.close();
+      return;
+    }
+    if (_token != null && _token!.isNotEmpty) {
+      final authOk = req.headers.value(HttpHeaders.authorizationHeader) == 'Bearer $_token';
+      final queryOk = req.uri.queryParameters['token'] == _token;
+      if (!authOk && !queryOk) {
+        res.statusCode = HttpStatus.unauthorized;
+        await res.close();
+        return;
+      }
+    }
+    if (!WebSocketTransformer.isUpgradeRequest(req)) {
+      res.statusCode = HttpStatus.upgradeRequired;
+      await res.close();
+      return;
+    }
+    final ws = await WebSocketTransformer.upgrade(req);
+    final old = _wsClient;
+    _wsClient = ws;
+    if (old != null && !identical(old, ws)) unawaited(old.close());
+    _connected = true;
+    _log('WebSocket app connected');
+    if (_waitingForApp) {
+      _waitingForApp = false;
+      _polling = false;
+      _send({'jsonrpc': '2.0', 'method': 'notifications/tools/list_changed'});
+    }
+    ws.listen(
+      (data) {
+        if (data is! String) return;
+        Object? decoded;
+        try {
+          decoded = jsonDecode(data);
+        } on FormatException {
+          return;
+        }
+        if (decoded is Map && decoded['id'] != null) {
+          final key = jsonEncode(decoded['id']);
+          final c = _wsPending.remove(key);
+          if (c != null && !c.isCompleted) c.complete(decoded);
+        }
+      },
+      onError: (Object e) => _log('WebSocket error: $e'),
+      onDone: () {
+        if (identical(_wsClient, ws)) {
+          _wsClient = null;
+          _connected = false;
+          _log('WebSocket app disconnected');
+          for (final c in _wsPending.values) {
+            if (!c.isCompleted) c.complete(null);
+          }
+          _wsPending.clear();
+        }
+      },
+    );
+  }, onError: (Object e) => _log('WebSocket server error: $e'));
+}
+
+Future<(int?, Object?)> _sendViaWs(String body) async {
+  final ws = _wsClient;
+  if (ws == null || ws.readyState != WebSocket.open) return (null, null);
+  Object? decoded;
+  try {
+    decoded = jsonDecode(body);
+  } on FormatException {
+    return (400, null);
+  }
+  final id = decoded is Map ? decoded['id'] : null;
+  if (id == null) {
+    ws.add(body);
+    return (202, null);
+  }
+  final key = jsonEncode(id);
+  final c = Completer<Object?>();
+  _wsPending[key] = c;
+  try {
+    ws.add(body);
+    final answer = await c.future.timeout(const Duration(minutes: 5));
+    if (answer == null) return (null, null);
+    return (200, answer);
+  } on TimeoutException {
+    _wsPending.remove(key);
+    return (504, null);
+  } catch (_) {
+    _wsPending.remove(key);
+    return (null, null);
+  }
+}
+
+/// POSTs [body] to the app (or forwards over reverse WebSocket when `--ws-port` is active). Returns (HTTP status, JSON
+/// answer); status `null` = not reachable. With [retry], runs adb forward again and retries once (the emulator restarted,
+/// the app was reinstalled…).
 Future<(int?, Object?)> _post(String body, {bool retry = false}) async {
+  if (_wsServer != null) return _sendViaWs(body);
   try {
     final req = await _client.postUrl(_url);
     req.headers
@@ -335,6 +462,7 @@ bool _polling = false;
 
 /// Polls the app every 2 s until it answers, then tells the agent the tools changed
 void _waitForApp() {
+  if (_wsServer != null) return; // WebSocket notifies immediately on connect
   if (_polling) return;
   _polling = true;
   Timer.periodic(const Duration(seconds: 2), (t) async {

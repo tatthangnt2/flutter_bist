@@ -16,7 +16,6 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -29,6 +28,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
 
+import 'src/platform/platform.dart';
 import 'src/unit.dart';
 
 // Everything is exported from this library: script model and builders (`tap`, `expect`, `log`…), the UI (`BistView`,

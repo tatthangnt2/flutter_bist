@@ -132,21 +132,13 @@ class BistProvider {
   }
 
   /// Folder for screenshots of failed steps and sample files of `pickFile`
-  Future<Directory> tempDir() async => Directory.systemTemp;
+  Future<Directory> tempDir() async => defaultTempDir();
 
   /// Folder kept across app starts, for what the BIST Settings screen remembers (script source, the downloaded / pasted
   /// scripts). Default: the app's own data folder on iOS (`Library/Application Support/flutter_bist`) and Android
   /// (`files/flutter_bist`), else `<tempDir>/flutter_bist`. With path_provider:
   /// `Directory('${(await getApplicationSupportDirectory()).path}/flutter_bist')`.
-  Future<Directory> storageDir() async {
-    if (!kIsWeb) {
-      // systemTemp is `<app>/tmp` on iOS, `<app data>/cache` (or code_cache) on Android
-      final home = Directory.systemTemp.parent.path;
-      if (Platform.isIOS) return Directory('$home/Library/Application Support/flutter_bist');
-      if (Platform.isAndroid) return Directory('$home/files/flutter_bist');
-    }
-    return Directory('${(await tempDir()).path}/flutter_bist');
-  }
+  Future<Directory> storageDir() async => defaultStorageDir(tempDir);
 
   /// Test toggles the app declares ([BistToggle]): a switch each in the BIST Settings screen, the `toggle` command
   List<BistToggle> get toggles => const [];

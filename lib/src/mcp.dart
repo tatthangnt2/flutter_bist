@@ -22,12 +22,13 @@ class BistMcpServer {
   static const defaultPort = 7357;
 
   final Bist bist;
-  final HttpServer _server;
+  PlatformMcpHttpHandle? _http;
+  PlatformMcpWsHandle? _ws;
 
   /// Required as `Authorization: Bearer <token>` when set
   final String? token;
 
-  BistMcpServer._(this.bist, this._server, this.token);
+  BistMcpServer._(this.bist, this.token);
 
   /// Newest app logs (at most 300), for the `logs` tool
   final _logs = <BistLog>[];
@@ -68,72 +69,54 @@ class BistMcpServer {
       final r = math.Random.secure();
       token = List.generate(16, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
     }
-    final server = await HttpServer.bind(shared ? InternetAddress.anyIPv4 : InternetAddress.loopbackIPv4, port);
-    final mcp = BistMcpServer._(bist, server, token == null || token.isEmpty ? null : token);
-    server.listen(mcp._serve, onError: (Object e) => debugPrint('[BIST] MCP: $e'));
+    final cleanToken = token == null || token.isEmpty ? null : token;
+    final mcp = BistMcpServer._(bist, cleanToken);
+    mcp._http = await platformStartMcpHttp(
+      port: port,
+      shared: shared,
+      token: cleanToken,
+      onJsonRpc: mcp._handleBody,
+      onError: (Object e) => debugPrint('[BIST] MCP: $e'),
+    );
     mcp._listenLogs();
     return mcp;
   }
 
-  int get port => _server.port;
+  /// Connects to an MCP bridge over WebSocket (reverse connection – works on Flutter Web as well as mobile/desktop).
+  static Future<BistMcpServer> connectWebSocket(Bist bist, {required Uri url, String? token}) async {
+    final cleanToken = token == null || token.isEmpty ? null : token;
+    final mcp = BistMcpServer._(bist, cleanToken);
+    mcp._listenLogs();
+    mcp._ws = await platformConnectMcpWs(
+      url: url,
+      token: cleanToken,
+      onJsonRpc: mcp._handleBody,
+      onLog: (String m) => debugPrint('[BIST] $m'),
+    );
+    return mcp;
+  }
 
-  /// Address the agent connects to
-  Uri get url => Uri(scheme: 'http', host: _server.address.isLoopback ? 'localhost' : _server.address.address, port: port, path: '/mcp');
+  int get port => _http?.port ?? _ws?.url.port ?? 0;
 
-  Future<void> close() {
+  /// Address the agent connects to (HTTP) or the bridge URL connected to (WebSocket)
+  Uri get url => _http?.url ?? _ws!.url;
+
+  /// Whether the WebSocket reverse connection is currently open (always true for HTTP server mode until closed)
+  bool get connected => _http != null || (_ws?.connected ?? false);
+
+  Future<void> close() async {
     _stopLogs?.call();
     _stopOwnLogs?.call();
-    return _server.close(force: true);
+    await _http?.close();
+    await _ws?.close();
   }
 
-  // ==== HTTP ====
-
-  Future<void> _serve(HttpRequest req) async {
-    final res = req.response;
-    try {
-      if (req.uri.path != '/mcp') return await _reply(res, HttpStatus.notFound);
-      // DNS rebinding: a web page in a browser on the same machine must not reach the server
-      final origin = req.headers.value('origin');
-      if (origin != null && !const {'localhost', '127.0.0.1', '::1', '[::1]'}.contains(Uri.tryParse(origin)?.host)) {
-        return await _reply(res, HttpStatus.forbidden);
-      }
-      if (token != null && req.headers.value(HttpHeaders.authorizationHeader) != 'Bearer $token') {
-        return await _reply(res, HttpStatus.unauthorized);
-      }
-      if (req.method != 'POST') {
-        // No server → client stream (GET) and no sessions (DELETE)
-        res.headers.set(HttpHeaders.allowHeader, 'POST');
-        return await _reply(res, HttpStatus.methodNotAllowed);
-      }
-      Object? body;
-      try {
-        body = jsonDecode(await utf8.decoder.bind(req).join());
-      } on FormatException {
-        return await _reply(res, HttpStatus.badRequest, _error(null, -32700, 'Parse error'));
-      }
-      final Object? out;
-      if (body is List) {
-        final all = [for (final m in body) await handle(m)].nonNulls.toList();
-        out = all.isEmpty ? null : all;
-      } else {
-        out = await handle(body);
-      }
-      return await _reply(res, out == null ? HttpStatus.accepted : HttpStatus.ok, out);
-    } catch (e) {
-      debugPrint('[BIST] MCP: $e');
-      try {
-        await _reply(res, HttpStatus.internalServerError);
-      } catch (_) {}
+  Future<Object?> _handleBody(Object? body) async {
+    if (body is List) {
+      final all = [for (final m in body) await handle(m)].nonNulls.toList();
+      return all.isEmpty ? null : all;
     }
-  }
-
-  static Future<void> _reply(HttpResponse res, int status, [Object? json]) async {
-    res.statusCode = status;
-    if (json != null) {
-      res.headers.contentType = ContentType.json;
-      res.write(jsonEncode(json));
-    }
-    await res.close();
+    return handle(body);
   }
 
   // ==== JSON-RPC ====
@@ -626,7 +609,7 @@ class BistMcpServer {
     final dir = r.dir;
     if (r.isCase && dir != null) {
       try {
-        files = Directory(dir).listSync().whereType<File>().map((f) => f.uri.pathSegments.last).toList()..sort();
+        files = runListFiles(dir);
       } catch (_) {}
     }
     return {
@@ -650,21 +633,14 @@ class BistMcpServer {
 
   Future<Map<String, Object?>> _read(Object? path) async {
     if (path is! String || path.isEmpty) throw const _ToolError('path: a file of a run');
-    final base = Directory('${(await bist.provider.tempDir()).path}/bist');
-    final file = File(path.startsWith('/') ? path : '${base.path}/$path');
-    final String real, root;
+    final PlatformReadFileResult f;
     try {
-      real = file.resolveSymbolicLinksSync();
-      root = base.resolveSymbolicLinksSync();
-    } on FileSystemException {
-      throw _ToolError('No such file: $path');
+      f = await runReadBistFile(bist.provider.tempDir, path);
+    } on ArgumentError catch (e) {
+      throw _ToolError('${e.message}');
     }
-    // Only files BIST wrote
-    if (!real.startsWith('$root/')) throw _ToolError('Not a BIST file: $path');
-    final lower = real.toLowerCase();
-    if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return _image(File(real).readAsBytesSync(), real);
-    // Sync: small files, and async file reads do not finish in widget tests (fake time)
-    final text = File(real).readAsStringSync();
+    if (f.isImage) return _image(f.bytes ?? const [], f.realPath);
+    final text = f.text ?? '';
     return _text(text.length > 100000 ? '${text.substring(0, 100000)}\n… (cut, ${text.length} characters)' : text);
   }
 }

@@ -3,7 +3,7 @@
 /// debug screen. Plain Material with its own light theme ([BistView.theme], not the app's), works in any app; texts come from [BistLocalizations] (English by default).
 library;
 
-import 'dart:io';
+import 'platform/platform.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/cupertino.dart' show CupertinoSwitch;
@@ -736,14 +736,7 @@ class _CaseFiles extends StatelessWidget {
 
   const _CaseFiles({required this.dir, required this.text});
 
-  Future<String> _read() async {
-    final parts = <String>[];
-    for (final phase in const ['pre', 'step', 'after']) {
-      final f = File('$dir/$phase.log');
-      if (await f.exists()) parts.add('[$phase]\n${(await f.readAsString()).trimRight()}');
-    }
-    return parts.join('\n');
-  }
+  Future<String> _read() => runReadCaseLogs(dir);
 
   @override
   Widget build(BuildContext context) {

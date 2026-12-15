@@ -26,6 +26,10 @@ class Bist extends ChangeNotifier {
   // ignore: constant_identifier_names – same name as the --dart-define key
   static const BIST_MCP_PORT = int.fromEnvironment('BIST_MCP_PORT');
 
+  /// WebSocket URL of the MCP bridge to connect to (`--dart-define=BIST_MCP_WS=ws://127.0.0.1:7358/bist-ws`, works on web too)
+  // ignore: constant_identifier_names – same name as the --dart-define key
+  static const BIST_MCP_WS = String.fromEnvironment('BIST_MCP_WS');
+
   /// Listen on every network interface (`--dart-define=BIST_MCP_SHARED=true`), see [serveMcp]
   // ignore: constant_identifier_names – same name as the --dart-define key
   static const BIST_MCP_SHARED = bool.fromEnvironment('BIST_MCP_SHARED');
@@ -95,7 +99,13 @@ class Bist extends ChangeNotifier {
     count = await instance._restoreSource() ?? count;
     if (dartDefine) unawaited(instance.reportInterrupted());
     if (dartDefine) unawaited(instance.runFromEnvironment());
-    if (dartDefine && BIST_MCP_PORT > 0 && !kIsWeb && instance.mcp == null) {
+    if (dartDefine && BIST_MCP_WS.isNotEmpty && instance.mcp == null) {
+      unawaited(
+        instance
+            .connectMcp(Uri.parse(BIST_MCP_WS), token: BIST_MCP_TOKEN)
+            .then<void>((_) {}, onError: (Object e) => _print({'mcp': null, 'ok': false, 'error': 'MCP WS: $e'})),
+      );
+    } else if (dartDefine && BIST_MCP_PORT > 0 && !kIsWeb && instance.mcp == null) {
       unawaited(
         instance
             .serveMcp(port: BIST_MCP_PORT, shared: BIST_MCP_SHARED, token: BIST_MCP_TOKEN)
@@ -135,20 +145,8 @@ class Bist extends ChangeNotifier {
   @visibleForTesting
   Future<String> Function(Uri url) download = httpGet;
 
-  /// The default [download]: GET with `HttpClient` of `dart:io` (not on the web), 20 s; throws on a status other than 200
-  static Future<String> httpGet(Uri url) async {
-    if (kIsWeb) throw UnsupportedError('Loading scripts from a URL is not supported on the web');
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
-    try {
-      final req = await client.getUrl(url).timeout(const Duration(seconds: 20));
-      final res = await req.close().timeout(const Duration(seconds: 20));
-      final body = await utf8.decoder.bind(res).join().timeout(const Duration(seconds: 20));
-      if (res.statusCode != 200) throw HttpException('HTTP ${res.statusCode}', uri: url);
-      return body;
-    } finally {
-      client.close(force: true);
-    }
-  }
+  /// The default [download]: GET with `dart:io` `HttpClient` (or `fetch` on the web), 20 s; throws on a status other than 200
+  static Future<String> httpGet(Uri url) => platformHttpGet(url);
 
   /// Script roots in [text]: one root (`{"schema":…,"type":"suite",…}`, a script file) or a list of them. Checked like the
   /// script assets; throws [FormatException] with the errors.
@@ -262,8 +260,7 @@ class Bist extends ChangeNotifier {
     if (id == BistSource.app.id) return;
     _added.removeWhere((s) => s.id == id);
     try {
-      final f = await _sourceFile('scripts_$id.json');
-      if (f.existsSync()) f.deleteSync();
+      await storageDeleteSource(provider.storageDir, 'scripts_$id.json');
     } catch (_) {}
     if (_source.id == id) {
       await useAppScripts();
@@ -291,9 +288,9 @@ class Bist extends ChangeNotifier {
       }
     }
     try {
-      final f = await _sourceFile('scripts_${s.id}.json');
-      if (!f.existsSync()) return downloadError ?? 'No saved copy of "${s.name}"';
-      final roots = parseScripts(f.readAsStringSync());
+      final saved = await storageReadSource(provider.storageDir, 'scripts_${s.id}.json');
+      if (saved == null) return downloadError ?? 'No saved copy of "${s.name}"';
+      final roots = parseScripts(saved);
       _apply(roots, downloadError != null ? s.withSuites(roots.length).asSavedCopy() : s.withSuites(roots.length));
       if (downloadError != null) debugPrint('[BIST] ${s.name}: $downloadError – using the copy saved ${s.time}');
       return null;
@@ -320,15 +317,9 @@ class Bist extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<File> _sourceFile(String name) async {
-    final dir = await provider.storageDir();
-    if (!dir.existsSync()) dir.createSync(recursive: true);
-    return File('${dir.path}/$name');
-  }
-
   Future<void> _saveText(String id, String text) async {
     try {
-      (await _sourceFile('scripts_$id.json')).writeAsStringSync(text, flush: true);
+      await storageWriteSource(provider.storageDir, 'scripts_$id.json', text);
     } catch (e) {
       debugPrint('[BIST] cannot save the scripts of $id: $e');
     }
@@ -337,12 +328,13 @@ class Bist extends ChangeNotifier {
   /// Remembers the added sources and the one in use (`sources.json`)
   Future<void> _saveSources() async {
     try {
-      (await _sourceFile('sources.json')).writeAsStringSync(
+      await storageWriteSource(
+        provider.storageDir,
+        'sources.json',
         jsonEncode({
           'current': _source.id,
           'sources': [for (final s in _added) s.toJson()],
         }),
-        flush: true,
       );
     } catch (e) {
       debugPrint('[BIST] cannot save the script sources: $e');
@@ -353,9 +345,9 @@ class Bist extends ChangeNotifier {
   /// Returns the number of roots loaded, `null` when the app's scripts are in use (or nothing was remembered).
   Future<int?> _restoreSource() async {
     try {
-      final f = await _sourceFile('sources.json');
-      if (!f.existsSync()) return null;
-      final j = Map<String, Object?>.from(jsonDecode(f.readAsStringSync()) as Map);
+      final text = await storageReadSource(provider.storageDir, 'sources.json');
+      if (text == null) return null;
+      final j = Map<String, Object?>.from(jsonDecode(text) as Map);
       _added
         ..clear()
         ..addAll([
@@ -427,6 +419,16 @@ class Bist extends ChangeNotifier {
     if (running != null) return running;
     final server = mcp = await BistMcpServer.start(this, port: port, shared: shared, token: token);
     _print({'mcp': server.url.toString(), if (shared && server.token != null && (token == null || token.isEmpty)) 'token': server.token});
+    return server;
+  }
+
+  /// Connects to an MCP bridge over WebSocket (reverse connection, works on Flutter Web as well as mobile/desktop).
+  /// Prints `BIST|{"mcp":"ws://..."}`.
+  Future<BistMcpServer> connectMcp(Uri url, {String? token}) async {
+    final running = mcp;
+    if (running != null) return running;
+    final server = mcp = await BistMcpServer.connectWebSocket(this, url: url, token: token);
+    _print({'mcp': server.url.toString()});
     return server;
   }
 
@@ -607,20 +609,9 @@ class Bist extends ChangeNotifier {
   Future<List<Map<String, Object?>>> reportInterrupted() async {
     final rs = <Map<String, Object?>>[];
     try {
-      final root = Directory('${(await provider.tempDir()).path}/bist');
-      if (!root.existsSync()) return rs;
-      for (final dir in root.listSync().whereType<Directory>()) {
-        final marker = File('${dir.path}/$kBistRunningMarker');
-        if (!marker.existsSync()) continue;
-        final info = jsonDecode(marker.readAsStringSync()) as Map<String, Object?>;
-        // Last step written before the stop: newest line of the newest .log of the run
-        final logs = dir.listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.log')).toList()
-          ..sort((a, b) => b.lastModifiedSync().compareTo(a.lastModifiedSync()));
-        final last = logs.isEmpty ? null : logs.first.readAsLinesSync().lastWhere((l) => l.trim().isNotEmpty && !l.startsWith(' '), orElse: () => '');
-        final line = {...info, 'status': 'interrupted', 'lastStep': ?last, 'dir': dir.path};
+      for (final line in await runReadInterrupted(provider.tempDir, kBistRunningMarker)) {
         _print(line);
         rs.add(line);
-        marker.renameSync('${dir.path}/interrupted');
       }
     } catch (e) {
       debugPrint('[BIST] cannot read old runs: $e');
@@ -657,7 +648,7 @@ class Bist extends ChangeNotifier {
     // CI reads the run as JUnit: `<run folder>/junit.xml`
     if (result.dir != null) {
       try {
-        File('${result.dir}/junit.xml').writeAsStringSync(result.toJUnit());
+        runWriteText(result.dir!, 'junit.xml', result.toJUnit());
       } catch (_) {}
     }
     _print({

@@ -24,7 +24,7 @@ abstract final class _BistScreen {
   static const fileVersion = 1;
 
   /// `web`, `ios`, `android`, `macos`… – folder of the snapshot file
-  static String get platform => kIsWeb ? 'web' : Platform.operatingSystem;
+  static String get platform => platformOs;
 
   /// Name of the screen, as the file name: route without parameters (`/post/123?x=1` → `post_id`), then
   /// `-page-<class>` for a page pushed over that route without the router ([pushedPage]: `explore-page-profile-screen`;
