@@ -1,6 +1,6 @@
 # Cài đặt BIST
 
-[English](../install.md) · *Tiếng Việt* &emsp;&emsp;&emsp;&emsp; [Tổng quan](../../README.vi.md) &emsp; [Kịch bản](script.md) &emsp; [Tập lệnh](commands.md) &emsp; **Cài đặt** &emsp; [MCP](mcp.md)  
+[English](../install.md) · *Tiếng Việt* &emsp;&emsp;&emsp;&emsp; [Tổng quan](../../README.vi.md) &emsp; [Kịch bản](scripts.md) &emsp; [Tập lệnh](commands.md) &emsp; **Cài đặt** &emsp; [MCP](mcp.md)  
 
 Trang này dành cho lập trình viên thêm BIST vào một ứng dụng Flutter: ghi gì vào `pubspec.yaml` và `main()`, làm sao để
 kiểm thử viên thấy nút BIST, kịch bản lấy từ đâu, và cách cho BIST biết router, HTTP client, widget riêng của ứng dụng.
@@ -49,7 +49,7 @@ Lệnh chờ tới khi nạp xong kịch bản và trả về số tệp kịch 
 
 ## 3. Thêm kịch bản vào ứng dụng
 
-Viết kịch bản ([Kịch bản](script.md)), đặt các tệp `.bist` / `.json` đã xuất vào `assets/bist/` và khai báo thư mục trong
+Viết kịch bản ([Kịch bản](scripts.md)), đặt các tệp `.bist` / `.json` đã xuất vào `assets/bist/` và khai báo thư mục trong
 `pubspec.yaml`:
 
 ```yaml

@@ -1,8 +1,8 @@
 # Danh sách lệnh
 
-[English](../commands.md) · *Tiếng Việt* &emsp;&emsp;&emsp;&emsp; [Tổng quan](../../README.vi.md) &emsp; [Kịch bản](script.md) &emsp; **Tập lệnh** &emsp; [Cài đặt](install.md) &emsp; [MCP](mcp.md)  
+[English](../commands.md) · *Tiếng Việt* &emsp;&emsp;&emsp;&emsp; [Tổng quan](../../README.vi.md) &emsp; [Kịch bản](scripts.md) &emsp; **Tập lệnh** &emsp; [Cài đặt](install.md) &emsp; [MCP](mcp.md)  
 
-Mọi lệnh kịch bản dùng được, kèm tùy chọn. Kịch bản gồm những gì và cách viết: [Kịch bản](script.md).
+Mọi lệnh kịch bản dùng được, kèm tùy chọn. Kịch bản gồm những gì và cách viết: [Kịch bản](scripts.md).
 
 Kịch bản sử dụng định dạng JSON `schema: 5` (tệp `schema: 4` – gốc là `BistSuite` – vẫn nạp được, kèm cảnh báo "old format"). Các hàm khởi tạo (Builder) có cùng tên trong TypeScript (`import … from 'flutter_bist'`, truyền tùy chọn bằng object: `tap({ text: 'Send' }`) và Dart (`package:flutter_bist/flutter_bist.dart`, sử dụng named parameters: `tap(text: 'Send')`).
 
@@ -102,7 +102,7 @@ Nên tìm bằng `id` (Key) thay vì `text`: chữ đổi theo ngôn ngữ của
 | `back()` | Đóng dialog hoặc màn hình trên cùng. |
 | `swipe(direction, find?)` | Vuốt theo hướng chỉ định. `up` = xem nội dung phía dưới; `down` = kéo xuống. Nếu có widget được tìm thấy, thao tác vuốt thực hiện trong vùng cuộn chứa widget đó; nếu không, sử dụng vùng cuộn lớn nhất. |
 | `wait(ms)` | Chờ trong khoảng thời gian chỉ định. Chỉ sử dụng khi không có điều kiện nào khác để chờ. |
-| `runTest(id)` | Chạy một node kiểm thử khác (ví dụ: đăng nhập) ngay trong kịch bản hiện tại. Hỗ trợ tối đa 5 cấp lồng nhau (ví dụ: bài kiểm thử → mở trang cá nhân → đăng nhập → đăng xuất). Id có thể chứa `{{data.…}}`: `runTest('login.{{data.account}}')` chạy ca đăng nhập theo cài đặt lần chạy đã chọn ([Kịch bản, mục 3](script.md#3-dữ-liệu-và-cài-đặt-lần-chạy)). |
+| `runTest(id)` | Chạy một node kiểm thử khác (ví dụ: đăng nhập) ngay trong kịch bản hiện tại. Hỗ trợ tối đa 5 cấp lồng nhau (ví dụ: bài kiểm thử → mở trang cá nhân → đăng nhập → đăng xuất). Id có thể chứa `{{data.…}}`: `runTest('login.{{data.account}}')` chạy ca đăng nhập theo cài đặt lần chạy đã chọn ([Kịch bản, mục 3](scripts.md#3-dữ-liệu-và-cài-đặt-lần-chạy)). |
 | `nav(path)` | Mở trực tiếp một route. Route mà ứng dụng chuyển hướng (`/m/12` → `/sounds/12`) vẫn đạt khi ứng dụng dừng ở route khác route cũ và không phải trang lỗi; log ghi `redirected to …`. |
 | `server(name)` | Chuyển đổi máy chủ (provider). |
 | `locale(code)` | Chuyển ngôn ngữ của ứng dụng (`vi`, `en-US`) bằng `BistProvider.switchLocale` và chờ màn hình dựng lại. Không tự chuyển lại (khác với `locale` của bộ / ca). |

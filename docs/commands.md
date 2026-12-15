@@ -1,8 +1,8 @@
 # Commands
 
-*English* · [Tiếng Việt](vi/commands.md) &emsp;&emsp;&emsp;&emsp; [Overview](../README.md) &emsp; [Scripts](script.md) &emsp; **Commands** &emsp; [Install](install.md) &emsp; [MCP](mcp.md)  
+*English* · [Tiếng Việt](vi/commands.md) &emsp;&emsp;&emsp;&emsp; [Overview](../README.md) &emsp; [Scripts](scripts.md) &emsp; **Commands** &emsp; [Install](install.md) &emsp; [MCP](mcp.md)  
 
-Every command a script can use, with its options. How a script is built and how to write one: [Scripts](script.md).
+Every command a script can use, with its options. How a script is built and how to write one: [Scripts](scripts.md).
 
 Script JSON `schema: 5` (files with `schema: 4` – root `BistSuite` – still load, with an "old format" warning). Builders have the same names in TypeScript (`import … from 'flutter_bist'`, options in an object:
 `tap({ text: 'Send' })`) and Dart (`package:flutter_bist/flutter_bist.dart`, named parameters: `tap(text: 'Send')`).
@@ -90,7 +90,7 @@ matching widgets on screen), `checked` (checkbox / switch / radio), `selected` (
 | `back()` | Close the top dialog / screen |
 | `swipe(direction, find?)` | `up` = see what's below, `down` = pull down; inside the scrollable of the found widget, else the largest |
 | `wait(ms)` | Only when there is nothing to expect |
-| `runTest(id)` | Run another node (e.g. login) inline, up to 5 levels deep (test → open profile → login → logout). The id may hold `{{data.…}}`: `runTest('login.{{data.account}}')` runs the login case of the chosen run setting ([Scripts, section 3](script.md#3-data-and-run-settings)) |
+| `runTest(id)` | Run another node (e.g. login) inline, up to 5 levels deep (test → open profile → login → logout). The id may hold `{{data.…}}`: `runTest('login.{{data.account}}')` runs the login case of the chosen run setting ([Scripts, section 3](scripts.md#3-data-and-run-settings)) |
 | `nav(path)` | Open a route directly. A route the app redirects (`/m/12` → `/sounds/12`) passes when the app ends on another route than before that is not an error page; the log says `redirected to …` |
 | `server(name)` | Switch server (provider) |
 | `locale(code)` | Switch the app language (`vi`, `en-US`) with `BistProvider.switchLocale` and wait for the rebuilt screen; not switched back by itself (a suite / case `locale` is) |

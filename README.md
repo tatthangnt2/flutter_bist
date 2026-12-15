@@ -1,6 +1,6 @@
 # flutter_bist
 
-*English* · [Tiếng Việt](README.vi.md) &emsp;&emsp;&emsp;&emsp; **Overview** &emsp; [Scripts](docs/script.md) &emsp; [Commands](docs/commands.md) &emsp; [Install](docs/install.md) &emsp; [MCP](docs/mcp.md)  
+*English* · [Tiếng Việt](README.vi.md) &emsp;&emsp;&emsp;&emsp; **Overview** &emsp; [Scripts](docs/scripts.md) &emsp; [Commands](docs/commands.md) &emsp; [Install](docs/install.md) &emsp; [MCP](docs/mcp.md)  
 
 **Built-in self-test for Flutter apps.** Test scripts that run *inside* your app – on a real phone, in a release build, in
 front of a tester – and drive the UI like a finger: tap, type, scroll, check what's on screen, fake API errors, ask the
@@ -31,7 +31,7 @@ tester to confirm what only a human can judge.
 | Document | For | What is in it |
 |---|---|---|
 | **Overview** (this page) | Everyone | What BIST is, Quick start in 4 steps, running scripts and reading results on the app |
-| [Scripts](docs/script.md) | Testers, developers | How a script is built, finding things on the screen, the BIST Editor, TypeScript and Dart |
+| [Scripts](docs/scripts.md) | Testers, developers | How a script is built, finding things on the screen, the BIST Editor, TypeScript and Dart |
 | [Commands](docs/commands.md) | Script writers | Every command and option (`tap`, `input`, `expect`, `snapshot`, `toggle`, `mockApi`…) |
 | [Install](docs/install.md) | Developers | Adding BIST to an app, the BIST button for testers, script sources, `BistProvider` |
 | [MCP](docs/mcp.md) | Developers, AI agents | The MCP Server in the app, the MCP Bridge on the computer, every tool |
@@ -54,7 +54,7 @@ tests them (`cd example && flutter run`, or `flutter test` to run the script in 
 
 Open `bin/editor.html` from the cloned folder in Chrome or Edge (double-click it). Create a script (it says which app it is for), add a test, and write
 its steps – the editor completes the commands and shows mistakes as you type. Every command: [Commands](docs/commands.md);
-more on scripts: [Scripts](docs/script.md).
+more on scripts: [Scripts](docs/scripts.md).
 
 A short example – log in with an empty form and check the error message:
 
