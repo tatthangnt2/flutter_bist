@@ -1,0 +1,247 @@
+# Viết kịch bản
+
+[English](../scripts.md) · *Tiếng Việt* &emsp;&emsp;&emsp;&emsp; [Tổng quan](../../README.vi.md) &emsp; **Kịch bản** &emsp; [Tập lệnh](commands.md) &emsp; [Cài đặt](install.md) &emsp; [MCP](mcp.md)  
+
+Kịch bản BIST ghi lại, thành danh sách các bước, những việc kiểm thử viên làm trên ứng dụng: mở một màn hình, gõ chữ,
+chạm, rồi kiểm tra điều hiện ra. Kịch bản là dữ liệu (JSON), không phải mã chương trình. Ứng dụng đọc kịch bản rồi tự
+làm lần lượt từng bước trên màn hình của mình, giống như người dùng thật.
+
+Trang này giải thích kịch bản gồm những gì và ba cách để viết. Danh sách đầy đủ các lệnh và tùy chọn nằm ở trang
+[Tập lệnh](commands.md).
+
+## 1. Kịch bản gồm những gì
+
+Mỗi tệp kịch bản chứa một **`BistScript`**. Phần này cho biết kịch bản dành cho ứng dụng nào và chứa các bài kiểm thử.
+Các trường gồm:
+
+| Trường | Là gì |
+|---|---|
+| `name`, `id` | `name` là tên kiểm thử viên nhìn thấy. `id` trùng với tên tệp: tệp `login.ts` có `id: 'login'` |
+| `appIds` | Các ứng dụng mà kịch bản được viết cho, ví dụ `{ 'android:vn.butta.app': '1.107.0', 'ios:vn.butta.app': '1.107.0' }`. Mỗi mục ghi theo dạng `<nền tảng>:<package hoặc bundle id>` (với bản web là tên ứng dụng tự đặt), kèm số phiên bản. Mở trên ứng dụng khác thì cả kịch bản hiện "Not applicable" (không dành cho ứng dụng này). Cùng ứng dụng nhưng khác phiên bản thì kịch bản vẫn chạy, kèm cảnh báo |
+| `publish`, `publishDate` | Ai xuất bản bản kịch bản này và vào ngày nào. `createDate`, `lastModify` là ngày tạo và ngày lưu gần nhất. BIST Editor tự điền các trường này; bảng BIST hiện chúng dưới tên kịch bản để kiểm thử viên biết mình đang chạy bản nào |
+| `data` | Các giá trị dùng trong bước, viết là `{{data.<khoá>}}`: tên khách hàng, sản phẩm, số tiền. Xem mục 3 |
+| `settings` | Các lựa chọn hỏi kiểm thử viên trong hộp thoại trước khi chạy từ bảng BIST, như dùng tài khoản nào, ngôn ngữ nào. Xem mục 3 |
+| `pre`, `after` | Các **unit** (thường là ca đăng nhập) chạy **một lần**: `pre` chạy trước mọi bài kiểm thử, `after` chạy sau. `after` luôn được chạy. Nếu một unit trong `pre` hỏng thì các bài kiểm thử không chạy nữa: chúng được báo là "Blocked" (bị chặn), không bị tính là hỏng từng bài |
+| `units` | Chính các bài kiểm thử, xếp thành cây gồm ba loại nút dưới đây |
+
+| Nút | Dùng cho |
+|---|---|
+| **`BistCase`** | Một bài kiểm thử: một danh sách `steps` (các bước). Ví dụ "đăng nhập sai mật khẩu và thấy báo lỗi" |
+| **`BistSuite`** | Một nhóm bài không phụ thuộc nhau: một bài hỏng thì các bài khác vẫn chạy. Các bước trong `pre` và `after` của nhóm chạy trước và sau **từng** bài con (ví dụ để mở màn hình đăng nhập mỗi lần) |
+| **`BistSequence`** | Các bài phụ thuộc nhau, phải chạy theo thứ tự, ví dụ đăng nhập, rồi thêm đơn, rồi xoá đơn. Một bài hỏng thì các bài sau bị bỏ qua |
+
+Nút nào cũng có thể có thêm:
+
+- `name`: tên kiểm thử viên nhìn thấy;
+- `id`: để chạy nút theo tên, hoặc để bài khác gọi lại bằng `runTest`;
+- `data`: giá trị cho các bước bên trong;
+- `locale`: ngôn ngữ của chữ dùng trong các bước;
+- `writes`: đánh dấu nút có tạo hoặc sửa dữ liệu, nên sẽ bị từ chối khi chạy trên máy chủ Production;
+- `manual`: đánh dấu bước kiểm thử viên phải tự làm bằng tay;
+- `tags`.
+
+Nút không còn khoảng phiên bản (`minVersion` / `maxVersion`) nữa. Bài nào cần điều kiện riêng, như máy chủ, tài khoản
+hay ngôn ngữ, thì kiểm ngay từ đầu (trong `pre`) và sửa ở đó (xem mục 5).
+
+```ts
+import { BistScript, BistCase, BistSetting, WidgetType, dataValue, expect, input, tap, tc, printJson } from 'flutter_bist';
+
+const login = (user: string, pass: string) => [
+  input(user, { id: 'login-user' }),
+  input(pass, { id: 'login-pass' }),
+  tap({ id: 'login-submit' }),
+];
+
+printJson(BistScript({
+  id: 'login', name: 'Login', locale: 'en',
+  appIds: { 'android:com.example.app': '1.2.0', 'ios:com.example.app': '1.2.0' },
+  data: { greeting: 'Welcome' },
+  settings: [BistSetting.choice('role', 'Sign in as', ['Admin', 'Staff'], 'Admin')],
+  units: [
+    BistCase({ name: 'Missing fields', steps: [...login('', ''), expect({ text: 'Please enter your username and password.' })] }),
+    BistCase({ id: 'login.main', name: 'Sign in', steps: [...login(tc('Admin', 'userName'), tc('Admin', 'password')), expect({ text: dataValue('greeting'), timeout: 15000 })] }),
+  ],
+}));
+```
+
+Nói cách khác, các bước trên làm như sau: gõ vào các ô nhập có Key này, chạm nút, rồi chờ tới khi lời chào hiện ra.
+`tc('Admin', 'password')` lấy mật khẩu từ dữ liệu kiểm thử có sẵn trong ứng dụng, nên mật khẩu không bao giờ phải ghi
+vào kịch bản. `dataValue('greeting')` có nghĩa giống `{{data.greeting}}`.
+
+**Tệp theo định dạng cũ** (gốc là `BistSuite`, schema 4) vẫn nạp được, nhưng kèm cảnh báo "old format", và
+`minVersion` / `maxVersion` trong đó bị bỏ qua. Nên chuyển các tệp này sang định dạng mới một lần, bằng một trong hai
+cách:
+
+- chạy `dart run flutter_bist:migrate assets/bist` trong thư mục ứng dụng, hoặc
+- mở tệp bằng BIST Editor rồi lưu lại.
+
+Nếu bộ gốc cũ có các bước `pre` / `after` (chạy quanh từng bài con) thì bộ đó trở thành unit duy nhất của kịch bản
+mới, nên các bài bên trong được đánh số `1.x`. `id` của các bài giữ nguyên.
+
+## 2. Tìm phần tử trên màn hình
+
+Phần lớn các bước phải tìm một widget trên màn hình trước. Widget phải khớp với **tất cả** các thuộc tính bạn ghi:
+
+- `id`: `Key` của widget (`ValueKey('login-submit')`). Đây là cách nên dùng nhất, vì Key không đổi theo ngôn ngữ hay
+  câu chữ. Hãy nhờ lập trình viên thêm Key cho các nút và ô nhập bạn cần kiểm.
+- `text`: chữ trên widget, có thể là chữ hiển thị, nhãn hoặc gợi ý của ô nhập, hoặc tooltip. Chữ thay đổi theo ngôn ngữ
+  của ứng dụng, nên bộ nào tìm theo chữ thì cần đặt `locale`. Khi đó BIST chuyển ứng dụng sang ngôn ngữ ấy trước, hoặc
+  cảnh báo bạn.
+- Các thuộc tính khác:
+  - `type`: loại widget, gồm `button`, `input`, `text`, `image`, `checkbox`, `radio`, `dropdown`;
+  - `icon`: tên biểu tượng, như `add`, `close`; biểu tượng lấy từ tệp ảnh thì dùng tên rút gọn (`ic_save.svg` thành
+    `save`);
+  - `route`: chỉ tìm trên màn hình đó;
+  - `inside`: nằm bên trong thẻ hoặc dòng có chữ hoặc Key đó;
+  - `match`: cách so chữ, gồm `exact` (khớp đúng), `contains` (có chứa), `regex` (biểu thức chính quy).
+
+BIST chờ widget xuất hiện (tối đa bằng `timeout`, mặc định 5 giây). Nếu cần, BIST tự cuộn danh sách để tới widget, và
+đóng bàn phím khi bàn phím che mất widget. Bảng đầy đủ ở [Lệnh – Tìm phần tử](commands.md#tìm-kiếm-widget).
+
+Chưa rõ màn hình có những gì? Hãy thêm bước `snapshot()`. Bước này lưu mọi phần tử đang có trên màn hình (loại, chữ,
+Key, trạng thái) vào một tệp chữ trong thư mục kết quả. AI Agent lấy được cùng danh sách này qua công cụ MCP `snapshot`
+([MCP](mcp.md)).
+
+## 3. Dữ liệu và cài đặt lần chạy
+
+**`data`** chứa các giá trị thông thường mà các bước dùng chung. Giá trị được truyền từ trên xuống: từ kịch bản xuống
+bộ, rồi xuống bài. Cùng một khoá mà được đặt ở nhiều tầng thì giá trị ở tầng gần bước nhất được dùng
+(`{...cha, ...con}`).
+
+- Bước dùng giá trị bằng cách viết `{{data.<khoá>}}`. Trong TypeScript và Dart có thể viết `dataValue('khoá')`.
+- `{{data.user.name}}` đọc một trường nằm bên trong object.
+- `data` được lưu dạng chữ thường trong tệp kịch bản, nên **không bao giờ để mật khẩu, mã xác thực hay token trong
+  đó**. Những giá trị này lấy từ ứng dụng bằng `tc('<nhóm>', '<trường>')`.
+
+**`settings`** là các lựa chọn kiểm thử viên đưa ra trước khi chạy. Mỗi cài đặt có `id`, `label` (nhãn), `default`
+(giá trị mặc định) và một trong ba kiểu: `text` (chữ), `bool` (bật / tắt) hoặc `choice` (chọn một trong `options`):
+
+```ts
+settings: [
+  BistSetting.choice('account', 'Account', ['test', 'review'], 'test'),
+  BistSetting.toggle('slow', 'Wait for animations', false),
+  BistSetting.text('customer', 'Customer name', 'BIST shop'),
+]
+```
+
+Mọi lần chạy từ bảng BIST đều mở hộp thoại chạy có các ô này trước, dù bạn bấm ▶ trên một dòng, chạm vào một bài, giữ
+lâu hay bấm ▶ Run all. Chỉ khi chạm **Run** thì lần chạy mới bắt đầu. Giá trị đã chọn được nhớ cho tới khi đóng ứng
+dụng.
+
+Giá trị được chọn được đưa vào `data` với cùng khoá và được ưu tiên hơn mọi giá trị `data` khác, nên các bước đọc nó
+qua `{{data.account}}`. Khi không có hộp thoại thì dùng giá trị mặc định. Có hai trường hợp:
+
+- AI Agent truyền `settings: {"account": "review"}` cho công cụ MCP `run`;
+- bản build CI dùng `--dart-define=BIST_SETTINGS={"account":"review"}`.
+
+**Chọn ca đăng nhập theo cài đặt.** Trước khi tìm nút, `runTest` thay `{{data.…}}` trong id bằng giá trị hiện tại. Nhờ
+vậy chỉ một bước là gọi đúng ca mà kiểm thử viên đã chọn:
+
+```ts
+settings: [BistSetting.choice('account', 'Đăng nhập bằng', ['test', 'review'], 'test')],
+units: [
+  BistSuite({ name: 'Đăng nhập', units: [
+    BistCase({ id: 'login.test', name: 'Bằng test@', steps: [/* … */] }),
+    BistCase({ id: 'login.review', name: 'Bằng review@', steps: [/* … */] }),
+  ] }),
+  BistCase({ name: 'Đơn hàng', steps: [runTest('login.{{data.account}}'), /* … */] }),
+]
+```
+
+Nếu sau khi thay không có nút nào mang id đó thì bước bị lỗi và báo rõ id, ví dụ
+`No test: "login.prod" (from "login.{{data.account}}")`. Công cụ xuất TypeScript (`bin/bist.mjs`) kiểm trước mọi id
+mà chỗ thay có thể tạo ra: các lựa chọn của cài đặt `choice`, `true` và `false` của cài đặt bật / tắt, và các giá trị
+của khoá đó trong `data`. Những chỗ thay khác thì không kiểm được, và có cảnh báo cho biết.
+
+Log (`step.log`, kết quả và MCP) ghi từng bước với giá trị thật đã thay: `tap id "text-size-xlarge"`, chứ không phải
+`{{data.coChu}}`. Dữ liệu kiểm thử lấy từ `tc()` hiện là `••••`.
+
+## 4. Ba cách viết kịch bản
+
+Cả ba cách đều cho ra cùng một JSON (`schema: 5`) mà ứng dụng nạp được.
+
+### 4.1. BIST Editor (không cần cài)
+
+Tải tệp [`bin/editor.html`](../../bin/editor.html) về rồi bấm đúp để mở bằng Chrome hoặc Edge. Không cần cài gì, nhưng
+máy cần có mạng, vì phần soạn mã được tải từ CDN (máy chủ thư viện công khai trên mạng).
+
+**Cho kiểm thử viên không dùng git, không có mạng:** gửi họ tệp `bist-editor-<phiên bản>-<commit>.zip`. Trong tệp có:
+
+- `bist-editor.html`, đã gói sẵn phần soạn mã và TypeScript (khoảng 9 MB, mở được cả khi không có mạng);
+- `HUONG-DAN.txt`, hướng dẫn cách dùng;
+- một kịch bản mẫu.
+
+Để tạo tệp zip, chạy `npm run zip` trong `tools/editor`, sau khi đã chạy `npm run build`. Lần đầu cần có mạng để tải
+thư viện. Tệp zip nằm ở `tools/editor/out/`. Hãy để tệp zip cạnh bản build ứng dụng gửi kiểm thử viên, để editor khớp
+với phiên bản flutter_bist trong ứng dụng đó.
+
+Những gì có trong editor:
+
+- **Ba khung.** Bên trái là cây: kịch bản và các bài kiểm thử. Ở giữa là mã của nút đang chọn, có gợi ý lệnh, chữ ký
+  lệnh và báo lỗi. Bên phải là thuộc tính của nút đang chọn. Với chính kịch bản, đó là: tên, id, ứng dụng
+  (`nền tảng:package = phiên bản`, mỗi dòng một ứng dụng), người và ngày xuất bản, data và settings (dạng JSON).
+- **Các unit `pre` / `after` của kịch bản** (chạy một lần trước hoặc sau mọi unit) không nằm trong cây mà nằm trong mã
+  của kịch bản: `export default { pre: [BistCase({ name: 'Đăng nhập', steps: [...] })], after: [...] }`. Muốn thêm
+  một unit vào đó, chọn **Add pre unit** hoặc **Add after unit** trong menu ⋯ của kịch bản.
+- **Tệp cũ.** Mở tệp cũ (gốc là `BistSuite`) thì editor tự chuyển thành kịch bản.
+- **Lưu và xuất bản.** **Save** ghi theo định dạng mới và điền `createDate`, `lastModify`. **Publish…** hỏi tên bạn,
+  điền `publish`, `publishDate` rồi lưu.
+- Tìm và thay, tìm trong cả dự án, hoàn tác và làm lại.
+- Trợ lý AI (không bắt buộc) viết hoặc sửa bước giúp bạn. Trợ lý dùng được Gemini, OpenRouter, Claude, ChatGPT,
+  Ollama, máy chủ bất kỳ tương thích OpenAI, hoặc WebLLM chạy ngay trong trình duyệt.
+- **Menu** có **New project…**, **Open project…**, **Save** và **Save as…**. Lưu sẽ ra tệp `.bist` (JSON thu gọn).
+  Đặt tệp này vào thư mục `assets/bist/` của ứng dụng, hoặc đưa lên một máy chủ web rồi gửi URL cho kiểm thử viên.
+- **View JSON for the app** hiện JSON của kịch bản. Sao chép rồi dán vào ứng dụng ở ⚙ Cài đặt → Add
+  ([Tổng quan, Bước 3](../../README.vi.md#bước-3-chạy-trên-ứng-dụng)) để thử kịch bản mà không cần build lại.
+
+Mã nguồn của editor là `tools/editor/editor.html`. `bin/editor.html` là bản đã build, có sẵn thư viện kịch bản bên
+trong; chạy `npm run build` trong `tools/editor` sẽ tạo ra tệp này.
+
+### 4.2. Tệp TypeScript / JavaScript
+
+Mỗi kịch bản là một tệp `<id>.ts`, để chung trong một thư mục của dự án, rồi xuất tất cả cùng lúc:
+
+```bash
+cd <flutter_bist>/tools/editor && npm install   # một lần, cài package typescript
+node <flutter_bist>/bin/bist.mjs <thư mục kịch bản> <app>/assets/bist
+```
+
+`bin/bist.mjs` kiểm kiểu từng tệp, chạy tệp rồi ghi ra `<id>.json`. Kịch bản nào sai thì lệnh dừng lại và in lỗi. Lệnh
+cũng in cảnh báo, ví dụ khi có bước tìm theo chữ mà chưa đặt `locale`.
+
+Lệnh còn tạo tệp `tsconfig.json` trỏ tới `bin/bist.d.ts`, nhờ đó VS Code gợi ý được lệnh khi bạn gõ. Ví dụ:
+[`example/scripts/demo.ts`](../../example/scripts/demo.ts).
+
+### 4.3. Dart
+
+`import 'package:flutter_bist/flutter_bist.dart';` cho bạn cùng các hàm dựng, nhưng dùng tham số có tên (named
+parameter, `tap(id: 'login-submit')`), cùng với `BistScript(...)` và `BistSetting.choice(...)`.
+
+- Trong tệp test, thêm `hide expect`, vì tên này trùng với `expect` của flutter_test.
+- `script.printJson()` in ra JSON.
+- `Bist.instance.add(script)` nạp kịch bản thẳng vào ứng dụng. Một `BistSuite` thông thường vẫn dùng được ở đây: nó
+  trở thành gốc của một kịch bản.
+
+## 5. Thói quen tốt
+
+Cách dựng kịch bản để kiểm thử viên chạy lại được nhiều lần:
+
+- **Dựng cây theo luồng chính** của ứng dụng: mở ứng dụng, đăng nhập, làm việc chính, kiểm tra kết quả. Sau đó mới
+  thêm các ca phụ, đặt cạnh bước mà ca đó bắt đầu.
+- **Đặt `id` cho ca đăng nhập chính** (`login.main`), để các bài khác gọi lại bằng `runTest('login.main')` thay vì chép
+  lại các bước. Nếu bài nào cũng cần đăng nhập, hãy đặt ca này vào `pre` của kịch bản.
+- **Để ca đăng nhập sai và ca đăng xuất ở cuối** kịch bản. Các ca này làm mất phiên đăng nhập, và mỗi lần đăng nhập lại
+  là một lần xin mã từ máy chủ. Máy chủ giới hạn số lần một tài khoản được xin mã trong vài phút.
+- **Đầu mỗi bài, kiểm tra trạng thái trước** (trong `pre`): đúng tài khoản đang đăng nhập, đúng ngôn ngữ, đúng máy
+  chủ. Kiểm trước, chỉ khi sai mới làm lại. Ví dụ: `expect` tên tài khoản với `onError: [runTest('login.main')]`.
+- **Tìm widget theo Key** (`id`). Buộc phải tìm theo chữ thì đặt `locale`.
+- **Giá trị thông thường để trong `data`, thông tin bí mật lấy bằng `tc()`.** Tên, sản phẩm, số tiền để trong `data`.
+  Mật khẩu, mã xác thực, token lấy từ dữ liệu kiểm thử của ứng dụng.
+- **Mỗi bài khoảng 3 đến 8 bước.** Một bài chỉ kiểm một điều và có tên mà kiểm thử viên hiểu được.
+- Kiểm kết quả bằng `expect` (một dòng chữ, một route, hoặc một trạng thái như `enabled: false`), không dùng `wait`.
+- Đánh dấu `writes: true` cho bài tạo hoặc sửa dữ liệu, để không ai lỡ tay chạy trên Production.
+- Điền `appIds` với phiên bản mà bạn viết kịch bản cho, và xuất bản từ BIST Editor. Nhờ vậy kiểm thử viên biết mình
+  đang chạy bản nào.
+- Trước khi chạy kịch bản trên bản build mới, mở màn hình cần kiểm rồi chạm ☑ **Check scripts** trong bảng BIST. Danh
+  sách hiện ra gồm các bước có phần tử không còn trên màn hình đó, và các kịch bản viết cho ứng dụng hoặc phiên bản
+  khác.

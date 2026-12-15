@@ -1,40 +1,24 @@
 # flutter_bist
 
-[English](README.md) · Tiếng Việt
+[English](README.md) · *Tiếng Việt* &emsp;&emsp;&emsp;&emsp; **Tổng quan** &emsp; [Kịch bản](docs/vi/scripts.md) &emsp; [Tập lệnh](docs/vi/commands.md) &emsp; [Cài đặt](docs/vi/install.md) &emsp; [MCP](docs/vi/mcp.md)  
 
-**Tổng quan** · [Kịch bản](docs/vi/script.md) · [Lệnh](docs/vi/commands.md) · [Cài đặt](docs/vi/install.md) · [MCP](docs/vi/mcp.md)
+**BIST** (**B**uilt-**I**n **S**elf-**T**est - Tự kiểm thử tích hợp sẵn): Kịch bản kiểm thử chạy *ngay bên trong* ứng dụng – trên thiết bị
+thật, môi trường Debug/Profile/Release. Thao tác và kiểm tra nội dung trên màn hình từ đầu tới cuối (E2E) như người dùng.
 
-**Tự kiểm thử tích hợp sẵn cho ứng dụng Flutter.** Kịch bản kiểm thử chạy *ngay bên trong* ứng dụng – trên điện thoại
-thật, trong bản Release, trước mắt kiểm thử viên – và điều khiển giao diện như ngón tay: chạm, gõ chữ, cuộn, kiểm tra nội
-dung trên màn hình, giả lập lỗi API, nhờ kiểm thử viên xác nhận những gì chỉ con người đánh giá được.
-
-- **Chạy ở bất cứ đâu ứng dụng chạy.** Không cần `flutter_driver`, không cần bộ chạy test, không cần cắm máy tính. Gửi
-  kịch bản kèm bản build cho kiểm thử viên; kiểm thử viên (hoặc AI Agent) chạy chúng từ nút BIST nổi.
-- **Thao tác thật.** Chạm đi qua `GestureBinding.handlePointerEvent`, chữ đi qua đường bàn phím, nên nút bị che, nút bị vô
-  hiệu, bộ định dạng ô nhập và kiểm tra dữ liệu hoạt động y như với người dùng.
-- **Kịch bản là dữ liệu.** Kịch bản là JSON (`.bist`), không phải mã – ứng dụng không bao giờ chạy mã tải về. Viết bằng
-  **BIST Editor** (một tệp HTML, bấm đúp để mở), bằng TypeScript / JavaScript, hoặc bằng Dart.
-- **Dùng được với mọi ứng dụng, mở rộng cho mọi thư viện.** `BistProvider` mặc định chạy với Flutter thuần (`Navigator`,
-  widget Material / Cupertino). Ghi đè vài phương thức để nối router, HTTP client, log, máy chủ hay widget riêng.
-- **AI Agent cũng kiểm thử được.** MCP Server trong ứng dụng và MCP Bridge trên máy tính cho phép Claude Code, Cursor hoặc
-  Codex chạy kịch bản, viết bước ngay lúc đó và đọc màn hình dưới dạng chữ.
-
-| | flutter_test / integration_test | flutter_bist |
-|---|---|---|
-| Chạy ở đâu | Máy tính / CI, bản debug hoặc profile | Bên trong ứng dụng, mọi bản build, mọi thiết bị |
-| Ai chạy | Lập trình viên, CI | Lập trình viên, kiểm thử viên, AI Agent |
-| Kịch bản | Mã Dart biên dịch vào bài test | Dữ liệu JSON nạp lúc chạy |
-| Dữ liệu máy chủ thật | Thường giả lập | Máy chủ thật (không ghi trên Production), hoặc `mockApi` |
-| Kiểm tra bằng người | – | Hộp thoại `confirm` / `ask` |
+- **Chạy ở bất cứ đâu**: Kịch bản kiểm thử chạy ngay bên trong app, nạp kịch bản dễ dàng, không cần framework, không cần cắm máy tính. 
+- **Thao tác thật**: Nhập chuỗi bằng bàn phím, chạm, vuốt, cuộn, kiểm định dạng ô nhập và dữ liệu hoạt động y như với người dùng.
+- **Kịch bản**: Viết bằng **BIST Editor** - một tệp HTML, chỉ cần tải về và mở trên trình duyệt. Cú pháp mặc định dùng Javascript/Typescript, lưu dưới định dạng JSON (tệp `.bist`), dễ dàng soạn thảo bằng bất kỳ ngôn ngữ lập trình nào mà bạn quen thuộc.
+- **BistProvider**: Định nghĩa các phương thức nối: router, HTTP, log, máy chủ, widget riêng để dùng với mọi ứng dụng, thư viện mở rộng.
+- **Hỗ trợ AI Agent**: MCP Server trong ứng dụng và MCP Bridge trên máy tính cho phép các Agent viết và chạy kịch bản hiệu quả và tối ưu.
 
 ## Tài liệu
 
 | Tài liệu | Dành cho | Nội dung |
 |---|---|---|
 | **Tổng quan** (trang này) | Mọi người | BIST là gì, bắt đầu nhanh trong 4 bước, chạy kịch bản và đọc kết quả trên ứng dụng |
-| [Kịch bản](docs/vi/script.md) | Kiểm thử viên, lập trình viên | Kịch bản gồm những gì, cách tìm phần tử trên màn, BIST Editor, TypeScript và Dart |
-| [Lệnh](docs/vi/commands.md) | Người viết kịch bản | Mọi lệnh và tùy chọn (`tap`, `input`, `expect`, `snapshot`, `toggle`, `mockApi`…) |
-| [Cài đặt](docs/vi/install.md) | Lập trình viên | Thêm BIST vào ứng dụng, nút BIST cho kiểm thử viên, nguồn kịch bản, `BistProvider` |
+| [Kịch bản](docs/vi/scripts.md) | Kiểm thử viên, lập trình viên | Kịch bản gồm những gì, cách tìm phần tử trên màn, BIST Editor, TypeScript và Dart |
+| [Tập lệnh](docs/vi/commands.md) | Người viết kịch bản | Mọi lệnh và tùy chọn (`tap`, `input`, `expect`, `snapshot`, `toggle`, `mockApi`…) |
+| [Cài đặt](docs/vi/install.md) | Lập trình viên | Tích hợp và cấu hình BIST trong ứng dụng: nút BIST cho kiểm thử viên, nguồn kịch bản, `BistProvider` |
 | [MCP](docs/vi/mcp.md) | Lập trình viên, AI Agent | MCP Server trong ứng dụng, MCP Bridge trên máy tính, danh sách công cụ |
 
 ## Bắt đầu nhanh
@@ -54,8 +38,8 @@ kiểm thử chúng (`cd example && flutter run`, hoặc `flutter test` để ch
 ### Bước 2. Viết kịch bản
 
 Mở `bin/editor.html` trong thư mục vừa tải bằng Chrome hoặc Edge (bấm đúp). Tạo một kịch bản (ghi kịch bản dành cho ứng dụng nào), thêm một bài kiểm thử, rồi viết
-các bước – editor gợi ý lệnh và báo lỗi ngay khi gõ. Mọi lệnh: [Lệnh](docs/vi/commands.md); thêm về kịch bản:
-[Kịch bản](docs/vi/script.md).
+các bước – editor gợi ý lệnh và báo lỗi ngay khi gõ. Mọi lệnh: [Tập lệnh](docs/vi/commands.md); thêm về kịch bản:
+[Kịch bản](docs/vi/scripts.md).
 
 Ví dụ ngắn – đăng nhập với ô trống và kiểm tra thông báo lỗi:
 

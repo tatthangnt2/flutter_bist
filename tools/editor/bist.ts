@@ -213,6 +213,7 @@ const FIELDS: Record<string, { main: string[]; extra: string[]; find: boolean }>
   tap: { main: [], extra: [], find: true },
   tapLong: { main: [], extra: [], find: true },
   tapDouble: { main: [], extra: [], find: true },
+  hover: { main: [], extra: [], find: true },
   input: { main: ['value'], extra: [], find: true },
   inputDate: { main: ['value'], extra: [], find: true },
   inputDateRange: { main: ['start', 'end'], extra: [], find: true },
@@ -283,7 +284,7 @@ function validateStep(raw: unknown, p: string, nested: boolean, e: string[]): vo
     if (v === '' && k !== 'value') e.push(`${p}: ${k} must not be empty`);
   }
   const hasTarget = ['text', 'id', 'icon', 'type'].some((k) => st[k] != null);
-  if (['tap', 'tapLong', 'tapDouble'].includes(cmd) && !hasTarget) e.push(`${p}: ${cmd} needs at least one of text, id, icon, type`);
+  if (['tap', 'tapLong', 'tapDouble', 'hover'].includes(cmd) && !hasTarget) e.push(`${p}: ${cmd} needs at least one of text, id, icon, type`);
   if ((cmd === 'expect' || cmd === 'notExpect') && !hasTarget && st.route == null) e.push(`${p}: ${cmd} needs at least one of ${FIND_KEYS.join(', ')}`);
   for (const k of FIELD_STATE) {
     if (cmd.endsWith('xpect') && st[k] != null && !hasTarget) e.push(`${p}: ${k} needs a widget to check (text, id, icon, type)`);
@@ -697,6 +698,8 @@ export const tap = (f: Find & Opt) => build('tap', { ...find(f), ...opt(f) });
 export const tapLong = (f: Find & Opt) => build('tapLong', { ...find(f), ...opt(f) });
 /** Double tap */
 export const tapDouble = (f: Find & Opt) => build('tapDouble', { ...find(f), ...opt(f) });
+/** Moves the mouse over the widget (web, desktop: tooltips, hover menus) */
+export const hover = (f: Find & Opt) => build('hover', { ...find(f), ...opt(f) });
 /** Enters text (replaces existing text, '' clears it); no finder = the focused field. Dropdown: the text of the item to pick. */
 export const input = (value: string, f: Find & Opt = {}) => build('input', { value, ...find(f), ...opt(f) });
 /** Picks a date `dd/MM/yyyy` (or `{{date:+1}}`) */

@@ -1,129 +1,160 @@
 # Commands
 
-English · [Tiếng Việt](vi/commands.md) · [Overview](../README.md) · [Scripts](script.md) · **Commands** ·
-[Install](install.md) · [MCP](mcp.md)
+*English* · [Tiếng Việt](vi/commands.md) &emsp;&emsp;&emsp;&emsp; [Overview](../README.md) &emsp; [Scripts](scripts.md) &emsp; **Commands** &emsp; [Install](install.md) &emsp; [MCP](mcp.md)  
 
-Every command a script can use, with its options. How a script is built and how to write one: [Scripts](script.md).
+This page lists every command a script can use, together with its options. To learn what a script is made of and how to write one, read [Scripts](scripts.md) first.
 
-Script JSON `schema: 5` (files with `schema: 4` – root `BistSuite` – still load, with an "old format" warning). Builders have the same names in TypeScript (`import … from 'flutter_bist'`, options in an object:
-`tap({ text: 'Send' })`) and Dart (`package:flutter_bist/flutter_bist.dart`, named parameters: `tap(text: 'Send')`).
-In Dart each command is a class extending `BistAction` (`<Command>BistAction`: `TapBistAction`, `InputBistAction`, …) and the
-command name is its constructor: `final tap = TapBistAction.new;` – `tap(...)` and `TapBistAction(...)` are the same.
+Scripts are saved as JSON with `schema: 5`. Older files with `schema: 4` (where the root is a `BistSuite`) still load, but the app shows an "old format" warning for them.
+
+You can also build scripts in code. The builder functions have the same names as the commands. In TypeScript you import them with `import … from 'flutter_bist'` and pass the options in an object: `tap({ text: 'Send' })`. In Dart you import `package:flutter_bist/flutter_bist.dart` and pass named parameters: `tap(text: 'Send')`.
+
+In Dart, each command is a class that extends `BistAction`, named `<Command>BistAction` (`TapBistAction`, `InputBistAction`, …). The command name is simply that class's constructor: `final tap = TapBistAction.new;`, so writing `tap(...)` and writing `TapBistAction(...)` do exactly the same thing.
 
 ## Script tree
 
 | Node | Meaning |
 |---|---|
-| `BistScript` | The root of every script file; `id` equals the file name. `appIds` (`{"android:vn.butta.app": "1.107.0"}`: `<platform>:<package>` → version name the script is written for; on another app the whole script is "Not applicable", on another version it runs with a warning), `publish` / `publishDate` / `createDate` / `lastModify` (who published it and when; shown in the BIST box), `data`, `settings` (below), `pre` / `after`: **units** run once before / after all `units` (`after` always runs; a failing `pre` unit marks the tests "Blocked"). |
-| `BistSuite` | Children are independent: a failing child doesn't stop the others. `pre` / `after` (steps) run before / after **each** child. |
-| `BistSequence` | Children run in order (they share `{{now}}` and variables); after a failure the rest is skipped. Running one child alone runs the children before it first. `pre` / `after` run once. |
-| `BistCase` | One test: `steps`, plus its own `pre` / `after`. |
+| `BistScript` | The root of every script file. Its `id` is the same as the file name. It can hold: `appIds`, which says which app and version the script was written for, as `<platform>:<package>` mapped to a version name (`{"android:vn.butta.app": "1.107.0"}`); on a different app the whole script is marked "Not applicable", and on a different version of the same app it still runs but with a warning. `publish` / `publishDate` / `createDate` / `lastModify` record who published the script and when, and are shown in the BIST box. It also holds `data`, `settings` (described below), and `pre` / `after`, which are **units** that run once before and once after all the `units`. The `after` units always run. If a `pre` unit fails, the tests are marked "Blocked". |
+| `BistSuite` | A group of independent children: when one child fails, the others still run. Its `pre` / `after` hold steps that run before and after **each** child. |
+| `BistSequence` | A group of children that run in order and share `{{now}}` and variables. When one child fails, the rest are skipped. If you run one child on its own, the children before it run first. Its `pre` / `after` run only once. |
+| `BistCase` | A single test. It holds its `steps` and its own `pre` / `after`. |
 
-Every node (`BistUnit`, the base of the three): `name`, `id` (unique, `[A-Za-z0-9._-]`, for `runTest` and `BIST_RUN_IDS`), `data` (values for `{{data.key}}`, merged script → suite → case, the nearest wins; never secrets – use `tc()`),
-`manual` (reason it can't be automated → "Needs a tester",
-not a failure), `writes` (creates / changes data → refused on production servers), `locale` (language the steps are
-written for, `vi` / `en-US`: the app is switched to it before the first step – before a suite's `pre` – and back after the
-node, with `BistProvider.switchLocale`; children inherit it; an app already in that language runs without `switchLocale`,
-otherwise the node fails before its first step), `tags` (ids of the cases it covers in a
-case store, or groups such as `smoke`; inherited by the children; `--dart-define=BIST_RUN_TAGS=smoke` runs every test with one
-of them; written to `junit.xml`). `minVersion` / `maxVersion` were removed in schema 5 (ignored, with a warning, in old
-files): check conditions in `pre` instead.
+Every node (`BistUnit` is the common base of the three group types above) supports these properties:
 
-Run settings (`BistSetting`, in the script's `settings`): `{ id, label, type: 'text' | 'bool' | 'choice', default,
-options (choice), hint }` – builders `BistSetting.text(id, label, default)`, `BistSetting.toggle(id, label, default)`,
-`BistSetting.choice(id, label, options, default)`. The BIST box asks them in the popup that opens before every run;
-MCP `run` takes `settings: {"id": value}`, CI `--dart-define=BIST_SETTINGS={"id":value}`; otherwise the defaults. The values
-go into `data` under the same key and win over it.
+| Property | Meaning |
+|---|---|
+| `name` | The name shown on screen. |
+| `id` | A unique identifier, using only the characters `[A-Za-z0-9._-]`. It is what `runTest` and `BIST_RUN_IDS` refer to. |
+| `data` | Values that steps read as `{{data.key}}`. Values are merged from the script down to the suite and the case, and the nearest one wins. Never put secrets here; use `tc()` instead. |
+| `manual` | The reason this test cannot be automated. The result shows "Needs a tester" and is not counted as a failure. |
+| `writes` | Marks a test that creates or changes data. Such tests are refused on production servers. |
+| `locale` | The language the steps are written for, such as `vi` or `en-US`. Before the first step (even before a suite's `pre`), the app is switched to this language with `BistProvider.switchLocale`, and it is switched back once the node finishes. Child nodes inherit it. If the app has no `switchLocale` but is already in that language, the node runs normally; if it is in another language, the node fails before its first step and no step runs. |
+| `tags` | A list of labels, for example the ids of the cases it covers in a case store (`DN-001`) or a group such as `smoke`. Child nodes inherit their parent's tags. `--dart-define=BIST_RUN_TAGS=smoke` runs every test that has one of the given tags. Tags are written to `junit.xml`. A tag must not contain spaces or commas. |
+
+`minVersion` / `maxVersion` were removed in schema 5. In old files they are ignored with a warning; check such conditions in `pre` instead.
+
+**Run settings** (`BistSetting`, listed in the script's `settings`) are questions asked before a run. Each one is written as `{ id, label, type: 'text' | 'bool' | 'choice', default, options (choice), hint }`, where `options` is only needed for the `choice` type. The builders are `BistSetting.text(id, label, default)`, `BistSetting.toggle(id, label, default)` and `BistSetting.choice(id, label, options, default)`. The BIST box asks for them in the popup that opens before every run. Through MCP, `run` takes them as `settings: {"id": value}`; in CI you pass `--dart-define=BIST_SETTINGS={"id":value}`. When no value is given, the default is used. The chosen values are put into `data` under the same key and take priority over what `data` already holds.
 
 ## Finding widgets
 
-Every finding command accepts these properties; the widget must match **all** of them:
+Every command that looks for a widget accepts the properties below. The widget must match **all** of the properties you give.
 
-| Property | |
+| Property | Meaning |
 |---|---|
-| `text` | Visible text, input label / hint, tooltip, Semantics label (plus what `BistProvider.textsOf` returns) |
-| `match` | How `text` / `value` compare: `exact` (default), `contains`, `regex`; with only `route` (expect / notExpect): how the route compares; with `id` and no `text`: how the Key compares – for Keys that carry a data id: `id: "lab-job-", match: "contains"` or `id: "^lab-job-\\d+$", match: "regex"` (these do not scroll) |
-| `id` | `ValueKey` of the widget. With `text`: a text anywhere inside the element with that Key, or the joined label its snapshot line shows (`id: "me-card", text: "Butta Review", match: "contains"`) |
-| `type` | `button`, `input`, `text`, `image`, `checkbox` (also switches), `radio`, `dropdown` |
-| `icon` | Icon of icon-only buttons: Material icon name (`add`, `close`, `delete`, `edit`, `logout`, `menu`, `more_vert`, `search`, `send`, `settings`, …) or image / SVG icon file name without folder, extension and `ic_` prefix (`assets/icons/ic_save.svg` → `save`; SVG needs the app's provider: `BistProvider.iconOf`) |
-| `route` | Only inside the screen with this route |
-| `inside` | Only inside the element with this `Key` (its whole subtree), or the closest block around this exact text: a `Card`, `ListTile`, list row, dialog / bottom sheet, or a button holding more than that text (a tappable card) – a button outside that block (a list header) does not count |
+| `text` | The visible text, an input's label or hint, a tooltip, or a Semantics label (including whatever `BistProvider.textsOf` returns). |
+| `match` | How `text` and `value` are compared: `exact` (the default), `contains` or `regex`. When a check (`expect` / `notExpect`) gives only `route`, it says how the route is compared. When there is an `id` but no `text`, it says how the Key is compared, which helps with Keys that carry a data id: `id: "lab-job-", match: "contains"` or `id: "^lab-job-\\d+$", match: "regex"` (these do not scroll). |
+| `id` | The `ValueKey` of the widget. Together with `text`, it finds a text anywhere inside the element that has this Key, or the joined label shown on that element's snapshot line (`id: "me-card", text: "Butta Review", match: "contains"`). |
+| `type` | The kind of widget: `button`, `input`, `text`, `image`, `checkbox` (switches count too), `radio` or `dropdown`. |
+| `icon` | The icon of a button that has no text. Use a Material icon name (`add`, `close`, `delete`, `edit`, `logout`, `menu`, `more_vert`, `search`, `send`, `settings`, …) or the file name of an image or SVG icon without its folder, its extension and the `ic_` prefix: `assets/icons/ic_save.svg` becomes `save`. SVG icons only work if the app's provider supports them through `BistProvider.iconOf`. |
+| `route` | Only look inside the screen with this route. |
+| `inside` | Only look inside the element with this `Key` (its whole subtree), or inside the closest block around this exact text: a `Card`, a `ListTile`, a list row, a dialog or bottom sheet, or a button that holds more than that text (a tappable card). A button outside that block, such as a list header, does not count. |
 
-The runner waits up to `timeout` (default 5000 ms), scrolls the largest list that can scroll when a step with `id` or an
-exact `text` isn't on screen (`contains` / `regex`, a type or an icon alone do not scroll), puts the list back where it was
-when the widget is not found, and closes the keyboard when it covers the widget. The whole step – waiting, scrolling and
-scrolling back – ends within about `timeout` (+0.5 s): a swipe starts only when it can end in time, so give an element at
-the end of a long page (a `Key` not built yet) a longer `timeout`. `type: button` also matches a disabled button, including
-an `InkWell` / `GestureDetector` without `onTap`.
+The runner waits up to `timeout` for the widget (5000 ms if you leave it out). When a step that uses `id` or an exact `text` cannot see its widget on screen, the runner scrolls the largest list that can still scroll. Steps that use `contains` or `regex`, or only a type or only an icon, do not scroll. If the widget is still not found, the list is scrolled back to where it was before the error is reported. The whole step, including waiting, scrolling and scrolling back, ends within about `timeout` plus 0.5 seconds, because a swipe only starts when it can finish in time. So for an element at the end of a long page (a `Key` that has not been built yet), give the step a longer `timeout`. If the keyboard covers the widget, the runner closes the keyboard. `type: button` also matches a disabled button, including an `InkWell` / `GestureDetector` without `onTap`.
 
-Options of every step: `timeout` (ms), `note` (shown in Test results and the logs), `shot` (screenshot even when it passes), `onError`
-(actions to run when the step fails – if they pass, the step counts as passed; one level only; `onError: []` = none).
+**Options every step accepts:**
 
-Prefer `id` (a `Key`) to `text`: texts change with the device / app language. A suite or case with steps that find by
-`text` only (no `id`) and no `locale` gets a warning (not an error) when the app loads it, in MCP `check_scripts` and from
-`bin/bist.mjs` / the editor: `1 "Wrong code" step 2: finds by text but no locale is set – add id or locale`. A text step
-that fails while the app shows another language than the script's `locale` says so in its error.
+| Option | Meaning |
+|---|---|
+| `timeout` | The longest time to wait, in milliseconds. |
+| `note` | A note shown in Test results and in the logs. |
+| `shot` | Take a screenshot even when the step passes. |
+| `onError` | Actions to run when the step fails. If these actions pass, the step counts as passed. Only one level is allowed (no `onError` inside `onError`). `onError: []` means no actions. |
+
+Prefer finding by `id` (a `Key`) over `text`, because texts change with the language of the device or the app. A suite or case that has steps finding by `text` only (no `id`) and sets no `locale` gets a warning, not an error. The warning appears when the app loads the script, in MCP `check_scripts`, and from `bin/bist.mjs` or the editor, for example: `1 "Wrong code" step 2: finds by text but no locale is set – add id or locale`. When a text step fails while the app shows a different language from the script's `locale`, the error message says so.
 
 ## Tap, input
 
-| Command | |
+| Command | Meaning |
 |---|---|
-| `tap(find)` / `tapLong(find)` / `tapDouble(find)` | Tap / long press (700 ms) / double tap |
-| `hover(find)` | Move the mouse over the widget (web, desktop: tooltips, hover menus, hover colours) |
-| `input(value, find)` | Replace the text of an input (`''` clears it). `text` = label / hint, or the text right above / before the input. No finding property → the focused input. Dropdowns: picks the item `value`. |
-| `inputDate(value, find)` / `inputDateRange(start, end, find)` | Date fields (`dd/MM/yyyy`, or `{{date:+1}}`) – app-specific widgets need `BistProvider.inputDate`; a plain text field gets the text typed |
-| `pickFile(url, {name})` | The next file / image picker returns this file (needs provider support) |
+| `tap(find)` | Tap the widget. |
+| `tapLong(find)` | Press and hold the widget for 700 ms. |
+| `tapDouble(find)` | Double-tap the widget. |
+| `hover(find)` | Move the mouse over the widget, on web and desktop. Use it for tooltips, menus that open on hover, and colours that change on hover. |
+| `input(value, find)` | Replace the text of an input field with `value` (`''` clears it). Here `text` can be the input's label or hint, or the text right above or before the input. If you give no finding property, the input that currently has focus is used. On a dropdown, it picks the item whose value is `value`. |
+| `inputDate(value, find)` | Fill in a date field, as `dd/MM/yyyy` or a placeholder such as `{{date:+1}}`. Date widgets that are special to the app need `BistProvider.inputDate`; a plain text field simply gets the text typed in. |
+| `inputDateRange(start, end, find)` | Fill in a start and an end date, in the same formats as `inputDate` and with the same rules. |
+| `pickFile(url, {name})` | The next time the app opens a file or image picker, it returns this file. This needs support in the app's provider. |
 
 ## Checks
 
-| Command | |
+| Command | Meaning |
 |---|---|
-| `expect(find, state)` | Waits until shown. Only `route` → waits until that screen is open (`match: contains` / `regex`: part of the route, e.g. `/sounds/`). |
-| `notExpect(find, state)` | Waits until gone. With state conditions → the widget is there but doesn't meet them. |
+| `expect(find, state)` | Wait until the widget is shown. If you give only `route`, it waits until that screen is open; with `match: contains` or `regex` it compares only part of the route, for example `/sounds/`. |
+| `notExpect(find, state)` | Wait until the widget is gone. If you also give state conditions, it instead passes when the widget is there but does not meet them. |
 
-State conditions: `enabled: true` (enabled) / `enabled: false` (disabled), input `value` (uses `match`), `focused`, `obscured`, `maxLength`, `count` (number of
-matching widgets on screen), `checked` (checkbox / switch / radio), `selected` (tab / chip / list item).
+**State conditions (`state`):**
+
+| Condition | Meaning |
+|---|---|
+| `enabled: true` | The widget is enabled (`enabled: false`: it is disabled). |
+| `value` | The current value of the input, compared using `match`. |
+| `focused` | The widget has focus. |
+| `obscured` | The content is hidden, as in a password field. |
+| `maxLength` | The maximum length the input accepts. |
+| `count` | How many matching widgets are on screen. |
+| `checked` | Whether a checkbox, switch or radio is checked. |
+| `selected` | Whether a tab, chip or list item is selected. |
 
 ## Navigation, waiting
 
-| Command | |
+| Command | Meaning |
 |---|---|
-| `back()` | Close the top dialog / screen |
-| `swipe(direction, find?)` | `up` = see what's below, `down` = pull down; inside the scrollable of the found widget, else the largest |
-| `wait(ms)` | Only when there is nothing to expect |
-| `runTest(id)` | Run another node (e.g. login) inline, up to 5 levels deep (test → open profile → login → logout). The id may hold `{{data.…}}`: `runTest('login.{{data.account}}')` runs the login case of the chosen run setting ([Scripts, section 3](script.md#3-data-and-run-settings)) |
-| `nav(path)` | Open a route directly. A route the app redirects (`/m/12` → `/sounds/12`) passes when the app ends on another route than before that is not an error page; the log says `redirected to …` |
-| `server(name)` | Switch server (provider) |
-| `locale(code)` | Switch the app language (`vi`, `en-US`) with `BistProvider.switchLocale` and wait for the rebuilt screen; not switched back by itself (a suite / case `locale` is) |
-| `toggle(id, on)` | Turn a test toggle of the app on / off (`BistProvider.toggles`, also switched in BIST ⚙ Settings): `{"cmd":"toggle","id":"new-checkout","on":true}`; not turned back by itself. An unknown id fails and lists the toggles |
+| `back()` | Close the top dialog or screen. |
+| `swipe(direction, find?)` | Swipe in the given direction: `up` shows what is further down, `down` pulls the content down. If a widget is given, the swipe happens in the scrollable area that holds it; otherwise in the largest scrollable area. |
+| `wait(ms)` | Wait for a fixed time. Use it only when there is nothing you could `expect` instead. |
+| `runTest(id)` | Run another node (for example a login test) inside the current one, up to 5 levels deep (for example test → open profile → login → logout). The id may contain `{{data.…}}`: `runTest('login.{{data.account}}')` runs the login case that matches the chosen run setting ([Scripts, section 3](scripts.md#3-data-and-run-settings)). |
+| `nav(path)` | Open a route directly. If the app redirects the route (`/m/12` → `/sounds/12`), the step still passes as long as the app ends on a route different from the one before and it is not an error page; the log then says `redirected to …`. |
+| `server(name)` | Switch to another server (through the provider). |
+| `locale(code)` | Switch the app language (`vi`, `en-US`) with `BistProvider.switchLocale` and wait for the screen to rebuild. Unlike the `locale` of a suite or case, it is not switched back afterwards. |
+| `toggle(id, on)` | Turn one of the app's test toggles on or off (`BistProvider.toggles`; testers can also switch them in BIST ⚙ Settings): `{"cmd":"toggle","id":"new-checkout","on":true}`. It is not turned back afterwards. An unknown id makes the step fail, and the error lists the available toggles. |
 
 ## Loops, data, variables
 
-| Command | |
+| Command | Meaning |
 |---|---|
-| `loop(from, to, steps)` | `{{i}}` = from..to (max 200 iterations) |
-| `loopWhile(condition, steps, {max})` | While `expect(...)` / `notExpect(...)` holds (default max 20) |
-| `randInt(name, min, max, {format})` / `randText(name, minLength, maxLength, {chars, format})` | Random value into `{{name}}`; `format: 'Order {value}'` |
-| `getText(name, find)` | Text of a widget / input into `{{name}}` |
-| `getLog(name, tag, {path, level})` | Value from the newest app log into `{{name}}` |
-| `getEnv(name, key, {value})` | Environment value into `{{name}}`; with `value`: fails (→ `onError`) when different, case-insensitive – e.g. log in only when not already that user |
+| `loop(from, to, steps)` | Repeat the steps with `{{i}}` counting from `from` to `to`, at most 200 times. |
+| `loopWhile(condition, steps, {max})` | Repeat the steps as long as the condition, an `expect(...)` or `notExpect(...)`, holds. Without `max`, it stops after 20 rounds. |
+| `randInt(name, min, max, {format})` | Make a random whole number and store it in `{{name}}`. |
+| `randText(name, minLength, maxLength, {chars, format})` | Make a random text and store it in `{{name}}`. |
+| `getText(name, find)` | Read the text of a widget or an input and store it in `{{name}}`. |
+| `getLog(name, tag, {path, level})` | Read a value from the newest app log and store it in `{{name}}`. |
+| `getEnv(name, key, {value})` | Read an environment value and store it in `{{name}}`. With `value`, the step fails (and runs `onError`) when the stored value is different, ignoring upper and lower case. For example, use it to log in only when the app is not already logged in as that user. |
 
-Placeholders in every string: `{{now}}` (run start `HHmmss`, unique text to find data the run created), `{{date}}`,
-`{{date:+1}}` (`dd/MM/yyyy`; other formats with `|`: `{{date:+1|d}}` = day number, `{{date|dd-MM-yyyy}}`; tokens `yyyy MM M dd d`; offset from a variable: `randInt('days', 30, 300)` then `{{date:+days}}` – a different day each run, e.g. so forms do not repeat a date), `{{i}}`, `{{env:key}}`, `{{tc:group.field}}` (test data), `{{data.key}}` (`data` and run settings; `{{data.user.name}}` reads inside an object; builder `dataValue('key')`), `{{name}}` (variables). Secret-looking keys and
-paths (token, password, cookie, authorization…) are refused. Placeholders are replaced before the step runs, and the
-logs show the values (`tap id "text-size-xlarge"`); values of `tc()` show as `••••`.
+For `randInt` and `randText`, `format` shapes the stored value, for example `format: 'Order {value}'`.
+
+**Placeholders you can use in every text:**
+
+| Placeholder | Meaning |
+|---|---|
+| `{{now}}` | The time the run started, as `HHmmss`. Use it to make a unique text, so you can later find the data this run created. |
+| `{{date}}` | Today's date, as `dd/MM/yyyy`. |
+| `{{date:+1}}` | Today plus 1 day. |
+| `{{date:+days}}` | Today plus the number of days stored in the variable `days`. |
+| `{{i}}` | The current loop counter. |
+| `{{env:key}}` | The environment value with the key `key`. |
+| `{{tc:group.field}}` | Test data: the field `field` of the group `group`. |
+| `{{data.key}}` | The value `key` from `data` (and from run settings); `{{data.user.name}}` reads a value inside an object. The builder is `dataValue('key')`. |
+| `{{name}}` | The value of the variable `name`. |
+
+Placeholders are replaced before the step runs, and the logs show the replaced values (`tap id "text-size-xlarge"`); values that come from `tc()` show as `••••`.
+
+**Date formats:** add `|` and a format after a date placeholder: `{{date:+1|d}}` gives only the day of the month, and `{{date|dd-MM-yyyy}}` gives the date as `dd-MM-yyyy`. The supported format tokens are `yyyy`, `MM`, `M`, `dd` and `d`.
+
+To use a different day on each run, combine a date with a variable: first `randInt('days', 30, 300)`, then `{{date:+days}}`. This keeps forms from receiving the same date every time.
+
+**Security:** keys and paths that look secret (token, password, cookie, authorization, …) are refused.
 
 ## Print, ask the tester, developer tools
 
-| Command | |
+| Command | Meaning |
 |---|---|
-| `log(message)` | Into the step log and the `BIST|` console line |
-| `snapshot()` | Save every element on screen (as MCP `snapshot` writes its file: `button "Save" #save disabled`, password values hidden) to `snapshot_<phase>_<step>.txt` in the test's result folder, next to its screenshots – for the tester to send with a bug report |
-| `toast(message)` | Short message on screen |
-| `confirm(message, {yes, no})` | Tester answers; "no" fails the step |
-| `ask(name, message, {initial, hint})` | Tester types a value (e.g. an OTP) into `{{name}}` |
-| `expectLog(tag, {level, since})` | Waits for a new app log: new since the previous step started, or `since`: `'case'` (the test started), `'run'` (the run started), a step number (`3`: since step 3) – when an optional step (a dialog that may show) sits between the action and the check |
-| `mockApi(api, {status, body, delay, times, method, keep})` | Fake response for requests whose URL contains `api`; `body`: JSON text, or a Map / List (sent as JSON) |
-| `offline({on, keep})` | Every request fails like no network; each blocked request is a log line `BIST offline GET /path` (level `warn`; a mocked one: `BIST mockApi 404 GET /path`) |
-| `resetApi()` | Remove mocks and offline, kept ones too. Without `keep` they are removed when the run ends; `keep: true` keeps them for the next runs (several MCP `run_steps`) until `resetApi` / `offline({on: false})` – MCP `app_info` lists them under `network` |
-| `perf('start')` … `perf('stop', {budgetMs, maxSlowPercent, maxP90Ms})` | Frame timing of the steps in between (also in a release build): count, build / raster p50 / p90 / p99, slow frames, worst. Into the step log and `{{perf}}`; fails "Too slow" past a limit |
+| `log(message)` | Write a message into the step log and the `BIST|` console line. |
+| `snapshot()` | Save a list of every element on screen, in the same form as the file MCP `snapshot` writes (`button "Save" #save disabled`, with password values hidden), to `snapshot_<phase>_<step>.txt` in the test's result folder next to its screenshots, so the tester can attach it to a bug report. |
+| `toast(message)` | Show a short message on screen. |
+| `confirm(message, {yes, no})` | Ask the tester to confirm. If the tester answers "no", the step fails. |
+| `ask(name, message, {initial, hint})` | Ask the tester to type a value (for example an OTP code) and store it in `{{name}}`. |
+| `expectLog(tag, {level, since})` | Wait for a new app log. By default "new" means since the previous step started; `since` changes that to `'case'` (since the test started), `'run'` (since the run started) or a step number (`3`: since step 3). Use `since` when an optional step, such as a dialog that may or may not appear, sits between the action and the check. |
+| `mockApi(api, {status, body, delay, times, method, keep})` | Return a fake response for requests whose URL contains `api`. `body` can be JSON text, or a Map / List, which is sent as JSON. |
+| `offline({on, keep})` | Turn offline mode on or off. While it is on, every request fails as if there were no network, and each blocked request is written as a log line `BIST offline GET /path` (level `warn`; a mocked request shows as `BIST mockApi 404 GET /path`). |
+| `resetApi()` | Remove all mocks and offline mode, including the ones set with `keep`. Without `keep`, mocks and offline mode are removed automatically when the run ends; with `keep: true` they stay for the next runs (for example several MCP `run_steps` calls) until `resetApi` or `offline({on: false})`. MCP `app_info` lists them under `network`. |
+| `perf('start')` … `perf('stop', {budgetMs, maxSlowPercent, maxP90Ms})` | Measure frame timing for the steps between the two commands; this works in a release build too. It reports the frame count, build and raster times at p50 / p90 / p99, slow frames, and the worst frame. The result goes into the step log and into `{{perf}}`. The step fails with "Too slow" when any limit is exceeded. Numbers measured on an emulator or a Debug build are only useful for comparing before and after a change. |
