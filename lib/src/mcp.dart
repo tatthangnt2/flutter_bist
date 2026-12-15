@@ -575,7 +575,10 @@ class BistMcpServer {
     final max = a['max'] is int ? a['max'] as int : 60;
     final kept = _BistScreen.filter(all, a['find'], a['only']);
     final texts = all.where((l) => l.type == 'text').length;
-    final head = 'screen $screen · route ${p.currentRoute ?? '?'}${page == null ? '' : ' · page $page'} · ${all.length} elements';
+    final under = _BistExecutor.underBarrier;
+    final head =
+        'screen $screen · route ${p.currentRoute ?? '?'}${page == null ? '' : ' · page $page'} · ${all.length} elements'
+        '${under == 0 ? '' : ' ($under under the dialog left out)'}';
     final find = a['find'];
     final lines = <String>[
       if (result != null) header,

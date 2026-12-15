@@ -1241,11 +1241,13 @@ class _BistExecutor {
     final key = q.id;
 
     // Start from the narrowest property, then filter by the others
-    final List<Element> base;
+    List<Element> base;
     if (q.text != null) {
       base = _all((e) => _W.textsOf(e.widget).any((t) => t != null && q.textMatches(t.trim())));
       // id + text: also the element with that Key when its label (texts of a card joined, as the snapshot shows it) matches
       if (key != null) base.addAll(_all((e) => _keyOf(e.widget) == key && q.textMatches(_labelAround(e))).where((e) => !base.contains(e)));
+      // A label copied from a snapshot line (`Me · AF`: the texts of a button joined): the button with that label
+      if (base.isEmpty && key == null && q.text!.contains(' · ')) base = _outermost(_all((e) => _W.widgetOf(e.widget) != null && q.textMatches(_labelOf(e))));
     } else if (key != null) {
       base = _all((e) => q.idMatches(_keyOf(e.widget)));
     } else if (icon != null) {
@@ -1263,6 +1265,20 @@ class _BistExecutor {
       if (q.route != null && !_inRoute(e, q.route!)) return false;
       if (q.inside != null && !_isInside(e, q.inside!, blocks!)) return false;
       return true;
+    }).toList();
+  }
+
+  /// [es] without the ones inside another of them (the `InkWell` inside an `ElevatedButton`: the same button)
+  static List<Element> _outermost(List<Element> es) {
+    if (es.length < 2) return es;
+    final set = es.toSet();
+    return es.where((e) {
+      var inner = false;
+      e.visitAncestorElements((a) {
+        inner = set.contains(a);
+        return !inner;
+      });
+      return !inner;
     }).toList();
   }
 
@@ -1662,11 +1678,20 @@ class _BistExecutor {
     return [for (final l in all.take(max)) l.line, if (all.length > max) '… ${all.length - max} more (scroll, or find with run_steps)'];
   }
 
+  /// Elements the last [_snapLines] left out because a dialog / sheet / menu covers them
+  static int underBarrier = 0;
+
   /// Every element on screen (no limit), each with a fresh ref – see [_snapshot]
   static List<_SnapLine> _snapLines() {
     _refs.clear();
     final lines = <_SnapLine>[];
     final owners = <Element>{};
+    // A dialog, bottom sheet or menu is open (a barrier that closes it or dims the app): what lies under it takes no
+    // touches, so it is left out ([underBarrier] counts it)
+    final barrier = _visible(
+      _all((e) => e.widget is ModalBarrier && ((e.widget as ModalBarrier).dismissible || ((e.widget as ModalBarrier).color?.a ?? 0) > 0)),
+    ).isNotEmpty;
+    underBarrier = 0;
     for (final e in _all((e) => _W.widgetOf(e.widget) != null || _W.textOf(e.widget) != null)) {
       final type = _W.widgetOf(e.widget);
       Element? owner;
@@ -1678,6 +1703,10 @@ class _BistExecutor {
       if (_visible([e]).isEmpty) continue;
       final r = BistTouch.rectOf(e);
       if (r == null) continue;
+      if (barrier && !BistTouch.isHittable(e, r.center)) {
+        underBarrier++;
+        continue;
+      }
       final label = type == null ? _W.textOf(e.widget)!.trim() : _labelOf(e);
       if (type == null && label.isEmpty) continue;
       if (type != null) owners.add(e);
