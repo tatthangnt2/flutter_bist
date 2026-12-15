@@ -133,6 +133,11 @@ Cả ba cách đều cho ra cùng một JSON (`schema: 5`) mà ứng dụng nạ
 Mở [`bin/editor.html`](../../bin/editor.html) bằng Chrome hoặc Edge: tải tệp về rồi bấm đúp. Không cần cài gì, nhưng cần
 có mạng (phần soạn mã được tải từ CDN).
 
+**Cho tester (không cần git, không cần mạng):** gửi tệp `bist-editor-<phiên bản>-<commit>.zip`. Trong đó có
+`bist-editor.html` đã gói sẵn phần soạn mã và TypeScript (khoảng 9 MB, mở được khi mất mạng), `HUONG-DAN.txt` (cách
+dùng) và một kịch bản mẫu. Tạo bằng `npm run zip` trong `tools/editor` (sau `npm run build`; cần mạng một lần để tải thư
+viện), tệp nằm ở `tools/editor/out/`. Để zip cạnh bản build app gửi tester, để editor khớp phiên bản flutter_bist của app.
+
 - Bên trái: cây – kịch bản và các bài kiểm thử. Ở giữa: mã của nút đang chọn, có gợi ý, chữ ký lệnh và báo lỗi. Bên phải: thuộc tính của nút đang chọn – với kịch bản: tên, id, ứng dụng
   (`nền tảng:package = phiên bản`, mỗi dòng một), người / ngày xuất bản, data và settings (JSON).
 - Các unit `pre` / `after` của kịch bản (chạy một lần trước / sau mọi unit) nằm trong mã của kịch bản, không nằm trong

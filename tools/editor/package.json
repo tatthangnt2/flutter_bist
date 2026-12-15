@@ -2,10 +2,11 @@
   "name": "flutter-bist-editor",
   "private": true,
   "type": "module",
-  "description": "BIST script library (bist.ts) and editor source. `npm run build` writes ../../bin/{editor.html,bist.mjs,bist.d.ts}.",
+  "description": "BIST script library (bist.ts) and editor source. `npm run build` writes ../../bin/{editor.html,bist.mjs,bist.d.ts}; `npm run zip` packs the editor for testers (out/bist-editor-<version>-<commit>.zip, works offline).",
   "scripts": {
     "build": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.build.json && node build.mjs",
-    "check": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.build.json && node build.mjs --check"
+    "check": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.build.json && node build.mjs --check",
+    "zip": "node package.mjs"
   },
   "devDependencies": {
     "typescript": "5.9.3"

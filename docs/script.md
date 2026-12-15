@@ -134,6 +134,12 @@ All three produce the same JSON (`schema: 5`), which the app loads.
 Open [`bin/editor.html`](../bin/editor.html) in Chrome or Edge: download the file and double-click it. Nothing to install,
 but it needs the internet (the code editor part loads from a CDN).
 
+**For testers (no git, no internet):** give them the zip `bist-editor-<version>-<commit>.zip`. It holds
+`bist-editor.html` with the code editor and TypeScript inside (about 9 MB, opens offline), `HUONG-DAN.txt` (how to use
+it) and an example script. Make it with `npm run zip` in `tools/editor` (after `npm run build`; it needs the internet
+once to fetch the libraries) – the file is in `tools/editor/out/`. Put it next to the app build you send the tester,
+so the editor matches the app's flutter_bist.
+
 - Left: the tree – the script and its tests. Middle: the code of the selected node, with completion, signatures and error checks. Right: the properties of the selected node – for the script:
   name, id, apps (`platform:package = version`, one per line), published by / date, data and settings (JSON).
 - The script's own `pre` / `after` units (run once before / after all the units) are in the script's code, not in the
