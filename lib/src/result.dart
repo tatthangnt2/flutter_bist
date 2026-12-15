@@ -18,7 +18,10 @@ enum BistStatus {
   skipped('Skipped', Colors.grey),
   preFailed('Precondition failed', Colors.orange),
   manual('Needs a tester', Colors.purple),
-  notApplicable('Not for this version', Colors.grey);
+  notApplicable('Not applicable', Colors.grey),
+
+  /// Not run: a `pre` unit of the script failed (the failure is reported on that unit, not on each test)
+  blocked('Blocked', Colors.deepOrange);
 
   final String label;
   final Color color;
@@ -36,6 +39,7 @@ enum BistStatus {
     preFailed => Icons.warning_amber_rounded,
     manual => Icons.pan_tool_alt_outlined,
     notApplicable => Icons.block,
+    blocked => Icons.lock_clock_outlined,
   };
 }
 
@@ -67,6 +71,9 @@ class BistResult extends ChangeNotifier {
 
   /// The run has ended (root)
   bool done = false;
+
+  /// Root: warnings of the run that did not stop it (old script format, written for another app version)
+  final warnings = <String>[];
 
   BistResult(this.unit, this.number, {this.parent, BistUnit? target, BistStatus status = BistStatus.none}) : target = target ?? unit, _status = status;
 
@@ -110,6 +117,7 @@ class BistResult extends ChangeNotifier {
     if (ran.isEmpty) return BistStatus.none;
     if (ran.contains(BistStatus.running)) return BistStatus.running;
     if (ran.any((e) => e.isFailure)) return ran.contains(BistStatus.failed) ? BistStatus.failed : BistStatus.preFailed;
+    if (ran.contains(BistStatus.blocked)) return BistStatus.blocked;
     if (ran.every((e) => e == BistStatus.manual)) return BistStatus.manual;
     if (ran.every((e) => e == BistStatus.notApplicable)) return BistStatus.notApplicable;
     return BistStatus.passed;
@@ -134,8 +142,9 @@ class BistResult extends ChangeNotifier {
       var child = r.children.where((c) => identical(c.unit, x)).firstOrNull;
       if (child == null) {
         child = BistResult(x, numberOf(x), parent: r);
-        final i = suite.units.indexOf(x);
-        final at = r.children.indexWhere((c) => suite.units.indexOf(c.unit) > i);
+        final all = suite.allUnits;
+        final i = all.indexOf(x);
+        final at = r.children.indexWhere((c) => all.indexOf(c.unit) > i);
         r.children.insert(at < 0 ? r.children.length : at, child);
       }
       r = child;
@@ -147,7 +156,7 @@ class BistResult extends ChangeNotifier {
   void fill(String Function(BistUnit) numberOf) {
     final u = unit;
     if (u is! BistSuite) return;
-    for (final x in u.units) {
+    for (final x in u.allUnits) {
       (children.where((c) => identical(c.unit, x)).firstOrNull ?? node(x, numberOf)).fill(numberOf);
     }
   }

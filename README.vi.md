@@ -53,14 +53,14 @@ kiểm thử chúng (`cd example && flutter run`, hoặc `flutter test` để ch
 
 ### Bước 2. Viết kịch bản
 
-Mở `bin/editor.html` trong thư mục vừa tải bằng Chrome hoặc Edge (bấm đúp). Tạo một bộ, thêm một bài kiểm thử, rồi viết
+Mở `bin/editor.html` trong thư mục vừa tải bằng Chrome hoặc Edge (bấm đúp). Tạo một kịch bản (ghi kịch bản dành cho ứng dụng nào), thêm một bài kiểm thử, rồi viết
 các bước – editor gợi ý lệnh và báo lỗi ngay khi gõ. Mọi lệnh: [Lệnh](docs/vi/commands.md); thêm về kịch bản:
 [Kịch bản](docs/vi/script.md).
 
 Ví dụ ngắn – đăng nhập với ô trống và kiểm tra thông báo lỗi:
 
 ```ts
-BistSuite({ id: 'login', name: 'Login', locale: 'en', units: [
+BistScript({ id: 'login', name: 'Login', locale: 'en', appIds: { 'android:com.example.app': '1.0.0' }, units: [
   BistCase({ name: 'Missing fields', steps: [
     nav('/login'),
     input('', { id: 'login-user' }),
@@ -73,24 +73,30 @@ BistSuite({ id: 'login', name: 'Login', locale: 'en', units: [
 
 Lưu thành tệp `.bist`, hoặc dùng **View JSON for the app** để sao chép JSON rồi dán vào ứng dụng (Bước 3).
 
-<img src="docs/images/bist-editor.png" alt="BIST Editor: cây bộ kiểm thử bên trái, các bước của bài đang chọn ở giữa, thuộc tính bên phải và phần phân tích bên dưới" width="800">
+<img src="docs/images/bist-editor.png" alt="BIST Editor: cây bộ kiểm thử bên trái, mã của mục đang chọn ở giữa (kịch bản: các unit pre / after), thuộc tính bên phải và phần phân tích bên dưới" width="800">
 
 ### Bước 3. Chạy trên ứng dụng
 
 Mở ứng dụng và chạm nút tròn **BIST** (kéo được đi chỗ khác). Bảng BIST mở ra trên ứng dụng:
 
 <p>
-  <img src="docs/images/bist-board.png" alt="Bảng BIST: Scripts, Results, Test data" width="260">
-  <img src="docs/images/bist-sources.png" alt="Nguồn kịch bản trong Cài đặt" width="260">
-  <img src="docs/images/bist-add.png" alt="Thêm nguồn kịch bản: tên và URL hoặc JSON kịch bản" width="260">
+  <img src="docs/images/bist-board.png" alt="Bảng BIST: Test data, Test script, Test result" width="200">
+  <img src="docs/images/bist-sources.png" alt="Nguồn kịch bản trong Cài đặt" width="200">
+  <img src="docs/images/bist-add.png" alt="Thêm nguồn kịch bản: tên và URL hoặc JSON kịch bản" width="200">
+  <img src="docs/images/bist-run.png" alt="Hộp thoại chạy: những gì sẽ chạy, cài đặt lần chạy (Sign in as), Screenshot on failure, Cancel / Run" width="200">
 </p>
 
 - **Thanh tiêu đề** ghi phiên bản BIST, nguồn kịch bản đang dùng và máy chủ. ‹ đóng bảng; chạm vào vùng phía trên hoặc
-  phía dưới bảng cũng đóng.
-- **Scripts** liệt kê kịch bản đã nạp dạng cây. Giữ lâu một bộ hoặc một bài để chạy (tùy chọn: chụp màn hình khi lỗi, bỏ
-  qua bài cần kiểm thử viên); **▶** chạy tất cả; ☑ **Check scripts** liệt kê các bước mà phần tử không có trên màn hiện
-  tại – hữu ích khi có bản build mới.
-- **Results** mỗi lần chạy một dòng, kèm cây kết quả: đạt, lỗi, bỏ qua, "cần kiểm thử viên", thời gian và lỗi của từng
+  phía dưới bảng cũng đóng. Bên dưới là ba mục, chạm tiêu đề để mở / gập (chữ tiếng Việt với `BistLocalizationVi`:
+  Dữ liệu thử, Kịch bản, Kết quả):
+- **Test data** – dữ liệu, tệp đi kèm kịch bản (sẽ có sau); gập khi chưa có gì.
+- **Test script** liệt kê kịch bản đã nạp dạng cây, mỗi kịch bản kèm phiên bản ứng dụng nó viết cho và người xuất bản. Muốn
+  chạy, chạm **▶** trên một dòng (kịch bản, bộ hoặc bài), chạm một bài, giữ lâu một dòng, hoặc chạm **▶** ở tiêu đề
+  Test script để chạy tất cả. Luôn hiện hộp thoại trước: những gì sẽ chạy, **cài đặt lần chạy** của kịch bản nếu có (tài
+  khoản nào, ngôn ngữ nào…), chụp màn hình khi lỗi, bỏ qua bài cần kiểm thử viên – chỉ khi chạm **Run** mới chạy
+  (**Cancel** thì không chạy gì). ☑ **Check scripts** liệt kê các bước mà phần tử không có trên màn hiện tại – hữu ích
+  khi có bản build mới.
+- **Test result** mỗi lần chạy một dòng, kèm cây kết quả: đạt, lỗi, bỏ qua, "cần kiểm thử viên", thời gian và lỗi của từng
   bài. Chạm một bài để xem thư mục và log (mỗi bước một dòng, lỗi, log lỗi của ứng dụng, ảnh chụp bước lỗi). Khi một bước
   cần bạn – `confirm` hoặc `ask` – hộp thoại hiện lên để bạn trả lời.
 - **⚙ Cài đặt** chọn nơi lấy kịch bản: **In the app (default)** – kịch bản có sẵn trong ứng dụng – hoặc nguồn bạn thêm.
@@ -149,6 +155,7 @@ giúp AI Agent). BIST không thay unit test; BIST lo các luồng đầu cuối 
 | `lib/flutter_bist.dart` | Thư viện công khai duy nhất: mọi thứ bên dưới đều được export từ đây |
 | `lib/src/bist.dart` | `Bist` (bộ chạy, nguồn kịch bản), `BistSource` |
 | `lib/src/unit.dart` | Cây kịch bản: `BistUnit` / `BistCase` / `BistSuite` / `BistSequence`, kiểm tra hợp lệ |
+| `lib/src/script.dart` | Gốc kịch bản `BistScript` (ứng dụng, thông tin xuất bản, `data`, `settings`, unit `pre` / `after`), `BistSetting`, chuyển định dạng cũ – là `part` của `unit.dart` |
 | `lib/src/action.dart` | Lệnh kịch bản: `BistAction`, các class `<Command>BistAction` và tên lệnh (`tap`, `input`, …) – là `part` của `unit.dart` |
 | `lib/src/provider.dart` | `BistProvider`, `BistToggle`, `BistNavigatorObserver` |
 | `lib/src/bist_view.dart` | `BistView`, `BistView.overlay`, `BistView.units` / `BistView.results`, `BistView.theme`, `BistSettingItem` |

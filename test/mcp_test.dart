@@ -197,7 +197,7 @@ void main() {
       expect(info['app'], 'Demo');
       expect(info['production'], isFalse);
       final outline = _textOf(await _call(tester, 'list_scripts'));
-      expect(outline, contains('1 [suite] Demo (id: demo)'));
+      expect(outline, contains('1 [script] Demo (id: demo)'));
       expect(outline, contains('  1.3 [case] Saves (id: save) {writes}'));
       final one = _textOf(await _call(tester, 'list_scripts', {'node': '1', 'depth': 0}));
       expect(one.split('\n'), hasLength(1));
@@ -230,6 +230,54 @@ void main() {
       expect(runs, hasLength(2));
       expect((runs.first as Map)['status'], 'failed');
       expect(_jsonOf(await _call(tester, 'results', {'run': 1}))['status'], 'passed');
+    });
+
+    testWidgets('run: settings of the script (others keep their default); unknown / wrong ones are refused', (tester) async {
+      await screen(tester);
+      Bist.instance.add(
+        BistScript(
+          id: 'set',
+          name: 'With settings',
+          appIds: {'ios:vn.demo': '1.0.0'},
+          publish: 'An',
+          publishDate: '2026-12-14',
+          data: {'greeting': 'Hi'},
+          settings: [
+            BistSetting.choice('text', 'Text', ['Hello', 'Nope'], 'Nope'),
+            BistSetting.toggle('slow', 'Slow', false),
+          ],
+          pre: [
+            BistCase(name: 'Start', steps: [b.log('{{data.greeting}}')]),
+          ],
+          units: [
+            BistCase(
+              id: 'set.show',
+              name: 'Shows',
+              steps: [b.expect(text: '{{data.text}}', timeout: 300)],
+            ),
+          ],
+        ),
+      );
+      final outline = _textOf(await _call(tester, 'list_scripts', {'node': 'set'}));
+      expect(
+        outline,
+        contains('2 [script] With settings (id: set) {data: greeting, apps: ios:vn.demo 1.0.0, published An 2026-12-14, settings: text=Nope, slow=false}'),
+      );
+      expect(outline, contains('2.pre1 [case] Start'));
+      expect(_jsonOf(await _call(tester, 'run', {'node': 'set.show'}))['status'], 'failed', reason: 'default "Nope" is not on screen');
+      final ok = _jsonOf(
+        await _call(tester, 'run', {
+          'node': 'set.show',
+          'settings': {'text': 'Hello'},
+        }),
+      );
+      expect(ok['status'], 'passed');
+      final bad = await _call(tester, 'run', {
+        'node': 'set',
+        'settings': {'text': 'Other', 'speed': 1},
+      });
+      expect(bad['isError'], isTrue);
+      expect(_textOf(bad), allOf(contains('must be one of Hello, Nope'), contains('no setting "speed" in set (text, slow)')));
     });
 
     testWidgets('run_steps: steps written by the agent; invalid steps', (tester) async {
@@ -798,7 +846,7 @@ void main() {
     Future<void> openPanel(WidgetTester tester) async {
       await tester.tap(find.byType(FloatingActionButton));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Scripts ('), findsOneWidget);
+      expect(find.textContaining('Test script ('), findsOneWidget);
     }
 
     testWidgets('open panel: run_steps closes it first (no "Covered"), snapshot leaves it out, tap_ref closes it', (tester) async {
@@ -814,19 +862,19 @@ void main() {
       expect(jsonDecode(_textOf(r)), containsPair('status', 'passed'));
       expect(count.value, 1);
       await tester.pumpAndSettle();
-      expect(find.textContaining('Scripts ('), findsNothing, reason: 'like a run started from the panel, it stays closed');
+      expect(find.textContaining('Test script ('), findsNothing, reason: 'like a run started from the panel, it stays closed');
 
       await openPanel(tester);
       final snap = _textOf(await _call(tester, 'snapshot'));
       expect(snap, contains('BIST panel is open over the app'));
       expect(snap, contains('button "Add 1" #add'));
-      expect(snap, isNot(contains('Scripts (')));
+      expect(snap, isNot(contains('Test script (')));
       final add = RegExp(r'(e\d+) button "Add 1"').firstMatch(snap)!.group(1)!;
       final after = await _call(tester, 'tap_ref', {'ref': add});
       expect(after['isError'], isNot(true), reason: _textOf(after));
       expect(count.value, 2);
       await tester.pumpAndSettle();
-      expect(find.textContaining('Scripts ('), findsNothing);
+      expect(find.textContaining('Test script ('), findsNothing);
     });
 
     testWidgets('a step aimed at the BIST button fails with a clear error, not "Covered", and opens nothing', (tester) async {
@@ -840,7 +888,7 @@ void main() {
       expect(all(r), isNot(contains('Covered')));
       expect(all(r), contains('cannot tap the BIST button'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Scripts ('), findsNothing);
+      expect(find.textContaining('Test script ('), findsNothing);
     });
   });
 }

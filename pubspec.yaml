@@ -16,6 +16,7 @@ dependencies:
 
 executables:
   bist_mcp:
+  migrate:
 
 dev_dependencies:
   flutter_test:

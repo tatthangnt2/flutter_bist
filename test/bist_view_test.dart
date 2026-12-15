@@ -6,7 +6,7 @@ import 'package:flutter_bist/flutter_bist.dart' hide expect;
 import 'package:flutter_bist/flutter_bist.dart' as b;
 import 'package:flutter_test/flutter_test.dart';
 
-/// BistView: Scripts (long-press → run dialog), Results (result tree), ⚙ Settings, BistView.overlay
+/// BistView: Test data, Test script (long-press → run dialog), Test result (result tree), ⚙ Settings, BistView.overlay
 class _SettingsProvider extends BistProvider {
   final storage = Directory.systemTemp.createTempSync('bist_view_storage');
   bool newUi = false;
@@ -67,7 +67,7 @@ void main() {
         home: Scaffold(body: BistView(onRun: () => runs++)),
       ),
     );
-    expect(find.textContaining('Scripts ('), findsOneWidget);
+    expect(find.textContaining('Test script ('), findsOneWidget);
 
     await tester.longPress(find.text('1. Login'));
     await tester.pumpAndSettle();
@@ -95,14 +95,14 @@ void main() {
         home: const Scaffold(body: Text('App')),
       ),
     );
-    expect(find.textContaining('Scripts ('), findsNothing);
+    expect(find.textContaining('Test script ('), findsNothing);
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Scripts ('), findsOneWidget);
+    expect(find.textContaining('Test script ('), findsOneWidget);
     expect(find.text('1. Login'), findsOneWidget);
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Scripts ('), findsNothing);
+    expect(find.textContaining('Test script ('), findsNothing);
     expect(find.text('App'), findsOneWidget);
   });
 
@@ -117,6 +117,30 @@ void main() {
     expect(find.textContaining('Kịch bản ('), findsOneWidget);
     expect(find.textContaining('Kết quả ('), findsOneWidget);
     expect(find.text('Chưa chạy'), findsOneWidget);
+  });
+
+  testWidgets('sections in order Test data → Test script → Test result; Test data closed while empty; Vietnamese labels', (tester) async {
+    Bist.instance.add(script());
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: BistView())));
+    final data = tester.getTopLeft(find.textContaining('Test data (0)')).dy;
+    final scripts = tester.getTopLeft(find.textContaining('Test script (1)')).dy;
+    final results = tester.getTopLeft(find.textContaining('Test result (0)')).dy;
+    expect(data, lessThan(scripts));
+    expect(scripts, lessThan(results));
+    expect(find.text('Data and files that come with the scripts – coming soon'), findsNothing); // closed
+    expect(find.text('1. Login'), findsOneWidget); // Test script open
+    await tester.tap(find.textContaining('Test data ('));
+    await tester.pumpAndSettle();
+    expect(find.text('Data and files that come with the scripts – coming soon'), findsOneWidget);
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: BistView(localizations: BistLocalizationVi())),
+      ),
+    );
+    expect(find.textContaining('Dữ liệu thử (0)'), findsOneWidget);
+    expect(find.textContaining('Kịch bản (1)'), findsOneWidget);
+    expect(find.textContaining('Kết quả (0)'), findsOneWidget);
   });
 
   testWidgets('BistLocalizationsDelegate: texts by the app language, the fallback (English) for other languages', (tester) async {
@@ -137,7 +161,7 @@ void main() {
 
     await pump({'vi': custom}); // no English entry → fallback
     await tester.pumpAndSettle();
-    expect(find.textContaining('Scripts ('), findsOneWidget);
+    expect(find.textContaining('Test script ('), findsOneWidget);
     expect(find.byTooltip('BIST'), findsOneWidget);
   });
 
@@ -188,16 +212,16 @@ void main() {
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
     expect(find.text('BIST v$kBistVersion'), findsOneWidget);
-    expect(find.text('in the app · 0 suites · DEV'), findsOneWidget);
-    expect(find.textContaining('Scripts ('), findsOneWidget);
+    expect(find.text('in the app · 0 scripts · DEV'), findsOneWidget);
+    expect(find.textContaining('Test script ('), findsOneWidget);
     expect(tester.widget<Icon>(find.byIcon(Icons.settings)).color, Colors.grey);
 
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Scripts ('), findsNothing);
+    expect(find.textContaining('Test script ('), findsNothing);
     expect(tester.widget<Icon>(find.byIcon(Icons.settings)).color, Colors.blueAccent);
     // Settings rows like TLT: "BIST v…" with the source in use, one CupertinoSwitch row per toggle
-    expect(find.descendant(of: find.byKey(const ValueKey('bist-setting-source')), matching: find.text('in the app · 0 suites')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const ValueKey('bist-setting-source')), matching: find.text('in the app · 0 scripts')), findsOneWidget);
     await tester.tap(find.descendant(of: find.byKey(const ValueKey('bist-toggle-new-ui')), matching: find.byType(CupertinoSwitch)));
     await tester.pumpAndSettle();
     expect(p.newUi, isTrue);
@@ -228,7 +252,7 @@ void main() {
     expect(find.text('Add a script source'), findsNothing);
     expect(find.text('Mine (Paste)'), findsOneWidget);
     expect(find.text('SET'), findsOneWidget, reason: 'App is not in use now');
-    expect(find.textContaining(RegExp(r'^Mine · pasted \d\d:\d\d · 1 suite · DEV$')), findsOneWidget); // title bar
+    expect(find.textContaining(RegExp(r'^Mine · pasted \d\d:\d\d · 1 script · DEV$')), findsOneWidget); // title bar
 
     // SET App again, then delete Mine (long-press → Delete)
     await tester.tap(find.text('SET'));
@@ -246,7 +270,7 @@ void main() {
     expect(find.byKey(const ValueKey('bist-setting-source')), findsOneWidget);
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Scripts ('), findsOneWidget);
+    expect(find.textContaining('Test script ('), findsOneWidget);
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
     expect(find.text('BIST v$kBistVersion'), findsNothing);
@@ -312,7 +336,7 @@ void main() {
     isBist(find.text('Close'));
   });
 
-  testWidgets('PR 10: Check scripts (☑ in Scripts) shows what MCP check_scripts reports for the screen now', (tester) async {
+  testWidgets('PR 10: Check scripts (☑ in Test script) shows what MCP check_scripts reports for the screen now', (tester) async {
     Bist.instance.add(
       BistSuite(
         id: 'chk${gid++}',
@@ -348,8 +372,22 @@ void main() {
     expect(vi.run, 'Chạy');
     expect(vi.tests(3), '3 bài');
     expect(vi.stats(5, 2), '5 bài · 2 bài cần tester');
-    expect(vi.notForVersion('1.0.0'), 'không áp dụng cho bản 1.0.0');
-    expect(vi.units, const BistLocalizations().units);
+    expect(
+      vi.scriptInfo(
+        BistScript(
+          name: 's',
+          appIds: {'ios:a.b': '1.2.0'},
+          publish: 'An',
+          publishDate: '2026-12-14',
+          units: [
+            BistCase(name: 'c', steps: [log('x')]),
+          ],
+        ),
+      ),
+      'cho bản 1.2.0 · xuất bản bởi An 2026-12-14',
+    );
+    expect([vi.data, vi.units, vi.results], ['Dữ liệu thử', 'Kịch bản', 'Kết quả']);
+    expect(vi.title, const BistLocalizations().title);
     expect(const BistLocalizationsDelegate({'vi': BistLocalizationVi()}).translations['vi'], isA<BistLocalizationVi>());
   });
 }

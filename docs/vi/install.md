@@ -59,23 +59,27 @@ flutter:
     - assets/bist/
 ```
 
-Mỗi tệp kịch bản là một bộ gốc có `id` trùng tên tệp; các tệp được nạp theo thứ tự tên. Có thể thêm kịch bản bằng mã
+Mỗi tệp kịch bản là một `BistScript` có `id` trùng tên tệp; các tệp được nạp theo thứ tự tên. Tệp định dạng cũ (gốc
+`BistSuite`, schema 4) vẫn nạp được, kèm cảnh báo "old format" – chuyển một lần bằng `dart run flutter_bist:migrate
+assets/bist` (thêm `--dry-run` để chỉ xem thay đổi). Có thể thêm kịch bản bằng mã
 (`Bist.instance.add(...)`, `Bist.instance.loadAssets(...)`) hoặc để kiểm thử viên thêm từ URL / JSON dán vào
 ([bước 5](#5-nguồn-kịch-bản--cài-đặt)). Ứng dụng kiểm từng kịch bản khi nạp: tệp lỗi bị bỏ qua và in lỗi ra console;
-cảnh báo (bước tìm theo chữ trong bộ không đặt `locale`) chỉ in ra.
+cảnh báo (bước tìm theo chữ trong bộ không đặt `locale`, định dạng cũ, kịch bản viết cho phiên bản khác) chỉ in ra. Kịch
+bản có `appIds` chỉ gồm ứng dụng khác thì hiện "Not applicable" và không chạy; nguồn URL / dán mà mọi kịch bản đều cho
+ứng dụng khác thì bị từ chối. Muốn vậy, trả tên package trong `BistProvider.appPackage` ([bên dưới](#màn-hình-và-ứng-dụng)).
 
 ## 4. Nút và bảng BIST
 
 `builder: BistView.overlay` đặt một nút tròn **BIST** kéo được lên trên ứng dụng. Chạm vào nút thì bảng BIST mở ra trên
 nền ứng dụng làm mờ: thanh tiêu đề (‹ · "BIST v…" kèm nguồn kịch bản và máy chủ ở dòng dưới · ⚙), rồi tới các mục
-**Scripts**, **Results** và **Test data**. Cách kiểm thử viên dùng: [Tổng quan, Bước 3](../../README.vi.md#bước-3-chạy-trên-ứng-dụng).
+**Test data**, **Test script** và **Test result** (tiếng Việt: Dữ liệu thử, Kịch bản, Kết quả). Cách kiểm thử viên dùng: [Tổng quan, Bước 3](../../README.vi.md#bước-3-chạy-trên-ứng-dụng).
 
 | Muốn | Làm |
 |---|---|
 | Có nút ở bản debug / profile (mặc định) | Không cần làm gì. |
 | Có nút ở bản Release cho kiểm thử viên | `Bist.init(..., showBistOverlay: true)` hoặc `flutter build … --dart-define=SHOW_BIST_OVERLAY=true`. |
 | Không bao giờ có nút (vd. bản store vẫn chạy `BIST_RUN_IDS`) | `showBistOverlay: false`, hoặc `BistView.overlay(context, child, enabled: false)`. |
-| Đặt các mục vào màn gỡ lỗi riêng của ứng dụng | `BistView.units()` (Scripts) và `BistView.results()` (Results), hoặc cả `BistView()`. |
+| Đặt các mục vào màn gỡ lỗi riêng của ứng dụng | `BistView.units()` (Test script) và `BistView.results()` (Test result), hoặc cả `BistView()`. |
 | Chữ tiếng Việt | `BistView.overlay(context, child, localizations: const BistLocalizationVi())`, hoặc theo ngôn ngữ ứng dụng: `localizationsDelegates: [const BistLocalizationsDelegate({'vi': BistLocalizationVi()}), ...]`. |
 
 Không đưa nút vào bản phát hành lên store: ai cũng có thể chạy kịch bản trên tài khoản thật.
@@ -106,7 +110,7 @@ Làm bằng mã:
 | `Bist.instance.useAppScripts()` | Quay về kịch bản của ứng dụng (`useSource('app')`). |
 | `Bist.instance.removeSource(id)` | Xoá nguồn đã thêm; nếu đang dùng thì chuyển về kịch bản của ứng dụng. |
 | `Bist.isUrl(text)` | Cách ô Add phân biệt URL với JSON. |
-| `Bist.instance.checkScripts()` | Báo cáo **Check scripts**: các bước của kịch bản đã nạp mà phần tử không có trên màn này, và cảnh báo tìm theo chữ thiếu `locale`. |
+| `Bist.instance.checkScripts()` | Báo cáo **Check scripts**: các bước của kịch bản đã nạp mà phần tử không có trên màn này, cảnh báo tìm theo chữ thiếu `locale`, và kịch bản định dạng cũ hoặc cho ứng dụng / phiên bản khác. |
 
 Màn Cài đặt còn hiện các **công tắc tính năng thử** của ứng dụng, khai báo trong `BistProvider.toggles`
 ([bên dưới](#công-tắc-tính-năng-thử-toggle--cài-đặt)).
@@ -115,7 +119,8 @@ Màn Cài đặt còn hiện các **công tắc tính năng thử** của ứng 
 
 - `flutter run --dart-define=BIST_RUN_IDS=login,orders.add` chạy các kịch bản này (id hoặc số như `1.2`) khi ứng dụng sẵn
   sàng (`BistProvider.isReady`); `--dart-define=BIST_RUN_TAGS=smoke` chạy mọi bài có một trong các tag đó. Chỉ ở bản
-  debug / profile.
+  debug / profile. `--dart-define=BIST_SETTINGS={"account":"review"}` đặt cài đặt lần chạy của kịch bản (không có thì
+  dùng mặc định).
 - Mỗi bước in một dòng JSON `BIST|{...}` – đọc trong output của `flutter run` hoặc bằng `adb logcat -d | grep "BIST|"` –
   nên kiểm được kịch bản mà không cần nhìn màn hình.
 - Mỗi lần chạy ghi một thư mục kết quả trong `BistProvider.tempDir()/bist/<yyyy-MM-dd HH-mm-ss>/`: mỗi bài một thư mục
@@ -166,7 +171,9 @@ viện); ứng dụng dùng thư viện đó kế thừa tiếp (vd. thêm Dio a
 | `rootContext` | `WidgetsBinding.rootElement` | Khi ứng dụng render vào một root element khác. |
 | `dialogContext` | `Navigator` được nhận diện bởi `Bist.navigatorObserver` | Khi các dialog `confirm` / `ask` cần sử dụng một Navigator khác. |
 | `isReady` | Root element và một Navigator đã tồn tại | Khi `runFromEnvironment` (`BIST_RUN_IDS`) cần chờ ứng dụng hoàn tất đăng nhập / màn hình khởi động (splash). |
-| `appVersion` | `null` (mọi kịch bản đều được áp dụng) | Khi sử dụng `minVersion` / `maxVersion` – trả về phiên bản như `'1.2.0+15'` (xem `TestVersion.tryFrom`). |
+| `appVersion` | `null` (không kiểm phiên bản) | Trả về `'1.2.0+15'`: kịch bản có `appIds` ghi phiên bản khác vẫn chạy, kèm cảnh báo. |
+| `appPackage` | `null` (mọi kịch bản đều được áp dụng) | Trả về package / bundle id (`vn.butta.app`; `packageName` của package_info_plus; trên web là tên kịch bản dùng): kịch bản có `appIds` chỉ gồm ứng dụng khác là "Not applicable". |
+| `platform` | `android`, `ios`, `web`… của ứng dụng đang chạy | Phần nền tảng trong khoá `appIds` khác. |
 | `env(key)` | `null` | Khi sử dụng `getEnv` / `{{env:key}}`, ví dụ: `user.name`, `app.version`, … Các khóa có dấu hiệu chứa thông tin nhạy cảm sẽ không được truyền đến phương thức này. |
 | `toast(message)` | `SnackBar` | Khi ứng dụng có cơ chế hiển thị toast riêng. |
 | `tempDir()` | `Directory.systemTemp` | Khi cần thay đổi nơi lưu thư mục kết quả (`bist/<run time>/<test number>/`: log, lỗi, ảnh chụp màn hình) và các file mẫu. Có thể sử dụng một vị trí khác, ví dụ thông qua `path_provider`. |

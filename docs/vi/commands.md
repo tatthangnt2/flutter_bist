@@ -5,7 +5,7 @@
 
 Mọi lệnh kịch bản dùng được, kèm tùy chọn. Kịch bản gồm những gì và cách viết: [Kịch bản](script.md).
 
-Kịch bản sử dụng định dạng JSON `schema: 4`. Các hàm khởi tạo (Builder) có cùng tên trong TypeScript (`import … from 'flutter_bist'`, truyền tùy chọn bằng object: `tap({ text: 'Send' }`) và Dart (`package:flutter_bist/flutter_bist.dart`, sử dụng named parameters: `tap(text: 'Send')`).
+Kịch bản sử dụng định dạng JSON `schema: 5` (tệp `schema: 4` – gốc là `BistSuite` – vẫn nạp được, kèm cảnh báo "old format"). Các hàm khởi tạo (Builder) có cùng tên trong TypeScript (`import … from 'flutter_bist'`, truyền tùy chọn bằng object: `tap({ text: 'Send' }`) và Dart (`package:flutter_bist/flutter_bist.dart`, sử dụng named parameters: `tap(text: 'Send')`).
 
 Trong Dart, mỗi lệnh là một class kế thừa `BistAction` (`<Command>BistAction`: `TapBistAction`, `InputBistAction`, …). Tên lệnh chính là hàm khởi tạo của class: `final tap = TapBistAction.new;` – `tap(...)` và `TapBistAction(...)` có cách hoạt động tương đương.
 
@@ -13,7 +13,8 @@ Trong Dart, mỗi lệnh là một class kế thừa `BistAction` (`<Command>Bis
 
 | Thành phần | Ý nghĩa |
 |---|---|
-| `BistSuite` | Các phần tử con hoạt động độc lập: một phần tử bị lỗi không làm dừng các phần tử còn lại. `pre` / `after` được thực hiện trước / sau **mỗi** phần tử con. Một file kịch bản là một suite gốc, có `id` trùng với tên file. |
+| `BistScript` | Gốc của mọi tệp kịch bản, `id` trùng tên tệp. `appIds` (`{"android:vn.butta.app": "1.107.0"}`: `<nền tảng>:<package>` → số phiên bản kịch bản viết cho; ứng dụng khác thì cả kịch bản là "Not applicable", khác phiên bản thì vẫn chạy kèm cảnh báo), `publish` / `publishDate` / `createDate` / `lastModify` (ai xuất bản, khi nào; hiện ở bảng BIST), `data`, `settings` (bên dưới), `pre` / `after`: các **unit** chạy một lần trước / sau mọi `units` (`after` luôn chạy; một unit `pre` hỏng thì các bài là "Blocked"). |
+| `BistSuite` | Các phần tử con hoạt động độc lập: một phần tử bị lỗi không làm dừng các phần tử còn lại. `pre` / `after` (các bước) được thực hiện trước / sau **mỗi** phần tử con. |
 | `BistSequence` | Các phần tử con chạy tuần tự (dùng chung `{{now}}` và các biến). Khi một phần tử bị lỗi, các phần tử còn lại sẽ bị bỏ qua. Khi chạy riêng một phần tử con, các phần tử đứng trước nó cũng sẽ được chạy trước. `pre` / `after` chỉ chạy một lần. |
 | `BistCase` | Một bài kiểm thử, bao gồm `steps` và các hành động `pre` / `after` riêng. |
 
@@ -23,11 +24,17 @@ Mọi node (`BistUnit` là class cơ sở của cả ba thành phần trên) đ�
 |---|---|
 | `name` | Tên hiển thị. |
 | `id` | Mã định danh duy nhất, chỉ sử dụng các ký tự `[A-Za-z0-9._-]`. Dùng cho `runTest` và `BIST_RUN_IDS`. |
-| `minVersion` / `maxVersion` | Giới hạn phiên bản ứng dụng được phép chạy, ví dụ `1.0.0+10`. Nếu phiên bản hiện tại nằm ngoài phạm vi, kết quả là "Not for this version". |
+| `data` | Giá trị cho `{{data.khoá}}`, gộp kịch bản → bộ → bài, nút gần nhất thắng. Không để bí mật ở đây – dùng `tc()`. (`minVersion` / `maxVersion` đã bỏ từ schema 5; trong tệp cũ bị bỏ qua kèm cảnh báo: kiểm điều kiện trong `pre`.) |
 | `manual` | Lý do không thể tự động hóa kiểm thử. Kết quả hiển thị "Needs a tester", không được tính là lỗi. |
 | `writes` | Đánh dấu kịch bản có tạo mới hoặc thay đổi dữ liệu. Các kịch bản này sẽ bị từ chối chạy trên máy chủ Production. |
 | `locale` | Ngôn ngữ các bước được viết theo (`vi`, `en-US`): trước bước đầu (trước cả `pre` của bộ) ứng dụng được chuyển sang ngôn ngữ này bằng `BistProvider.switchLocale`, chạy xong thì chuyển lại. Node con kế thừa. Ứng dụng chưa cài `switchLocale` mà đang đúng ngôn ngữ thì vẫn chạy; khác ngôn ngữ thì node báo lỗi trước bước đầu, không chạy bước nào. |
 | `tags` | Danh sách nhãn, ví dụ mã ca kiểm thử trong kho ca (`DN-001`) hoặc nhóm (`smoke`). Node con kế thừa nhãn của node cha. `--dart-define=BIST_RUN_TAGS=smoke` chạy mọi bài kiểm thử có một trong các nhãn đó. Nhãn được ghi vào `junit.xml`. Mỗi nhãn không chứa khoảng trắng hoặc dấu phẩy. |
+
+Cài đặt lần chạy (`BistSetting`, trong `settings` của kịch bản): `{ id, label, type: 'text' | 'bool' | 'choice', default,
+options (với choice), hint }` – hàm dựng `BistSetting.text(id, label, default)`, `BistSetting.toggle(id, label, default)`,
+`BistSetting.choice(id, label, options, default)`. Bảng BIST hỏi trong hộp thoại hiện trước mỗi lần chạy; MCP `run` nhận
+`settings: {"id": giá trị}`, CI `--dart-define=BIST_SETTINGS={"id":giá trị}`; còn lại dùng mặc định. Giá trị đưa vào
+`data` với cùng khoá và thắng giá trị trong `data`.
 
 ## Tìm kiếm widget
 
@@ -95,7 +102,7 @@ Nên tìm bằng `id` (Key) thay vì `text`: chữ đổi theo ngôn ngữ của
 | `back()` | Đóng dialog hoặc màn hình trên cùng. |
 | `swipe(direction, find?)` | Vuốt theo hướng chỉ định. `up` = xem nội dung phía dưới; `down` = kéo xuống. Nếu có widget được tìm thấy, thao tác vuốt thực hiện trong vùng cuộn chứa widget đó; nếu không, sử dụng vùng cuộn lớn nhất. |
 | `wait(ms)` | Chờ trong khoảng thời gian chỉ định. Chỉ sử dụng khi không có điều kiện nào khác để chờ. |
-| `runTest(id)` | Chạy một node kiểm thử khác (ví dụ: đăng nhập) ngay trong kịch bản hiện tại. Hỗ trợ tối đa 5 cấp lồng nhau (ví dụ: bài kiểm thử → mở trang cá nhân → đăng nhập → đăng xuất). |
+| `runTest(id)` | Chạy một node kiểm thử khác (ví dụ: đăng nhập) ngay trong kịch bản hiện tại. Hỗ trợ tối đa 5 cấp lồng nhau (ví dụ: bài kiểm thử → mở trang cá nhân → đăng nhập → đăng xuất). Id có thể chứa `{{data.…}}`: `runTest('login.{{data.account}}')` chạy ca đăng nhập theo cài đặt lần chạy đã chọn ([Kịch bản, mục 3](script.md#3-dữ-liệu-và-cài-đặt-lần-chạy)). |
 | `nav(path)` | Mở trực tiếp một route. Route mà ứng dụng chuyển hướng (`/m/12` → `/sounds/12`) vẫn đạt khi ứng dụng dừng ở route khác route cũ và không phải trang lỗi; log ghi `redirected to …`. |
 | `server(name)` | Chuyển đổi máy chủ (provider). |
 | `locale(code)` | Chuyển ngôn ngữ của ứng dụng (`vi`, `en-US`) bằng `BistProvider.switchLocale` và chờ màn hình dựng lại. Không tự chuyển lại (khác với `locale` của bộ / ca). |
@@ -126,7 +133,10 @@ Nên tìm bằng `id` (Key) thay vì `text`: chữ đổi theo ngôn ngữ của
 | `{{i}}` | Chỉ số vòng lặp hiện tại. |
 | `{{env:key}}` | Giá trị biến môi trường có khóa `key`. |
 | `{{tc:group.field}}` | Dữ liệu kiểm thử thuộc nhóm `group`, trường `field`. |
+| `{{data.key}}` | Giá trị `key` trong `data` (và cài đặt lần chạy); `{{data.user.name}}` đọc vào trong object. Hàm dựng `dataValue('key')`. |
 | `{{name}}` | Giá trị của biến `name`. |
+
+Chỗ thay được thay trước khi bước chạy, log ghi giá trị đã thay (`tap id "text-size-xlarge"`); giá trị từ `tc()` hiện là `••••`.
 
 **Tùy chỉnh định dạng ngày:**
 

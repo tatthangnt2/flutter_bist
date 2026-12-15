@@ -1,17 +1,18 @@
 /**
  * BIST – write, check, bundle and export test scripts in TypeScript. A single file:
- * - **Script-writing library**: `import { BistSuite, BistCase, tap, expect, … } from 'flutter_bist'` (resolves to this file / `bist.mjs`).
+ * - **Script-writing library**: `import { BistScript, BistSuite, BistCase, tap, expect, … } from 'flutter_bist'` (resolves to this file / `bist.mjs`).
  * - **Tools**: `transpile`, `typecheck`, `bundleMjs` (shared by `editor.html` and the command line).
  * - **Editor page**: `npm run build` (in tools/editor) embeds this file into `bin/editor.html` – opens with a double click.
  * - **Export from the command line**: `node bin/bist.mjs <scripts dir> <JSON dir> [--mjs <dir>]`:
  *   `<id>.ts` → type check → standalone `<id>.mjs` (library embedded) → `node <id>.mjs` prints JSON → validate → `<id>.json` → app.
  *   The app only receives JSON (it never runs downloaded code). Needs the `typescript` package (installed here or globally).
  *
- * The JSON format (schema 4) is identical to the Dart model (`lib/src/unit.dart` + `lib/src/action.dart`, exported by `package:flutter_bist/flutter_bist.dart`) – the in-app runner reads it with `BistSuite.fromJson`.
+ * The JSON format (schema 5: the root is a BistScript) is identical to the Dart model (`lib/src/unit.dart`, `script.dart`, `action.dart`, exported by `package:flutter_bist/flutter_bist.dart`) – the in-app runner reads it with `BistScript.fromJson`.
+ * The old format (schema 4, root BistSuite / BistSequence) is still read; `migrate(json)` converts it (the editor does it when opening a file).
  * When changing commands / validation rules here, change the Dart model too. After editing this file run `npm run build` to regenerate `bin/bist.mjs`, `bin/bist.d.ts`.
  *
  * ```ts
- * import { BistSuite, BistCase, WidgetType, input, tap, expect, printJson } from 'flutter_bist';
+ * import { BistScript, BistCase, WidgetType, input, tap, expect, printJson } from 'flutter_bist';
  *
  * const login = (user: string, pass: string) => [
  *   input(user, { text: 'Username' }),
@@ -19,7 +20,7 @@
  *   tap({ text: 'SIGN IN', type: WidgetType.button }),
  * ];
  *
- * printJson(BistSuite({ id: 'login', name: 'Login', units: [
+ * printJson(BistScript({ id: 'login', name: 'Login', appIds: { 'android:com.example.app': '1.2.0' }, units: [
  *   BistCase({ name: 'Missing fields', steps: [...login('', ''), expect({ text: 'Please enter your username and password.' })] }),
  * ] }));
  * ```
@@ -31,7 +32,13 @@ declare const process: any;
 declare const btoa: ((s: string) => string) | undefined;
 
 /** JSON format version – same as `kTestScriptSchema` in the Dart model */
-export const SCHEMA = 4;
+export const SCHEMA = 5;
+
+/** Schema of the old format (root BistSuite / BistSequence) – still read, converted by `migrate` */
+export const OLD_SCHEMA = 4;
+
+/** Platforms of the `appIds` keys (`<platform>:<package>`) */
+export const PLATFORMS = ['android', 'ios', 'web', 'macos', 'windows', 'linux'];
 
 // ==== Types ====
 
@@ -114,9 +121,8 @@ export interface UnitProps {
   name: string;
   /** For calling it again (`runTest(id)`) and running it alone (`BIST_RUN_IDS=<id>`); unique across all files */
   id?: string;
-  /** App version range `1.0.0+10` (inclusive) */
-  minVersion?: string;
-  maxVersion?: string;
+  /** Values the steps use as `{{data.<key>}}`, merged script → suite → case (the nearest wins). No passwords / codes: use tc() */
+  data?: Record<string, unknown>;
   /** Case that can't be automated (the reason) – result is "Needs tester" */
   manual?: string;
   /** Creates / changes data – only runs on non-Production servers */
@@ -145,12 +151,52 @@ export interface BistSuiteNode extends UnitProps {
 
 export type BistUnitNode = BistCaseNode | BistSuiteNode;
 
+/** A run setting of a script: asked in a popup before a run from the BIST box; MCP `run` / CI `BIST_SETTINGS` give values; else `default`. Steps read it as `{{data.<id>}}`. */
+export interface BistSettingNode {
+  id: string;
+  label: string;
+  type: 'text' | 'bool' | 'choice';
+  default: string | boolean;
+  /** Values of type choice */
+  options?: string[];
+  hint?: string;
+}
+
+/** Root of a script file */
+export interface ScriptProps {
+  name: string;
+  /** Same as the file name */
+  id: string;
+  /** Apps it is written for: `{ 'android:vn.butta.app': '1.107.0' }` – `<platform>:<package>` → version name ('' = any). Another app: "Not applicable"; another version: a warning. */
+  appIds?: Record<string, string>;
+  /** Who published it, when (`2026-12-14`); when it was made / last saved (filled by BIST Editor) */
+  publish?: string;
+  publishDate?: string;
+  createDate?: string;
+  lastModify?: string;
+  writes?: boolean;
+  locale?: string;
+  tags?: string[];
+  /** Start of the data merge (`{{data.<key>}}`) */
+  data?: Record<string, unknown>;
+  settings?: BistSettingNode[];
+  /** Units (a login case…) run once before the whole script; one fails → the units are "Blocked" */
+  pre?: BistUnitNode[];
+  /** Units run once after the whole script, always */
+  after?: BistUnitNode[];
+  units: BistUnitNode[];
+}
+
+export interface BistScriptNode extends ScriptProps {
+  readonly type: 'script';
+}
+
 // ==== Command table (same as `_fields` in the Dart model) ====
 
 const OPT = ['timeout', 'note', 'shot', 'onError'];
 const FIND_KEYS = ['text', 'id', 'type', 'icon', 'route', 'inside', 'match'];
 const FIELD_STATE = ['enabled', 'value', 'focused', 'obscured', 'maxLength', 'count', 'checked', 'selected'];
-const RESERVED_VARS = ['now', 'date', 'tc', 'i'];
+const RESERVED_VARS = ['now', 'date', 'tc', 'i', 'data', 'env'];
 const STRING_KEYS = [
   'text', 'id', 'icon', 'route', 'inside', 'note', 'value', 'script', 'path', 'name', 'tag', 'start', 'end',
   'chars', 'format', 'url', 'key', 'message', 'yes', 'no', 'initial', 'hint', 'api',
@@ -159,8 +205,8 @@ const STRING_KEYS = [
 /** Secret-looking keys / paths – getEnv, getLog refuse them */
 export const SECRET_PATTERN = /token|password|passwd|secret|crypto|apikey|api_key|private|cookie|authorization|header|credential|mat_?khau/i;
 
-/** Placeholders replaced at run time: `{{tc:group.field}}`, `{{env:key}}`, `{{date:+1}}` (`dd/MM/yyyy`; other format: `{{date:+1|d}}`, `{{date|dd-MM-yyyy}}`), `{{now}}`, `{{i}}`, `{{variable}}` */
-export const VALUE_PATTERN = /\{\{(tc:[^{}]+|env:[^{}]+|date(?::[+-](?:\d+|[A-Za-z_][A-Za-z0-9_]*))?(?:\|[dMy/.\- ]+)?|[A-Za-z_][A-Za-z0-9_]*)\}\}/g;
+/** Placeholders replaced at run time: `{{tc:group.field}}`, `{{env:key}}`, `{{data.key}}`, `{{date:+1}}` (`dd/MM/yyyy`; other format: `{{date:+1|d}}`, `{{date|dd-MM-yyyy}}`), `{{now}}`, `{{i}}`, `{{variable}}` */
+export const VALUE_PATTERN = /\{\{(tc:[^{}]+|env:[^{}]+|data\.[A-Za-z0-9_.\-]+|date(?::[+-](?:\d+|[A-Za-z_][A-Za-z0-9_]*))?(?:\|[dMy/.\- ]+)?|[A-Za-z_][A-Za-z0-9_]*)\}\}/g;
 
 const FIELDS: Record<string, { main: string[]; extra: string[]; find: boolean }> = {
   // tap, input
@@ -304,12 +350,31 @@ function validateStep(raw: unknown, p: string, nested: boolean, e: string[]): vo
   void isRatioOk;
 }
 
-const VERSION = /^(\d+)\.(\d+)\.(\d+)(?:\+(\d+))?$/;
+/** Keys of `data` / ids of `settings` */
+export const DATA_KEY = /^[A-Za-z_][A-Za-z0-9_-]*$/;
 
 /** Language code of `locale`: `vi`, `en`, `en-US`, `zh-Hant-TW` (`_` is accepted for `-`) */
 export const LOCALE = /^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})*$/;
 
-function validateCase(raw: unknown, p: string, ids: Set<string>, e: string[], root = false): void {
+function validateData(data: unknown, where: string, e: string[]): void {
+  if (data == null) return;
+  if (typeof data !== 'object' || Array.isArray(data)) return void e.push(`${where}: data must be an object, e.g. {"customer": "BIST shop"}`);
+  for (const k of Object.keys(data as Json)) if (!DATA_KEY.test(k)) e.push(`${where}: data key "${k}" may only contain letters, digits, _ and -`);
+}
+
+/** Fields every node has (the root script too) */
+function validateCommon(c: Json, where: string, e: string[]): void {
+  if (c.manual != null && typeof c.manual !== 'string') e.push(`${where}: manual must be a string (the reason)`);
+  if (c.writes != null && typeof c.writes !== 'boolean') e.push(`${where}: writes must be true | false`);
+  if (c.locale != null && (typeof c.locale !== 'string' || !LOCALE.test(c.locale))) e.push(`${where}: locale must be a language code like vi, en or en-US`);
+  if (c.tags != null && (!Array.isArray(c.tags) || c.tags.some((t: unknown) => typeof t !== 'string' || !/^[^\s,]+$/.test(t)))) {
+    e.push(`${where}: tags must be a list of words without spaces or commas`);
+  }
+  validateData(c.data, where, e);
+}
+
+/** [old]: the old format (schema 4) – minVersion / maxVersion allowed there (ignored, a warning) */
+function validateCase(raw: unknown, p: string, ids: Set<string>, e: string[], root = false, old = false): void {
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
     e.push(`${p}: must be a BistCase / BistSuite / BistSequence`);
     return;
@@ -323,15 +388,10 @@ function validateCase(raw: unknown, p: string, ids: Set<string>, e: string[], ro
     if (ids.has(String(c.id))) e.push(`${where}: id "${c.id}" is duplicated`);
     ids.add(String(c.id));
   } else if (root) e.push(`${where}: the root needs an id (same as the file name)`);
-  for (const k of ['minVersion', 'maxVersion']) if (c[k] != null && (typeof c[k] !== 'string' || !VERSION.test(c[k] as string))) e.push(`${where}: ${k} must look like 1.0.0+10`);
-  if (c.manual != null && typeof c.manual !== 'string') e.push(`${where}: manual must be a string (the reason)`);
-  if (c.writes != null && typeof c.writes !== 'boolean') e.push(`${where}: writes must be true | false`);
-  if (c.locale != null && (typeof c.locale !== 'string' || !LOCALE.test(c.locale))) e.push(`${where}: locale must be a language code like vi, en or en-US`);
-  if (c.tags != null && (!Array.isArray(c.tags) || c.tags.some((t: unknown) => typeof t !== 'string' || !/^[^\s,]+$/.test(t)))) {
-    e.push(`${where}: tags must be a list of words without spaces or commas`);
-  }
-  const allowed = ['type', 'id', 'name', 'minVersion', 'maxVersion', 'manual', 'writes', 'locale', 'tags', 'pre', 'after', ...(root ? ['schema'] : []), c.type === 'case' ? 'steps' : 'units'];
-  for (const k of Object.keys(c)) if (!allowed.includes(k)) e.push(`${where}: unknown field "${k}"`);
+  validateCommon(c, where, e);
+  if (!old) for (const k of ['minVersion', 'maxVersion']) if (c[k] != null) e.push(`${where}: ${k} was removed (schema 5) – put the app version in the script appIds, a condition in a pre unit`);
+  const allowed = ['type', 'id', 'name', 'manual', 'writes', 'locale', 'tags', 'data', 'pre', 'after', ...(root ? ['schema'] : []), c.type === 'case' ? 'steps' : 'units'];
+  for (const k of Object.keys(c)) if (!allowed.includes(k) && k !== 'minVersion' && k !== 'maxVersion') e.push(`${where}: unknown field "${k}"`);
   const actions = (k: string, required = false) => {
     const list = c[k];
     if (list == null) {
@@ -348,21 +408,140 @@ function validateCase(raw: unknown, p: string, ids: Set<string>, e: string[], ro
   else if (c.type === 'suite' || c.type === 'sequence') {
     const units = c.units;
     if (!Array.isArray(units) || !units.length) e.push(`${where}: units needs at least 1 item`);
-    else units.forEach((x, i) => validateCase(x, `${p}.${i + 1}`.replace('Root.', ''), ids, e));
+    else units.forEach((x, i) => validateCase(x, `${p}.${i + 1}`.replace('Root.', ''), ids, e, false, old));
   }
 }
 
-/** Validates a script file's JSON (the root has `schema`), returns the list of errors. [fileName]: check the root id matches the file name. */
+const SCRIPT_KEYS = ['schema', 'type', 'id', 'name', 'appIds', 'publish', 'publishDate', 'createDate', 'lastModify', 'writes', 'locale', 'tags', 'data', 'settings', 'pre', 'after', 'units'];
+const isDate = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/.test(v);
+
+function validateSetting(raw: unknown, p: string, seen: Set<string>, e: string[]): void {
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return void e.push(`${p}: must be an object {"id", "label", "type", "default"}`);
+  const s = raw as Json;
+  for (const k of Object.keys(s)) if (!['id', 'label', 'type', 'default', 'options', 'hint'].includes(k)) e.push(`${p}: unknown field "${k}"`);
+  if (typeof s.id !== 'string' || !DATA_KEY.test(s.id)) e.push(`${p}: id may only contain letters, digits, _ and -`);
+  else if (seen.has(s.id)) e.push(`${p}: id "${s.id}" is duplicated`);
+  else seen.add(s.id);
+  if (typeof s.label !== 'string' || !s.label.trim()) e.push(`${p}: label is required`);
+  if (s.hint != null && typeof s.hint !== 'string') e.push(`${p}: hint must be text`);
+  if (s.type === 'text') { if (typeof s.default !== 'string') e.push(`${p}: default must be text`); }
+  else if (s.type === 'bool') { if (typeof s.default !== 'boolean') e.push(`${p}: default must be true | false`); }
+  else if (s.type === 'choice') {
+    const o = s.options;
+    if (!Array.isArray(o) || !o.length || o.some((x) => typeof x !== 'string')) e.push(`${p}: options must be a list of texts`);
+    else if (!o.includes(s.default as string)) e.push(`${p}: default must be one of the options`);
+  } else e.push(`${p}: type must be text | bool | choice`);
+  if (s.type !== 'choice' && s.options != null) e.push(`${p}: options are only for type choice`);
+}
+
+function validateScript(c: Json, ids: Set<string>, e: string[]): void {
+  const where = typeof c.name === 'string' ? `Script "${c.name}"` : 'Script';
+  if (typeof c.name !== 'string' || !c.name.trim()) e.push(`${where}: name is required`);
+  if (c.id == null) e.push(`${where}: the script needs an id (same as the file name)`);
+  else if (typeof c.id !== 'string' || !/^[A-Za-z0-9._-]+$/.test(c.id)) e.push(`${where}: id may only contain letters, digits, . _ -`);
+  else ids.add(c.id);
+  for (const k of Object.keys(c)) {
+    if (k === 'minVersion' || k === 'maxVersion') e.push(`${where}: ${k} was removed (schema 5) – put the app version in appIds, a condition in a pre unit`);
+    else if (!SCRIPT_KEYS.includes(k)) e.push(`${where}: unknown field "${k}"`);
+  }
+  validateCommon(c, where, e);
+  if (c.appIds != null) {
+    if (typeof c.appIds !== 'object' || Array.isArray(c.appIds)) e.push(`${where}: appIds must be an object {"android:com.example.app": "1.2.0"}`);
+    else for (const [k, v] of Object.entries(c.appIds as Json)) {
+      if (!new RegExp(`^(${PLATFORMS.join('|')}):[^\\s:]+$`).test(k)) e.push(`${where}: appIds key "${k}" must be <platform>:<package> – platform ${PLATFORMS.join(' | ')}`);
+      if (typeof v !== 'string') e.push(`${where}: appIds "${k}" must be the version name the script is for (text, "" = any)`);
+    }
+  }
+  if (c.publish != null && typeof c.publish !== 'string') e.push(`${where}: publish must be text (who published it)`);
+  for (const k of ['publishDate', 'createDate', 'lastModify']) if (c[k] != null && !isDate(c[k])) e.push(`${where}: ${k} must be a date like 2026-12-14 or 2026-12-14T09:30:00`);
+  if (c.settings != null) {
+    if (!Array.isArray(c.settings)) e.push(`${where}: settings must be a list`);
+    else { const seen = new Set<string>(); c.settings.forEach((s, i) => validateSetting(s, `${where} settings[${i + 1}]`, seen, e)); }
+  }
+  const units = (key: string, num: (i: number) => string, required = false) => {
+    const list = c[key];
+    if (list == null) return void (required && e.push(`${where}: units needs at least 1 item`));
+    if (!Array.isArray(list) || (required && !list.length)) return void e.push(required ? `${where}: units needs at least 1 item` : `${where}: ${key} must be a list of units (BistCase / BistSuite / BistSequence)`);
+    list.forEach((u, i) => {
+      if (u && typeof u === 'object' && (u as Json).cmd != null) return void e.push(`${where}: ${key}[${i + 1}] is an action – the pre / after of a script are units, e.g. a BistCase with steps`);
+      validateCase(u, num(i), ids, e);
+    });
+  };
+  units('pre', (i) => `pre${i + 1}`);
+  units('units', (i) => `${i + 1}`, true);
+  units('after', (i) => `after${i + 1}`);
+}
+
+/** Validates a script file's JSON (new or old format), returns the list of errors. [fileName]: check the root id matches the file name. Not errors: formatWarnings, localeWarnings. */
 export function validate(json: Json, fileName?: string): string[] {
   const e: string[] = [];
-  if (json.schema !== SCHEMA) e.push(`schema must be ${SCHEMA}`);
-  if (json.type !== 'suite' && json.type !== 'sequence') e.push('the root must be a BistSuite / BistSequence');
+  const old = json.type === 'suite' || json.type === 'sequence';
+  if (old) { if (json.schema !== OLD_SCHEMA && json.schema !== SCHEMA) e.push(`schema must be ${SCHEMA}`); }
+  else if (json.type === 'script') { if (json.schema !== SCHEMA) e.push(`schema must be ${SCHEMA}`); }
+  else e.push('the root must be a BistScript ("type": "script")');
   if (fileName) {
     const base = fileName.replace(/^.*[\\/]/, '').replace(/\.(dart|m?[jt]s|json|bist)$/, '');
     if (base !== json.id) e.push(`root id "${json.id}" differs from the file name "${base}"`);
   }
-  validateCase(json, 'Root', new Set(), e, true);
+  if (old) validateCase(json, 'Root', new Set(), e, true, true);
+  else if (json.type === 'script') validateScript(json, new Set(), e);
+  else if (json.type === 'case') validateCase(json, 'Root', new Set(), e, false, true);
   return e;
+}
+
+/** Warnings that do not stop a script (besides localeWarnings): old format, minVersion / maxVersion ignored, data keys that look secret */
+export function formatWarnings(json: Json): string[] {
+  const w: string[] = [];
+  if (json.type !== 'script') w.push(`old format (root ${json.type === 'sequence' ? 'BistSequence' : 'BistSuite'}, schema ${json.schema}): convert it with \`dart run flutter_bist:migrate <file>\` or open it in BIST Editor and save`);
+  const visit = (u: unknown, p: string) => {
+    if (!u || typeof u !== 'object') return;
+    const c = u as Json;
+    const where = [p, typeof c.name === 'string' ? `"${c.name}"` : ''].filter(Boolean).join(' ');
+    for (const k of ['minVersion', 'maxVersion']) if (c[k] != null) w.push(`${where}: ${k} ignored (removed) – put the app version in appIds, a condition in a pre unit`);
+    if (c.data && typeof c.data === 'object') for (const k of Object.keys(c.data)) if (SECRET_PATTERN.test(k)) w.push(`${where}: data "${k}" looks secret – data is plain text, give passwords / codes with tc()`);
+    if (c.type === 'script') {
+      if (Array.isArray(c.pre)) c.pre.forEach((x, i) => visit(x, `pre${i + 1}`));
+      if (Array.isArray(c.after)) c.after.forEach((x, i) => visit(x, `after${i + 1}`));
+    }
+    if (Array.isArray(c.units)) c.units.forEach((x, i) => visit(x, p ? `${p}.${i + 1}` : `${i + 1}`));
+  };
+  visit(json, '');
+  return w;
+}
+
+/**
+ * A script file's JSON in the new format: unchanged when it is one; the old format (root BistSuite / BistSequence, schema 4)
+ * as a `"type": "script"` root with the same id and name, minVersion / maxVersion removed. A root with pre / after actions
+ * (run around EACH child), manual, or a sequence becomes the one unit of the script (its tests are numbered 1.x – ids stay).
+ * Same as `migrateScriptJson` of the Dart model.
+ */
+export function migrate(json: Json): Json {
+  if (json.type === 'script') return { ...json };
+  const strip = (v: unknown): unknown => {
+    if (Array.isArray(v)) return v.map(strip);
+    if (!v || typeof v !== 'object') return v;
+    const o = v as Json, isUnit = o.cmd == null, out: Json = {};
+    for (const [k, x] of Object.entries(o)) {
+      if (isUnit && (k === 'minVersion' || k === 'maxVersion')) continue;
+      out[k] = ['units', 'pre', 'after', 'steps'].includes(k) ? strip(x) : x;
+    }
+    return out;
+  };
+  const root = strip(json) as Json;
+  const wrap = root.type === 'sequence' || (Array.isArray(root.pre) && root.pre.length > 0) || (Array.isArray(root.after) && root.after.length > 0) || root.manual != null;
+  const inner: Json = {};
+  for (const [k, v] of Object.entries(root)) if (k !== 'schema' && k !== 'id') inner[k] = v;
+  const out: Json = { schema: SCHEMA, type: 'script' };
+  if (root.id != null) out.id = root.id;
+  out.name = root.name;
+  if (!wrap) {
+    if (root.writes === true) out.writes = true;
+    if (root.locale != null) out.locale = root.locale;
+    if (Array.isArray(root.tags) && root.tags.length) out.tags = root.tags;
+    if (root.data && typeof root.data === 'object' && Object.keys(root.data).length) out.data = root.data;
+  }
+  out.units = wrap ? [inner] : root.units;
+  return out;
 }
 
 /** A step that finds a widget by its text only (no `id`); a text of placeholders / digits only (`{{orderNo}}`) is data */
@@ -392,10 +571,15 @@ export function localeWarnings(json: Json): string[] {
   const visit = (u: Json, p: string, hasLocale: boolean) => {
     const has = hasLocale || typeof u.locale === 'string';
     const where = [p, typeof u.name === 'string' ? `"${u.name}"` : ''].filter(Boolean).join(' ');
-    if (!has) {
+    const script = u.type === 'script';
+    if (!has && !script) {
       actions(u.pre, where, 'pre');
       actions(u.after, where, 'after');
       actions(u.steps, where, '');
+    }
+    if (script) {
+      if (Array.isArray(u.pre)) u.pre.forEach((x, i) => x && typeof x === 'object' && visit(x as Json, `pre${i + 1}`, has));
+      if (Array.isArray(u.after)) u.after.forEach((x, i) => x && typeof x === 'object' && visit(x as Json, `after${i + 1}`, has));
     }
     if (Array.isArray(u.units)) u.units.forEach((x, i) => x && typeof x === 'object' && visit(x as Json, p ? `${p}.${i + 1}` : `${i + 1}`, has));
   };
@@ -403,8 +587,58 @@ export function localeWarnings(json: Json): string[] {
   return w;
 }
 
+/**
+ * Ids a `runTest` id can become: `login.{{data.account}}` → `login.test`, `login.review` (each value of the
+ * `{{data.<key>}}`: options of a choice setting, true / false of a toggle, the default of a text setting, the values of
+ * `data.<key>` anywhere in the script). An id without `{{…}}` → itself. `null`: a placeholder whose values are not known
+ * (another kind of `{{…}}`, a key with no value anywhere) – not checked.
+ */
+export function runTestIds(id: string, root: BistUnitNode | BistScriptNode): string[] | null {
+  const keys = [...id.matchAll(/\{\{([^{}]+)\}\}/g)].map((m) => m[1]);
+  if (!keys.length) return [id];
+  let ids = [id];
+  for (const key of new Set(keys)) {
+    if (!key.startsWith('data.')) return null;
+    const values = dataValues(root, key.slice(5));
+    if (!values.length) return null;
+    ids = ids.flatMap((x) => values.map((v) => x.split(`{{${key}}}`).join(v)));
+  }
+  return [...new Set(ids)];
+}
+
+/** Values `{{data.<path>}}` can take in [root]: from its settings and every `data` in the tree (plain values only) */
+function dataValues(root: BistUnitNode | BistScriptNode, path: string): string[] {
+  const out = new Set<string>();
+  const plain = (v: unknown) => {
+    if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') out.add(String(v));
+  };
+  if (root.type === 'script') {
+    for (const s of root.settings ?? []) {
+      if (s.id !== path) continue;
+      if (s.type === 'choice') (s.options ?? []).forEach(plain);
+      else if (s.type === 'bool') ['true', 'false'].forEach(plain);
+      else plain(s.default);
+    }
+  }
+  const read = (data: unknown) => {
+    if (!data || typeof data !== 'object') return;
+    const d = data as Record<string, unknown>;
+    if (path in d) return plain(d[path]);
+    let cur: unknown = d;
+    for (const part of path.split('.')) cur = cur && typeof cur === 'object' ? (cur as Record<string, unknown>)[part] : undefined;
+    plain(cur);
+  };
+  const visit = (n: BistUnitNode | BistScriptNode) => {
+    read(n.data);
+    if (n.type === 'script') [...(n.pre ?? []), ...(n.after ?? [])].forEach(visit);
+    if (n.type !== 'case') n.units.forEach(visit);
+  };
+  visit(root);
+  return [...out];
+}
+
 /** Every id and every `runTest` in the tree */
-export function collectIds(root: BistUnitNode): { ids: string[]; runTests: string[] } {
+export function collectIds(root: BistUnitNode | BistScriptNode): { ids: string[]; runTests: string[] } {
   const ids: string[] = [], runTests: string[] = [];
   const actions = (list?: unknown[]) => {
     for (const a of (list ?? []) as Json[]) {
@@ -413,10 +647,15 @@ export function collectIds(root: BistUnitNode): { ids: string[]; runTests: strin
       actions(a.steps as unknown[]);
     }
   };
-  const visit = (c: BistUnitNode) => {
+  const visit = (c: BistUnitNode | BistScriptNode) => {
     if (c.id) ids.push(c.id);
-    actions(c.pre);
-    actions(c.after);
+    if (c.type === 'script') {
+      (c.pre ?? []).forEach(visit);
+      (c.after ?? []).forEach(visit);
+    } else {
+      actions(c.pre);
+      actions(c.after);
+    }
     if (c.type === 'case') actions(c.steps);
     else c.units.forEach(visit);
   };
@@ -447,6 +686,9 @@ export const tc = (group: string, field: string) => `{{tc:${group}.${field}}}`;
 
 /** Environment info used directly in text (see getEnv) */
 export const env = (key: string) => `{{env:${key}}}`;
+
+/** A value of `data` (script → suite → case, the nearest wins; the chosen settings win over all) used in text: `{{data.<key>}}`. No passwords / codes in data: use tc(). */
+export const dataValue = (key: string) => `{{data.${key}}}`;
 
 // Tap, input
 /** Taps the widget matching all given properties */
@@ -562,12 +804,11 @@ function node<T extends BistUnitNode>(type: T['type'], p: UnitProps, body: Recor
     type,
     ...(p.id != null && { id: p.id }),
     name: p.name,
-    ...(p.minVersion != null && { minVersion: p.minVersion }),
-    ...(p.maxVersion != null && { maxVersion: p.maxVersion }),
     ...(p.manual != null && { manual: p.manual }),
     ...(p.writes && { writes: true }),
     ...(p.locale != null && { locale: p.locale }),
     ...(p.tags?.length && { tags: p.tags }),
+    ...(p.data && Object.keys(p.data).length && { data: p.data }),
     ...(p.pre?.length && { pre: p.pre }),
     ...(p.after?.length && { after: p.after }),
     ...body,
@@ -577,17 +818,48 @@ function node<T extends BistUnitNode>(type: T['type'], p: UnitProps, body: Recor
 /** One test: the actions in steps */
 export const BistCase = (p: UnitProps & { steps?: BistAction[] }): BistCaseNode => node('case', p, { steps: p.steps ?? [] });
 
-/** Suite: independent children; pre / after run around each child. One script file = one root BistSuite. */
+/** Suite: independent children; pre / after run around each child. */
 export const BistSuite = (p: UnitProps & { units: BistUnitNode[] }): BistSuiteNode => node('suite', p, { units: p.units });
 
 /** Suite run in order: if a child fails, the remaining children are skipped; pre / after run once */
 export const BistSequence = (p: UnitProps & { units: BistUnitNode[] }): BistSuiteNode => node('sequence', p, { units: p.units });
 
-/** Script file JSON (root with schema) */
-export const toRootJson = (root: BistSuiteNode) => ({ schema: SCHEMA, ...root });
+/**
+ * Root of a script file: the apps it is for (`appIds`), who published it and when, `data`, run `settings`, `pre` / `after`
+ * units run once before / after the whole script, and its `units`. One script file = one BistScript.
+ */
+export const BistScript = (p: ScriptProps): BistScriptNode =>
+  ({
+    type: 'script',
+    ...(p.id != null && { id: p.id }),
+    name: p.name,
+    ...(p.appIds && Object.keys(p.appIds).length && { appIds: p.appIds }),
+    ...(p.publish != null && { publish: p.publish }),
+    ...(p.publishDate != null && { publishDate: p.publishDate }),
+    ...(p.createDate != null && { createDate: p.createDate }),
+    ...(p.lastModify != null && { lastModify: p.lastModify }),
+    ...(p.writes && { writes: true }),
+    ...(p.locale != null && { locale: p.locale }),
+    ...(p.tags?.length && { tags: p.tags }),
+    ...(p.data && Object.keys(p.data).length && { data: p.data }),
+    ...(p.settings?.length && { settings: p.settings }),
+    ...(p.pre?.length && { pre: p.pre }),
+    ...(p.after?.length && { after: p.after }),
+    units: p.units,
+  }) as BistScriptNode;
+
+/** Run settings of a script (`settings: [...]`): free text, on / off, one of a list */
+export const BistSetting = {
+  text: (id: string, label: string, value: string, o: { hint?: string } = {}): BistSettingNode => ({ id, label, type: 'text', default: value, ...(o.hint != null && { hint: o.hint }) }),
+  toggle: (id: string, label: string, value: boolean, o: { hint?: string } = {}): BistSettingNode => ({ id, label, type: 'bool', default: value, ...(o.hint != null && { hint: o.hint }) }),
+  choice: (id: string, label: string, options: string[], value: string, o: { hint?: string } = {}): BistSettingNode => ({ id, label, type: 'choice', default: value, options, ...(o.hint != null && { hint: o.hint }) }),
+};
+
+/** Script file JSON (root with schema); an old root BistSuite is converted (`migrate`) */
+export const toRootJson = (root: BistScriptNode | BistSuiteNode): Json => migrate({ schema: root.type === 'script' ? SCHEMA : OLD_SCHEMA, ...root } as Json);
 
 /** Prints the script file JSON – at the end of each `<id>.ts` file: `printJson(script)`. Throws on errors instead of printing. */
-export function printJson(root: BistSuiteNode): void {
+export function printJson(root: BistScriptNode | BistSuiteNode): void {
   const json = toRootJson(root);
   const e = validate(json as unknown as Json);
   if (e.length) throw new Error(`${root.name}:\n${e.join('\n')}`);
@@ -783,7 +1055,7 @@ async function main(argv: string[]): Promise<number> {
   }
   fs.mkdirSync(mjsDir, { recursive: true });
   const errors: string[] = [];
-  const roots = new Map<string, BistSuiteNode>();
+  const roots = new Map<string, BistScriptNode>();
   for (const f of files) {
     const id = f.replace(/\.ts$/, '');
     const source = fs.readFileSync(path.join(srcDir, f), 'utf8');
@@ -806,8 +1078,8 @@ async function main(argv: string[]): Promise<number> {
       const json = JSON.parse(out.slice(out.indexOf('{')));
       const e = validate(json, f);
       if (e.length) errors.push(`${f}:\n  ${e.join('\n  ')}`);
-      else roots.set(json.id, json);
-      for (const w of localeWarnings(json)) console.warn(`${f}: warning: ${w}`);
+      else roots.set(json.id, migrate(json) as unknown as BistScriptNode);
+      for (const w of [...formatWarnings(json), ...localeWarnings(json)]) console.warn(`${f}: warning: ${w}`);
     } catch (e: any) {
       errors.push(`${f}: couldn't read JSON (${e.message}) – the file must call printJson(root)`);
     }
@@ -819,7 +1091,14 @@ async function main(argv: string[]): Promise<number> {
       owner.set(id, file);
     }
   }
-  for (const [file, root] of roots) for (const id of collectIds(root).runTests) if (!owner.has(id)) errors.push(`${file}: runTest("${id}") – no item has this id`);
+  for (const [file, root] of roots) {
+    for (const id of collectIds(root).runTests) {
+      // runTest('login.{{data.account}}'): every id it can become must exist
+      const all = runTestIds(id, root);
+      if (all == null) console.warn(`${file}: warning: runTest("${id}") – not checked: the values of its {{…}} are not known (only {{data.<key>}} of a setting or of data)`);
+      else for (const x of all) if (!owner.has(x)) errors.push(`${file}: runTest("${id}") – no item has ${x === id ? 'this id' : `the id "${x}"`}`);
+    }
+  }
   if (errors.length) {
     console.error(errors.join('\n'));
     return 1;

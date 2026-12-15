@@ -1,9 +1,64 @@
 {
-  "schema": 4,
-  "type": "suite",
+  "schema": 5,
+  "type": "script",
   "id": "demo",
   "name": "Demo app",
+  "appIds": {
+    "android:com.example.flutter_bist_example": "1.0.0",
+    "ios:com.example.flutterBistExample": "1.0.0"
+  },
+  "publish": "BIST team",
+  "publishDate": "2026-12-14",
+  "createDate": "2026-11-18",
+  "lastModify": "2026-12-14T10:00:00",
   "locale": "en",
+  "data": {
+    "user": "alice",
+    "newOrder": "Order 3"
+  },
+  "settings": [
+    {
+      "id": "user",
+      "label": "Sign in as",
+      "type": "choice",
+      "default": "alice",
+      "options": [
+        "alice",
+        "bob"
+      ],
+      "hint": "Any name works in the demo"
+    }
+  ],
+  "pre": [
+    {
+      "type": "case",
+      "id": "demo.start",
+      "name": "Start on the login screen",
+      "steps": [
+        {
+          "cmd": "nav",
+          "path": "/login"
+        },
+        {
+          "cmd": "expect",
+          "text": "SIGN IN"
+        }
+      ]
+    }
+  ],
+  "after": [
+    {
+      "type": "case",
+      "id": "demo.end",
+      "name": "Back to the login screen",
+      "steps": [
+        {
+          "cmd": "nav",
+          "path": "/login"
+        }
+      ]
+    }
+  ],
   "units": [
     {
       "type": "suite",
@@ -49,7 +104,7 @@
           "steps": [
             {
               "cmd": "input",
-              "value": "alice",
+              "value": "{{data.user}}",
               "text": "Username"
             },
             {
@@ -86,7 +141,7 @@
             },
             {
               "cmd": "input",
-              "value": "alice",
+              "value": "{{data.user}}",
               "text": "Username"
             },
             {
@@ -123,7 +178,7 @@
             },
             {
               "cmd": "expect",
-              "text": "Order 3"
+              "text": "{{data.newOrder}}"
             },
             {
               "cmd": "notExpect",

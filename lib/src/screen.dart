@@ -232,7 +232,7 @@ abstract final class _BistScreen {
       steps('$where (pre)', u.pre);
       if (u is BistCase) steps(where, u.steps);
       if (u is BistSuite) {
-        for (final c in u.units) {
+        for (final c in u.allUnits) {
           unit(c, '$where/');
         }
       }

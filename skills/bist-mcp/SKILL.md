@@ -22,6 +22,10 @@ of the project (or your agent's skills folder).
 
 ## Steps
 1. **Existing script**: `list_scripts` → `run` (long suite: `wait: false`, then `results`). Report each test's status and error.
+   A script with `settings` (the outline shows them with their defaults): pass the values the user wants, e.g.
+   `run` with `settings: {"account": "review"}`. "Blocked" = a `pre` unit of the script failed (report that unit's
+   error); "Not applicable" = the script is for another app (`app_info` → `appId`). Mention `warnings` (old format,
+   another version).
 2. **A flow described in words**:
    - `snapshot` – the screen as lines with refs, e.g. `e3 button "Save" #save @120,640`. Ask with `find` (what the code
      says should be there) or `only: "button,input"`; without them it gives buttons and inputs only. The whole screen is
@@ -63,6 +67,18 @@ One row per check; no logs or trees pasted:
 
 Add: the server from `app_info`, the BIST run folder (`results`), and screenshots as files if any. A flow that passed
 and will be reused: suggest saving its steps as a BIST script, with the case ids in `tags`.
+
+## Saving a flow as a script
+The root is a `BistScript` (schema 5) with `appIds` (`{"android:<package>": "<version>"}`), `data`, `settings`, `pre` /
+`after` units and `units`. Habits:
+- Build the tree along the main flow; side cases next to the step they start from.
+- Give the main login case an `id` (`login.main`) so others call it with `runTest`; put it in the script's `pre` when all
+  tests need a signed-in user.
+- Wrong-login and log-out cases at the end of the script (they lose the session; each new login asks for a code again).
+- At the start (in `pre`) check the state – account, language, server – and fix it only when wrong
+  (`expect` … `onError: [runTest('login.main')]`).
+- Find by Key; plain values in `data` (`{{data.key}}`), passwords / codes only with `tc()`.
+- 3–8 steps per case. Old files (root `BistSuite`): `dart run flutter_bist:migrate <file or folder>`.
 
 ## Rules
 - Text before images: `snapshot` / `screen` / `device_ocr` first.

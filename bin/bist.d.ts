@@ -1,17 +1,18 @@
 /**
  * BIST – write, check, bundle and export test scripts in TypeScript. A single file:
- * - **Script-writing library**: `import { BistSuite, BistCase, tap, expect, … } from 'flutter_bist'` (resolves to this file / `bist.mjs`).
+ * - **Script-writing library**: `import { BistScript, BistSuite, BistCase, tap, expect, … } from 'flutter_bist'` (resolves to this file / `bist.mjs`).
  * - **Tools**: `transpile`, `typecheck`, `bundleMjs` (shared by `editor.html` and the command line).
  * - **Editor page**: `npm run build` (in tools/editor) embeds this file into `bin/editor.html` – opens with a double click.
  * - **Export from the command line**: `node bin/bist.mjs <scripts dir> <JSON dir> [--mjs <dir>]`:
  *   `<id>.ts` → type check → standalone `<id>.mjs` (library embedded) → `node <id>.mjs` prints JSON → validate → `<id>.json` → app.
  *   The app only receives JSON (it never runs downloaded code). Needs the `typescript` package (installed here or globally).
  *
- * The JSON format (schema 4) is identical to the Dart model (`lib/src/unit.dart` + `lib/src/action.dart`, exported by `package:flutter_bist/flutter_bist.dart`) – the in-app runner reads it with `BistSuite.fromJson`.
+ * The JSON format (schema 5: the root is a BistScript) is identical to the Dart model (`lib/src/unit.dart`, `script.dart`, `action.dart`, exported by `package:flutter_bist/flutter_bist.dart`) – the in-app runner reads it with `BistScript.fromJson`.
+ * The old format (schema 4, root BistSuite / BistSequence) is still read; `migrate(json)` converts it (the editor does it when opening a file).
  * When changing commands / validation rules here, change the Dart model too. After editing this file run `npm run build` to regenerate `bin/bist.mjs`, `bin/bist.d.ts`.
  *
  * ```ts
- * import { BistSuite, BistCase, WidgetType, input, tap, expect, printJson } from 'flutter_bist';
+ * import { BistScript, BistCase, WidgetType, input, tap, expect, printJson } from 'flutter_bist';
  *
  * const login = (user: string, pass: string) => [
  *   input(user, { text: 'Username' }),
@@ -19,13 +20,17 @@
  *   tap({ text: 'SIGN IN', type: WidgetType.button }),
  * ];
  *
- * printJson(BistSuite({ id: 'login', name: 'Login', units: [
+ * printJson(BistScript({ id: 'login', name: 'Login', appIds: { 'android:com.example.app': '1.2.0' }, units: [
  *   BistCase({ name: 'Missing fields', steps: [...login('', ''), expect({ text: 'Please enter your username and password.' })] }),
  * ] }));
  * ```
  */
 /** JSON format version – same as `kTestScriptSchema` in the Dart model */
-export declare const SCHEMA = 4;
+export declare const SCHEMA = 5;
+/** Schema of the old format (root BistSuite / BistSequence) – still read, converted by `migrate` */
+export declare const OLD_SCHEMA = 4;
+/** Platforms of the `appIds` keys (`<platform>:<package>`) */
+export declare const PLATFORMS: string[];
 /** Kind of widget for `type:` (`checkbox` also covers switches) */
 export declare const WidgetType: {
     readonly button: "button";
@@ -119,9 +124,8 @@ export interface UnitProps {
     name: string;
     /** For calling it again (`runTest(id)`) and running it alone (`BIST_RUN_IDS=<id>`); unique across all files */
     id?: string;
-    /** App version range `1.0.0+10` (inclusive) */
-    minVersion?: string;
-    maxVersion?: string;
+    /** Values the steps use as `{{data.<key>}}`, merged script → suite → case (the nearest wins). No passwords / codes: use tc() */
+    data?: Record<string, unknown>;
     /** Case that can't be automated (the reason) – result is "Needs tester" */
     manual?: string;
     /** Creates / changes data – only runs on non-Production servers */
@@ -146,24 +150,79 @@ export interface BistSuiteNode extends UnitProps {
     units: BistUnitNode[];
 }
 export type BistUnitNode = BistCaseNode | BistSuiteNode;
+/** A run setting of a script: asked in a popup before a run from the BIST box; MCP `run` / CI `BIST_SETTINGS` give values; else `default`. Steps read it as `{{data.<id>}}`. */
+export interface BistSettingNode {
+    id: string;
+    label: string;
+    type: 'text' | 'bool' | 'choice';
+    default: string | boolean;
+    /** Values of type choice */
+    options?: string[];
+    hint?: string;
+}
+/** Root of a script file */
+export interface ScriptProps {
+    name: string;
+    /** Same as the file name */
+    id: string;
+    /** Apps it is written for: `{ 'android:vn.butta.app': '1.107.0' }` – `<platform>:<package>` → version name ('' = any). Another app: "Not applicable"; another version: a warning. */
+    appIds?: Record<string, string>;
+    /** Who published it, when (`2026-12-14`); when it was made / last saved (filled by BIST Editor) */
+    publish?: string;
+    publishDate?: string;
+    createDate?: string;
+    lastModify?: string;
+    writes?: boolean;
+    locale?: string;
+    tags?: string[];
+    /** Start of the data merge (`{{data.<key>}}`) */
+    data?: Record<string, unknown>;
+    settings?: BistSettingNode[];
+    /** Units (a login case…) run once before the whole script; one fails → the units are "Blocked" */
+    pre?: BistUnitNode[];
+    /** Units run once after the whole script, always */
+    after?: BistUnitNode[];
+    units: BistUnitNode[];
+}
+export interface BistScriptNode extends ScriptProps {
+    readonly type: 'script';
+}
 /** Secret-looking keys / paths – getEnv, getLog refuse them */
 export declare const SECRET_PATTERN: RegExp;
-/** Placeholders replaced at run time: `{{tc:group.field}}`, `{{env:key}}`, `{{date:+1}}` (`dd/MM/yyyy`; other format: `{{date:+1|d}}`, `{{date|dd-MM-yyyy}}`), `{{now}}`, `{{i}}`, `{{variable}}` */
+/** Placeholders replaced at run time: `{{tc:group.field}}`, `{{env:key}}`, `{{data.key}}`, `{{date:+1}}` (`dd/MM/yyyy`; other format: `{{date:+1|d}}`, `{{date|dd-MM-yyyy}}`), `{{now}}`, `{{i}}`, `{{variable}}` */
 export declare const VALUE_PATTERN: RegExp;
 export declare const COMMANDS: string[];
 type Json = Record<string, unknown>;
+/** Keys of `data` / ids of `settings` */
+export declare const DATA_KEY: RegExp;
 /** Language code of `locale`: `vi`, `en`, `en-US`, `zh-Hant-TW` (`_` is accepted for `-`) */
 export declare const LOCALE: RegExp;
-/** Validates a script file's JSON (the root has `schema`), returns the list of errors. [fileName]: check the root id matches the file name. */
+/** Validates a script file's JSON (new or old format), returns the list of errors. [fileName]: check the root id matches the file name. Not errors: formatWarnings, localeWarnings. */
 export declare function validate(json: Json, fileName?: string): string[];
+/** Warnings that do not stop a script (besides localeWarnings): old format, minVersion / maxVersion ignored, data keys that look secret */
+export declare function formatWarnings(json: Json): string[];
+/**
+ * A script file's JSON in the new format: unchanged when it is one; the old format (root BistSuite / BistSequence, schema 4)
+ * as a `"type": "script"` root with the same id and name, minVersion / maxVersion removed. A root with pre / after actions
+ * (run around EACH child), manual, or a sequence becomes the one unit of the script (its tests are numbered 1.x – ids stay).
+ * Same as `migrateScriptJson` of the Dart model.
+ */
+export declare function migrate(json: Json): Json;
 /**
  * Warnings (not errors – the script still runs): steps that find a widget by text only in a suite / case without
  * `locale` – they fail on a device in another language. One line each: `1 "Wrong code" step 2: finds by text but no
  * locale is set – add id or locale`.
  */
 export declare function localeWarnings(json: Json): string[];
+/**
+ * Ids a `runTest` id can become: `login.{{data.account}}` → `login.test`, `login.review` (each value of the
+ * `{{data.<key>}}`: options of a choice setting, true / false of a toggle, the default of a text setting, the values of
+ * `data.<key>` anywhere in the script). An id without `{{…}}` → itself. `null`: a placeholder whose values are not known
+ * (another kind of `{{…}}`, a key with no value anywhere) – not checked.
+ */
+export declare function runTestIds(id: string, root: BistUnitNode | BistScriptNode): string[] | null;
 /** Every id and every `runTest` in the tree */
-export declare function collectIds(root: BistUnitNode): {
+export declare function collectIds(root: BistUnitNode | BistScriptNode): {
     ids: string[];
     runTests: string[];
 };
@@ -171,6 +230,8 @@ export declare function collectIds(root: BistUnitNode): {
 export declare const tc: (group: string, field: string) => string;
 /** Environment info used directly in text (see getEnv) */
 export declare const env: (key: string) => string;
+/** A value of `data` (script → suite → case, the nearest wins; the chosen settings win over all) used in text: `{{data.<key>}}`. No passwords / codes in data: use tc(). */
+export declare const dataValue: (key: string) => string;
 /** Taps the widget matching all given properties */
 export declare const tap: (f: Find & Opt) => BistAction;
 /** Long press (700 ms) */
@@ -341,7 +402,7 @@ export declare const perf: (mode: "start" | "stop", o?: {
 export declare const BistCase: (p: UnitProps & {
     steps?: BistAction[];
 }) => BistCaseNode;
-/** Suite: independent children; pre / after run around each child. One script file = one root BistSuite. */
+/** Suite: independent children; pre / after run around each child. */
 export declare const BistSuite: (p: UnitProps & {
     units: BistUnitNode[];
 }) => BistSuiteNode;
@@ -349,34 +410,27 @@ export declare const BistSuite: (p: UnitProps & {
 export declare const BistSequence: (p: UnitProps & {
     units: BistUnitNode[];
 }) => BistSuiteNode;
-/** Script file JSON (root with schema) */
-export declare const toRootJson: (root: BistSuiteNode) => {
-    type: "suite" | "sequence";
-    units: BistUnitNode[];
-    name: string;
-    /** For calling it again (`runTest(id)`) and running it alone (`BIST_RUN_IDS=<id>`); unique across all files */
-    id?: string;
-    /** App version range `1.0.0+10` (inclusive) */
-    minVersion?: string;
-    maxVersion?: string;
-    /** Case that can't be automated (the reason) – result is "Needs tester" */
-    manual?: string;
-    /** Creates / changes data – only runs on non-Production servers */
-    writes?: boolean;
-    /**
-     * Language the steps are written for (`vi`, `en-US`): the app switches to it before the first step (before a suite's
-     * `pre`) and back after (`BistProvider.switchLocale`). Children of a suite use it. Steps that find by `text` only need one.
-     */
-    locale?: string;
-    /** Labels: ids of the test cases it covers in a case store (`DN-001`) or groups (`smoke`); run with `BIST_RUN_TAGS` */
-    tags?: string[];
-    /** Setup / cleanup (BistSuite: around each child; BistSequence: once) */
-    pre?: BistAction[];
-    after?: BistAction[];
-    schema: number;
+/**
+ * Root of a script file: the apps it is for (`appIds`), who published it and when, `data`, run `settings`, `pre` / `after`
+ * units run once before / after the whole script, and its `units`. One script file = one BistScript.
+ */
+export declare const BistScript: (p: ScriptProps) => BistScriptNode;
+/** Run settings of a script (`settings: [...]`): free text, on / off, one of a list */
+export declare const BistSetting: {
+    text: (id: string, label: string, value: string, o?: {
+        hint?: string;
+    }) => BistSettingNode;
+    toggle: (id: string, label: string, value: boolean, o?: {
+        hint?: string;
+    }) => BistSettingNode;
+    choice: (id: string, label: string, options: string[], value: string, o?: {
+        hint?: string;
+    }) => BistSettingNode;
 };
+/** Script file JSON (root with schema); an old root BistSuite is converted (`migrate`) */
+export declare const toRootJson: (root: BistScriptNode | BistSuiteNode) => Json;
 /** Prints the script file JSON – at the end of each `<id>.ts` file: `printJson(script)`. Throws on errors instead of printing. */
-export declare function printJson(root: BistSuiteNode): void;
+export declare function printJson(root: BistScriptNode | BistSuiteNode): void;
 /** Error with a line number */
 export interface Diagnostic {
     line: number;

@@ -17,6 +17,9 @@ Hướng dẫn và danh sách công cụ: `docs/vi/mcp.md` của flutter_bist (M
 
 ## Các bước
 1. **Kịch bản có sẵn**: `list_scripts` → `run` (bộ kiểm thử dài: `wait: false`, sau đó `results`). Báo trạng thái và lỗi của từng bài kiểm thử.
+   Kịch bản có `settings` (dàn ý hiện kèm giá trị mặc định): truyền giá trị người dùng muốn, vd. `run` với
+   `settings: {"account": "review"}`. "Blocked" = một unit `pre` của kịch bản hỏng (báo lỗi của unit đó); "Not
+   applicable" = kịch bản dành cho ứng dụng khác (`app_info` → `appId`). Nhắc các `warnings` (định dạng cũ, khác phiên bản).
 2. **Một luồng được mô tả bằng lời**:
    - `snapshot` – màn hình dưới dạng các dòng kèm mã ref, ví dụ `e3 button "Save" #save @120,640`. Hỏi bằng `find` (điều code
      nói phải có) hoặc `only: "button,input"`; không có thì chỉ trả nút và ô nhập. Cả màn nằm trong tệp được nêu (cầu nối
@@ -53,6 +56,18 @@ Mỗi mục kiểm tra một dòng; không dán log hay cây giao diện:
 |---|---|---|
 
 Kèm theo: máy chủ lấy từ `app_info`, thư mục kết quả của lần chạy BIST (`results`), và ảnh chụp màn hình dạng tệp nếu có. Luồng đã đạt và sẽ dùng lại: đề xuất lưu các bước thành kịch bản BIST, ghi mã ca kiểm thử vào `tags`.
+
+## Lưu luồng thành kịch bản
+Gốc là `BistScript` (schema 5) có `appIds` (`{"android:<package>": "<phiên bản>"}`), `data`, `settings`, unit `pre` /
+`after` và `units`. Thói quen:
+- Dựng cây theo luồng chính; ca phụ đặt cạnh bước mà ca đó bắt đầu.
+- Đặt `id` cho ca đăng nhập chính (`login.main`) để ca khác gọi bằng `runTest`; mọi bài cần đăng nhập thì đặt ca này vào
+  `pre` của kịch bản.
+- Ca đăng nhập sai và đăng xuất để cuối kịch bản (mất phiên; mỗi lần đăng nhập lại tốn một lượt xin mã).
+- Đầu ca (trong `pre`) kiểm trạng thái – tài khoản, ngôn ngữ, máy chủ – sai mới sửa
+  (`expect` … `onError: [runTest('login.main')]`).
+- Tìm theo Key; giá trị thường để trong `data` (`{{data.khoá}}`), mật khẩu / mã chỉ dùng `tc()`.
+- Mỗi ca khoảng 3–8 bước. Tệp cũ (gốc `BistSuite`): `dart run flutter_bist:migrate <tệp hoặc thư mục>`.
 
 ## Quy tắc
 - Văn bản trước ảnh: dùng `snapshot` / `screen` / `device_ocr` trước.

@@ -2,6 +2,61 @@
 
 ## Unreleased
 
+- BIST box sections in a new order and with new names: **Test data** (closed while empty) → **Test script** (was
+  Scripts) → **Test result** (was Results); Vietnamese (`BistLocalizationVi`): Dữ liệu thử, Kịch bản, Kết quả. Same
+  buttons and behaviour (☑ check, ▶ run all, ▶ per row, run popup); apps or tests that look for "Scripts (" / "Results ("
+  should look for "Test script (" / "Test result (".
+- `runTest` replaces `{{data.…}}` in the id before it looks for the node: `runTest('login.{{data.account}}')` runs the
+  login case of the chosen run setting; no node → the error names the id after replacing. `bin/bist.mjs` checks every
+  id it can become (choice / toggle settings, `data` values) and only warns for other placeholders.
+- Placeholders are replaced in every text field of a step before it runs, and the logs (`step.log`, results, `BIST|`
+  lines, MCP) show the values (`tap id "text-size-xlarge"`, not `{{data.coChu}}`); test data from `tc()` shows as `••••`,
+  also inside error messages.
+- BIST Editor: the script's `pre` / `after` units left the tree; they are written in the script's code
+  (`export default { pre: [BistCase({...})], after: [...] }`), the JSON is the same. `BistCase` / `BistSuite` /
+  `BistSequence` are available in the code.
+- **Breaking – script schema 5: the root of every script file is a `BistScript`** (`"type": "script"`) with `name`,
+  `id`, `appIds` (`{"android:vn.butta.app": "1.107.0", "ios:…": …, "web:<name>": …}` – the apps and the version name it
+  is written for), `publish` / `publishDate` / `createDate` / `lastModify`, `data`, `settings`, `pre` / `after` (lists of
+  **units**, run once before / after all `units`; `after` always runs) and `units`.
+  - Not for this app (`BistProvider.appPackage` + `platform` not in `appIds`) → the whole script is "Not applicable"; a
+    URL / pasted source whose scripts are all for other apps is refused. Another version (`appVersion`) → a warning in
+    the result, the BIST box and `check_scripts`; it still runs.
+  - A failing script `pre` unit stops the tests: they get the new status **Blocked** (`BistStatus.blocked`, not a failure,
+    JUnit skipped), the `after` units still run.
+  - `data` on every node (`BistUnit.data`), merged script → suite → case (`{...parent, ...child}`), used as
+    `{{data.key}}` (`{{data.a.b}}` into objects; builder `dataValue('key')`). Secret-looking keys get a warning: secrets
+    stay in `tc()`.
+  - `settings`: `BistSetting.text / toggle / choice` (`{id, label, type: text|bool|choice, default, options, hint}`).
+    Long-press in the BIST box opens the run popup with them (remembered until the app closes); MCP `run` takes
+    `settings: {...}`, CI `--dart-define=BIST_SETTINGS=<json>`; otherwise the defaults. Chosen values go into `data`
+    under the same key and win over it.
+  - Every run from the BIST box opens the run popup first – ▶ in the Scripts title (all scripts), the new ▶ on each row,
+    a tap on a test, a long-press – with the run settings of the scripts involved; it runs only on **Run**. MCP, CI and
+    `BIST_RUN_IDS` never show it. Selected chips use BIST's light blue, not the app's colours.
+  - The BIST box shows the script's version, publisher and dates under it, tags "⚙ has settings" / "old format";
+    `list_scripts` shows them too; `app_info` gives `appId`; `run` results carry `warnings`.
+- **Breaking – `minVersion` / `maxVersion` removed** from `BistUnit` / `BistCase` / `BistSuite` / `BistSequence` (Dart
+  constructors, JSON, TypeScript, editor), together with `BistUnit.appliesTo` and the localizations `versions` /
+  `notForVersion` ("Not for this version" → "Not applicable"). Put conditions (server, account, language) in `pre`.
+- **Breaking – `Bist.instance.scripts` is a `List<BistScript>`**; `Bist.instance.add(BistSuite)` still works (a plain
+  suite becomes the root of a script; `BistScript.wrap`). `BistSuite.fromJson` / `decode` / `validate` read scripts
+  (they return a `BistScript`).
+- **Old files still load**: a schema-4 root `BistSuite` is converted when it is read, with an "old format" warning
+  (console, `check_scripts`, the BIST box); `minVersion` / `maxVersion` in it are ignored with a warning. A root suite
+  without `pre` / `after` steps gives its tests to the script (numbers unchanged); one with them (or a sequence) becomes
+  the one unit of the script, so its tests are numbered `1.x` – ids are unchanged, so prefer ids in `BIST_RUN_IDS`.
+- **How to convert**: in the app run `dart run flutter_bist:migrate assets/bist` (new command; files or folders,
+  `--dry-run` lists the changes, pretty / compact JSON is kept), or open the file in BIST Editor (it converts on open)
+  and **Save**. TypeScript scripts: replace the root `BistSuite({...})` with `BistScript({...})`, add `appIds`, remove
+  `minVersion` / `maxVersion`.
+- BIST Editor: the tree root is the script – its fields (apps as `platform:package = version` lines, publisher, data and
+  settings as JSON), "Add pre unit…" / "Add after unit…" ("runs first" / "runs last" in the tree); **Save** fills
+  `createDate` / `lastModify`, **Publish…** fills `publish` / `publishDate`. No Min / Max version fields.
+- `BistProvider.appPackage` (default `null`: every script applies) and `BistProvider.platform`.
+- Docs: `docs/script.md` – the script root, data and run settings, and good habits for testers (main flow tree, a login
+  case with an id, wrong-login / log-out at the end, check the state in `pre`, Key first, `data` vs `tc()`, 3–8 steps).
+
 - Docs rewritten: README is the overview with a 4-step Quick start (install, write a script, run on the app, integrate)
   and screenshots of the BIST box; new `docs/script.md` (writing scripts); `docs/install.md` "Install BIST" takes in
   `docs/provider.md` (provider, toggles, `showBistOverlay`, theme, script sources); `docs/mcp.md` covers both the MCP
