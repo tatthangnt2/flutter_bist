@@ -373,6 +373,15 @@ class TapDoubleBistAction extends BistAction {
 /// Command `tapDouble` – see [TapDoubleBistAction].
 final tapDouble = TapDoubleBistAction.new;
 
+/// Moves the mouse over the widget (web, desktop: tooltips, hover menus, hover colours)
+class HoverBistAction extends BistAction {
+  HoverBistAction({super.text, super.id, super.type, super.icon, super.route, super.inside, super.match, super.timeout, super.note, super.shot, super.onError})
+    : super('hover');
+}
+
+/// Command `hover` – see [HoverBistAction].
+final hover = HoverBistAction.new;
+
 /// Types [value] into an input (replaces the old text; `''` clears it). `text` is the input's label / hint, or the text right
 /// above / before the input. Without any finding property it types into the focused input. Dropdowns: picks the item [value].
 class InputBistAction extends BistAction {

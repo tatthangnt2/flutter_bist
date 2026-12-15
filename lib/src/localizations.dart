@@ -54,6 +54,7 @@ class BistLocalizations {
     this.back = 'Back',
     this.settings = 'Settings',
     this.checkScripts = 'Check scripts',
+    this.downloadResult = 'Download the run (logs, screenshots, junit.xml) as one HTML file',
     this.loadFailed = 'Not loaded, the scripts stay as they were',
     this.urlOrJson = 'URL or script JSON',
     this.urlOrJsonHint = 'https://…/scripts.json, or the JSON: one script or a list of scripts',
@@ -89,8 +90,8 @@ class BistLocalizations {
   final String Function(int count) tests;
   final String Function(String reason) needsTesterInfo;
 
-  /// Title bar, ⚙ Settings, Check scripts
-  final String back, settings, checkScripts, loadFailed, urlOrJson, urlOrJsonHint, togglesTitle, noToggles;
+  /// Title bar, ⚙ Settings, Check scripts, download a run (web)
+  final String back, settings, checkScripts, downloadResult, loadFailed, urlOrJson, urlOrJsonHint, togglesTitle, noToggles;
 
   /// Script sources list and its Add popup
   final String add, addSource, name, set, delete, save, useNow, defaultTag;
@@ -197,6 +198,7 @@ class BistLocalizationVi extends BistLocalizations {
         back: 'Quay lại',
         settings: 'Cài đặt',
         checkScripts: 'Kiểm kịch bản',
+        downloadResult: 'Tải lần chạy (log, ảnh, junit.xml) thành một tệp HTML',
         loadFailed: 'Không nạp được, giữ kịch bản cũ',
         urlOrJson: 'URL hoặc JSON kịch bản',
         urlOrJsonHint: 'https://…/scripts.json, hoặc JSON: một kịch bản hoặc danh sách kịch bản',

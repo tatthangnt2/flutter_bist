@@ -17,11 +17,11 @@ class _BistExecutor {
   BistProvider get _p => bist.provider;
 
   /// Folder of this run (see [BistResult.dir]); `null`: no files written
-  Directory? _runDir;
+  String? _runDir;
 
   /// Log lines and screenshots of a suite's `pre` actions, waiting for the next test's folder
   final _pendingLines = <(String, String)>[];
-  final _pendingShots = <(String, File)>[];
+  final _pendingShots = <(String, String)>[];
   BistResult? _case;
   String _phase = 'step';
   DateTime _prevStepStart = DateTime.now();
@@ -55,37 +55,20 @@ class _BistExecutor {
   /// Creates the folder of this run: `tempDir/bist/<yyyy-MM-dd HH-mm-ss>` (` (2)`… when it exists)
   Future<void> open() async {
     try {
-      final t = result.time;
-      final base =
-          '${(await _p.tempDir()).path}/bist/${t.year}-${_two(t.month)}-${_two(t.day)} '
-          '${_two(t.hour)}-${_two(t.minute)}-${_two(t.second)}';
-      var dir = Directory(base);
-      for (var i = 2; dir.existsSync(); i++) {
-        dir = Directory('$base ($i)');
-      }
-      dir.createSync(recursive: true);
-      // Marker of a run in progress: still there at the next start = the app stopped (crash, killed) during this run
-      File('${dir.path}/$kBistRunningMarker').writeAsStringSync(jsonEncode({'run': bist.numberOf(result.unit), 'name': result.unit.name}), flush: true);
-      _runDir = dir;
-      result.dir = dir.path;
+      final path = await runOpenDir(_p.tempDir, result.time, kBistRunningMarker, jsonEncode({'run': bist.numberOf(result.unit), 'name': result.unit.name}));
+      _runDir = path;
+      result.dir = path;
     } catch (e) {
       debugPrint('[BIST] cannot create the result folder: $e');
     }
   }
 
   /// Folder of [r] (created on first use)
-  Directory? _caseDir(BistResult r) {
+  String? _caseDir(BistResult r) {
     final run = _runDir;
     if (run == null) return null;
-    final dir = Directory('${run.path}/${r.number}');
-    if (r.dir == null) {
-      try {
-        dir.createSync(recursive: true);
-        r.dir = dir.path;
-      } catch (_) {
-        return null;
-      }
-    }
+    final dir = runEnsureCaseDir(run, r.number);
+    if (dir != null && r.dir == null) r.dir = dir;
     return dir;
   }
 
@@ -94,7 +77,7 @@ class _BistExecutor {
     final dir = _caseDir(r);
     if (dir == null) return;
     try {
-      File('${dir.path}/$phase.log').writeAsStringSync('$line\n', mode: FileMode.append, flush: true);
+      runAppendLog(dir, phase, line);
     } catch (_) {}
   }
 
@@ -103,7 +86,7 @@ class _BistExecutor {
     final dir = _caseDir(r);
     if (dir == null || r.error == null) return;
     try {
-      File('${dir.path}/error.log').writeAsStringSync('${r.error}\n', flush: true);
+      runWriteText(dir, 'error.log', '${r.error}\n');
     } catch (_) {}
   }
 
@@ -114,9 +97,9 @@ class _BistExecutor {
     }
     _pendingLines.clear();
     final dir = _caseDir(r);
-    for (final (name, file) in _pendingShots) {
+    for (final (name, fromPath) in _pendingShots) {
       try {
-        if (dir != null) file.renameSync('${dir.path}/$name');
+        if (dir != null) runMoveFile(fromPath, '$dir/$name');
       } catch (_) {}
     }
     _pendingShots.clear();
@@ -124,8 +107,7 @@ class _BistExecutor {
 
   void close() {
     try {
-      final marker = File('${_runDir?.path}/$kBistRunningMarker');
-      if (_runDir != null && marker.existsSync()) marker.deleteSync();
+      if (_runDir != null) runRemoveMarker(_runDir!, kBistRunningMarker);
     } catch (_) {}
     _perfOff();
     _stopLogs?.call();
@@ -558,6 +540,11 @@ class _BistExecutor {
           rs = await BistTouch.tap(e, name: name);
         }
         return rs;
+
+      case 'hover':
+        final (e, err) = await _find(q, timeout, hittable: true);
+        if (e == null) return err;
+        return BistTouch.hover(e, name: q.describe());
 
       case 'input':
         return _input(q, _value(step.value!), timeout);
@@ -1092,9 +1079,11 @@ class _BistExecutor {
   /// A step found nothing in the app but [q] matches BIST's own button / box ([BistOwnUi]): say so instead of "Covered" /
   /// "Not found" (the button ignores touches while a script runs, the box closes before it)
   String? _ownUiError(_Query q) {
+    // Only what BIST's own UI adds: the app's own matches (covered, disabled…) are not the BIST button
+    final app = _match(q).toSet();
     _ownUi = true;
     try {
-      if (_match(q).isEmpty) return null;
+      if (_match(q).every(app.contains)) return null;
     } finally {
       _ownUi = false;
     }
@@ -1825,13 +1814,11 @@ class _BistExecutor {
       if (dir == null) return null;
       final jpg = await _captureJpg();
       if (jpg == null) return null;
-      var file = File('${dir.path}/$name');
-      if (r == null) {
-        file = File('${dir.path}/.pending_${_pendingShots.length}_$name');
-        _pendingShots.add((name, file));
-      }
-      file.writeAsBytesSync(jpg, flush: true);
-      return r == null ? name : file.path;
+      final fileName = r == null ? '.pending_${_pendingShots.length}_$name' : name;
+      final filePath = '$dir/$fileName';
+      if (r == null) _pendingShots.add((name, filePath));
+      runWriteBytes(dir, fileName, jpg);
+      return r == null ? name : filePath;
     } catch (_) {
       return null;
     }
@@ -1842,13 +1829,11 @@ class _BistExecutor {
     try {
       final dir = r == null ? _runDir : _caseDir(r);
       if (dir == null) return null;
-      var file = File('${dir.path}/$name');
-      if (r == null) {
-        file = File('${dir.path}/.pending_${_pendingShots.length}_$name');
-        _pendingShots.add((name, file));
-      }
-      file.writeAsStringSync(text, flush: true);
-      return r == null ? name : file.path;
+      final fileName = r == null ? '.pending_${_pendingShots.length}_$name' : name;
+      final filePath = '$dir/$fileName';
+      if (r == null) _pendingShots.add((name, filePath));
+      runWriteText(dir, fileName, text);
+      return r == null ? name : filePath;
     } catch (_) {
       return null;
     }

@@ -12,6 +12,7 @@ dependencies:
   flutter:
     sdk: flutter
   image: '>=3.0.2 <5.0.0'
+  web: ^1.1.0
 
 executables:
   bist_mcp:

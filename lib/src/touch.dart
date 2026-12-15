@@ -76,6 +76,42 @@ class BistTouch {
     return null;
   }
 
+  // The mouse BIST moves (web, desktop); added on its first use
+  static int? _mouse;
+  static Offset _mousePos = Offset.zero;
+
+  static int _mouseIn(int viewId) {
+    final m = _mouse;
+    if (m != null) return m;
+    final id = _mouse = _pointer++;
+    _event(PointerAddedEvent(pointer: id, position: _mousePos, viewId: viewId, timeStamp: _timeStamp, kind: PointerDeviceKind.mouse));
+    return id;
+  }
+
+  /// Moves the mouse over the center of [element] (tooltips, hover menus, hover colours on web / desktop)
+  static Future<String?> hover(Element element, {String? name}) async {
+    final label = name ?? element.widget.runtimeType.toString();
+    final rect = rectOf(element);
+    if (rect == null) return '$label >>> Not displayed';
+    final viewId = _viewIdOf(element);
+    final pointer = _mouseIn(viewId);
+    final delta = rect.center - _mousePos;
+    _mousePos = rect.center;
+    _event(PointerHoverEvent(pointer: pointer, position: _mousePos, delta: delta, viewId: viewId, timeStamp: _timeStamp, kind: PointerDeviceKind.mouse));
+    await _wait(settle);
+    return null;
+  }
+
+  /// Turns the mouse wheel over the center of [element] by [delta] (positive dy: content goes up, see what's below)
+  static Future<String?> wheel(Element element, Offset delta, {String? name}) async {
+    final label = name ?? element.widget.runtimeType.toString();
+    final err = await hover(element, name: label);
+    if (err != null) return err;
+    _event(PointerScrollEvent(position: _mousePos, scrollDelta: delta, viewId: _viewIdOf(element), timeStamp: _timeStamp, kind: PointerDeviceKind.mouse));
+    await _wait(settle);
+    return null;
+  }
+
   /// Long press on the center of [element]
   static Future<String?> longPress(Element element, {String? name}) => tap(element, hold: longPressHold, name: name);
 

@@ -57,6 +57,7 @@ const FIELDS = {
     tap: { main: [], extra: [], find: true },
     tapLong: { main: [], extra: [], find: true },
     tapDouble: { main: [], extra: [], find: true },
+    hover: { main: [], extra: [], find: true },
     input: { main: ['value'], extra: [], find: true },
     inputDate: { main: ['value'], extra: [], find: true },
     inputDateRange: { main: ['start', 'end'], extra: [], find: true },
@@ -125,7 +126,7 @@ function validateStep(raw, p, nested, e) {
             e.push(`${p}: ${k} must not be empty`);
     }
     const hasTarget = ['text', 'id', 'icon', 'type'].some((k) => st[k] != null);
-    if (['tap', 'tapLong', 'tapDouble'].includes(cmd) && !hasTarget)
+    if (['tap', 'tapLong', 'tapDouble', 'hover'].includes(cmd) && !hasTarget)
         e.push(`${p}: ${cmd} needs at least one of text, id, icon, type`);
     if ((cmd === 'expect' || cmd === 'notExpect') && !hasTarget && st.route == null)
         e.push(`${p}: ${cmd} needs at least one of ${FIND_KEYS.join(', ')}`);
@@ -680,6 +681,8 @@ export const tap = (f) => build('tap', { ...find(f), ...opt(f) });
 export const tapLong = (f) => build('tapLong', { ...find(f), ...opt(f) });
 /** Double tap */
 export const tapDouble = (f) => build('tapDouble', { ...find(f), ...opt(f) });
+/** Moves the mouse over the widget (web, desktop: tooltips, hover menus) */
+export const hover = (f) => build('hover', { ...find(f), ...opt(f) });
 /** Enters text (replaces existing text, '' clears it); no finder = the focused field. Dropdown: the text of the item to pick. */
 export const input = (value, f = {}) => build('input', { value, ...find(f), ...opt(f) });
 /** Picks a date `dd/MM/yyyy` (or `{{date:+1}}`) */

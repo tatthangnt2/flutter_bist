@@ -17,7 +17,7 @@ dependencies:
       ref: main
 ```
 
-flutter_bist has no plugin dependencies: it works on Android, iOS, desktop and (without MCP and URL sources) the web.
+flutter_bist has no plugin dependencies: it works on Android, iOS, desktop and the web (JS and Wasm; MCP through the bridge, see [mcp.md](mcp.md) 2.5).
 
 ## 2. Start BIST in `main()`
 
@@ -96,7 +96,9 @@ then sources the tester added – a URL "(URL)" or pasted JSON "(Paste)". One so
 a long press deletes an added one, **Add** opens a popup with a name and one box: a one-line `http(s)://…` is taken as a
 URL, anything else as script JSON. A source is checked like the assets before it is added (an error keeps the popup
 open). Sources and the one in use are remembered across app starts in `BistProvider.storageDir()`; a URL is downloaded
-again at start and its saved copy is used offline ("saved copy from HH:mm"). URLs are not available on the web.
+again at start and its saved copy is used offline ("saved copy from HH:mm"). On the web, sources are kept in the
+browser's `localStorage`, and a URL is fetched by the browser: the server must allow the page's origin (CORS), else the
+error says so.
 
 <img src="images/bist-settings.png" alt="BIST Settings: script source and test toggles" width="260">
 

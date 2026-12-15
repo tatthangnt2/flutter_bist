@@ -53,7 +53,7 @@ flutter build apk --dart-define=BIST_MCP_PORT=7357 --dart-define=BIST_MCP_TOKEN=
 | Mọi giao diện mạng | `shared: true` | `BIST_MCP_SHARED=true` | Dành cho thiết bị kết nối qua Wi-Fi. Nếu không bật, server chỉ nghe trên loopback. |
 | Token | `token:` | `BIST_MCP_TOKEN` | AI Agent gửi kèm `Authorization: Bearer <token>`. Khi bật `shared` mà không cung cấp token, server tự tạo một token và in ra. |
 
-Khi khởi chạy, ứng dụng in ra `BIST|{"mcp":"http://localhost:7357/mcp"}`. Gọi `Bist.instance.stopMcp()` để dừng server. Server không chạy trên nền tảng web.
+Khi khởi chạy, ứng dụng in ra `BIST|{"mcp":"http://localhost:7357/mcp"}`. Gọi `Bist.instance.stopMcp()` để dừng server. Trình duyệt không mở được cổng, nên trên web ứng dụng tự nối tới cầu nối ([2.5](#25-flutter-web-ứng-dụng-nối-tới-cầu-nối)).
 
 Không bao giờ bật server trong bản phát hành lên store: bất kỳ ai truy cập được cổng đều có thể điều khiển ứng dụng (xem
 [An toàn](#6-an-toàn)).
@@ -82,7 +82,8 @@ Sau đó khởi động lại phiên của AI Agent để nạp server. Kiểm t
 | `--host <h>` | `localhost` | Thiết bị kết nối qua Wi-Fi: địa chỉ IP của thiết bị (khi đó không chạy `adb forward`). |
 | `--no-adb` | – | iOS Simulator, ứng dụng desktop. |
 | `--simulator <id>` | `booted` | Có nhiều iOS Simulator đang bật: chọn máy mà các công cụ `device_*` sử dụng. |
-| `--out <dir>` | `$BIST_OUT` | Thư mục lưu tệp snapshot (`<dir>/snapshot/<nền tảng>/<tên màn>.txt`, mỗi màn một tệp, ghi đè mỗi lần) và đường dẫn tương đối của `out` khi `screenshot`. Không có thì không lưu gì. |
+| `--ws-port <n>` | `$BIST_MCP_WS_PORT` | Flutter Web: chờ ứng dụng nối tới `ws://127.0.0.1:<n>/bist-ws` thay vì gọi vào ứng dụng ([2.5](#25-flutter-web-ứng-dụng-nối-tới-cầu-nối)); không chạy adb. |
+| `--out <dir>` | `$BIST_OUT` | Thư mục lưu tệp snapshot (`<dir>/snapshot/<nền tảng>/<tên màn>.txt`, mỗi màn một tệp, ghi đè mỗi lần) và đường dẫn tương đối của `out` khi `screenshot`. Khi có `--ws-port`, lưu thêm tệp của mỗi lần `run` / `run_steps` (log, ảnh, `junit.xml`) vào `<dir>/runs/web/<lần chạy>/`, vì trình duyệt chỉ giữ chúng trong bộ nhớ. Không có thì không lưu gì. |
 
 ### 2.3. Những việc cầu nối tự xử lý
 
@@ -104,6 +105,31 @@ claude mcp add --transport http bist http://192.168.1.20:7357/mcp --header "Auth
 ```
 
 Không có cầu nối thì không có các công cụ `device_*` và không có tệp snapshot.
+
+### 2.5. Flutter Web: ứng dụng nối tới cầu nối
+
+Trang web trong trình duyệt không mở được cổng, nên chiều kết nối đảo lại: cầu nối nghe trên máy tính, ứng dụng nối tới nó qua
+WebSocket. Các công cụ và kết quả giống hệt khi chạy trên điện thoại.
+
+```bash
+# 1. Thêm cầu nối vào AI Agent (một lần cho mỗi dự án)
+claude mcp add bist -- dart run flutter_bist:bist_mcp --ws-port 7358 --token <token> --out build/bist
+
+# 2. Chạy ứng dụng trên Chrome, chỉ tới cầu nối
+flutter run -d chrome --dart-define=BIST_MCP_WS=ws://127.0.0.1:7358/bist-ws --dart-define=BIST_MCP_TOKEN=<token>
+```
+
+Hoặc nối trong code: `await Bist.instance.connectMcp(Uri.parse('ws://127.0.0.1:7358/bist-ws'), token: '<token>')`. Khi trang
+tải lại hoặc cầu nối khởi động lại, ứng dụng tự nối lại sau mỗi 2 giây; cầu nối báo AI Agent là công cụ đã có lại.
+
+- `flutter run -d chrome` mở Chrome với hồ sơ trống mỗi lần: những gì app lưu trong `localStorage` (máy chủ đã chọn,
+  đăng nhập, nguồn kịch bản BIST) mất hết; sau mỗi lần chạy cần vài bước để đặt lại.
+- Cầu nối chỉ nghe trên `127.0.0.1`, từ chối `Origin` không phải localhost (403) và token sai (401).
+- Token được build vào JavaScript của trang: ai mở trang cũng đọc được. Chỉ dùng trên máy của dev, không bật trong bản gửi
+  kiểm thử viên hay bản phát hành.
+- Trên web, BIST giữ tệp của lần chạy trong bộ nhớ (20 lần gần nhất). Có `--out` thì sau mỗi `run` / `run_steps` cầu nối chép
+  chúng về `<out>/runs/web/<lần chạy>/`. Kiểm thử viên không có cầu nối thì bấm nút tải trên dòng của lần chạy trong bảng BIST
+  (một tệp HTML gồm log, ảnh, `junit.xml`).
 
 ## 3. Sử dụng
 
@@ -186,6 +212,7 @@ Cầu nối ghi log riêng ra stderr (AI Agent thường hiển thị trong log 
 
 - Bất kỳ ai truy cập được cổng đều có thể điều khiển ứng dụng, vì vậy chỉ bật server trong các bản build kiểm thử. Giữ server trên loopback (mặc định), hoặc dùng token khi bật `shared`.
 - Các request có header `Origin` không phải localhost đều bị từ chối, nên một trang web đang mở trên cùng máy tính không thể truy cập server.
+- Flutter Web (`BIST_MCP_WS`): token nằm trong JavaScript của trang. Chỉ bật khi chạy trên máy của dev, không bật trong bản gửi kiểm thử viên.
 - Trên máy chủ Production (`BistProvider.isProduction`), các bài kiểm thử và bước được đánh dấu `writes` bị từ chối, giống như khi kiểm thử viên chạy. `app_info` cho AI Agent biết ứng dụng đang dùng máy chủ nào. Hướng dẫn của server yêu cầu AI Agent kiểm tra điều này trước và chỉ đọc dữ liệu trên Production.
 - `read_file` chỉ đọc các tệp do BIST ghi ra.
 - Nội dung bài kiểm thử nhập vào ô mật khẩu (`obscureText`) được hiển thị là `***` trong log của bước, dòng `BIST|`, thông báo lỗi, `snapshot` và `screen`.

@@ -53,8 +53,8 @@ flutter build apk --dart-define=BIST_MCP_PORT=7357 --dart-define=BIST_MCP_TOKEN=
 | Every network interface | `shared: true` | `BIST_MCP_SHARED=true` | For a device on Wi-Fi. Without it the server listens on loopback only |
 | Token | `token:` | `BIST_MCP_TOKEN` | The agent sends `Authorization: Bearer <token>`. When `shared` is on and no token is given, one is made up and printed |
 
-When it starts, the app prints `BIST|{"mcp":"http://localhost:7357/mcp"}`. `Bist.instance.stopMcp()` stops it. It does not
-run on the web.
+When it starts, the app prints `BIST|{"mcp":"http://localhost:7357/mcp"}`. `Bist.instance.stopMcp()` stops it. A browser
+cannot listen on a port: on the web the app connects to the bridge instead ([2.5](#25-flutter-web-the-app-connects-to-the-bridge)).
 
 Never turn the server on in a store build: whoever reaches the port can drive the app (see [Safety](#6-safety)).
 
@@ -82,7 +82,8 @@ Then restart the agent session so it loads the server. Check with `/mcp` (Claude
 | `--host <h>` | `localhost` | Device on Wi-Fi: its IP (then no adb forward) |
 | `--no-adb` | – | iOS simulator, desktop app |
 | `--simulator <id>` | `booted` | Several iOS simulators are booted: the one the `device_*` tools use |
-| `--out <dir>` | `$BIST_OUT` | Folder for snapshot files (`<dir>/snapshot/<platform>/<screen>.txt`, one per screen, replaced each time) and relative `screenshot` `out` paths. None: nothing saved |
+| `--ws-port <n>` | `$BIST_MCP_WS_PORT` | Flutter Web: wait for the app to connect on `ws://127.0.0.1:<n>/bist-ws` instead of calling it ([2.5](#25-flutter-web-the-app-connects-to-the-bridge)); no adb |
+| `--out <dir>` | `$BIST_OUT` | Folder for snapshot files (`<dir>/snapshot/<platform>/<screen>.txt`, one per screen, replaced each time) and relative `screenshot` `out` paths. With `--ws-port`, also the files of each `run` / `run_steps` (logs, screenshots, `junit.xml`) in `<dir>/runs/web/<run>/`, since the browser keeps them in memory only. None: nothing saved |
 
 ### 2.3. What the bridge handles for you
 
@@ -106,6 +107,31 @@ claude mcp add --transport http bist http://192.168.1.20:7357/mcp --header "Auth
 ```
 
 Without the bridge there are no `device_*` tools and no snapshot files.
+
+### 2.5. Flutter Web: the app connects to the bridge
+
+A page in the browser cannot open a port, so the direction is turned around: the bridge listens on the computer, and the app
+connects to it over a WebSocket. Everything else (tools, results) is the same as on a phone.
+
+```bash
+# 1. The agent starts the bridge (once per project)
+claude mcp add bist -- dart run flutter_bist:bist_mcp --ws-port 7358 --token <token> --out build/bist
+
+# 2. Run the app in Chrome, pointing it at the bridge
+flutter run -d chrome --dart-define=BIST_MCP_WS=ws://127.0.0.1:7358/bist-ws --dart-define=BIST_MCP_TOKEN=<token>
+```
+
+Or connect from the code: `await Bist.instance.connectMcp(Uri.parse('ws://127.0.0.1:7358/bist-ws'), token: '<token>')`.
+When the page reloads or the bridge restarts, the app connects again every 2 s; the bridge tells the agent the tools are back.
+
+- `flutter run -d chrome` opens Chrome with an empty profile each time: what the app keeps in `localStorage` (the
+  chosen server, the sign-in, BIST script sources) starts over; set it again with a few steps after each start.
+- The bridge listens on `127.0.0.1` only, refuses an `Origin` that is not localhost (403) and a wrong token (401).
+- The token is built into the JavaScript of the page: anyone who opens the page can read it. Use it only on the developer's
+  machine, never in a build sent to testers or published.
+- On the web, BIST keeps the run files in memory (the last 20 runs). With `--out`, the bridge copies them to
+  `<out>/runs/web/<run>/` after each `run` / `run_steps`. A tester without the bridge saves a run with the download button
+  on its row in the BIST panel (one HTML file: logs, screenshots, `junit.xml`).
 
 ## 3. Use it
 
@@ -199,6 +225,8 @@ The bridge writes its own log to stderr (the agent usually shows it in its MCP l
 - Anything that reaches the port can drive the app, so only turn the server on in test builds. Keep it on loopback
   (the default), or use a token when it is `shared`.
 - Requests whose `Origin` header is not localhost are refused, so a web page open on the same machine cannot reach it.
+- Flutter Web (`BIST_MCP_WS`): the token is in the page's JavaScript. Turn it on only when running on the developer's
+  machine, never in a build for testers.
 - On a production server (`BistProvider.isProduction`), tests and steps marked `writes` are refused, the same as when a
   tester runs them. `app_info` tells the agent which server the app uses. The server's instructions ask the agent to
   check it first and only read on production.

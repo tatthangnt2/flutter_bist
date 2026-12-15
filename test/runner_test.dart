@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:flutter/material.dart';
 import 'package:flutter_bist/flutter_bist.dart' hide expect;
 import 'package:flutter_bist/flutter_bist.dart' as b;
@@ -281,6 +282,68 @@ void main() {
       await setUpScreen(tester, const Center(child: Text('List')));
       final r = await runSteps(tester, [b.perf('stop')]);
       expect(firstError(r), contains('perf stop without perf start'));
+    });
+  });
+
+  group('Mouse (web, desktop)', () {
+    testWidgets('hover: the mouse enters the widget (MouseRegion onEnter), a hover without a target is refused', (tester) async {
+      var entered = false;
+      await setUpScreen(
+        tester,
+        StatefulBuilder(
+          builder: (context, setState) => Center(
+            child: MouseRegion(
+              onEnter: (_) => setState(() => entered = true),
+              child: Text(entered ? 'Hovered' : 'Zone', key: const ValueKey('zone')),
+            ),
+          ),
+        ),
+      );
+      final r = await runSteps(tester, [b.hover(id: 'zone'), b.expect(text: 'Hovered', timeout: 500)]);
+      expect(r.status, BistStatus.passed, reason: firstError(r));
+      expect(
+        () => Bist.parseScripts(
+          jsonEncode({
+            'schema': 5,
+            'type': 'script',
+            'id': 'h',
+            'name': 'H',
+            'units': [
+              {
+                'type': 'case',
+                'name': 'C',
+                'steps': [
+                  {'cmd': 'hover'},
+                ],
+              },
+            ],
+          }),
+        ),
+        throwsA(isA<FormatException>().having((e) => e.message, 'message', contains('hover needs at least one of'))),
+      );
+    });
+
+    testWidgets('wheel: a mouse scroll event over the widget', (tester) async {
+      final deltas = <Offset>[];
+      await setUpScreen(
+        tester,
+        Center(
+          child: Listener(
+            behavior: HitTestBehavior.opaque,
+            onPointerSignal: (e) {
+              if (e is PointerScrollEvent) deltas.add(e.scrollDelta);
+            },
+            child: const SizedBox(key: ValueKey('list'), width: 200, height: 200),
+          ),
+        ),
+      );
+      String? err = 'not done';
+      BistTouch.wheel(find.byKey(const ValueKey('list')).evaluate().single, const Offset(0, 120)).then((e) => err = e).ignore();
+      for (var i = 0; i < 40 && err == 'not done'; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(err, isNull);
+      expect(deltas, [const Offset(0, 120)]);
     });
   });
 
