@@ -7,7 +7,8 @@
     "build": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.build.json && node build.mjs",
     "check": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.build.json && node build.mjs --check",
     "zip": "node package.mjs",
-    "test": "node --test test/"
+    "test": "node --test test/",
+    "vsix": "node vscode/build.mjs"
   },
   "devDependencies": {
     "typescript": "5.9.3"
