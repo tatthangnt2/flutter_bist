@@ -7,12 +7,13 @@
 <!--
   BIST Editor. Double-click to open in Chrome / Edge (file://),
   no web server, no Node needed. Needs network access to load CodeMirror from cdnjs (the zip from `npm run zip` works offline).
-  - A .bist file = one BistScript (schema 5) written in a small subset of Dart: `main() => script('Name', id: 'x', units: [ … ]);`.
+  - A .bist file = one BistScript (schema 5) written in a small subset of Dart: `main() => script('Name', id: 'x', units: [ … ]);` (a file without main() is a library of helpers, nothing to export).
     It is read by bist.ts `parseBist` (no code is run). The app reads the .json exported from it (`node bin/bist.mjs`,
     or "Save JSON for the app"). A .json script opens too, and is saved as pretty JSON. Old files (root BistSuite /
     BistSequence, schema 4; .bist holding JSON) are converted when opened (bist.ts `migrate`).
-  - Left: project tree (name, id). Center: the code – the whole file when the script (root) is selected, else the sections of
-    the selected item: `pre: [ … ], steps: [ … ], after: [ … ],`. Right: properties. Bottom: Analysis (errors, warnings).
+  - Left: project tree (name, id). Center: the code – the whole file when the script (root) is selected, else the text of
+    the selected item's own call in the file (`suite('Login', …)`, comments and helper calls kept); editing it replaces only
+    that text. Right: properties (they rewrite only that item). Bottom: Analysis (errors, warnings).
   - Inside VS Code (tools/editor/vscode) the page talks to the extension: it gets the file text, sends the edited text back.
   The bist.ts library is embedded below as JavaScript (source in tools/editor; run `npm run build` there after editing bist.ts or this file).
 -->
@@ -1698,9 +1699,10 @@ class BistParser {
             this.fail('Unexpected end of the file', k);
         this.fail(`Unexpected ${k.v != null ? `"${k.v}"` : `"${k.t}"`}`, k);
     }
+    /** The file: helper functions and `main() => script(…);` (root = the body of main; null = a library of helpers) */
     program() {
         const helpers = new Map();
-        let main = null;
+        let root = null;
         while (this.peek().t !== 'eof') {
             const t = this.peek();
             if (t.t === 'id' && (t.v === 'import' || t.v === 'library' || t.v === 'part')) {
@@ -1735,11 +1737,11 @@ class BistParser {
             const end = this.want(';', '";" at the end of the function').end;
             const h = { name: name.v, params, body, pos: name.pos, end };
             if (h.name === 'main') {
-                if (main)
+                if (root)
                     this.fail('main() is declared twice', name);
                 if (params.length)
                     this.fail('main() takes no parameters', name);
-                main = h;
+                root = body;
             }
             else {
                 if (helpers.has(h.name))
@@ -1747,7 +1749,18 @@ class BistParser {
                 helpers.set(h.name, h);
             }
         }
-        return { helpers, main };
+        return { helpers, root };
+    }
+    /** Exactly one expression (the code of one item in BIST Editor), an optional "," or ";" after it */
+    single() {
+        if (this.peek().t === 'eof')
+            this.fail('Write one test(…), suite(…) or sequence(…)');
+        const a = this.expr();
+        if (this.peek().t === ',' || this.peek().t === ';')
+            this.next();
+        if (this.peek().t !== 'eof')
+            this.fail('Only one item here – the code of one test(…), suite(…) or sequence(…)');
+        return a;
     }
     /** `pre: [ … ], steps: [ … ]` – the code of one item in BIST Editor */
     sections() {
@@ -1767,6 +1780,10 @@ class BistParser {
 // ---- Evaluation: AST → script JSON ----
 const kindOf = new WeakMap();
 const posOf = new WeakMap();
+/** The call that made a unit / script (its named arguments: the source of pre, units… for writing a node again) */
+const astOf = new WeakMap();
+/** Units / steps made inside a helper: the helper call in the script that made them */
+const viaOf = new WeakMap();
 /** Stands for a helper parameter while matching a helper against steps (never in real text: control characters + a tag) */
 const MARK = '\u0001\u0002bist-param-';
 const isMarker = (v) => typeof v === 'string' && v.startsWith(MARK) && /^\d+$/.test(v.slice(MARK.length));
@@ -1798,6 +1815,7 @@ class BistEval {
     helpers;
     lenient;
     issues = [];
+    via = null;
     constructor(helpers, lenient = false) {
         this.helpers = helpers;
         this.lenient = lenient;
@@ -1854,7 +1872,16 @@ class BistEval {
                 this.bad(`${name} takes ${user.params.length} argument(s) (${user.params.join(', ')}), not ${n.args.length}`, n);
             const e = {};
             user.params.forEach((p, i) => (e[p] = n.args[i] ? this.ev(n.args[i], env, depth) : undefined));
-            return this.ev(user.body, e, depth + 1);
+            const outer = this.via === null;
+            if (outer)
+                this.via = { name, pos: n.pos, end: n.end };
+            try {
+                return this.ev(user.body, e, depth + 1);
+            }
+            finally {
+                if (outer)
+                    this.via = null;
+            }
         }
         const sig = BIST_SIGNATURES[name];
         if (!sig) {
@@ -1969,6 +1996,10 @@ class BistEval {
             this.bad('script needs units: [ … ]', n);
         kindOf.set(o, sig.kind);
         posOf.set(o, { pos: n.pos, end: n.end });
+        if (sig.kind === 'unit' || sig.kind === 'script')
+            astOf.set(o, n);
+        if (this.via)
+            viaOf.set(o, this.via);
         if (sig.kind === 'step' && !this.lenient && this.issues.length === before)
             this.checkStep(o, n);
         return o;
@@ -1995,6 +2026,8 @@ class BistEval {
             this.bad(m.replace(new RegExp(`^${cmd}: (${cmd} )?`), `${cmd}: `), n);
     }
 }
+/** What to say about a file without main() */
+const BIST_LIBRARY_NOTE = 'No main() – a library of helper functions, nothing to export (write main() => script(…); to make a script)';
 function syntaxIssue(e) {
     if (e instanceof BistSyntaxError)
         return issueAt(e.message, e.pos, e.end);
@@ -2010,16 +2043,145 @@ function parseBist(src) {
         return { json: null, issues: [syntaxIssue(e)], helpers: [] };
     }
     const helpers = [...prog.helpers.values()];
-    if (!prog.main)
-        return { json: null, issues: [issueAt('Missing main() => script(…);', { line: 1, col: 1, off: 0 }, 1)], helpers };
+    // No main(): a library of helpers (for import later) – checked, nothing to export
+    if (!prog.root)
+        return { json: null, issues: [], helpers, library: true };
     const ev = new BistEval(prog.helpers);
-    const out = ev.ev(prog.main.body, {}, 0);
+    const out = ev.ev(prog.root, {}, 0);
     if (!out || typeof out !== 'object' || kindOf.get(out) !== 'script') {
         if (out !== undefined || !ev.issues.length)
-            ev.bad('main() must return script(…)', prog.main.body);
+            ev.bad('main() must return script(…)', prog.root);
         return { json: null, issues: ev.issues, helpers };
     }
     return { json: out, issues: ev.issues, helpers };
+}
+/** Reads the code of one test(…) / suite(…) / sequence(…) (BIST Editor: the code of the selected item) with the file's [helpers] */
+function parseBistUnit(src, helpers = []) {
+    let a;
+    try {
+        a = new BistParser(lexBist(src)).single();
+    }
+    catch (e) {
+        return { json: null, issues: [syntaxIssue(e)] };
+    }
+    const ev = new BistEval(new Map(helpers.map((h) => [h.name, h])));
+    const out = ev.ev(a, {}, 0);
+    if (!out || typeof out !== 'object' || Array.isArray(out) || kindOf.get(out) !== 'unit') {
+        if (out !== undefined || !ev.issues.length)
+            ev.bad('Here the code must be one test(…), suite(…) or sequence(…)', a);
+        return { json: null, issues: ev.issues };
+    }
+    return { json: ev.issues.length ? null : out, issues: ev.issues };
+}
+const lineIndent = (src, off) => { const s = src.lastIndexOf('\n', off - 1) + 1; return /^[ \t]*/.exec(src.slice(s, off))[0]; };
+let placeCache = { src: '', json: null };
+function bistUnitAt(src, path) {
+    if (placeCache.src !== src || !placeCache.json) {
+        const r = parseBist(src);
+        placeCache = { src, json: r.issues.length ? null : r.json };
+    }
+    let o = placeCache.json;
+    for (const [k, i] of path)
+        o = o && Array.isArray(o[k]) ? o[k][i] : undefined;
+    if (!o || typeof o !== 'object')
+        return null;
+    const p = posOf.get(o), v = viaOf.get(o);
+    if (!p)
+        return null;
+    return { from: p.pos.off, to: p.end, ind: lineIndent(src, p.pos.off), via: v ? { name: v.name, from: v.pos.off, to: v.end, ind: lineIndent(src, v.pos.off) } : null };
+}
+/**
+ * The .bist text [src] changed to hold [json]: only the items whose own fields changed are written again (their lists of
+ * steps / units that did not change keep their text, comments and helper calls); the rest of the file stays as it is.
+ * null when that is not possible (the file has errors, an item made by a helper changed…) – then write the file with toBist.
+ */
+function patchBist(src, json, options = {}) {
+    const r = parseBist(src);
+    if (!r.json || r.issues.length)
+        return null;
+    const neu = migrate(json);
+    if (jsonEquals(r.json, neu))
+        return src;
+    const w = new BistWriter(helperTemplates(options.helpers ?? r.helpers));
+    const edits = [];
+    const kids = (o, script) => (script ? ['pre', 'units', 'after'] : o.type === 'case' ? [] : ['units']);
+    const head = (o, keys) => { const h = {}; for (const [k, v] of Object.entries(o))
+        if (!keys.includes(k))
+            h[k] = v; return h; };
+    const diff = (old, now, script) => {
+        if (jsonEquals(old, now))
+            return true;
+        const keys = kids(old, script);
+        const same = old.type === now.type && jsonEquals(head(old, keys), head(now, keys)) && keys.every((k) => (old[k] ?? []).length === (now[k] ?? []).length);
+        if (same) {
+            return keys.every((k) => (old[k] ?? []).every((x, i) => diff(x, now[k][i], false)));
+        }
+        const e = rewrite(old, now, script);
+        if (!e)
+            return false;
+        edits.push(e);
+        return true;
+    };
+    const rewrite = (old, now, script) => {
+        const ast = astOf.get(old);
+        if (!ast || viaOf.has(old))
+            return null;
+        const doc = script ? w.script(now) : w.unit(now, '');
+        if (doc.t !== 'call')
+            return null;
+        // Text kept as it is: [ind] = indentation of the line it starts on (its next lines are indented from there)
+        const raws = [];
+        const raw = (a) => { raws.push({ text: src.slice(a.pos.off, a.end), ind: lineIndent(src, a.pos.off) }); return { t: 'atom', s: `\u0003${raws.length - 1}\u0003` }; };
+        const unitKeys = script ? ['pre', 'units', 'after'] : ['units'];
+        for (const arg of doc.args) {
+            if (!arg.name)
+                continue;
+            const k = arg.name, src0 = ast.named.find((x) => x.name === k)?.value;
+            if (!src0 || old[k] === undefined)
+                continue;
+            if (jsonEquals(old[k], now[k])) {
+                arg.v = raw(src0);
+                continue;
+            }
+            // A list of units that changed: units that are the same keep their text (moved, added, deleted units)
+            if (unitKeys.includes(k) && src0.k === 'list' && arg.v.t === 'list') {
+                const olds = old[k], used = new Set(), made = arg.v.items;
+                arg.v = {
+                    t: 'list',
+                    force: true,
+                    items: now[k].map((u, i) => {
+                        const j = olds.findIndex((x, jj) => !used.has(jj) && !viaOf.has(x) && jsonEquals(x, u));
+                        const a = j >= 0 ? src0.items.find((it) => it.pos.off === posOf.get(olds[j])?.pos.off && it.k === 'call') : undefined;
+                        if (a) {
+                            used.add(j);
+                            return raw(a);
+                        }
+                        return made[i];
+                    }),
+                };
+            }
+        }
+        const ind = lineIndent(src, ast.pos.off);
+        let text = renderDoc(doc, ast.pos.col - 1, ind);
+        const lineStart = src.lastIndexOf('\n', ast.pos.off - 1) + 1;
+        const prefix = src.slice(lineStart, ast.pos.off);
+        // Raw text back, re-indented for the line it lands on
+        for (let i = 0; i < raws.length; i++) {
+            const m = `\u0003${i}\u0003`, at = text.indexOf(m);
+            const full = prefix + text.slice(0, at), newInd = /^[ \t]*/.exec(full.slice(full.lastIndexOf('\n') + 1))[0];
+            const { text: t, ind: oldInd } = raws[i];
+            const moved = t.split('\n').map((l, k) => (k && l ? newInd + (l.startsWith(oldInd) ? l.slice(oldInd.length) : l.replace(/^[ \t]*/, '')) : l)).join('\n');
+            text = text.slice(0, at) + moved + text.slice(at + m.length);
+        }
+        return { from: ast.pos.off, to: ast.end, text };
+    };
+    if (!diff(r.json, neu, true))
+        return null;
+    let out = src;
+    for (const e of edits.sort((a, b) => b.from - a.from))
+        out = out.slice(0, e.from) + e.text + out.slice(e.to);
+    const check = parseBist(out);
+    return check.json && !check.issues.length && jsonEquals(check.json, neu) ? out : null;
 }
 /** Position (line, column, offsets) in the .bist text of each unit / step of the last parse – for jumping from the tree to the code */
 function bistPosition(o) {
@@ -2493,6 +2655,10 @@ function toBist(json, options = {}) {
 function stepsToBist(steps, ind = '', col = ind.length, helpers = []) {
     return renderDoc(new BistWriter(helperTemplates(helpers)).steps(steps, 'steps'), col, ind);
 }
+/** One unit as .bist code (BIST Editor: Format of the selected item) */
+function unitToBist(unit, helpers = []) {
+    return renderDoc(new BistWriter(helperTemplates(helpers)).unit(unit, '1'), 0, '');
+}
 /** Units of a list as .bist code (the script's pre / after in BIST Editor) */
 function unitsToBist(units, ind = '', col = ind.length, helpers = []) {
     const w = new BistWriter(helperTemplates(helpers));
@@ -2673,6 +2839,8 @@ function bistCompletions(src, offset, o = {}) {
     if (f.ch === 'top') {
         if (o.sections)
             return last === ':' ? done(valuesOf(f.curKey === 'units' ? 'units' : 'steps')) : done(o.sections.filter((s) => !f.named.includes(s)).map((s) => ({ text: s, kind: 'section' })));
+        if (o.top === 'units')
+            return done(units());
         if (last === '>' && before.endsWith('=>'))
             return done([...commands(), { text: 'script', kind: 'unit', detail: bistSignatureText('script') }]);
         return null;
@@ -2920,6 +3088,8 @@ async function main(argv) {
             errors.push(r.issues.map((i) => `${f}:${i.line}:${i.col}: ${i.message}`).join('\n'));
         else if (r.json)
             add(f, r.json);
+        else if (r.library)
+            console.log(`${f}: ${BIST_LIBRARY_NOTE}`);
     }
     // .ts (old way of writing scripts): type check, run, read the printed JSON – needs the typescript package
     const tsFiles = files.filter((x) => x.endsWith('.ts'));
@@ -3041,9 +3211,9 @@ if (typeof process !== 'undefined' && "".startsWith('file:') && /[\\/]bist\.m?js
     main(process.argv.slice(2)).then((code) => process.exit(code));
 }
 
-window.bistLib = { SCHEMA, OLD_SCHEMA, PLATFORMS, WidgetType, LogLevel, SwipeDirection, TextMatch, SECRET_PATTERN, VALUE_PATTERN, COMMANDS, DATA_KEY, LOCALE, validate, formatWarnings, migrate, localeWarnings, runTestIds, collectIds, tc, env, dataValue, tap, tapLong, tapDouble, hover, input, inputDate, inputDateRange, pickFile, expect, notExpect, back, swipe, wait, runTest, loop, loopWhile, randInt, randText, getText, getLog, getEnv, log, toast, confirm, ask, nav, server, locale, toggle, snapshot, expectLog, mockApi, offline, resetApi, perf, BistCase, BistSuite, BistSequence, BistScript, BistSetting, toRootJson, printJson, BIST_ENUMS, BIST_SIGNATURES, parseBist, bistPosition, parseBistSections, dartString, toBist, stepsToBist, unitsToBist, bistSignatureText, bistCompletions, bistSignatureAt, bistParamType, jsonEquals, MINI_LIB, transpile, typecheck, bundleMjs };
+window.bistLib = { SCHEMA, OLD_SCHEMA, PLATFORMS, WidgetType, LogLevel, SwipeDirection, TextMatch, SECRET_PATTERN, VALUE_PATTERN, COMMANDS, DATA_KEY, LOCALE, validate, formatWarnings, migrate, localeWarnings, runTestIds, collectIds, tc, env, dataValue, tap, tapLong, tapDouble, hover, input, inputDate, inputDateRange, pickFile, expect, notExpect, back, swipe, wait, runTest, loop, loopWhile, randInt, randText, getText, getLog, getEnv, log, toast, confirm, ask, nav, server, locale, toggle, snapshot, expectLog, mockApi, offline, resetApi, perf, BistCase, BistSuite, BistSequence, BistScript, BistSetting, toRootJson, printJson, BIST_ENUMS, BIST_SIGNATURES, BIST_LIBRARY_NOTE, parseBist, parseBistUnit, bistUnitAt, patchBist, bistPosition, parseBistSections, dartString, toBist, stepsToBist, unitToBist, unitsToBist, bistSignatureText, bistCompletions, bistSignatureAt, bistParamType, jsonEquals, MINI_LIB, transpile, typecheck, bundleMjs };
 })();
-window.bistDocs = {"SCHEMA":"BIST – write, check, bundle and export test scripts in TypeScript. A single file: - **Script-writing library**: `import { BistScript, BistSuite, BistCase, tap, expect, … } from 'flutter_bist'` (resolves to this file / `bist.mjs`). - **Tools**: `transpile`, `typecheck`, `bundleMjs` (shared by `editor.html` and the command line). - **Editor page**: `npm run build` (in tools/editor) embeds this file into `bin/editor.html` – opens with a double click. - **Export from the command line**: `node bin/bist.mjs <scripts dir> <JSON dir> [--mjs <dir>]`: `<id>.ts` → type check → standalone `<id>.mjs` (library embedded) → `node <id>.mjs` prints JSON → validate → `<id>.json` → app. The app only receives JSON (it never runs downloaded code). Needs the `typescript` package (installed here or globally).","OLD_SCHEMA":"Schema of the old format (root BistSuite / BistSequence) – still read, converted by `migrate`","PLATFORMS":"Platforms of the `appIds` keys (`<platform>:<package>`)","WidgetType":"Kind of widget for `type:` (`checkbox` also covers switches)","TextMatch":"How `text` / `value` is compared: exact (default), contains, regular expression","SECRET_PATTERN":"HTTP method for mockApi */ export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']; export type SwipeDirection = (typeof SwipeDirection)[keyof typeof SwipeDirection];","VALUE_PATTERN":"Placeholders replaced at run time: `{{tc:group.field}}`, `{{env:key}}`, `{{data.key}}`, `{{date:+1}}` (`dd/MM/yyyy`; other format: `{{date:+1|d}}`, `{{date|dd-MM-yyyy}}`), `{{now}}`, `{{i}}`, `{{variable}}`","DATA_KEY":"Keys of `data` / ids of `settings`","LOCALE":"Language code of `locale`: `vi`, `en`, `en-US`, `zh-Hant-TW` (`_` is accepted for `-`)","validate":"Fields every node has (the root script too) */ function validateCommon(c: Json, where: string, e: string[]): void { if (c.manual != null && typeof c.manual !== 'string') e.push(`${where}: manual must be a string (the reason)`); if (c.writes != null && typeof c.writes !== 'boolean') e.push(`${where}: writes must be true | false`); if (c.locale != null && (typeof c.locale !== 'string' || !LOCALE.test(c.locale))) e.push(`${where}: locale must be a language code like vi, en or en-US`); if (c.tags != null && (!Array.isArray(c.tags) || c.tags.some((t: unknown) => typeof t !== 'string' || !/^[^\\s,]+$/.test(t)))) { e.push(`${where}: tags must be a list of words without spaces or commas`); } validateData(c.data, where, e); }","formatWarnings":"Warnings that do not stop a script (besides localeWarnings): old format, minVersion / maxVersion ignored, data keys that look secret","migrate":"A script file's JSON in the new format: unchanged when it is one; the old format (root BistSuite / BistSequence, schema 4) as a `\"type\": \"script\"` root with the same id and name, minVersion / maxVersion removed. A root with pre / after actions (run around EACH child), manual, or a sequence becomes the one unit of the script (its tests are numbered 1.x – ids stay). Same as `migrateScriptJson` of the Dart model.","localeWarnings":"A step that finds a widget by its text only (no `id`); a text of placeholders / digits only (`{{orderNo}}`) is data */ function findsByText(s: Json): boolean { const t = s.text; return FIELDS[s.cmd as string]?.find === true && s.id == null && typeof t === 'string' && /[^\\d\\s\\p{P}\\p{S}]/u.test(t.replace(VALUE_PATTERN, '')); }","runTestIds":"Ids a `runTest` id can become: `login.{{data.account}}` → `login.test`, `login.review` (each value of the `{{data.<key>}}`: options of a choice setting, true / false of a toggle, the default of a text setting, the values of `data.<key>` anywhere in the script). An id without `{{…}}` → itself. `null`: a placeholder whose values are not known (another kind of `{{…}}`, a key with no value anywhere) – not checked.","collectIds":"Values `{{data.<path>}}` can take in [root]: from its settings and every `data` in the tree (plain values only) */ function dataValues(root: BistUnitNode | BistScriptNode, path: string): string[] { const out = new Set<string>(); const plain = (v: unknown) => { if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') out.add(String(v)); }; if (root.type === 'script') { for (const s of root.settings ?? []) { if (s.id !== path) continue; if (s.type === 'choice') (s.options ?? []).forEach(plain); else if (s.type === 'bool') ['true', 'false'].forEach(plain); else plain(s.default); } } const read = (data: unknown) => { if (!data || typeof data !== 'object') return; const d = data as Record<string, unknown>; if (path in d) return plain(d[path]); let cur: unknown = d; for (const part of path.split('.')) cur = cur && typeof cur === 'object' ? (cur as Record<string, unknown>)[part] : undefined; plain(cur); }; const visit = (n: BistUnitNode | BistScriptNode) => { read(n.data); if (n.type === 'script') [...(n.pre ?? []), ...(n.after ?? [])].forEach(visit); if (n.type !== 'case') n.units.forEach(visit); }; visit(root); return [...out]; }","tc":"Test data provided by the app (`BistProvider.testData`, e.g. test accounts) – keeps passwords out of scripts","env":"Environment info used directly in text (see getEnv)","dataValue":"A value of `data` (script → suite → case, the nearest wins; the chosen settings win over all) used in text: `{{data.<key>}}`. No passwords / codes in data: use tc().","tap":"Taps the widget matching all given properties","tapLong":"Long press (700 ms)","tapDouble":"Double tap","hover":"Moves the mouse over the widget (web, desktop: tooltips, hover menus)","input":"Enters text (replaces existing text, '' clears it); no finder = the focused field. Dropdown: the text of the item to pick.","inputDate":"Picks a date `dd/MM/yyyy` (or `{{date:+1}}`)","inputDateRange":"Picks a date range","pickFile":"Sample file for the next file / image picker: downloads `url` (https, cached) when reached","expect":"Waits until a widget matching all properties is visible (scrolls to find it); only `route` = waits for that screen","notExpect":"Waits until the widget is gone; with field conditions: the field must exist but not match them","back":"Goes back / closes the dialog","swipe":"Swipe: up = see content below, down = pull to refresh; with a finder, swipes inside the scrollable containing that widget","wait":"Waits exactly ms milliseconds","runTest":"Runs the item with this id (a sub-script), then continues","loop":"Repeats steps with {{i}} = from..to (at most 200 iterations)","loopWhile":"While the condition (expect / notExpect) holds, runs steps; stops when it doesn't; fails after max iterations (default 20)","randInt":"Random integer min..max saved to {{name}}; format may contain `{value}`","randText":"Random text of length minLength..maxLength saved to {{name}}","getText":"Text of a widget / input → {{name}}","getLog":"Value from the newest app log whose tag contains `tag`, at `path` (e.g. responseBody.data.userId) → {{name}}","getEnv":"user.id, user.name, user.role, user.logged, app.id, app.name, app.version, env, server.name, server.url, route, setting:<name>, values provided by the app (`Bist.instance.values`, `BistProvider.env`) → {{name}} */ /** Reads environment info [key] into variable [name]. With `value`: fails (→ `onError`) when the value differs (case-insensitive), e.g. log in only when not already logged in as that user: `getEnv('u', 'user.userName', { value: tc('Admin', 'userName'), onError: [runTest('logout'), ...loginSteps] })`","log":"Writes to the step log and the BIST| log","toast":"Short message on screen (3 seconds)","confirm":"Confirmation dialog for the tester: Yes passes, No fails (waits up to 5 minutes)","ask":"Dialog asking the tester for input (OTP…) → {{name}}","nav":"Goes straight to a route","server":"Switches the server, like picking one in the app's server settings","locale":"Switches the app's language (`vi`, `en-US`) and waits for the rebuilt screen (`BistProvider.switchLocale`). Not switched back by itself – a suite / case `locale` is.","toggle":"Turns the app's test toggle `id` on / off (`BistProvider.toggles`, declared by the app's developers). Not turned back by itself.","snapshot":"Saves every element on screen (type, label, Key, state – like MCP snapshot) as `snapshot_<phase>_<step>.txt` in the test's result folder, next to its screenshots","expectLog":"Waits for a new app log whose tag contains `tag` – new since the previous step started, or `since`: `'case'` (the test started), `'run'` (the run started) or a step number of the test (when optional steps sit between the action and the check)","mockApi":"Requests whose URL contains `api` (and match `method`, if given) get a fake response: `status` (default 200), `body` (JSON text or object), after `delay` ms, for `times` requests, then it removes itself. Use it to test error screens, empty data, slow networks.","offline":"Simulates going offline (`on` defaults to true) or back online (`on: false`): every request fails with \"Disconnected\". `keep: true`: stays after the run until `offline({ on: false })` or `resetApi`","resetApi":"Removes every active mockApi / offline","perf":"Frame timing of the steps in between: `perf('start')`, the steps, then `perf('stop', { maxSlowPercent: 5, maxP90Ms: 16 })`. Works in release builds (Flutter `FrameTiming`); the summary goes to the step log, the `BIST|` line and `{{perf}}` (JSON). Numbers from a debug build or a simulator only compare before / after.","BistCase":"One test: the actions in steps","BistSuite":"Suite: independent children; pre / after run around each child.","BistSequence":"Suite run in order: if a child fails, the remaining children are skipped; pre / after run once","BistScript":"Root of a script file: the apps it is for (`appIds`), who published it and when, `data`, run `settings`, `pre` / `after` units run once before / after the whole script, and its `units`. One script file = one BistScript.","BistSetting":"Run settings of a script (`settings: [...]`): free text, on / off, one of a list","toRootJson":"Script file JSON (root with schema); an old root BistSuite is converted (`migrate`)","printJson":"Prints the script file JSON – at the end of each `<id>.ts` file: `printJson(script)`. Throws on errors instead of printing.","BIST_ENUMS":"A problem in a .bist text: 1-based line and column, [from] / [to] = offsets of the wrong text */ export interface BistIssue { line: number; col: number; from: number; to: number; message: string; }","BIST_SIGNATURES":"The constant group of each parameter that takes one */ const ENUM_OF: Record<string, string> = { type: 'WidgetType', match: 'TextMatch', direction: 'SwipeDirection', level: 'LogLevel', method: 'HttpMethod', mode: 'PerfMode' };","parseBist":"A helper function of a .bist file: `login(user, pass) => [ … ];` */ export interface BistHelper { name: string; params: string[]; body: Ast; pos: SrcPos; end: number; }","bistPosition":"Position (line, column, offsets) in the .bist text of each unit / step of the last parse – for jumping from the tree to the code","parseBistSections":"Reads the code of one item in BIST Editor: `pre: [ … ], steps: [ … ], after: [ … ]` ([sections] = the allowed names and whether they hold steps or units; [helpers] = the helper functions of the file). Missing sections are [].","dartString":"A Dart string literal: raw r'…' for regular expressions / backslashes, $ escaped","toBist":"Writes [d] starting at column [col] with indentation [ind] */ function renderDoc(d: Doc, col: number, ind: string): string { const flat = flatDoc(d); if (flat != null && col + flat.length <= WIDTH) return flat; if (d.t === 'atom') return d.s; const ind2 = ind + '  '; if (d.t === 'list' || d.t === 'map') { if (!d.items.length) return d.t === 'list' ? '[]' : '{}'; const lines = d.items.map((x, i) => { const head = ind2 + (d.keys ? `${d.keys[i]}: ` : ''); return head + renderDoc(x, head.length, ind2) + ','; }); return (d.t === 'list' ? '[' : '{') + '\\n' + lines.join('\\n') + '\\n' + ind + (d.t === 'list' ? ']' : '}'); } return renderCall(d as Extract<Doc, { t: 'call' }>, col, ind); }","stepsToBist":"The steps of one list as .bist code (BIST Editor: the code of an item); [ind] = indentation of the line; runs made by [helpers] are written as their calls","unitsToBist":"Units of a list as .bist code (the script's pre / after in BIST Editor)","bistSignatureText":"One suggestion while typing */ export interface BistCompletion { /** Text inserted */ text: string; /** What it is: command, unit, param, value, helper, section, id */ kind: string; /** Short description (signature) */ detail?: string; }","bistCompletions":"Suggestions at [offset] of a .bist text (or of the code of one item when [o.sections] is given): commands and helpers in a list of steps, test / suite / sequence in units, parameter names inside a call, constants (WidgetType.button), true / false, ids in runTest('…'). Returns the range the suggestion replaces.","bistSignatureAt":"The call the cursor is in, for the signature line: name, its parameters, the one being typed","bistParamType":"Type of a parameter for help texts: `int`, `WidgetType`…","jsonEquals":"Same JSON, key order aside (a script round trip JSON → .bist → JSON keeps every value)","transpile":"Error with a line number */ export interface Diagnostic { line: number; message: string; }","typecheck":"Type checks a script (command names, parameter names, value types). [bist]: the contents of `bist.d.ts`, or `bist.ts` itself (the browser reads it directly, no build needed). [libFiles]: TypeScript lib files (the command line passes the real libs; the browser leaves it empty – minimal base types are used). Only returns errors of the script file.","bundleMjs":"Standalone `.mjs` file: the library embedded ([bistSource] = contents of `bist.mjs`) + the transpiled script ([code], CommonJS). Run: `node <id>.mjs` (or import it in a module Web Worker) – prints JSON.","test":"One test: the actions in steps","suite":"Suite: independent children; pre / after run around each child.","sequence":"Suite run in order: if a child fails, the remaining children are skipped; pre / after run once","script":"Root of a script file: the apps it is for (`appIds`), who published it and when, `data`, run `settings`, `pre` / `after` units run once before / after the whole script, and its `units`. One script file = one BistScript."};
+window.bistDocs = {"SCHEMA":"BIST – write, check, bundle and export test scripts in TypeScript. A single file: - **Script-writing library**: `import { BistScript, BistSuite, BistCase, tap, expect, … } from 'flutter_bist'` (resolves to this file / `bist.mjs`). - **Tools**: `transpile`, `typecheck`, `bundleMjs` (shared by `editor.html` and the command line). - **Editor page**: `npm run build` (in tools/editor) embeds this file into `bin/editor.html` – opens with a double click. - **Export from the command line**: `node bin/bist.mjs <scripts dir> <JSON dir> [--mjs <dir>]`: `<id>.ts` → type check → standalone `<id>.mjs` (library embedded) → `node <id>.mjs` prints JSON → validate → `<id>.json` → app. The app only receives JSON (it never runs downloaded code). Needs the `typescript` package (installed here or globally).","OLD_SCHEMA":"Schema of the old format (root BistSuite / BistSequence) – still read, converted by `migrate`","PLATFORMS":"Platforms of the `appIds` keys (`<platform>:<package>`)","WidgetType":"Kind of widget for `type:` (`checkbox` also covers switches)","TextMatch":"How `text` / `value` is compared: exact (default), contains, regular expression","SECRET_PATTERN":"HTTP method for mockApi */ export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']; export type SwipeDirection = (typeof SwipeDirection)[keyof typeof SwipeDirection];","VALUE_PATTERN":"Placeholders replaced at run time: `{{tc:group.field}}`, `{{env:key}}`, `{{data.key}}`, `{{date:+1}}` (`dd/MM/yyyy`; other format: `{{date:+1|d}}`, `{{date|dd-MM-yyyy}}`), `{{now}}`, `{{i}}`, `{{variable}}`","DATA_KEY":"Keys of `data` / ids of `settings`","LOCALE":"Language code of `locale`: `vi`, `en`, `en-US`, `zh-Hant-TW` (`_` is accepted for `-`)","validate":"Fields every node has (the root script too) */ function validateCommon(c: Json, where: string, e: string[]): void { if (c.manual != null && typeof c.manual !== 'string') e.push(`${where}: manual must be a string (the reason)`); if (c.writes != null && typeof c.writes !== 'boolean') e.push(`${where}: writes must be true | false`); if (c.locale != null && (typeof c.locale !== 'string' || !LOCALE.test(c.locale))) e.push(`${where}: locale must be a language code like vi, en or en-US`); if (c.tags != null && (!Array.isArray(c.tags) || c.tags.some((t: unknown) => typeof t !== 'string' || !/^[^\\s,]+$/.test(t)))) { e.push(`${where}: tags must be a list of words without spaces or commas`); } validateData(c.data, where, e); }","formatWarnings":"Warnings that do not stop a script (besides localeWarnings): old format, minVersion / maxVersion ignored, data keys that look secret","migrate":"A script file's JSON in the new format: unchanged when it is one; the old format (root BistSuite / BistSequence, schema 4) as a `\"type\": \"script\"` root with the same id and name, minVersion / maxVersion removed. A root with pre / after actions (run around EACH child), manual, or a sequence becomes the one unit of the script (its tests are numbered 1.x – ids stay). Same as `migrateScriptJson` of the Dart model.","localeWarnings":"A step that finds a widget by its text only (no `id`); a text of placeholders / digits only (`{{orderNo}}`) is data */ function findsByText(s: Json): boolean { const t = s.text; return FIELDS[s.cmd as string]?.find === true && s.id == null && typeof t === 'string' && /[^\\d\\s\\p{P}\\p{S}]/u.test(t.replace(VALUE_PATTERN, '')); }","runTestIds":"Ids a `runTest` id can become: `login.{{data.account}}` → `login.test`, `login.review` (each value of the `{{data.<key>}}`: options of a choice setting, true / false of a toggle, the default of a text setting, the values of `data.<key>` anywhere in the script). An id without `{{…}}` → itself. `null`: a placeholder whose values are not known (another kind of `{{…}}`, a key with no value anywhere) – not checked.","collectIds":"Values `{{data.<path>}}` can take in [root]: from its settings and every `data` in the tree (plain values only) */ function dataValues(root: BistUnitNode | BistScriptNode, path: string): string[] { const out = new Set<string>(); const plain = (v: unknown) => { if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') out.add(String(v)); }; if (root.type === 'script') { for (const s of root.settings ?? []) { if (s.id !== path) continue; if (s.type === 'choice') (s.options ?? []).forEach(plain); else if (s.type === 'bool') ['true', 'false'].forEach(plain); else plain(s.default); } } const read = (data: unknown) => { if (!data || typeof data !== 'object') return; const d = data as Record<string, unknown>; if (path in d) return plain(d[path]); let cur: unknown = d; for (const part of path.split('.')) cur = cur && typeof cur === 'object' ? (cur as Record<string, unknown>)[part] : undefined; plain(cur); }; const visit = (n: BistUnitNode | BistScriptNode) => { read(n.data); if (n.type === 'script') [...(n.pre ?? []), ...(n.after ?? [])].forEach(visit); if (n.type !== 'case') n.units.forEach(visit); }; visit(root); return [...out]; }","tc":"Test data provided by the app (`BistProvider.testData`, e.g. test accounts) – keeps passwords out of scripts","env":"Environment info used directly in text (see getEnv)","dataValue":"A value of `data` (script → suite → case, the nearest wins; the chosen settings win over all) used in text: `{{data.<key>}}`. No passwords / codes in data: use tc().","tap":"Taps the widget matching all given properties","tapLong":"Long press (700 ms)","tapDouble":"Double tap","hover":"Moves the mouse over the widget (web, desktop: tooltips, hover menus)","input":"Enters text (replaces existing text, '' clears it); no finder = the focused field. Dropdown: the text of the item to pick.","inputDate":"Picks a date `dd/MM/yyyy` (or `{{date:+1}}`)","inputDateRange":"Picks a date range","pickFile":"Sample file for the next file / image picker: downloads `url` (https, cached) when reached","expect":"Waits until a widget matching all properties is visible (scrolls to find it); only `route` = waits for that screen","notExpect":"Waits until the widget is gone; with field conditions: the field must exist but not match them","back":"Goes back / closes the dialog","swipe":"Swipe: up = see content below, down = pull to refresh; with a finder, swipes inside the scrollable containing that widget","wait":"Waits exactly ms milliseconds","runTest":"Runs the item with this id (a sub-script), then continues","loop":"Repeats steps with {{i}} = from..to (at most 200 iterations)","loopWhile":"While the condition (expect / notExpect) holds, runs steps; stops when it doesn't; fails after max iterations (default 20)","randInt":"Random integer min..max saved to {{name}}; format may contain `{value}`","randText":"Random text of length minLength..maxLength saved to {{name}}","getText":"Text of a widget / input → {{name}}","getLog":"Value from the newest app log whose tag contains `tag`, at `path` (e.g. responseBody.data.userId) → {{name}}","getEnv":"user.id, user.name, user.role, user.logged, app.id, app.name, app.version, env, server.name, server.url, route, setting:<name>, values provided by the app (`Bist.instance.values`, `BistProvider.env`) → {{name}} */ /** Reads environment info [key] into variable [name]. With `value`: fails (→ `onError`) when the value differs (case-insensitive), e.g. log in only when not already logged in as that user: `getEnv('u', 'user.userName', { value: tc('Admin', 'userName'), onError: [runTest('logout'), ...loginSteps] })`","log":"Writes to the step log and the BIST| log","toast":"Short message on screen (3 seconds)","confirm":"Confirmation dialog for the tester: Yes passes, No fails (waits up to 5 minutes)","ask":"Dialog asking the tester for input (OTP…) → {{name}}","nav":"Goes straight to a route","server":"Switches the server, like picking one in the app's server settings","locale":"Switches the app's language (`vi`, `en-US`) and waits for the rebuilt screen (`BistProvider.switchLocale`). Not switched back by itself – a suite / case `locale` is.","toggle":"Turns the app's test toggle `id` on / off (`BistProvider.toggles`, declared by the app's developers). Not turned back by itself.","snapshot":"Saves every element on screen (type, label, Key, state – like MCP snapshot) as `snapshot_<phase>_<step>.txt` in the test's result folder, next to its screenshots","expectLog":"Waits for a new app log whose tag contains `tag` – new since the previous step started, or `since`: `'case'` (the test started), `'run'` (the run started) or a step number of the test (when optional steps sit between the action and the check)","mockApi":"Requests whose URL contains `api` (and match `method`, if given) get a fake response: `status` (default 200), `body` (JSON text or object), after `delay` ms, for `times` requests, then it removes itself. Use it to test error screens, empty data, slow networks.","offline":"Simulates going offline (`on` defaults to true) or back online (`on: false`): every request fails with \"Disconnected\". `keep: true`: stays after the run until `offline({ on: false })` or `resetApi`","resetApi":"Removes every active mockApi / offline","perf":"Frame timing of the steps in between: `perf('start')`, the steps, then `perf('stop', { maxSlowPercent: 5, maxP90Ms: 16 })`. Works in release builds (Flutter `FrameTiming`); the summary goes to the step log, the `BIST|` line and `{{perf}}` (JSON). Numbers from a debug build or a simulator only compare before / after.","BistCase":"One test: the actions in steps","BistSuite":"Suite: independent children; pre / after run around each child.","BistSequence":"Suite run in order: if a child fails, the remaining children are skipped; pre / after run once","BistScript":"Root of a script file: the apps it is for (`appIds`), who published it and when, `data`, run `settings`, `pre` / `after` units run once before / after the whole script, and its `units`. One script file = one BistScript.","BistSetting":"Run settings of a script (`settings: [...]`): free text, on / off, one of a list","toRootJson":"Script file JSON (root with schema); an old root BistSuite is converted (`migrate`)","printJson":"Prints the script file JSON – at the end of each `<id>.ts` file: `printJson(script)`. Throws on errors instead of printing.","BIST_ENUMS":"A problem in a .bist text: 1-based line and column, [from] / [to] = offsets of the wrong text */ export interface BistIssue { line: number; col: number; from: number; to: number; message: string; }","BIST_SIGNATURES":"The constant group of each parameter that takes one */ const ENUM_OF: Record<string, string> = { type: 'WidgetType', match: 'TextMatch', direction: 'SwipeDirection', level: 'LogLevel', method: 'HttpMethod', mode: 'PerfMode' };","BIST_LIBRARY_NOTE":"A helper function of a .bist file: `login(user, pass) => [ … ];` */ export interface BistHelper { name: string; params: string[]; body: Ast; pos: SrcPos; end: number; }","parseBist":"Reads a .bist file (Dart subset) into the script JSON – no code is run.","parseBistUnit":"Reads the code of one test(…) / suite(…) / sequence(…) (BIST Editor: the code of the selected item) with the file's [helpers]","patchBist":"Where a unit of a .bist text is: [path] = [list key, index] pairs from the script (e.g. [['units', 0], ['units', 1]]) */ export interface BistUnitPlace { /** Offsets of its call test(…) / suite(…) / sequence(…) in the text */ from: number; to: number; /** Indentation of the line the call starts on */ ind: string; /** Made by a helper: the helper call in the script (edit the helper, not this item) */ via: { name: string; from: number; to: number; ind: string } | null; } let placeCache: { src: string; json: Json | null } = { src: '', json: null }; export function bistUnitAt(src: string, path: [string, number][]): BistUnitPlace | null { if (placeCache.src !== src || !placeCache.json) { const r = parseBist(src); placeCache = { src, json: r.issues.length ? null : r.json }; } let o: unknown = placeCache.json; for (const [k, i] of path) o = o && Array.isArray((o as Json)[k]) ? ((o as Json)[k] as unknown[])[i] : undefined; if (!o || typeof o !== 'object') return null; const p = posOf.get(o as object), v = viaOf.get(o as object); if (!p) return null; return { from: p.pos.off, to: p.end, ind: lineIndent(src, p.pos.off), via: v ? { name: v.name, from: v.pos.off, to: v.end, ind: lineIndent(src, v.pos.off) } : null }; }","bistPosition":"Position (line, column, offsets) in the .bist text of each unit / step of the last parse – for jumping from the tree to the code","parseBistSections":"Reads the code of one item in BIST Editor: `pre: [ … ], steps: [ … ], after: [ … ]` ([sections] = the allowed names and whether they hold steps or units; [helpers] = the helper functions of the file). Missing sections are [].","dartString":"A Dart string literal: raw r'…' for regular expressions / backslashes, $ escaped","toBist":"Writes [d] starting at column [col] with indentation [ind] */ function renderDoc(d: Doc, col: number, ind: string): string { const flat = flatDoc(d); if (flat != null && col + flat.length <= WIDTH) return flat; if (d.t === 'atom') return d.s; const ind2 = ind + '  '; if (d.t === 'list' || d.t === 'map') { if (!d.items.length) return d.t === 'list' ? '[]' : '{}'; const lines = d.items.map((x, i) => { const head = ind2 + (d.keys ? `${d.keys[i]}: ` : ''); return head + renderDoc(x, head.length, ind2) + ','; }); return (d.t === 'list' ? '[' : '{') + '\\n' + lines.join('\\n') + '\\n' + ind + (d.t === 'list' ? ']' : '}'); } return renderCall(d as Extract<Doc, { t: 'call' }>, col, ind); }","stepsToBist":"The steps of one list as .bist code (BIST Editor: the code of an item); [ind] = indentation of the line; runs made by [helpers] are written as their calls","unitToBist":"One unit as .bist code (BIST Editor: Format of the selected item)","unitsToBist":"Units of a list as .bist code (the script's pre / after in BIST Editor)","bistSignatureText":"One suggestion while typing */ export interface BistCompletion { /** Text inserted */ text: string; /** What it is: command, unit, param, value, helper, section, id */ kind: string; /** Short description (signature) */ detail?: string; }","bistCompletions":"Suggestions at [offset] of a .bist text (or of the code of one item when [o.sections] is given): commands and helpers in a list of steps, test / suite / sequence in units, parameter names inside a call, constants (WidgetType.button), true / false, ids in runTest('…'). Returns the range the suggestion replaces.","bistSignatureAt":"The call the cursor is in, for the signature line: name, its parameters, the one being typed","bistParamType":"Type of a parameter for help texts: `int`, `WidgetType`…","jsonEquals":"Same JSON, key order aside (a script round trip JSON → .bist → JSON keeps every value)","transpile":"Error with a line number */ export interface Diagnostic { line: number; message: string; }","typecheck":"Type checks a script (command names, parameter names, value types). [bist]: the contents of `bist.d.ts`, or `bist.ts` itself (the browser reads it directly, no build needed). [libFiles]: TypeScript lib files (the command line passes the real libs; the browser leaves it empty – minimal base types are used). Only returns errors of the script file.","bundleMjs":"Standalone `.mjs` file: the library embedded ([bistSource] = contents of `bist.mjs`) + the transpiled script ([code], CommonJS). Run: `node <id>.mjs` (or import it in a module Web Worker) – prints JSON.","test":"One test: the actions in steps","suite":"Suite: independent children; pre / after run around each child.","sequence":"Suite run in order: if a child fails, the remaining children are skipped; pre / after run once","script":"Root of a script file: the apps it is for (`appIds`), who published it and when, `data`, run `settings`, `pre` / `after` units run once before / after the whole script, and its `units`. One script file = one BistScript."};
 </script>
 
 <script>
@@ -3128,14 +3298,36 @@ function bistText() {
   if (brokenText != null) return brokenText;
   const j = toJson(), key = JSON.stringify(j);
   if (fileText != null && key === fileTextJson) return fileText;
-  fileText = bistLib.toBist(j, { helpers: fileHelpers, autoHelpers: fromJson && !fileHelpers.length });
+  // Only the changed items are written again; the rest of the file keeps its text
+  let t = null;
+  if (fileText != null) { try { t = bistLib.patchBist(fileText, j, { helpers: fileHelpers }); } catch { t = null; } }
+  fileText = t ?? bistLib.toBist(j, { helpers: fileHelpers, autoHelpers: fromJson && !fileHelpers.length });
   fileTextJson = key;
   return fileText;
 }
-/** Code of the selected item: the whole file for the script, else `pre: [ … ], steps: [ … ], after: [ … ],` */
-function nodeCode(n) {
-  if (n === root) return bistText();
-  return sections(n).map((sec) => `// ${SECTION_NOTE[sec](n)}\n${sec}: ${isScript(n) ? bistLib.unitsToBist(n[sec] ?? [], '', sec.length + 2, fileHelpers) : bistLib.stepsToBist(n[sec] ?? [], '', sec.length + 2, fileHelpers)},\n`).join('');
+/** Path of an item from the script: [['units', 0], ['units', 2]] */
+function pathOf(t) {
+  const go = (n, path) => {
+    if (n === t) return path;
+    for (const [k] of allLists(n)) { const l = n[k] ?? []; for (let i = 0; i < l.length; i++) { const r = go(l[i], [...path, [k, i]]); if (r) return r; } }
+    return null;
+  };
+  return root ? go(root, []) : null;
+}
+const dedent = (code, ind) => code.split('\n').map((l, i) => (i && l.startsWith(ind) ? l.slice(ind.length) : l)).join('\n');
+const reindent = (code, ind) => code.split('\n').map((l, i) => (i && l ? ind + l : l)).join('\n');
+/** Where the code of the selected item is in the file (set by nodeCode): { text, from, to, ind } or { readOnly } */
+let nodeCtx = null;
+/** Code of an item: the whole file for the script, else the text of its own call in the file (dedented) */
+function nodeCode(n, keepCtx = false) {
+  if (n === root) { if (!keepCtx) nodeCtx = null; return bistText(); }
+  const text = bistText(), path = pathOf(n), at = path && bistLib.bistUnitAt(text, path);
+  let ctx, code;
+  if (!at) { ctx = { readOnly: true }; code = '// The code of this item could not be found – open the script (root) to see the whole file'; }
+  else if (at.via) { ctx = { readOnly: true }; code = `// Made by the helper ${at.via.name}(…) – edit it where ${at.via.name} is defined (select the script)\n${dedent(text.slice(at.via.from, at.via.to), at.via.ind)}`; }
+  else { ctx = { text, from: at.from, to: at.to, ind: at.ind }; code = dedent(text.slice(at.from, at.to), at.ind); }
+  if (!keepCtx) nodeCtx = ctx;
+  return code;
 }
 /** Reads the code of an item → { pre, steps, after } (throws with the first problem) */
 function evalNodeCode(code, n) {
@@ -3339,7 +3531,12 @@ function openPlusMenu() { openMenu($('btnPlus'), plusItems()); }
 function select(n) {
   if (!n) return;
   if (sel !== n && !$('findBar').hidden) setTimeout(() => findRefresh(false), 0);
-  if (sel && sel !== n) commitEditor();
+  if (sel && sel !== n) {
+    const num = numberOf(n);
+    commitEditor();
+    // The code of a suite was applied: its children are new objects – take the item with the same number
+    if (n !== root && !numberOf(n) && num) n = nodeByNumber(num);
+  }
   sel = n;
   loadEditor(); renderProps(); renderTree(); renderAnalysis();
 }
@@ -3357,7 +3554,7 @@ let loading = false, readOnly = false;
 function loadEditor(keepCursor = false) {
   loading = true;
   const code = nodeCode(sel), cur = cm.getCursor(), top = cm.getScrollInfo().top;
-  cm.setValue(code); cm.clearHistory(); cm.setOption('readOnly', readOnly);
+  cm.setValue(code); cm.clearHistory(); cm.setOption('readOnly', readOnly || !!nodeCtx?.readOnly);
   codeOf.set(sel, code);
   loading = false;
   stepError = '';
@@ -3365,7 +3562,7 @@ function loadEditor(keepCursor = false) {
   refreshDiagnostics();
   if (keepCursor) { cm.setCursor(cur); cm.scrollTo(null, top); return; }
   const lines = code.split('\n');
-  const at = Math.max(0, lines.findIndex((l) => (sel === root ? /^main\(\)/.test(l) : l.startsWith(sel.type === 'case' ? 'steps:' : 'pre:'))));
+  const at = sel === root ? Math.max(0, lines.findIndex((l) => /^main\(\)/.test(l))) : 0;
   cm.setCursor({ line: at, ch: lines[at].length });
 }
 
@@ -3378,7 +3575,7 @@ function commitEditor() {
   // The script view: the whole file – its tree is replaced, the item numbers stay
   if (sel === root) {
     const r = bistLib.parseBist(code);
-    if (!r.json || r.issues.length) { const i = r.issues[0]; stepError = `Code not applied: line ${i.line}:${i.col}: ${i.message}`; renderAnalysis(); renderTree(); return false; }
+    if (!r.json || r.issues.length) { const i = issuesOf(r)[0]; stepError = `Code not applied: line ${i.line}:${i.col}: ${i.message}`; renderAnalysis(); renderTree(); return false; }
     const was = brokenText != null;
     brokenText = null;
     root = r.json; sel = root;
@@ -3389,21 +3586,28 @@ function commitEditor() {
     if (was) { resetHistory(); $('btnJson').disabled = false; }
     return true;
   }
-  try {
-    const r = evalNodeCode(code, sel);
-    for (const sec of sections(sel)) {
-      if (sec === 'steps') sel.steps = r.steps;
-      else if (r[sec].length) sel[sec] = r[sec]; else delete sel[sec];
-    }
-    codeOf.set(sel, code);
-    stepError = '';
-    changed(false, true); checkProps();
-    return true;
-  } catch (e) {
-    stepError = 'Steps not applied: ' + (e.message ?? e);
-    renderAnalysis(); renderTree();
-    return false;
-  }
+  // An item: its text in the file is replaced, the file is read again
+  const ctx = nodeCtx;
+  if (!ctx || ctx.readOnly) return true;
+  const fail = (i, what) => { stepError = `Code not applied: ${what ? what + ' ' : ''}line ${i.line}:${i.col}: ${i.message}`; renderAnalysis(); renderTree(); return false; };
+  const u = bistLib.parseBistUnit(code, fileHelpers);
+  if (u.issues.length) return fail(u.issues[0]);
+  const text = ctx.text.slice(0, ctx.from) + reindent(code.replace(/\s*[,;]?\s*$/, ''), ctx.ind) + ctx.text.slice(ctx.to);
+  const r = bistLib.parseBist(text);
+  if (!r.json || r.issues.length) return fail(issuesOf(r)[0], 'in the file');
+  const path = pathOf(sel);
+  let nn = r.json;
+  for (const [k, i] of path) nn = nn?.[k]?.[i];
+  if (!nn) { stepError = 'Code not applied: the item is no longer in the file'; renderAnalysis(); renderTree(); return false; }
+  // The same object stays selected: its fields are replaced
+  for (const k of Object.keys(sel)) delete sel[k];
+  Object.assign(sel, nn);
+  fileText = text; fileHelpers = r.helpers; fileTextJson = JSON.stringify(toJson());
+  nodeCode(sel);
+  codeOf.set(sel, code);
+  stepError = '';
+  changed(true, true); renderProps();
+  return true;
 }
 
 // ===== Properties =====
@@ -3589,7 +3793,7 @@ function changed(redraw = true, fromCode = false) {
   clearTimeout(changed.t); changed.t = setTimeout(revalidate, 250);
   scheduleRecord();
   if (redraw) renderTree();
-  if (!fromCode && sel === root && brokenText == null) loadEditor(true);
+  if (!fromCode && sel && brokenText == null) loadEditor(true);
   hostEdit();
 }
 // ===== Text of the file: .bist (Dart subset) or .json (pretty), with the file's own line ending =====
@@ -3603,8 +3807,10 @@ function readFileText(text, name) {
   const t = text.replace(/\r\n/g, '\n');
   if (/\.json$/i.test(name) || /^\s*\{/.test(t)) return { json: JSON.parse(t), helpers: [], text: null, isJson: true };
   const r = bistLib.parseBist(t);
-  return { json: r.issues.length ? null : r.json, helpers: r.helpers, text: t, issues: r.issues, isJson: false };
+  return { json: r.issues.length ? null : r.json, helpers: r.helpers, text: t, issues: issuesOf(r), isJson: false };
 }
+/** Problems of a parse; a file without main() (a library of helpers) has nothing to show as a script */
+const issuesOf = (r) => (r.library ? [{ line: 1, col: 1, from: 0, to: 0, message: bistLib.BIST_LIBRARY_NOTE }] : r.issues);
 // ===== VS Code: the extension sends the file text (load), the page sends back the edited text (edit) =====
 let hostSent = null, hostTimer = 0;
 function hostEdit() {
@@ -3898,7 +4104,7 @@ function runSearch() {
     for (const [label, v] of [['name', n.name], ['id', n.id], ['manual', n.manual]]) {
       if (typeof v === 'string') { re.lastIndex = 0; const m = re.exec(v); if (m && m[0]) hits.push({ kind: label, text: v, ch: m.index, len: m[0].length }); }
     }
-    const code = n === sel ? cm.getValue() : nodeCode(n);
+    const code = n === root || n.type !== 'case' ? '' : n === sel ? cm.getValue() : nodeCode(n, true);
     code.split('\n').forEach((l, i) => {
       re.lastIndex = 0;
       let m;
@@ -4150,9 +4356,8 @@ async function paste() {
 function formatEditor() {
   if (!sel || readOnly || !commitEditor()) return;
   const cur = cm.getCursor();
-  if (sel === root) { fileText = null; fileTextJson = ''; }
-  loading = true; cm.setValue(nodeCode(sel)); loading = false;
-  codeOf.set(sel, cm.getValue());
+  if (sel === root) { fileText = null; fileTextJson = ''; loading = true; cm.setValue(nodeCode(sel)); loading = false; codeOf.set(sel, cm.getValue()); }
+  else if (!nodeCtx?.readOnly) { cm.setValue(bistLib.unitToBist(JSON.parse(JSON.stringify(sel)), fileHelpers)); commitEditor(); }
   cm.setCursor(cur); refreshDiagnostics(); toast('Formatted');
   if (sel === root) hostEdit();
 }
@@ -4161,8 +4366,8 @@ function formatEditor() {
 const helperNames = () => fileHelpers.map((h) => h.name);
 /** Problems of the code in the editor (line / column from 1) */
 function codeIssues(code) {
-  if (sel === root) { const r = bistLib.parseBist(code); if (!r.issues.length) fileHelpersLive = r.helpers; return r.issues; }
-  return bistLib.parseBistSections(code, sectionKinds(sel), fileHelpers).issues;
+  if (sel === root) { const r = bistLib.parseBist(code); if (!r.issues.length) fileHelpersLive = r.helpers; return issuesOf(r); }
+  return nodeCtx?.readOnly ? [] : bistLib.parseBistUnit(code, fileHelpers).issues;
 }
 // Helpers of the file being typed in the script view (suggestions)
 let fileHelpersLive = [];
@@ -4195,7 +4400,7 @@ function bistHint(editor) {
   const doc = editor.getDoc(), src = editor.getValue(), off = doc.indexFromPos(editor.getCursor());
   const ids = []; walkAll(root, (n) => n.id && ids.push(n.id));
   const names = [...new Set([...helperNames(), ...(sel === root ? fileHelpersLive.map((h) => h.name) : [])])];
-  const r = bistLib.bistCompletions(src, off, { helpers: names, ids, sections: sel === root ? undefined : sections(sel) });
+  const r = bistLib.bistCompletions(src, off, { helpers: names, ids, top: sel === root ? undefined : 'units' });
   if (!r || !r.items.length) return null;
   const list = r.items.slice(0, 150).map((it) => ({
     text: it.text, item: it,
@@ -4496,7 +4701,7 @@ Answer in the user's language, briefly.
 - Its tree: BistSuite (children independent; pre/after actions run around EACH child), BistSequence (children run in order, stop on failure; pre/after once), BistCase (a test with steps).
 - Node fields: type ('suite'|'sequence'|'case'), name (required), id (optional, unique in the project, [A-Za-z0-9_.-]; used by runTest('<id>')), data (merged script → suite → case), manual (reason the test can't be automated), writes (true if it creates/changes data), locale, tags, pre, after (actions), steps (unit only), units (groups). No minVersion / maxVersion (removed): conditions go in a pre unit ("check first, act only if missing").
 - Scripts are .bist files written in a small subset of Dart (no variables, loops, if or $x in strings): calls with positional then named arguments, 'strings', r'raw strings', numbers, true / false, lists, {'key': 'value'} maps, // comments, one-line helpers \`login(user, pass) => [input(user, text: 'User'), …];\` and \`main() => script('Name', id: 'x', units: [test('Name', id: 'a', steps: [ … ])]);\`.
-- In the editor each item's code is its sections: \`pre: [ … ], steps: [ … ], after: [ … ],\` (suites have only pre and after; the script's pre / after hold test(…) units).
+- In the editor the script shows the whole file; another item shows its own call \`test('Name', …)\` / \`suite('Name', …)\`. In bist-steps blocks below write the sections \`pre: [ … ], steps: [ … ], after: [ … ],\` (suites have only pre and after; the script's pre / after hold test(…) units).
 - Values may use {{now}}, {{date:+1}}, {{i}}, {{name}} (variables), {{data.key}} (script / suite / case data and the chosen settings), env('key') for app / user / server info, and tc('Group','field') for test data provided by the app (BistProvider.testData, e.g. test accounts). Never write passwords.
 - Find widgets by text (visible text), id (Key), type ('button'|'input'|'text'|'image'), icon (e.g. 'add', 'logout'), route, inside (text of the containing card). Prefer visible text + type.
 

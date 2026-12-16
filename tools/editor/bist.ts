@@ -874,7 +874,8 @@ export function printJson(root: BistScriptNode | BistSuiteNode): void {
 //
 // A `.bist` file is Dart code limited to: calls with positional and named arguments, strings ('…', "…", r'…', '''…'''),
 // numbers, true / false / null, lists [ … ], maps { 'key': value }, // and /* */ comments, one-expression helper functions
-// `name(a, b) => …;` and `main() => script(…);`. No variables, loops, if, `$x` in strings, classes.
+// `name(a, b) => …;` and `main() => script(…);`. No variables, loops, if, `$x` in strings, classes. A file without
+// main() is a library of helpers only (read and checked, nothing to export).
 // `parseBist` reads it straight into the script JSON (no eval), every problem with its line and column; `toBist` writes a
 // script JSON back as a .bist file. The app only ever receives the JSON.
 //
@@ -1197,9 +1198,10 @@ class BistParser {
     if (k.t === 'eof') this.fail('Unexpected end of the file', k);
     this.fail(`Unexpected ${k.v != null ? `"${k.v}"` : `"${k.t}"`}`, k);
   }
-  program(): { helpers: Map<string, BistHelper>; main: BistHelper | null } {
+  /** The file: helper functions and `main() => script(…);` (root = the body of main; null = a library of helpers) */
+  program(): { helpers: Map<string, BistHelper>; root: Ast | null } {
     const helpers = new Map<string, BistHelper>();
-    let main: BistHelper | null = null;
+    let root: Ast | null = null;
     while (this.peek().t !== 'eof') {
       const t = this.peek();
       if (t.t === 'id' && (t.v === 'import' || t.v === 'library' || t.v === 'part')) {
@@ -1227,15 +1229,23 @@ class BistParser {
       const end = this.want(';', '";" at the end of the function').end;
       const h: BistHelper = { name: name.v as string, params, body, pos: name.pos, end };
       if (h.name === 'main') {
-        if (main) this.fail('main() is declared twice', name);
+        if (root) this.fail('main() is declared twice', name);
         if (params.length) this.fail('main() takes no parameters', name);
-        main = h;
+        root = body;
       } else {
         if (helpers.has(h.name)) this.fail(`Function ${h.name} is declared twice`, name);
         helpers.set(h.name, h);
       }
     }
-    return { helpers, main };
+    return { helpers, root };
+  }
+  /** Exactly one expression (the code of one item in BIST Editor), an optional "," or ";" after it */
+  single(): Ast {
+    if (this.peek().t === 'eof') this.fail('Write one test(…), suite(…) or sequence(…)');
+    const a = this.expr();
+    if (this.peek().t === ',' || this.peek().t === ';') this.next();
+    if (this.peek().t !== 'eof') this.fail('Only one item here – the code of one test(…), suite(…) or sequence(…)');
+    return a;
   }
   /** `pre: [ … ], steps: [ … ]` – the code of one item in BIST Editor */
   sections(): { name: string; pos: SrcPos; end: number; value: Ast }[] {
@@ -1255,6 +1265,10 @@ class BistParser {
 
 const kindOf = new WeakMap<object, string>();
 const posOf = new WeakMap<object, { pos: SrcPos; end: number }>();
+/** The call that made a unit / script (its named arguments: the source of pre, units… for writing a node again) */
+const astOf = new WeakMap<object, Ast>();
+/** Units / steps made inside a helper: the helper call in the script that made them */
+const viaOf = new WeakMap<object, { name: string; pos: SrcPos; end: number }>();
 /** Stands for a helper parameter while matching a helper against steps (never in real text: control characters + a tag) */
 const MARK = '\u0001\u0002bist-param-';
 const isMarker = (v: unknown) => typeof v === 'string' && v.startsWith(MARK) && /^\d+$/.test(v.slice(MARK.length));
@@ -1277,6 +1291,7 @@ function closest(word: string, names: string[]): string | null {
 
 class BistEval {
   issues: BistIssue[] = [];
+  via: { name: string; pos: SrcPos; end: number } | null = null;
   constructor(public helpers: Map<string, BistHelper>, public lenient = false) {}
   bad(message: string, n: { pos: SrcPos; end: number }) { if (!this.lenient) this.issues.push(issueAt(message, n.pos, n.end)); }
   ev(n: Ast, env: Record<string, unknown>, depth: number): unknown {
@@ -1316,7 +1331,10 @@ class BistEval {
       if (n.args!.length !== user.params.length) this.bad(`${name} takes ${user.params.length} argument(s) (${user.params.join(', ')}), not ${n.args!.length}`, n);
       const e: Record<string, unknown> = {};
       user.params.forEach((p, i) => (e[p] = n.args![i] ? this.ev(n.args![i], env, depth) : undefined));
-      return this.ev(user.body, e, depth + 1);
+      const outer = this.via === null;
+      if (outer) this.via = { name, pos: n.pos, end: n.end };
+      try { return this.ev(user.body, e, depth + 1); }
+      finally { if (outer) this.via = null; }
     }
     const sig = BIST_SIGNATURES[name];
     if (!sig) {
@@ -1405,6 +1423,8 @@ class BistEval {
     if (name === 'script' && o.units === undefined) this.bad('script needs units: [ … ]', n);
     kindOf.set(o, sig.kind);
     posOf.set(o, { pos: n.pos, end: n.end });
+    if (sig.kind === 'unit' || sig.kind === 'script') astOf.set(o, n);
+    if (this.via) viaOf.set(o, this.via);
     if (sig.kind === 'step' && !this.lenient && this.issues.length === before) this.checkStep(o, n);
     return o;
   }
@@ -1435,7 +1455,12 @@ export interface BistParsed {
   issues: BistIssue[];
   /** Helper functions of the file (toBist reuses them when writing the file back) */
   helpers: BistHelper[];
+  /** No main(): a library of helper functions only – read and checked, but there is no script JSON to export */
+  library?: boolean;
 }
+
+/** What to say about a file without main() */
+export const BIST_LIBRARY_NOTE = 'No main() – a library of helper functions, nothing to export (write main() => script(…); to make a script)';
 
 function syntaxIssue(e: unknown): BistIssue {
   if (e instanceof BistSyntaxError) return issueAt(e.message, e.pos, e.end);
@@ -1451,14 +1476,131 @@ export function parseBist(src: string): BistParsed {
     return { json: null, issues: [syntaxIssue(e)], helpers: [] };
   }
   const helpers = [...prog.helpers.values()];
-  if (!prog.main) return { json: null, issues: [issueAt('Missing main() => script(…);', { line: 1, col: 1, off: 0 }, 1)], helpers };
+  // No main(): a library of helpers (for import later) – checked, nothing to export
+  if (!prog.root) return { json: null, issues: [], helpers, library: true };
   const ev = new BistEval(prog.helpers);
-  const out = ev.ev(prog.main.body, {}, 0);
+  const out = ev.ev(prog.root, {}, 0);
   if (!out || typeof out !== 'object' || kindOf.get(out as object) !== 'script') {
-    if (out !== undefined || !ev.issues.length) ev.bad('main() must return script(…)', prog.main.body);
+    if (out !== undefined || !ev.issues.length) ev.bad('main() must return script(…)', prog.root);
     return { json: null, issues: ev.issues, helpers };
   }
   return { json: out as Json, issues: ev.issues, helpers };
+}
+
+/** Reads the code of one test(…) / suite(…) / sequence(…) (BIST Editor: the code of the selected item) with the file's [helpers] */
+export function parseBistUnit(src: string, helpers: BistHelper[] = []): { json: Json | null; issues: BistIssue[] } {
+  let a: Ast;
+  try {
+    a = new BistParser(lexBist(src)).single();
+  } catch (e) {
+    return { json: null, issues: [syntaxIssue(e)] };
+  }
+  const ev = new BistEval(new Map(helpers.map((h) => [h.name, h])));
+  const out = ev.ev(a, {}, 0);
+  if (!out || typeof out !== 'object' || Array.isArray(out) || kindOf.get(out as object) !== 'unit') {
+    if (out !== undefined || !ev.issues.length) ev.bad('Here the code must be one test(…), suite(…) or sequence(…)', a);
+    return { json: null, issues: ev.issues };
+  }
+  return { json: ev.issues.length ? null : (out as Json), issues: ev.issues };
+}
+
+const lineIndent = (src: string, off: number) => { const s = src.lastIndexOf('\n', off - 1) + 1; return /^[ \t]*/.exec(src.slice(s, off))![0]; };
+
+/** Where a unit of a .bist text is: [path] = [list key, index] pairs from the script (e.g. [['units', 0], ['units', 1]]) */
+export interface BistUnitPlace {
+  /** Offsets of its call test(…) / suite(…) / sequence(…) in the text */
+  from: number;
+  to: number;
+  /** Indentation of the line the call starts on */
+  ind: string;
+  /** Made by a helper: the helper call in the script (edit the helper, not this item) */
+  via: { name: string; from: number; to: number; ind: string } | null;
+}
+let placeCache: { src: string; json: Json | null } = { src: '', json: null };
+export function bistUnitAt(src: string, path: [string, number][]): BistUnitPlace | null {
+  if (placeCache.src !== src || !placeCache.json) { const r = parseBist(src); placeCache = { src, json: r.issues.length ? null : r.json }; }
+  let o: unknown = placeCache.json;
+  for (const [k, i] of path) o = o && Array.isArray((o as Json)[k]) ? ((o as Json)[k] as unknown[])[i] : undefined;
+  if (!o || typeof o !== 'object') return null;
+  const p = posOf.get(o as object), v = viaOf.get(o as object);
+  if (!p) return null;
+  return { from: p.pos.off, to: p.end, ind: lineIndent(src, p.pos.off), via: v ? { name: v.name, from: v.pos.off, to: v.end, ind: lineIndent(src, v.pos.off) } : null };
+}
+
+/**
+ * The .bist text [src] changed to hold [json]: only the items whose own fields changed are written again (their lists of
+ * steps / units that did not change keep their text, comments and helper calls); the rest of the file stays as it is.
+ * null when that is not possible (the file has errors, an item made by a helper changed…) – then write the file with toBist.
+ */
+export function patchBist(src: string, json: Json, options: { helpers?: BistHelper[] } = {}): string | null {
+  const r = parseBist(src);
+  if (!r.json || r.issues.length) return null;
+  const neu = migrate(json);
+  if (jsonEquals(r.json, neu)) return src;
+  const w = new BistWriter(helperTemplates(options.helpers ?? r.helpers));
+  const edits: { from: number; to: number; text: string }[] = [];
+  const kids = (o: Json, script: boolean) => (script ? ['pre', 'units', 'after'] : o.type === 'case' ? [] : ['units']);
+  const head = (o: Json, keys: string[]) => { const h: Json = {}; for (const [k, v] of Object.entries(o)) if (!keys.includes(k)) h[k] = v; return h; };
+  const diff = (old: Json, now: Json, script: boolean): boolean => {
+    if (jsonEquals(old, now)) return true;
+    const keys = kids(old, script);
+    const same = old.type === now.type && jsonEquals(head(old, keys), head(now, keys)) && keys.every((k) => ((old[k] as Json[]) ?? []).length === ((now[k] as Json[]) ?? []).length);
+    if (same) {
+      return keys.every((k) => ((old[k] as Json[]) ?? []).every((x, i) => diff(x, (now[k] as Json[])[i], false)));
+    }
+    const e = rewrite(old, now, script);
+    if (!e) return false;
+    edits.push(e);
+    return true;
+  };
+  const rewrite = (old: Json, now: Json, script: boolean): { from: number; to: number; text: string } | null => {
+    const ast = astOf.get(old);
+    if (!ast || viaOf.has(old)) return null;
+    const doc = script ? w.script(now) : w.unit(now, '');
+    if (doc.t !== 'call') return null;
+    // Text kept as it is: [ind] = indentation of the line it starts on (its next lines are indented from there)
+    const raws: { text: string; ind: string }[] = [];
+    const raw = (a: Ast): Doc => { raws.push({ text: src.slice(a.pos.off, a.end), ind: lineIndent(src, a.pos.off) }); return { t: 'atom', s: `\u0003${raws.length - 1}\u0003` }; };
+    const unitKeys = script ? ['pre', 'units', 'after'] : ['units'];
+    for (const arg of doc.args) {
+      if (!arg.name) continue;
+      const k = arg.name, src0 = ast.named!.find((x) => x.name === k)?.value;
+      if (!src0 || old[k] === undefined) continue;
+      if (jsonEquals(old[k], now[k])) { arg.v = raw(src0); continue; }
+      // A list of units that changed: units that are the same keep their text (moved, added, deleted units)
+      if (unitKeys.includes(k) && src0.k === 'list' && arg.v.t === 'list') {
+        const olds = old[k] as Json[], used = new Set<number>(), made = arg.v.items;
+        arg.v = {
+          t: 'list',
+          force: true,
+          items: (now[k] as Json[]).map((u, i) => {
+            const j = olds.findIndex((x, jj) => !used.has(jj) && !viaOf.has(x) && jsonEquals(x, u));
+            const a = j >= 0 ? src0.items!.find((it) => it.pos.off === posOf.get(olds[j])?.pos.off && it.k === 'call') : undefined;
+            if (a) { used.add(j); return raw(a); }
+            return made[i];
+          }),
+        };
+      }
+    }
+    const ind = lineIndent(src, ast.pos.off);
+    let text = renderDoc(doc, ast.pos.col - 1, ind);
+    const lineStart = src.lastIndexOf('\n', ast.pos.off - 1) + 1;
+    const prefix = src.slice(lineStart, ast.pos.off);
+    // Raw text back, re-indented for the line it lands on
+    for (let i = 0; i < raws.length; i++) {
+      const m = `\u0003${i}\u0003`, at = text.indexOf(m);
+      const full = prefix + text.slice(0, at), newInd = /^[ \t]*/.exec(full.slice(full.lastIndexOf('\n') + 1))![0];
+      const { text: t, ind: oldInd } = raws[i];
+      const moved = t.split('\n').map((l, k) => (k && l ? newInd + (l.startsWith(oldInd) ? l.slice(oldInd.length) : l.replace(/^[ \t]*/, '')) : l)).join('\n');
+      text = text.slice(0, at) + moved + text.slice(at + m.length);
+    }
+    return { from: ast.pos.off, to: ast.end, text };
+  };
+  if (!diff(r.json, neu, true)) return null;
+  let out = src;
+  for (const e of edits.sort((a, b) => b.from - a.from)) out = out.slice(0, e.from) + e.text + out.slice(e.to);
+  const check = parseBist(out);
+  return check.json && !check.issues.length && jsonEquals(check.json, neu) ? out : null;
 }
 
 /** Position (line, column, offsets) in the .bist text of each unit / step of the last parse – for jumping from the tree to the code */
@@ -1844,6 +1986,11 @@ export function stepsToBist(steps: Json[], ind = '', col = ind.length, helpers: 
   return renderDoc(new BistWriter(helperTemplates(helpers)).steps(steps, 'steps'), col, ind);
 }
 
+/** One unit as .bist code (BIST Editor: Format of the selected item) */
+export function unitToBist(unit: Json, helpers: BistHelper[] = []): string {
+  return renderDoc(new BistWriter(helperTemplates(helpers)).unit(unit, '1'), 0, '');
+}
+
 /** Units of a list as .bist code (the script's pre / after in BIST Editor) */
 export function unitsToBist(units: Json[], ind = '', col = ind.length, helpers: BistHelper[] = []): string {
   const w = new BistWriter(helperTemplates(helpers));
@@ -1962,7 +2109,7 @@ export function bistSignatureText(name: string): string {
  * list of steps, test / suite / sequence in units, parameter names inside a call, constants (WidgetType.button), true /
  * false, ids in runTest('…'). Returns the range the suggestion replaces.
  */
-export function bistCompletions(src: string, offset: number, o: { helpers?: string[]; ids?: string[]; sections?: string[] } = {}): { from: number; to: number; items: BistCompletion[] } | null {
+export function bistCompletions(src: string, offset: number, o: { helpers?: string[]; ids?: string[]; sections?: string[]; top?: 'units' } = {}): { from: number; to: number; items: BistCompletion[] } | null {
   const ctx = scanContext(src, offset);
   if (ctx.comment) return null;
   const f = ctx.top;
@@ -2000,6 +2147,7 @@ export function bistCompletions(src: string, offset: number, o: { helpers?: stri
   };
   if (f.ch === 'top') {
     if (o.sections) return last === ':' ? done(valuesOf(f.curKey === 'units' ? 'units' : 'steps')) : done(o.sections.filter((s) => !f.named.includes(s)).map((s) => ({ text: s, kind: 'section' })));
+    if (o.top === 'units') return done(units());
     if (last === '>' && before.endsWith('=>')) return done([...commands(), { text: 'script', kind: 'unit', detail: bistSignatureText('script') }]);
     return null;
   }
@@ -2251,6 +2399,7 @@ async function main(argv: string[]): Promise<number> {
     const r = parseBist(text);
     if (r.issues.length) errors.push(r.issues.map((i) => `${f}:${i.line}:${i.col}: ${i.message}`).join('\n'));
     else if (r.json) add(f, r.json);
+    else if (r.library) console.log(`${f}: ${BIST_LIBRARY_NOTE}`);
   }
 
   // .ts (old way of writing scripts): type check, run, read the printed JSON – needs the typescript package

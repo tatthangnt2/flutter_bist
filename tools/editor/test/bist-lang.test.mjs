@@ -132,7 +132,8 @@ describe('errors have line:column', () => {
     ['a step among units', `main() => script('S', id: 's', units: [nav('/a')]);`, /units must only contain .* nav\(…\) is a step/],
     ['suite without units', `main() => script('S', id: 's', units: [suite('A')]);`, /suite needs units/],
     ['variables are not supported', `var x = 1;\n${wrap(`nav('/a')`)}`, /./],
-    ['no main', `f() => [];`, /Missing main\(\)/],
+    ['main() returns something else', `main() => test('c', id: 'c', steps: []);`, /main\(\) must return script/],
+    ['a library with a syntax error', `f() => [tap('x');`, /Expected/],
     ['onError inside onError', wrap(`tap('x', onError: [tap('y', onError: [back()])])`), /one level only/],
     ['rules of the command (validateStep)', wrap(`pickFile('ftp://x')`), /url must start with https:\/\//],
   ];
@@ -172,6 +173,120 @@ describe('units and script', () => {
     assert.equal(r.json.units[0].units[0].type, 'case');
     assert.deepEqual(validate(r.json), []);
     roundTrip(r.json);
+  });
+});
+
+describe('main() and libraries', () => {
+  test('helpers before and after main()', () => {
+    const src = `go() => nav('/a');\nmain() => script('S', id: 's', units: [test('c', id: 'c', steps: [go(), back2()])]);\nback2() => back();\n`;
+    const r = parseBist(src);
+    assert.deepEqual(r.issues, []);
+    assert.deepEqual(stepsOf(r.json).map((x) => x.cmd), ['nav', 'back']);
+  });
+  test('main() twice', () => {
+    const b = `main() => script('S', id: 's', units: []);`;
+    const i = parseBist(`${b}\n${b}`).issues[0];
+    assert.match(i.message, /main\(\) is declared twice/);
+    assert.equal(i.line, 2);
+  });
+  test('a file without main() is a library of helpers: read and checked, nothing to export', () => {
+    const r = parseBist(`// shared steps\nlogin(u, p) => [input(u, text: 'User'), input(p, text: 'Pass')];\nout() => tap('Sign out');\n`);
+    assert.deepEqual(r.issues, []);
+    assert.equal(r.json, null);
+    assert.equal(r.library, true);
+    assert.deepEqual(r.helpers.map((h) => h.name), ['login', 'out']);
+    assert.match(m.BIST_LIBRARY_NOTE, /No main\(\)/);
+  });
+  test('toBist writes main() => script(…);', () => {
+    const text = toBist(parseBist(`main() => script('S', id: 's', units: [test('c', id: 'c', steps: [nav('/a')])]);`).json);
+    assert.match(text, /^main\(\) => script\(/m);
+    assert.match(text, /\);\n?$/);
+  });
+});
+
+describe('code of one item', () => {
+  const src = `// file
+login(u, p) => [input(u, text: 'User'), input(p, text: 'Pass')];
+main() => script('S', id: 's', units: [
+  suite('Login', id: 'login', pre: [nav('/login')], units: [
+    // empty fields
+    test('Empty', id: 'empty', steps: [
+      login('', ''),
+      tap('Sign in'), // press
+    ]),
+    test('Ok', id: 'ok', steps: [login('a', 'b')]),
+  ]),
+  made('X'),
+]);
+made(n) => test(n, id: 'm', steps: [back()]);
+`;
+  test('parseBistUnit reads one item with the helpers of the file', () => {
+    const { helpers } = parseBist(src);
+    const r = m.parseBistUnit(`test('Empty', id: 'empty', steps: [login('', '')]),`, helpers);
+    assert.deepEqual(r.issues, []);
+    assert.equal(r.json.steps.length, 2);
+    assert.match(m.parseBistUnit(`nav('/a')`, helpers).issues[0].message, /test\(…\), suite\(…\) or sequence/);
+    assert.match(m.parseBistUnit(`test('a', steps: []), test('b', steps: [])`, helpers).issues[0].message, /Only one item/);
+  });
+  test('bistUnitAt gives the text of the item, comments and helper calls kept', () => {
+    const p = m.bistUnitAt(src, [['units', 0], ['units', 0]]);
+    const text = src.slice(p.from, p.to);
+    assert.match(text, /^test\('Empty'/);
+    assert.match(text, /login\('', ''\)/);
+    assert.match(text, /\/\/ press/);
+    assert.equal(p.ind, '    ');
+    assert.equal(p.via, null);
+    assert.match(src.slice(m.bistUnitAt(src, [['units', 0]]).from), /^suite\('Login'/);
+  });
+  test('an item made by a helper points at the helper call', () => {
+    const p = m.bistUnitAt(src, [['units', 1]]);
+    assert.equal(p.via.name, 'made');
+    assert.equal(src.slice(p.via.from, p.via.to), "made('X')");
+  });
+  const json = () => JSON.parse(JSON.stringify(parseBist(src).json));
+  const outside = (a, b, from, to) => { assert.equal(b.slice(0, from), a.slice(0, from)); assert.equal(b.slice(b.length - (a.length - to)), a.slice(to)); };
+  test('patchBist: renaming an item changes only its first line', () => {
+    const j = json();
+    j.units[0].units[0].name = 'Empty fields';
+    const out = m.patchBist(src, j);
+    assert.ok(out);
+    assert.equal(out, src.replace("test('Empty',", "test('Empty fields',"));
+  });
+  test('patchBist: steps changed – only that item is written again, the rest is the same byte for byte', () => {
+    const j = json();
+    j.units[0].units[1].steps.push({ cmd: 'back' });
+    const out = m.patchBist(src, j);
+    assert.ok(out);
+    const p = m.bistUnitAt(src, [['units', 0], ['units', 1]]);
+    outside(src, out, p.from, p.to);
+    assert.ok(jsonEquals(parseBist(out).json, j));
+  });
+  test('patchBist: moving, adding, deleting items keeps the text of the others', () => {
+    const j = json();
+    const s = j.units[0].units;
+    s.reverse();
+    s.push({ type: 'case', id: 'new', name: 'New', steps: [{ cmd: 'back' }] });
+    const out = m.patchBist(src, j);
+    assert.ok(out);
+    assert.match(out, /\/\/ press/);
+    assert.match(out, /login\('', ''\)/);
+    assert.ok(jsonEquals(parseBist(out).json, j));
+    s.splice(0, 1);
+    const out2 = m.patchBist(src, j);
+    assert.ok(jsonEquals(parseBist(out2).json, j));
+    assert.match(out2, /\/\/ press/);
+  });
+  test('patchBist: an item made by a helper that changed cannot be patched', () => {
+    const j = json();
+    j.units[1].name = 'Y';
+    assert.equal(m.patchBist(src, j), null);
+  });
+  test('completions for the code of an item', () => {
+    const at = (code, o) => m.bistCompletions(code, code.length, o)?.items.map((x) => x.text) ?? [];
+    assert.ok(at('', { top: 'units' }).includes('suite'));
+    assert.ok(at('', { top: 'units' }).includes('test'));
+    assert.ok(at('main() => ', {}).includes('script'));
+    assert.ok(at(`test('a', steps: [`, { top: 'units' }).includes('tap'));
   });
 });
 

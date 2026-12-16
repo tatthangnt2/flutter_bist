@@ -498,9 +498,42 @@ export interface BistParsed {
     issues: BistIssue[];
     /** Helper functions of the file (toBist reuses them when writing the file back) */
     helpers: BistHelper[];
+    /** No main(): a library of helper functions only – read and checked, but there is no script JSON to export */
+    library?: boolean;
 }
+/** What to say about a file without main() */
+export declare const BIST_LIBRARY_NOTE = "No main() \u2013 a library of helper functions, nothing to export (write main() => script(\u2026); to make a script)";
 /** Reads a .bist file (Dart subset) into the script JSON – no code is run. */
 export declare function parseBist(src: string): BistParsed;
+/** Reads the code of one test(…) / suite(…) / sequence(…) (BIST Editor: the code of the selected item) with the file's [helpers] */
+export declare function parseBistUnit(src: string, helpers?: BistHelper[]): {
+    json: Json | null;
+    issues: BistIssue[];
+};
+/** Where a unit of a .bist text is: [path] = [list key, index] pairs from the script (e.g. [['units', 0], ['units', 1]]) */
+export interface BistUnitPlace {
+    /** Offsets of its call test(…) / suite(…) / sequence(…) in the text */
+    from: number;
+    to: number;
+    /** Indentation of the line the call starts on */
+    ind: string;
+    /** Made by a helper: the helper call in the script (edit the helper, not this item) */
+    via: {
+        name: string;
+        from: number;
+        to: number;
+        ind: string;
+    } | null;
+}
+export declare function bistUnitAt(src: string, path: [string, number][]): BistUnitPlace | null;
+/**
+ * The .bist text [src] changed to hold [json]: only the items whose own fields changed are written again (their lists of
+ * steps / units that did not change keep their text, comments and helper calls); the rest of the file stays as it is.
+ * null when that is not possible (the file has errors, an item made by a helper changed…) – then write the file with toBist.
+ */
+export declare function patchBist(src: string, json: Json, options?: {
+    helpers?: BistHelper[];
+}): string | null;
 /** Position (line, column, offsets) in the .bist text of each unit / step of the last parse – for jumping from the tree to the code */
 export declare function bistPosition(o: object): {
     line: number;
@@ -535,6 +568,8 @@ export interface ToBistOptions {
 export declare function toBist(json: Json, options?: ToBistOptions): string;
 /** The steps of one list as .bist code (BIST Editor: the code of an item); [ind] = indentation of the line; runs made by [helpers] are written as their calls */
 export declare function stepsToBist(steps: Json[], ind?: string, col?: number, helpers?: BistHelper[]): string;
+/** One unit as .bist code (BIST Editor: Format of the selected item) */
+export declare function unitToBist(unit: Json, helpers?: BistHelper[]): string;
 /** Units of a list as .bist code (the script's pre / after in BIST Editor) */
 export declare function unitsToBist(units: Json[], ind?: string, col?: number, helpers?: BistHelper[]): string;
 /** One suggestion while typing */
@@ -557,6 +592,7 @@ export declare function bistCompletions(src: string, offset: number, o?: {
     helpers?: string[];
     ids?: string[];
     sections?: string[];
+    top?: 'units';
 }): {
     from: number;
     to: number;

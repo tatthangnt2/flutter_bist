@@ -7,12 +7,13 @@
 <!--
   BIST Editor. Double-click to open in Chrome / Edge (file://),
   no web server, no Node needed. Needs network access to load CodeMirror from cdnjs (the zip from `npm run zip` works offline).
-  - A .bist file = one BistScript (schema 5) written in a small subset of Dart: `main() => script('Name', id: 'x', units: [ … ]);`.
+  - A .bist file = one BistScript (schema 5) written in a small subset of Dart: `main() => script('Name', id: 'x', units: [ … ]);` (a file without main() is a library of helpers, nothing to export).
     It is read by bist.ts `parseBist` (no code is run). The app reads the .json exported from it (`node bin/bist.mjs`,
     or "Save JSON for the app"). A .json script opens too, and is saved as pretty JSON. Old files (root BistSuite /
     BistSequence, schema 4; .bist holding JSON) are converted when opened (bist.ts `migrate`).
-  - Left: project tree (name, id). Center: the code – the whole file when the script (root) is selected, else the sections of
-    the selected item: `pre: [ … ], steps: [ … ], after: [ … ],`. Right: properties. Bottom: Analysis (errors, warnings).
+  - Left: project tree (name, id). Center: the code – the whole file when the script (root) is selected, else the text of
+    the selected item's own call in the file (`suite('Login', …)`, comments and helper calls kept); editing it replaces only
+    that text. Right: properties (they rewrite only that item). Bottom: Analysis (errors, warnings).
   - Inside VS Code (tools/editor/vscode) the page talks to the extension: it gets the file text, sends the edited text back.
   The bist.ts library is embedded below as JavaScript (source in tools/editor; run `npm run build` there after editing bist.ts or this file).
 -->
@@ -645,14 +646,36 @@ function bistText() {
   if (brokenText != null) return brokenText;
   const j = toJson(), key = JSON.stringify(j);
   if (fileText != null && key === fileTextJson) return fileText;
-  fileText = bistLib.toBist(j, { helpers: fileHelpers, autoHelpers: fromJson && !fileHelpers.length });
+  // Only the changed items are written again; the rest of the file keeps its text
+  let t = null;
+  if (fileText != null) { try { t = bistLib.patchBist(fileText, j, { helpers: fileHelpers }); } catch { t = null; } }
+  fileText = t ?? bistLib.toBist(j, { helpers: fileHelpers, autoHelpers: fromJson && !fileHelpers.length });
   fileTextJson = key;
   return fileText;
 }
-/** Code of the selected item: the whole file for the script, else `pre: [ … ], steps: [ … ], after: [ … ],` */
-function nodeCode(n) {
-  if (n === root) return bistText();
-  return sections(n).map((sec) => `// ${SECTION_NOTE[sec](n)}\n${sec}: ${isScript(n) ? bistLib.unitsToBist(n[sec] ?? [], '', sec.length + 2, fileHelpers) : bistLib.stepsToBist(n[sec] ?? [], '', sec.length + 2, fileHelpers)},\n`).join('');
+/** Path of an item from the script: [['units', 0], ['units', 2]] */
+function pathOf(t) {
+  const go = (n, path) => {
+    if (n === t) return path;
+    for (const [k] of allLists(n)) { const l = n[k] ?? []; for (let i = 0; i < l.length; i++) { const r = go(l[i], [...path, [k, i]]); if (r) return r; } }
+    return null;
+  };
+  return root ? go(root, []) : null;
+}
+const dedent = (code, ind) => code.split('\n').map((l, i) => (i && l.startsWith(ind) ? l.slice(ind.length) : l)).join('\n');
+const reindent = (code, ind) => code.split('\n').map((l, i) => (i && l ? ind + l : l)).join('\n');
+/** Where the code of the selected item is in the file (set by nodeCode): { text, from, to, ind } or { readOnly } */
+let nodeCtx = null;
+/** Code of an item: the whole file for the script, else the text of its own call in the file (dedented) */
+function nodeCode(n, keepCtx = false) {
+  if (n === root) { if (!keepCtx) nodeCtx = null; return bistText(); }
+  const text = bistText(), path = pathOf(n), at = path && bistLib.bistUnitAt(text, path);
+  let ctx, code;
+  if (!at) { ctx = { readOnly: true }; code = '// The code of this item could not be found – open the script (root) to see the whole file'; }
+  else if (at.via) { ctx = { readOnly: true }; code = `// Made by the helper ${at.via.name}(…) – edit it where ${at.via.name} is defined (select the script)\n${dedent(text.slice(at.via.from, at.via.to), at.via.ind)}`; }
+  else { ctx = { text, from: at.from, to: at.to, ind: at.ind }; code = dedent(text.slice(at.from, at.to), at.ind); }
+  if (!keepCtx) nodeCtx = ctx;
+  return code;
 }
 /** Reads the code of an item → { pre, steps, after } (throws with the first problem) */
 function evalNodeCode(code, n) {
@@ -856,7 +879,12 @@ function openPlusMenu() { openMenu($('btnPlus'), plusItems()); }
 function select(n) {
   if (!n) return;
   if (sel !== n && !$('findBar').hidden) setTimeout(() => findRefresh(false), 0);
-  if (sel && sel !== n) commitEditor();
+  if (sel && sel !== n) {
+    const num = numberOf(n);
+    commitEditor();
+    // The code of a suite was applied: its children are new objects – take the item with the same number
+    if (n !== root && !numberOf(n) && num) n = nodeByNumber(num);
+  }
   sel = n;
   loadEditor(); renderProps(); renderTree(); renderAnalysis();
 }
@@ -874,7 +902,7 @@ let loading = false, readOnly = false;
 function loadEditor(keepCursor = false) {
   loading = true;
   const code = nodeCode(sel), cur = cm.getCursor(), top = cm.getScrollInfo().top;
-  cm.setValue(code); cm.clearHistory(); cm.setOption('readOnly', readOnly);
+  cm.setValue(code); cm.clearHistory(); cm.setOption('readOnly', readOnly || !!nodeCtx?.readOnly);
   codeOf.set(sel, code);
   loading = false;
   stepError = '';
@@ -882,7 +910,7 @@ function loadEditor(keepCursor = false) {
   refreshDiagnostics();
   if (keepCursor) { cm.setCursor(cur); cm.scrollTo(null, top); return; }
   const lines = code.split('\n');
-  const at = Math.max(0, lines.findIndex((l) => (sel === root ? /^main\(\)/.test(l) : l.startsWith(sel.type === 'case' ? 'steps:' : 'pre:'))));
+  const at = sel === root ? Math.max(0, lines.findIndex((l) => /^main\(\)/.test(l))) : 0;
   cm.setCursor({ line: at, ch: lines[at].length });
 }
 
@@ -895,7 +923,7 @@ function commitEditor() {
   // The script view: the whole file – its tree is replaced, the item numbers stay
   if (sel === root) {
     const r = bistLib.parseBist(code);
-    if (!r.json || r.issues.length) { const i = r.issues[0]; stepError = `Code not applied: line ${i.line}:${i.col}: ${i.message}`; renderAnalysis(); renderTree(); return false; }
+    if (!r.json || r.issues.length) { const i = issuesOf(r)[0]; stepError = `Code not applied: line ${i.line}:${i.col}: ${i.message}`; renderAnalysis(); renderTree(); return false; }
     const was = brokenText != null;
     brokenText = null;
     root = r.json; sel = root;
@@ -906,21 +934,28 @@ function commitEditor() {
     if (was) { resetHistory(); $('btnJson').disabled = false; }
     return true;
   }
-  try {
-    const r = evalNodeCode(code, sel);
-    for (const sec of sections(sel)) {
-      if (sec === 'steps') sel.steps = r.steps;
-      else if (r[sec].length) sel[sec] = r[sec]; else delete sel[sec];
-    }
-    codeOf.set(sel, code);
-    stepError = '';
-    changed(false, true); checkProps();
-    return true;
-  } catch (e) {
-    stepError = 'Steps not applied: ' + (e.message ?? e);
-    renderAnalysis(); renderTree();
-    return false;
-  }
+  // An item: its text in the file is replaced, the file is read again
+  const ctx = nodeCtx;
+  if (!ctx || ctx.readOnly) return true;
+  const fail = (i, what) => { stepError = `Code not applied: ${what ? what + ' ' : ''}line ${i.line}:${i.col}: ${i.message}`; renderAnalysis(); renderTree(); return false; };
+  const u = bistLib.parseBistUnit(code, fileHelpers);
+  if (u.issues.length) return fail(u.issues[0]);
+  const text = ctx.text.slice(0, ctx.from) + reindent(code.replace(/\s*[,;]?\s*$/, ''), ctx.ind) + ctx.text.slice(ctx.to);
+  const r = bistLib.parseBist(text);
+  if (!r.json || r.issues.length) return fail(issuesOf(r)[0], 'in the file');
+  const path = pathOf(sel);
+  let nn = r.json;
+  for (const [k, i] of path) nn = nn?.[k]?.[i];
+  if (!nn) { stepError = 'Code not applied: the item is no longer in the file'; renderAnalysis(); renderTree(); return false; }
+  // The same object stays selected: its fields are replaced
+  for (const k of Object.keys(sel)) delete sel[k];
+  Object.assign(sel, nn);
+  fileText = text; fileHelpers = r.helpers; fileTextJson = JSON.stringify(toJson());
+  nodeCode(sel);
+  codeOf.set(sel, code);
+  stepError = '';
+  changed(true, true); renderProps();
+  return true;
 }
 
 // ===== Properties =====
@@ -1106,7 +1141,7 @@ function changed(redraw = true, fromCode = false) {
   clearTimeout(changed.t); changed.t = setTimeout(revalidate, 250);
   scheduleRecord();
   if (redraw) renderTree();
-  if (!fromCode && sel === root && brokenText == null) loadEditor(true);
+  if (!fromCode && sel && brokenText == null) loadEditor(true);
   hostEdit();
 }
 // ===== Text of the file: .bist (Dart subset) or .json (pretty), with the file's own line ending =====
@@ -1120,8 +1155,10 @@ function readFileText(text, name) {
   const t = text.replace(/\r\n/g, '\n');
   if (/\.json$/i.test(name) || /^\s*\{/.test(t)) return { json: JSON.parse(t), helpers: [], text: null, isJson: true };
   const r = bistLib.parseBist(t);
-  return { json: r.issues.length ? null : r.json, helpers: r.helpers, text: t, issues: r.issues, isJson: false };
+  return { json: r.issues.length ? null : r.json, helpers: r.helpers, text: t, issues: issuesOf(r), isJson: false };
 }
+/** Problems of a parse; a file without main() (a library of helpers) has nothing to show as a script */
+const issuesOf = (r) => (r.library ? [{ line: 1, col: 1, from: 0, to: 0, message: bistLib.BIST_LIBRARY_NOTE }] : r.issues);
 // ===== VS Code: the extension sends the file text (load), the page sends back the edited text (edit) =====
 let hostSent = null, hostTimer = 0;
 function hostEdit() {
@@ -1415,7 +1452,7 @@ function runSearch() {
     for (const [label, v] of [['name', n.name], ['id', n.id], ['manual', n.manual]]) {
       if (typeof v === 'string') { re.lastIndex = 0; const m = re.exec(v); if (m && m[0]) hits.push({ kind: label, text: v, ch: m.index, len: m[0].length }); }
     }
-    const code = n === sel ? cm.getValue() : nodeCode(n);
+    const code = n === root || n.type !== 'case' ? '' : n === sel ? cm.getValue() : nodeCode(n, true);
     code.split('\n').forEach((l, i) => {
       re.lastIndex = 0;
       let m;
@@ -1667,9 +1704,8 @@ async function paste() {
 function formatEditor() {
   if (!sel || readOnly || !commitEditor()) return;
   const cur = cm.getCursor();
-  if (sel === root) { fileText = null; fileTextJson = ''; }
-  loading = true; cm.setValue(nodeCode(sel)); loading = false;
-  codeOf.set(sel, cm.getValue());
+  if (sel === root) { fileText = null; fileTextJson = ''; loading = true; cm.setValue(nodeCode(sel)); loading = false; codeOf.set(sel, cm.getValue()); }
+  else if (!nodeCtx?.readOnly) { cm.setValue(bistLib.unitToBist(JSON.parse(JSON.stringify(sel)), fileHelpers)); commitEditor(); }
   cm.setCursor(cur); refreshDiagnostics(); toast('Formatted');
   if (sel === root) hostEdit();
 }
@@ -1678,8 +1714,8 @@ function formatEditor() {
 const helperNames = () => fileHelpers.map((h) => h.name);
 /** Problems of the code in the editor (line / column from 1) */
 function codeIssues(code) {
-  if (sel === root) { const r = bistLib.parseBist(code); if (!r.issues.length) fileHelpersLive = r.helpers; return r.issues; }
-  return bistLib.parseBistSections(code, sectionKinds(sel), fileHelpers).issues;
+  if (sel === root) { const r = bistLib.parseBist(code); if (!r.issues.length) fileHelpersLive = r.helpers; return issuesOf(r); }
+  return nodeCtx?.readOnly ? [] : bistLib.parseBistUnit(code, fileHelpers).issues;
 }
 // Helpers of the file being typed in the script view (suggestions)
 let fileHelpersLive = [];
@@ -1712,7 +1748,7 @@ function bistHint(editor) {
   const doc = editor.getDoc(), src = editor.getValue(), off = doc.indexFromPos(editor.getCursor());
   const ids = []; walkAll(root, (n) => n.id && ids.push(n.id));
   const names = [...new Set([...helperNames(), ...(sel === root ? fileHelpersLive.map((h) => h.name) : [])])];
-  const r = bistLib.bistCompletions(src, off, { helpers: names, ids, sections: sel === root ? undefined : sections(sel) });
+  const r = bistLib.bistCompletions(src, off, { helpers: names, ids, top: sel === root ? undefined : 'units' });
   if (!r || !r.items.length) return null;
   const list = r.items.slice(0, 150).map((it) => ({
     text: it.text, item: it,
@@ -2013,7 +2049,7 @@ Answer in the user's language, briefly.
 - Its tree: BistSuite (children independent; pre/after actions run around EACH child), BistSequence (children run in order, stop on failure; pre/after once), BistCase (a test with steps).
 - Node fields: type ('suite'|'sequence'|'case'), name (required), id (optional, unique in the project, [A-Za-z0-9_.-]; used by runTest('<id>')), data (merged script → suite → case), manual (reason the test can't be automated), writes (true if it creates/changes data), locale, tags, pre, after (actions), steps (unit only), units (groups). No minVersion / maxVersion (removed): conditions go in a pre unit ("check first, act only if missing").
 - Scripts are .bist files written in a small subset of Dart (no variables, loops, if or $x in strings): calls with positional then named arguments, 'strings', r'raw strings', numbers, true / false, lists, {'key': 'value'} maps, // comments, one-line helpers \`login(user, pass) => [input(user, text: 'User'), …];\` and \`main() => script('Name', id: 'x', units: [test('Name', id: 'a', steps: [ … ])]);\`.
-- In the editor each item's code is its sections: \`pre: [ … ], steps: [ … ], after: [ … ],\` (suites have only pre and after; the script's pre / after hold test(…) units).
+- In the editor the script shows the whole file; another item shows its own call \`test('Name', …)\` / \`suite('Name', …)\`. In bist-steps blocks below write the sections \`pre: [ … ], steps: [ … ], after: [ … ],\` (suites have only pre and after; the script's pre / after hold test(…) units).
 - Values may use {{now}}, {{date:+1}}, {{i}}, {{name}} (variables), {{data.key}} (script / suite / case data and the chosen settings), env('key') for app / user / server info, and tc('Group','field') for test data provided by the app (BistProvider.testData, e.g. test accounts). Never write passwords.
 - Find widgets by text (visible text), id (Key), type ('button'|'input'|'text'|'image'), icon (e.g. 'add', 'logout'), route, inside (text of the containing card). Prefer visible text + type.
 
