@@ -244,6 +244,25 @@ with **Open With… → BIST Editor (JSON script)**. Edits go into the VS Code d
 
 <img src="images/bist-vscode.png" alt="VS Code with demo.bist open in BIST Editor, dark theme: the tree, the code and the properties side by side" width="800">
 
+**Desktop app (Windows, macOS).** `tools/editor/desktop` is BIST Editor as an app of its own (Tauri 2; the same page,
+no internet needed). One window per file: **File → Open…**, **Save**, **Save As…** and **Save JSON for the App…** use
+the system's file dialogs and write straight to the file; the window title shows ● while there are unsaved changes, and
+closing the window or quitting asks first. `.bist` files open in it with a double click, a second file opens in the
+running app (a new window), the program with a file after it opens that file from the command line (Windows:
+`"<install folder>\BIST Editor.exe" a.bist`; macOS: `open -a "BIST Editor" a.bist`), and files dropped on a window open
+too. Light or dark follows the system.
+
+- **Install.** The GitHub Actions workflow `desktop` builds the Windows installer (`BIST Editor_<version>_x64-setup.exe`,
+  and a `.msi`) and the macOS disk image (`BIST Editor_<version>_universal.dmg`, Apple silicon and Intel); download
+  them with `gh run download <run id> -R tatthangnt2/flutter_bist`. On a Mac: `npm run build` in `tools/editor`, then
+  `npm ci && npx tauri build --bundles app,dmg` in `tools/editor/desktop` (Rust needed).
+- **Not signed yet.** Windows shows SmartScreen "Windows protected your PC": click **More info → Run anyway**. macOS
+  says the app can't be checked for malicious software: right-click the app → **Open** → **Open** the first time, or run
+  `xattr -dr com.apple.quarantine "/Applications/BIST Editor.app"`.
+- The app's version is the VS Code extension's (`tools/editor/vscode/package.json`).
+
+<img src="images/bist-desktop.png" alt="BIST Editor desktop app on macOS with demo.bist open and the suite Login selected" width="800">
+
 The editor's source is `tools/editor/editor.html` and `tools/editor/bist.ts` (the `.bist` reader, the converters and the
 command line). `bin/editor.html` is the built file, with the script library inside; running `npm run build` in
 `tools/editor` writes it. `npm test` runs the tests of the reader and the command line.

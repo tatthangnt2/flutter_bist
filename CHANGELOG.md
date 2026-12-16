@@ -19,6 +19,10 @@
   is no longer loaded in the page (the offline zip is about 0.5 MB instead of 9 MB). **Save** keeps the file's line
   endings; **Save JSON for the app…** writes pretty JSON. Questions and confirmations are dialogs of the page (no
   `alert` / `confirm` / `prompt`).
+- **Desktop app** (`tools/editor/desktop`, Tauri 2): BIST Editor for Windows (NSIS `.exe`, `.msi`) and macOS (universal
+  `.dmg`), built by the GitHub Actions workflow `desktop`, not signed yet. One window per file, Open / Save / Save As /
+  Save JSON through the system's file dialogs, ● in the title while unsaved, asks before closing; `.bist` opens with a
+  double click, a second file goes to the running app, the program with a file after it from the command line.
 - **VS Code extension** (`npm run vsix` in `tools/editor`): `*.bist` opens in BIST Editor by default (tree and code side
   by side, VS Code light / dark theme), JSON scripts under `bist/` via **Open With…**; `.bist` text is coloured as Dart.
   The page loads only files of the extension (CSP with a nonce, no `unsafe-eval`).

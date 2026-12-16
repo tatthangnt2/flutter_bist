@@ -246,6 +246,24 @@ Editor (JSON script)**. Mọi sửa đổi đi vào tài liệu của VS Code, n
 
 <img src="../images/bist-vscode.png" alt="VS Code mở demo.bist bằng BIST Editor, giao diện tối: cây, mã và thuộc tính cạnh nhau" width="800">
 
+**App máy tính (Windows, macOS).** `tools/editor/desktop` là BIST Editor thành một app riêng (Tauri 2; cùng trang
+editor, không cần mạng). Mỗi tệp một cửa sổ: **File → Open…**, **Save**, **Save As…** và **Save JSON for the App…** dùng
+hộp thoại chọn tệp của hệ điều hành và ghi thẳng vào tệp; tiêu đề cửa sổ có dấu ● khi còn thay đổi chưa lưu, đóng cửa
+sổ hoặc thoát app sẽ hỏi trước. Bấm đúp tệp `.bist` là mở bằng app; mở tệp thứ hai thì vào app đang chạy (thêm một
+cửa sổ); từ dòng lệnh, chạy chương trình kèm đường dẫn tệp (Windows: `"<thư mục cài>\BIST Editor.exe" a.bist`; macOS:
+`open -a "BIST Editor" a.bist`); kéo tệp thả vào cửa sổ cũng mở được. Sáng hoặc tối theo hệ điều hành.
+
+- **Cài.** Workflow GitHub Actions `desktop` build bộ cài Windows (`BIST Editor_<phiên bản>_x64-setup.exe`, thêm một
+  tệp `.msi`) và tệp macOS (`BIST Editor_<phiên bản>_universal.dmg`, chạy được cả chip Apple lẫn Intel); tải về bằng
+  `gh run download <số lần chạy> -R tatthangnt2/flutter_bist`. Tự build trên Mac: `npm run build` trong `tools/editor`,
+  rồi `npm ci && npx tauri build --bundles app,dmg` trong `tools/editor/desktop` (cần Rust).
+- **Chưa ký.** Windows hiện SmartScreen "Windows protected your PC": bấm **More info → Run anyway**. macOS báo không
+  kiểm được phần mềm độc hại: lần đầu bấm chuột phải vào app → **Open** → **Open**, hoặc chạy
+  `xattr -dr com.apple.quarantine "/Applications/BIST Editor.app"`.
+- Phiên bản của app lấy theo extension VS Code (`tools/editor/vscode/package.json`).
+
+<img src="../images/bist-desktop.png" alt="App máy tính BIST Editor trên macOS mở demo.bist, đang chọn bộ Login" width="800">
+
 Mã nguồn của editor là `tools/editor/editor.html` và `tools/editor/bist.ts` (bộ đọc `.bist`, bộ chuyển đổi và lệnh dòng
 lệnh). `bin/editor.html` là bản đã build, có sẵn thư viện kịch bản bên trong; chạy `npm run build` trong `tools/editor`
 sẽ tạo ra tệp này. `npm test` chạy các bài kiểm thử của bộ đọc và lệnh dòng lệnh.
