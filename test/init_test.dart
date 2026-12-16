@@ -27,6 +27,7 @@ void main() {
       'assets/bist/readme.txt': 'not a script',
       'assets/other/c.json': script('c'),
       'assets/bist/bad.json': '{',
+      'assets/bist/src.bist': "main() => script('Src', id: 'src', units: []);", // Dart source: the app reads its exported .json
     });
     final count = await Bist.init(provider: provider, scriptAssets: 'assets/bist/', bundle: bundle);
     expect(count, 2);
