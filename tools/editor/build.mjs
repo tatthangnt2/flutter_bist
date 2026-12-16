@@ -1,4 +1,4 @@
-// Writes the build into ../../bin: editor.html (with bist.ts embedded – opens with a double click), bist.mjs (command line),
+// Writes the build into ../../bin: editor.html (with bist.ts embedded as JavaScript – opens with a double click), bist.mjs (command line),
 // bist.d.ts (types for VS Code). Run through `npm run build` (after tsc compiled bist.ts into out/).
 // `--check` builds into a temp folder and fails when bin/ differs from the sources (used by CI: someone forgot to build).
 import fs from 'node:fs';
@@ -13,14 +13,38 @@ const outDir = check ? fs.mkdtempSync(path.join(os.tmpdir(), 'bist-build-')) : b
 fs.mkdirSync(outDir, { recursive: true });
 
 const src = fs.readFileSync(path.join(here, 'bist.ts'), 'utf8');
-if (/<\/script/i.test(src)) throw new Error('bist.ts must not contain a closing script tag');
+const js = fs.readFileSync(path.join(here, 'out', 'bist.js'), 'utf8');
 const html = fs.readFileSync(path.join(here, 'editor.html'), 'utf8');
-const slot = /(<script id="bist-src" type="text\/plain">)[\s\S]*?(<\/script>)/;
-if (!slot.test(html)) throw new Error('editor.html is missing <script id="bist-src" type="text/plain"></script>');
+const slot = /(<script id="bist-lib">)[\s\S]*?(<\/script>)/;
+if (!slot.test(html)) throw new Error('editor.html is missing <script id="bist-lib"></script>');
+
+/** bist.ts compiled (out/bist.js, an ES module) as a plain script for the page: sets window.bistLib (no eval needed) */
+function pageScript() {
+  const names = [];
+  const body = js
+    .replace(/^export ((?:async )?(?:function\*?|const|let|class) ([A-Za-z_$][\w$]*))/gm, (_, decl, name) => { names.push(name); return decl; })
+    .replace(/import\.meta\.url/g, '""');
+  if (/^export /m.test(body)) throw new Error('out/bist.js has an export the editor build does not handle');
+  return `(() => {\n${body}\nwindow.bistLib = { ${names.join(', ')} };\n})();\n`;
+}
+/** First paragraph of the JSDoc of each exported command / builder of bist.ts (help in the editor) → window.bistDocs */
+function docs() {
+  const out = {};
+  const re = /\/\*\*([\s\S]*?)\*\/\s*export (?:const|function) ([A-Za-z_$][\w$]*)/g;
+  for (const m of src.matchAll(re)) {
+    const text = m[1].split('\n').map((l) => l.replace(/^\s*\* ?/, '')).join('\n').trim().split(/\n\s*\n|\n@/)[0].replace(/\s*\n\s*/g, ' ').trim();
+    if (text) out[m[2]] = text;
+  }
+  // .bist names of the units / script
+  for (const [k, v] of [['test', 'BistCase'], ['suite', 'BistSuite'], ['sequence', 'BistSequence'], ['script', 'BistScript']]) if (out[v]) out[k] = out[v];
+  return `window.bistDocs = ${JSON.stringify(out)};\n`;
+}
+const lib = pageScript() + docs();
+if (/<\/script/i.test(lib)) throw new Error('bist.ts must not contain a closing script tag');
 
 const files = {
-  'editor.html': html.replace(slot, (_, a, b) => a + src + b),
-  'bist.mjs': fs.readFileSync(path.join(here, 'out', 'bist.js'), 'utf8'),
+  'editor.html': html.replace(slot, (_, a, b) => `${a}\n${lib}${b}`),
+  'bist.mjs': js,
   'bist.d.ts': fs.readFileSync(path.join(here, 'out', 'bist.d.ts'), 'utf8'),
 };
 

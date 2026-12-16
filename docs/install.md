@@ -40,7 +40,7 @@ Future<void> main() async {
 | Parameter | Default | Meaning |
 |---|---|---|
 | `provider` | `BistProvider()` | How BIST talks to the app ([step 7](#7-connect-your-app-bistprovider)) |
-| `scriptAssets` | `null` (nothing loaded) | Asset folder of the scripts: every `*.bist` / `*.json` in it is loaded |
+| `scriptAssets` | `null` (nothing loaded) | Asset folder of the scripts: every `*.json` in it is loaded (and old `*.bist` files that hold JSON; `.bist` code files are skipped) |
 | `showBistOverlay` | `null` | Show the BIST button: `true` also in release builds, `false` never, `null` debug / profile only unless `SHOW_BIST_OVERLAY=true` ([step 4](#4-the-bist-button-and-box)) |
 | `dartDefine` | `true` | Read `BIST_RUN_IDS`, `BIST_RUN_TAGS`, `BIST_MCP_PORT` from `--dart-define` ([step 6](#6-run-from-the-command-line-or-an-agent)) |
 
@@ -49,7 +49,7 @@ It completes when the scripts are loaded and returns how many script files were 
 
 ## 3. Add the scripts to the app
 
-Write the scripts ([Scripts](scripts.md)), put the exported `.bist` / `.json` files in `assets/bist/` and list the folder
+Write the scripts ([Scripts](scripts.md)), put the exported `.json` files in `assets/bist/` (the `.bist` code can stay next to them) and list the folder
 in `pubspec.yaml`:
 
 ```yaml

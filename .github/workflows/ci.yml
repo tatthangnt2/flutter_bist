@@ -37,3 +37,12 @@ jobs:
       - run: npm run check
       # the command line still type-checks and exports the example script
       - run: node ../../bin/bist.mjs ../../example/scripts /tmp/bist-out
+      # unit tests of the .bist reader, the converters and the CLI
+      - run: npm test
+      # demo.bist (Dart) must export exactly the demo.json the example app reads
+      - run: |
+          mkdir -p /tmp/bist-demo && cp ../../example/assets/bist/demo.bist /tmp/bist-demo/
+          node ../../bin/bist.mjs /tmp/bist-demo /tmp/bist-demo-out
+          diff /tmp/bist-demo-out/demo.json ../../example/assets/bist/demo.json
+      # the VS Code extension still packs
+      - run: npm run vsix

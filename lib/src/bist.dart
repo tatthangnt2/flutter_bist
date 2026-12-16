@@ -562,7 +562,8 @@ class Bist extends ChangeNotifier {
   }
 
   /// Loads every `*.bist` / `*.json` asset whose path starts with [prefix] (e.g. `assets/bist/`), sorted by name. Invalid files
-  /// are skipped (printed to the console), [localeWarnings] are printed too. Returns the number of files loaded.
+  /// are skipped (printed to the console), [localeWarnings] are printed too. A `.bist` written in Dart (the source the editor and
+  /// `bin/bist.mjs` read) is skipped quietly: the app reads the `.json` exported from it. Returns the number of files loaded.
   Future<int> loadAssets(String prefix, {AssetBundle? bundle}) async {
     final b = bundle ?? rootBundle;
     var count = 0;
@@ -570,7 +571,9 @@ class Bist extends ChangeNotifier {
     final keys = manifest.listAssets().where((k) => k.startsWith(prefix) && (k.endsWith('.bist') || k.endsWith('.json'))).toList()..sort();
     for (final key in keys) {
       try {
-        final json = Map<String, Object?>.from(jsonDecode(await b.loadString(key)) as Map);
+        final text = await b.loadString(key);
+        if (key.endsWith('.bist') && !text.trimLeft().startsWith('{')) continue;
+        final json = Map<String, Object?>.from(jsonDecode(text) as Map);
         final script = BistScript.fromJson(json);
         add(script);
         count++;

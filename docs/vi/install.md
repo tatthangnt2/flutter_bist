@@ -40,7 +40,7 @@ Tham số của `Bist.init`:
 | Tham số | Mặc định | Ý nghĩa |
 |---|---|---|
 | `provider` | `BistProvider()` | Cách BIST làm việc với ứng dụng ([bước 7](#7-kết-nối-ứng-dụng-bistprovider)). |
-| `scriptAssets` | `null` (không nạp gì) | Thư mục asset chứa kịch bản: nạp mọi tệp `*.bist` / `*.json` trong đó. |
+| `scriptAssets` | `null` (không nạp gì) | Thư mục asset chứa kịch bản: nạp mọi tệp `*.json` trong đó (và tệp `*.bist` cũ chứa JSON; tệp `.bist` dạng mã thì bỏ qua). |
 | `showBistOverlay` | `null` | Hiện nút BIST: `true` hiện cả trong bản Release, `false` không bao giờ hiện, `null` chỉ hiện ở bản debug / profile, trừ khi có `SHOW_BIST_OVERLAY=true` ([bước 4](#4-nút-và-bảng-bist)). |
 | `dartDefine` | `true` | Đọc `BIST_RUN_IDS`, `BIST_RUN_TAGS`, `BIST_MCP_PORT` từ `--dart-define` ([bước 6](#6-chạy-từ-dòng-lệnh-hoặc-ai-agent)). |
 
@@ -49,7 +49,7 @@ Lệnh chờ tới khi nạp xong kịch bản và trả về số tệp kịch 
 
 ## 3. Thêm kịch bản vào ứng dụng
 
-Viết kịch bản ([Kịch bản](scripts.md)), đặt các tệp `.bist` / `.json` đã xuất vào `assets/bist/` và khai báo thư mục trong
+Viết kịch bản ([Kịch bản](scripts.md)), đặt các tệp `.json` đã xuất vào `assets/bist/` (tệp mã `.bist` để cạnh cũng được) và khai báo thư mục trong
 `pubspec.yaml`:
 
 ```yaml

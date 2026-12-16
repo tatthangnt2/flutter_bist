@@ -870,6 +870,1337 @@ export function printJson(root: BistScriptNode | BistSuiteNode): void {
 }
 
 
+// ==== .bist files: test scripts written in a small subset of Dart ====
+//
+// A `.bist` file is Dart code limited to: calls with positional and named arguments, strings ('…', "…", r'…', '''…'''),
+// numbers, true / false / null, lists [ … ], maps { 'key': value }, // and /* */ comments, one-expression helper functions
+// `name(a, b) => …;` and `main() => script(…);`. No variables, loops, if, `$x` in strings, classes. A file without
+// main() is a library of helpers only (read and checked, nothing to export).
+// `parseBist` reads it straight into the script JSON (no eval), every problem with its line and column; `toBist` writes a
+// script JSON back as a .bist file. The app only ever receives the JSON.
+//
+//   login(user, pass) => [
+//     input(user, text: 'Username'),
+//     input(pass, text: 'Password'),
+//     tap('SIGN IN', type: WidgetType.button),
+//   ];
+//
+//   main() => script('Login', id: 'login', units: [
+//     test('Sign in', id: 'login.ok', steps: [
+//       login('alice', tc('Admin', 'password')),
+//       expect(route: '/orders', timeout: 3000),
+//     ]),
+//   ]);
+
+/** A problem in a .bist text: 1-based line and column, [from] / [to] = offsets of the wrong text */
+export interface BistIssue {
+  line: number;
+  col: number;
+  from: number;
+  to: number;
+  message: string;
+}
+
+interface SrcPos {
+  line: number;
+  col: number;
+  off: number;
+}
+interface Tok {
+  t: string;
+  v?: unknown;
+  pos: SrcPos;
+  end: number;
+}
+class BistSyntaxError extends Error {
+  pos: SrcPos;
+  end: number;
+  constructor(message: string, pos: SrcPos, end: number) {
+    super(message);
+    this.pos = pos;
+    this.end = end;
+  }
+}
+
+/** Constants written as `WidgetType.button` (a plain string `'button'` works too) */
+export const BIST_ENUMS: Record<string, Record<string, string>> = {
+  WidgetType,
+  TextMatch,
+  SwipeDirection,
+  LogLevel,
+  HttpMethod: { get: 'GET', post: 'POST', put: 'PUT', patch: 'PATCH', delete: 'DELETE' },
+  PerfMode: { start: 'start', stop: 'stop' },
+};
+/** The constant group of each parameter that takes one */
+const ENUM_OF: Record<string, string> = { type: 'WidgetType', match: 'TextMatch', direction: 'SwipeDirection', level: 'LogLevel', method: 'HttpMethod', mode: 'PerfMode' };
+
+type ArgType = 'str' | 'int' | 'num' | 'bool' | 'steps' | 'step' | 'units' | 'map' | 'strMap' | 'strList' | 'settings' | 'since' | 'body' | 'any' | 'enum';
+
+/** Type of each step parameter (the keys of FIELDS, FIND_KEYS, FIELD_STATE, OPT) */
+const KEY_TYPES: Record<string, ArgType> = {
+  text: 'str', id: 'str', type: 'enum', icon: 'str', route: 'str', inside: 'str', match: 'enum',
+  timeout: 'int', note: 'str', shot: 'bool', onError: 'steps',
+  enabled: 'bool', value: 'str', focused: 'bool', obscured: 'bool', maxLength: 'int', count: 'int', checked: 'bool', selected: 'bool',
+  start: 'str', end: 'str', url: 'str', name: 'str', direction: 'enum', ms: 'int', script: 'str',
+  from: 'int', to: 'int', steps: 'steps', condition: 'step', max: 'int', min: 'int', minLength: 'int', format: 'str', chars: 'str',
+  tag: 'str', path: 'str', level: 'enum', key: 'str', message: 'str', yes: 'str', no: 'str', initial: 'str', hint: 'str',
+  on: 'bool', since: 'since', api: 'str', status: 'int', body: 'body', delay: 'int', times: 'int', method: 'enum', keep: 'bool',
+  mode: 'enum', budgetMs: 'num', maxSlowPercent: 'num', maxP90Ms: 'num',
+};
+
+const UNIT_ARGS: Record<string, ArgType> = { id: 'str', manual: 'str', writes: 'bool', locale: 'str', tags: 'strList', data: 'map', pre: 'steps', after: 'steps' };
+const SCRIPT_ARGS: Record<string, ArgType> = {
+  id: 'str', appIds: 'strMap', publish: 'str', publishDate: 'str', createDate: 'str', lastModify: 'str', writes: 'bool', locale: 'str',
+  tags: 'strList', data: 'map', settings: 'settings', pre: 'units', after: 'units', units: 'units',
+};
+
+/** Signature of a function a .bist file can call */
+export interface BistSignature {
+  /** Positional parameters, in order */
+  pos: [string, ArgType][];
+  /** A leading `text` may be given without its name: `tap('Save')` */
+  text?: boolean;
+  named: Record<string, ArgType>;
+  /** What the call makes */
+  kind: 'step' | 'unit' | 'script' | 'setting' | 'value';
+  /** Order of the keys in the JSON it makes */
+  order: string[];
+}
+
+function commandSig(cmd: string): BistSignature {
+  const f = FIELDS[cmd];
+  const named: Record<string, ArgType> = {};
+  for (const k of [...f.main, ...(f.find ? FIND_KEYS : []), ...f.extra, ...OPT]) named[k] = KEY_TYPES[k] ?? 'any';
+  return {
+    pos: f.main.map((k) => [k, KEY_TYPES[k] ?? 'any'] as [string, ArgType]),
+    text: f.find && !f.main.length,
+    named,
+    kind: 'step',
+    order: [...f.main, ...(f.find ? FIND_KEYS : []), ...f.extra, ...OPT],
+  };
+}
+
+/** Every function of a .bist file: the BIST commands (same names as `cmd`), test / suite / sequence / script, settings, placeholders */
+export const BIST_SIGNATURES: Record<string, BistSignature> = (() => {
+  const s: Record<string, BistSignature> = {};
+  for (const c of COMMANDS) s[c] = commandSig(c);
+  const unitOrder = ['type', 'id', 'name', 'manual', 'writes', 'locale', 'tags', 'data', 'pre', 'after'];
+  s.test = { pos: [['name', 'str']], named: { ...UNIT_ARGS, steps: 'steps' }, kind: 'unit', order: [...unitOrder, 'steps'] };
+  s.suite = { pos: [['name', 'str']], named: { ...UNIT_ARGS, units: 'units' }, kind: 'unit', order: [...unitOrder, 'units'] };
+  s.sequence = { ...s.suite };
+  s.script = { pos: [['name', 'str']], named: SCRIPT_ARGS, kind: 'script', order: SCRIPT_KEYS };
+  const setting = (pos: [string, ArgType][]): BistSignature => ({ pos: [['id', 'str'], ['label', 'str'], ...pos], named: { hint: 'str' }, kind: 'setting', order: ['id', 'label', 'type', 'default', 'options', 'hint'] });
+  s['BistSetting.text'] = setting([['default', 'str']]);
+  s['BistSetting.toggle'] = setting([['default', 'bool']]);
+  s['BistSetting.choice'] = setting([['options', 'strList'], ['default', 'str']]);
+  for (const v of ['tc', 'env', 'dataValue']) s[v] = { pos: v === 'tc' ? [['group', 'str'], ['field', 'str']] : [['key', 'str']], named: {}, kind: 'value', order: [] };
+  return s;
+})();
+
+const DART_WORDS = new Set(('abstract as assert async await base break case catch class const continue covariant default deferred do dynamic else enum export extends ' +
+  'extension external factory false final finally for Function get hide if implements import in interface is late library mixin new null of on operator part ' +
+  'required rethrow return sealed set show static super switch sync this throw true try type typedef var void when while with yield main').split(' '));
+
+// ---- Lexer ----
+
+function lexBist(src: string): Tok[] {
+  const toks: Tok[] = [];
+  let i = 0, line = 1, col = 1;
+  const here = (): SrcPos => ({ line, col, off: i });
+  const adv = (n: number) => {
+    for (let k = 0; k < n && i < src.length; k++) {
+      if (src[i] === '\n') { line++; col = 1; } else col++;
+      i++;
+    }
+  };
+  const fail = (msg: string, pos: SrcPos, end: number) => { throw new BistSyntaxError(msg, pos, end); };
+  while (i < src.length) {
+    const c = src[i], pos = here();
+    if (c === ' ' || c === '\t' || c === '\n' || c === '\r' || c === '﻿') { adv(1); continue; }
+    if (src.startsWith('//', i)) { while (i < src.length && src[i] !== '\n') adv(1); continue; }
+    if (src.startsWith('/*', i)) {
+      const j = src.indexOf('*/', i + 2);
+      if (j < 0) fail('Comment /* is not closed', pos, src.length);
+      adv(j + 2 - i);
+      continue;
+    }
+    const raw = (c === 'r' || c === 'R') && (src[i + 1] === "'" || src[i + 1] === '"');
+    if (c === "'" || c === '"' || raw) {
+      const q0 = raw ? i + 1 : i, q = src[q0];
+      const triple = src.startsWith(q.repeat(3), q0);
+      const close = triple ? q.repeat(3) : q;
+      let j = q0 + close.length, out = '';
+      for (;;) {
+        if (j >= src.length || (!triple && src[j] === '\n')) fail('String is not closed', pos, j);
+        if (src.startsWith(close, j)) { j += close.length; break; }
+        const ch = src[j];
+        if (!raw && ch === '\\') {
+          const e = src[j + 1];
+          const simple: Record<string, string> = { n: '\n', r: '\r', t: '\t', b: '\b', f: '\f', v: '\v' };
+          if (e in simple) { out += simple[e]; j += 2; continue; }
+          if (e === 'x' && /^[0-9a-fA-F]{2}$/.test(src.substr(j + 2, 2))) { out += String.fromCharCode(parseInt(src.substr(j + 2, 2), 16)); j += 4; continue; }
+          if (e === 'u') {
+            const m = /^\{([0-9a-fA-F]{1,6})\}|^([0-9a-fA-F]{4})/.exec(src.slice(j + 2));
+            if (!m) fail('Bad \\u escape', pos, j + 2);
+            out += String.fromCodePoint(parseInt(m![1] ?? m![2], 16));
+            j += 2 + m![0].length;
+            continue;
+          }
+          if (e === '\n' || e === undefined) fail('String is not closed', pos, j);
+          out += e;
+          j += 2;
+          continue;
+        }
+        if (!raw && ch === '$') {
+          const at = { line, col: col + (j - i), off: j };
+          fail('`$` in a string is not supported (no variables) – write \\$ for the character, or use r\'…\'', at, j + 1);
+        }
+        out += ch;
+        j++;
+      }
+      // Triple-quoted strings drop a newline right after the opening quotes (as Dart does)
+      if (triple && out.startsWith('\n')) out = out.slice(1);
+      else if (triple && out.startsWith('\r\n')) out = out.slice(2);
+      toks.push({ t: 'str', v: out, pos, end: j });
+      adv(j - i);
+      continue;
+    }
+    let m: RegExpExecArray | null;
+    if ((m = /^(0[xX][0-9a-fA-F]+|\d+(\.\d+)?([eE][+-]?\d+)?)/.exec(src.slice(i, i + 40)))) {
+      toks.push({ t: 'num', v: Number(m[0]), pos, end: i + m[0].length });
+      adv(m[0].length);
+      continue;
+    }
+    if ((m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(src.slice(i, i + 200)))) {
+      toks.push({ t: 'id', v: m[0], pos, end: i + m[0].length });
+      adv(m[0].length);
+      continue;
+    }
+    if (src.startsWith('=>', i)) { toks.push({ t: '=>', pos, end: i + 2 }); adv(2); continue; }
+    if ('()[]{},:;.-<>?'.includes(c)) { toks.push({ t: c, pos, end: i + 1 }); adv(1); continue; }
+    if (c === '$') fail('`$` is not supported (no variables)', pos, i + 1);
+    if (c === '=' || c === '+' || c === '*' || c === '!' || c === '&' || c === '|') fail(`"${c}" is not supported – a .bist file has no variables, operators or conditions`, pos, i + 1);
+    fail(`Unexpected character "${c}"`, pos, i + 1);
+  }
+  toks.push({ t: 'eof', pos: here(), end: i });
+  return toks;
+}
+
+// ---- Parser ----
+
+interface Ast {
+  k: 'lit' | 'list' | 'map' | 'ref' | 'member' | 'call';
+  pos: SrcPos;
+  end: number;
+  v?: unknown;
+  items?: Ast[];
+  entries?: { key: Ast; value: Ast }[];
+  name?: string;
+  args?: Ast[];
+  named?: { name: string; pos: SrcPos; end: number; value: Ast }[];
+}
+/** A helper function of a .bist file: `login(user, pass) => [ … ];` */
+export interface BistHelper {
+  name: string;
+  params: string[];
+  body: Ast;
+  pos: SrcPos;
+  end: number;
+}
+
+class BistParser {
+  p = 0;
+  constructor(public toks: Tok[]) {}
+  peek(n = 0) { return this.toks[Math.min(this.p + n, this.toks.length - 1)]; }
+  next() { return this.toks[Math.min(this.p++, this.toks.length - 1)]; }
+  fail(msg: string, t: Tok = this.peek()): never { throw new BistSyntaxError(msg, t.pos, Math.max(t.end, t.pos.off + 1)); }
+  want(t: string, what = `"${t}"`): Tok {
+    const k = this.peek();
+    if (k.t !== t) this.fail(`Expected ${what}${k.t === 'eof' ? ' before the end of the file' : `, found ${k.v ?? `"${k.t}"`}`}`, k);
+    return this.next();
+  }
+  /** Skips a type annotation: `List<Object>`, `String?` */
+  skipType() {
+    this.next();
+    if (this.peek().t === '<') {
+      let d = 0;
+      do {
+        const t = this.next();
+        if (t.t === '<') d++;
+        else if (t.t === '>') d--;
+        else if (t.t === 'eof') this.fail('Type is not closed with ">"', t);
+      } while (d > 0);
+    }
+    if (this.peek().t === '?') this.next();
+  }
+  expr(): Ast {
+    const k = this.next();
+    if (k.t === 'str') {
+      // Adjacent strings are joined, as in Dart: 'a' 'b'
+      let v = k.v as string, end = k.end;
+      while (this.peek().t === 'str') { const s = this.next(); v += s.v as string; end = s.end; }
+      return { k: 'lit', v, pos: k.pos, end };
+    }
+    if (k.t === 'num') return { k: 'lit', v: k.v, pos: k.pos, end: k.end };
+    if (k.t === '-' && this.peek().t === 'num') { const n = this.next(); return { k: 'lit', v: -(n.v as number), pos: k.pos, end: n.end }; }
+    if (k.t === '[') {
+      const items: Ast[] = [];
+      while (this.peek().t !== ']') {
+        if (this.peek().t === '.' && this.peek(1).t === '.') this.fail('Spread (...) is not needed: a list inside a list of steps is flattened');
+        items.push(this.expr());
+        if (this.peek().t !== ']') this.want(',', '"," or "]"');
+      }
+      return { k: 'list', items, pos: k.pos, end: this.next().end };
+    }
+    if (k.t === '{') {
+      const entries: { key: Ast; value: Ast }[] = [];
+      while (this.peek().t !== '}') {
+        const key = this.expr();
+        this.want(':', '":" after the map key');
+        entries.push({ key, value: this.expr() });
+        if (this.peek().t !== '}') this.want(',', '"," or "}"');
+      }
+      return { k: 'map', entries, pos: k.pos, end: this.next().end };
+    }
+    if (k.t === 'id') {
+      const name = k.v as string;
+      if (name === 'true' || name === 'false') return { k: 'lit', v: name === 'true', pos: k.pos, end: k.end };
+      if (name === 'null') return { k: 'lit', v: null, pos: k.pos, end: k.end };
+      if (name === 'const' && ['[', '{'].includes(this.peek().t)) return this.expr();
+      let full = name, end = k.end;
+      if (this.peek().t === '.' && this.peek(1).t === 'id') {
+        this.next();
+        const m = this.next();
+        full = `${name}.${m.v}`;
+        end = m.end;
+        if (this.peek().t !== '(') return { k: 'member', name: full, pos: k.pos, end };
+      }
+      if (this.peek().t !== '(') {
+        if (DART_WORDS.has(name) && !['type'].includes(name)) this.fail(`"${name}" is not supported in a .bist file (only calls, strings, numbers, lists, maps)`, k);
+        return { k: 'ref', name, pos: k.pos, end };
+      }
+      this.next();
+      const args: Ast[] = [], named: { name: string; pos: SrcPos; end: number; value: Ast }[] = [];
+      while (this.peek().t !== ')') {
+        if (this.peek().t === 'id' && this.peek(1).t === ':') {
+          const n = this.next();
+          this.next();
+          if (named.some((x) => x.name === n.v)) this.fail(`Parameter "${n.v}" is given twice`, n);
+          named.push({ name: n.v as string, pos: n.pos, end: n.end, value: this.expr() });
+        } else {
+          if (named.length) this.fail('Positional arguments must come before named ones (name: value)');
+          args.push(this.expr());
+        }
+        if (this.peek().t !== ')') this.want(',', '"," or ")"');
+      }
+      return { k: 'call', name: full, args, named, pos: k.pos, end: this.next().end };
+    }
+    if (k.t === 'eof') this.fail('Unexpected end of the file', k);
+    this.fail(`Unexpected ${k.v != null ? `"${k.v}"` : `"${k.t}"`}`, k);
+  }
+  /** The file: helper functions and `main() => script(…);` (root = the body of main; null = a library of helpers) */
+  program(): { helpers: Map<string, BistHelper>; root: Ast | null } {
+    const helpers = new Map<string, BistHelper>();
+    let root: Ast | null = null;
+    while (this.peek().t !== 'eof') {
+      const t = this.peek();
+      if (t.t === 'id' && (t.v === 'import' || t.v === 'library' || t.v === 'part')) {
+        while (this.peek().t !== ';' && this.peek().t !== 'eof') this.next();
+        this.want(';');
+        continue;
+      }
+      // Optional return type: `List<Object> login(…)`, `void main()`
+      if (t.t === 'id' && (this.peek(1).t === 'id' || this.peek(1).t === '<' || this.peek(1).t === '?')) this.skipType();
+      const name = this.want('id', 'a function like main() => script(…);');
+      if (BIST_SIGNATURES[name.v as string]) this.fail(`"${name.v}" is a BIST command – give the helper another name`, name);
+      this.want('(', '"(" – only functions are allowed at the top level: name(a, b) => …;');
+      const params: string[] = [];
+      while (this.peek().t !== ')') {
+        if (this.peek().t === 'id' && (this.peek(1).t === 'id' || this.peek(1).t === '<' || this.peek(1).t === '?')) this.skipType();
+        const pn = this.want('id', 'a parameter name');
+        if (params.includes(pn.v as string)) this.fail(`Parameter "${pn.v}" is declared twice`, pn);
+        params.push(pn.v as string);
+        if (this.peek().t !== ')') this.want(',', '"," or ")"');
+      }
+      this.next();
+      if (this.peek().t === '{') this.fail('Use `=> …;` – function bodies { } are not supported');
+      this.want('=>', '"=>"');
+      const body = this.expr();
+      const end = this.want(';', '";" at the end of the function').end;
+      const h: BistHelper = { name: name.v as string, params, body, pos: name.pos, end };
+      if (h.name === 'main') {
+        if (root) this.fail('main() is declared twice', name);
+        if (params.length) this.fail('main() takes no parameters', name);
+        root = body;
+      } else {
+        if (helpers.has(h.name)) this.fail(`Function ${h.name} is declared twice`, name);
+        helpers.set(h.name, h);
+      }
+    }
+    return { helpers, root };
+  }
+  /** Exactly one expression (the code of one item in BIST Editor), an optional "," or ";" after it */
+  single(): Ast {
+    if (this.peek().t === 'eof') this.fail('Write one test(…), suite(…) or sequence(…)');
+    const a = this.expr();
+    if (this.peek().t === ',' || this.peek().t === ';') this.next();
+    if (this.peek().t !== 'eof') this.fail('Only one item here – the code of one test(…), suite(…) or sequence(…)');
+    return a;
+  }
+  /** `pre: [ … ], steps: [ … ]` – the code of one item in BIST Editor */
+  sections(): { name: string; pos: SrcPos; end: number; value: Ast }[] {
+    const out: { name: string; pos: SrcPos; end: number; value: Ast }[] = [];
+    while (this.peek().t !== 'eof') {
+      const n = this.want('id', 'a section like steps: [ … ]');
+      this.want(':', '":"');
+      if (out.some((x) => x.name === n.v)) this.fail(`"${n.v}" is given twice`, n);
+      out.push({ name: n.v as string, pos: n.pos, end: n.end, value: this.expr() });
+      if (this.peek().t !== 'eof') this.want(',', '","');
+    }
+    return out;
+  }
+}
+
+// ---- Evaluation: AST → script JSON ----
+
+const kindOf = new WeakMap<object, string>();
+const posOf = new WeakMap<object, { pos: SrcPos; end: number }>();
+/** The call that made a unit / script (its named arguments: the source of pre, units… for writing a node again) */
+const astOf = new WeakMap<object, Ast>();
+/** Units / steps made inside a helper: the helper call in the script that made them */
+const viaOf = new WeakMap<object, { name: string; pos: SrcPos; end: number }>();
+/** Stands for a helper parameter while matching a helper against steps (never in real text: control characters + a tag) */
+const MARK = '\u0001\u0002bist-param-';
+const isMarker = (v: unknown) => typeof v === 'string' && v.startsWith(MARK) && /^\d+$/.test(v.slice(MARK.length));
+const flatDeep = (v: unknown[]): unknown[] => v.flatMap((x) => (Array.isArray(x) ? flatDeep(x) : [x]));
+const issueAt = (message: string, pos: SrcPos, end: number): BistIssue => ({ line: pos.line, col: pos.col, from: pos.off, to: Math.max(end, pos.off + 1), message });
+const enumHint = (g: string) => Object.keys(BIST_ENUMS[g]).map((v) => `${g}.${v}`).join(' | ');
+
+/** Closest name (for "did you mean") */
+function closest(word: string, names: string[]): string | null {
+  const d = (a: string, b: string) => {
+    const m = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+    for (let j = 1; j <= b.length; j++) m[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) m[i][j] = Math.min(m[i - 1][j] + 1, m[i][j - 1] + 1, m[i - 1][j - 1] + (a[i - 1].toLowerCase() === b[j - 1].toLowerCase() ? 0 : 1));
+    return m[a.length][b.length];
+  };
+  let best: string | null = null, bd = Math.max(2, Math.floor(word.length / 3)) + 1;
+  for (const n of names) { const x = d(word, n); if (x < bd) { bd = x; best = n; } }
+  return best;
+}
+
+class BistEval {
+  issues: BistIssue[] = [];
+  via: { name: string; pos: SrcPos; end: number } | null = null;
+  constructor(public helpers: Map<string, BistHelper>, public lenient = false) {}
+  bad(message: string, n: { pos: SrcPos; end: number }) { if (!this.lenient) this.issues.push(issueAt(message, n.pos, n.end)); }
+  ev(n: Ast, env: Record<string, unknown>, depth: number): unknown {
+    if (n.k === 'lit') return n.v;
+    if (n.k === 'list') return n.items!.map((x) => this.ev(x, env, depth));
+    if (n.k === 'map') {
+      const o: Json = {};
+      for (const { key, value } of n.entries!) {
+        const k = this.ev(key, env, depth);
+        if (typeof k !== 'string') { this.bad('Map keys must be strings', key); continue; }
+        o[k] = this.ev(value, env, depth);
+      }
+      kindOf.set(o, 'map');
+      return o;
+    }
+    if (n.k === 'ref') {
+      if (n.name! in env) return env[n.name!];
+      if (BIST_ENUMS[n.name!]) return void this.bad(`Write a value: ${enumHint(n.name!)}`, n);
+      const enumOwner = Object.keys(BIST_ENUMS).find((g) => n.name! in BIST_ENUMS[g]);
+      this.bad(`Unknown name "${n.name}"${enumOwner ? ` – did you mean ${enumOwner}.${n.name}?` : Object.keys(env).length ? ` (parameters: ${Object.keys(env).join(', ')})` : ''}`, n);
+      return undefined;
+    }
+    if (n.k === 'member') {
+      const [g, v] = n.name!.split('.');
+      if (BIST_ENUMS[g] && v in BIST_ENUMS[g]) return BIST_ENUMS[g][v];
+      this.bad(BIST_ENUMS[g] ? `${g} has no value "${v}" – ${enumHint(g)}` : `Unknown name "${n.name}"`, n);
+      return undefined;
+    }
+    return this.call(n, env, depth);
+  }
+  call(n: Ast, env: Record<string, unknown>, depth: number): unknown {
+    const name = n.name!;
+    if (depth > 40) { this.bad('Helper functions call each other too deeply (a loop?)', n); return undefined; }
+    const user = this.helpers.get(name);
+    if (user) {
+      if (n.named!.length) this.bad(`${name}(…) takes no named arguments`, n.named![0]);
+      if (n.args!.length !== user.params.length) this.bad(`${name} takes ${user.params.length} argument(s) (${user.params.join(', ')}), not ${n.args!.length}`, n);
+      const e: Record<string, unknown> = {};
+      user.params.forEach((p, i) => (e[p] = n.args![i] ? this.ev(n.args![i], env, depth) : undefined));
+      const outer = this.via === null;
+      if (outer) this.via = { name, pos: n.pos, end: n.end };
+      try { return this.ev(user.body, e, depth + 1); }
+      finally { if (outer) this.via = null; }
+    }
+    const sig = BIST_SIGNATURES[name];
+    if (!sig) {
+      const near = closest(name, [...Object.keys(BIST_SIGNATURES), ...this.helpers.keys()]);
+      this.bad(`Unknown command "${name}"${near ? ` – did you mean ${near}?` : ''}`, { pos: n.pos, end: n.pos.off + name.length });
+      for (const a of n.args!) this.ev(a, env, depth);
+      for (const a of n.named!) this.ev(a.value, env, depth);
+      return undefined;
+    }
+    const before = this.issues.length;
+    const slots = [...sig.pos, ...(sig.text ? [['text', 'str'] as [string, ArgType]] : [])];
+    const vals: Record<string, unknown> = {};
+    n.args!.forEach((a, i) => {
+      const v = this.ev(a, env, depth);
+      if (i >= slots.length) return this.bad(`${name} takes ${slots.length} positional argument(s)${slots.length ? ` (${slots.map((s) => s[0]).join(', ')})` : ''} – give the others by name, e.g. ${Object.keys(sig.named)[0] ?? 'id'}: …`, a);
+      vals[slots[i][0]] = this.conv(slots[i][1], v, a, name, slots[i][0]);
+    });
+    for (const x of n.named!) {
+      const ty = sig.named[x.name];
+      const v = this.ev(x.value, env, depth);
+      if (!ty) {
+        const near = closest(x.name, Object.keys(sig.named));
+        this.bad(`${name} has no parameter "${x.name}"${near ? ` – did you mean ${near}?` : ''} (has: ${Object.keys(sig.named).join(', ') || 'none'})`, x);
+        continue;
+      }
+      if (x.name in vals) { this.bad(`${x.name} is already given`, x); continue; }
+      vals[x.name] = this.conv(ty, v, x.value, name, x.name);
+    }
+    for (const [k] of sig.pos) if (!(k in vals)) this.bad(`${name} needs ${k} – ${name}(${sig.pos.map((s) => s[0]).join(', ')}${Object.keys(sig.named).length ? ', …' : ''})`, n);
+    return this.make(name, sig, vals, n, before);
+  }
+  /** Checks a value against the parameter type; returns undefined (and reports) when wrong */
+  conv(ty: ArgType, v: unknown, at: Ast, fn: string, key: string): unknown {
+    if (v === undefined || v === null) return undefined;
+    if (this.lenient && (isMarker(v) || (Array.isArray(v) && flatDeep(v).some(isMarker)))) return v;
+    const wrong = (what: string) => void this.bad(`${fn}: ${key} must be ${what}`, at);
+    switch (ty) {
+      case 'str': return typeof v === 'string' ? v : wrong('a string');
+      case 'int': return typeof v === 'number' && Number.isInteger(v) ? v : wrong('a whole number');
+      case 'num': return typeof v === 'number' ? v : wrong('a number');
+      case 'bool': return typeof v === 'boolean' ? v : wrong('true or false');
+      case 'since': return v === 'case' || v === 'run' || (typeof v === 'number' && Number.isInteger(v)) ? v : wrong("'case', 'run' or a step number");
+      case 'body': return typeof v === 'string' || (typeof v === 'object' && !kindOf.has(v as object)) || kindOf.get(v as object) === 'map' || Array.isArray(v) ? v : wrong('JSON text, a map or a list');
+      case 'any': return v;
+      case 'enum': {
+        const g = ENUM_OF[key], vals = Object.values(BIST_ENUMS[g]);
+        return typeof v === 'string' && vals.includes(v) ? v : wrong(enumHint(g));
+      }
+      case 'map': return v && typeof v === 'object' && !Array.isArray(v) && kindOf.get(v as object) === 'map' ? v : wrong("a map like {'key': 'value'}");
+      case 'strMap': return v && typeof v === 'object' && !Array.isArray(v) && kindOf.get(v as object) === 'map' && Object.values(v).every((x) => typeof x === 'string') ? v : wrong("a map of strings like {'android:com.example.app': '1.0.0'}");
+      case 'strList': return Array.isArray(v) && v.every((x) => typeof x === 'string') ? v : wrong("a list of strings like ['a', 'b']");
+      case 'step': return v && typeof v === 'object' && kindOf.get(v as object) === 'step' ? v : wrong('a command like expect(…)');
+      case 'steps':
+      case 'units':
+      case 'settings': {
+        if (!Array.isArray(v)) return wrong(`a list [ … ] of ${ty === 'steps' ? 'commands' : ty === 'units' ? 'test(…) / suite(…) / sequence(…)' : 'BistSetting.…(…)'}`);
+        const want = ty === 'steps' ? 'step' : ty === 'units' ? 'unit' : 'setting';
+        const out: unknown[] = [];
+        for (const x of flatDeep(v)) {
+          if (x === undefined) continue;
+          if (this.lenient && isMarker(x)) { out.push(x); continue; }
+          if (!x || typeof x !== 'object' || kindOf.get(x as object) !== want) {
+            this.bad(`${fn}: ${key} must only contain ${want === 'step' ? 'commands' : want === 'unit' ? 'test(…), suite(…), sequence(…)' : 'BistSetting.text / toggle / choice(…)'}${kindOf.get(x as object) === 'unit' ? ' – a test is not a step' : kindOf.get(x as object) === 'step' ? ` – ${(x as Json).cmd}(…) is a step, put it in steps: […]` : ''}`, posOf.get(x as object) ?? at);
+            continue;
+          }
+          out.push(x);
+        }
+        return out;
+      }
+    }
+    return v;
+  }
+  make(name: string, sig: BistSignature, vals: Record<string, unknown>, n: Ast, before = this.issues.length): unknown {
+    if (sig.kind === 'value') {
+      const s = (k: string) => (typeof vals[k] === 'string' ? vals[k] : '');
+      return name === 'tc' ? tc(s('group'), s('field')) : name === 'env' ? env(s('key')) : dataValue(s('key'));
+    }
+    const o: Json = {};
+    if (sig.kind === 'step') o.cmd = name;
+    else if (sig.kind === 'unit') o.type = name === 'test' ? 'case' : name;
+    else if (sig.kind === 'script') { o.schema = SCHEMA; o.type = 'script'; }
+    else if (sig.kind === 'setting') vals.type = { 'BistSetting.text': 'text', 'BistSetting.toggle': 'bool', 'BistSetting.choice': 'choice' }[name];
+    for (const k of sig.order) if (vals[k] !== undefined && vals[k] !== null && !(k in o)) o[k] = vals[k];
+    if (name === 'test' && o.steps === undefined) o.steps = [];
+    if ((name === 'suite' || name === 'sequence') && o.units === undefined) this.bad(`${name} needs units: [ … ]`, n);
+    if (name === 'script' && o.units === undefined) this.bad('script needs units: [ … ]', n);
+    kindOf.set(o, sig.kind);
+    posOf.set(o, { pos: n.pos, end: n.end });
+    if (sig.kind === 'unit' || sig.kind === 'script') astOf.set(o, n);
+    if (this.via) viaOf.set(o, this.via);
+    if (sig.kind === 'step' && !this.lenient && this.issues.length === before) this.checkStep(o, n);
+    return o;
+  }
+  /** Rules of validateStep on this step only (its nested steps were checked when they were made) */
+  checkStep(o: Json, n: Ast) {
+    const cmd = o.cmd as string;
+    const shallow: Json = { ...o };
+    if (Array.isArray(o.onError)) {
+      shallow.onError = [];
+      for (const s of o.onError as Json[]) if (Array.isArray(s.onError) && s.onError.length) this.bad('Commands inside onError cannot have their own onError (one level only)', posOf.get(s) ?? n);
+    }
+    if (Array.isArray(o.steps) && o.steps.length) shallow.steps = [{ cmd: 'back' }];
+    if (o.condition && typeof o.condition === 'object') {
+      const c = o.condition as Json;
+      shallow.condition = c.cmd === 'expect' || c.cmd === 'notExpect' ? { cmd: c.cmd, text: 'x' } : { cmd: c.cmd };
+    }
+    const e: string[] = [];
+    validateStep(shallow, cmd, false, e);
+    for (const m of e.filter((x) => !/ is missing "/.test(x))) this.bad(m.replace(new RegExp(`^${cmd}: (${cmd} )?`), `${cmd}: `), n);
+  }
+}
+
+/** Result of parseBist */
+export interface BistParsed {
+  /** The script JSON (as the app reads it), null when the file can't be read */
+  json: Json | null;
+  /** Problems with line:column (empty = the file is fine; the JSON is then also checked by validate) */
+  issues: BistIssue[];
+  /** Helper functions of the file (toBist reuses them when writing the file back) */
+  helpers: BistHelper[];
+  /** No main(): a library of helper functions only – read and checked, but there is no script JSON to export */
+  library?: boolean;
+}
+
+/** What to say about a file without main() */
+export const BIST_LIBRARY_NOTE = 'No main() – a library of helper functions, nothing to export (write main() => script(…); to make a script)';
+
+function syntaxIssue(e: unknown): BistIssue {
+  if (e instanceof BistSyntaxError) return issueAt(e.message, e.pos, e.end);
+  throw e;
+}
+
+/** Reads a .bist file (Dart subset) into the script JSON – no code is run. */
+export function parseBist(src: string): BistParsed {
+  let prog: ReturnType<BistParser['program']>;
+  try {
+    prog = new BistParser(lexBist(src)).program();
+  } catch (e) {
+    return { json: null, issues: [syntaxIssue(e)], helpers: [] };
+  }
+  const helpers = [...prog.helpers.values()];
+  // No main(): a library of helpers (for import later) – checked, nothing to export
+  if (!prog.root) return { json: null, issues: [], helpers, library: true };
+  const ev = new BistEval(prog.helpers);
+  const out = ev.ev(prog.root, {}, 0);
+  if (!out || typeof out !== 'object' || kindOf.get(out as object) !== 'script') {
+    if (out !== undefined || !ev.issues.length) ev.bad('main() must return script(…)', prog.root);
+    return { json: null, issues: ev.issues, helpers };
+  }
+  return { json: out as Json, issues: ev.issues, helpers };
+}
+
+/** Reads the code of one test(…) / suite(…) / sequence(…) (BIST Editor: the code of the selected item) with the file's [helpers] */
+export function parseBistUnit(src: string, helpers: BistHelper[] = []): { json: Json | null; issues: BistIssue[] } {
+  let a: Ast;
+  try {
+    a = new BistParser(lexBist(src)).single();
+  } catch (e) {
+    return { json: null, issues: [syntaxIssue(e)] };
+  }
+  const ev = new BistEval(new Map(helpers.map((h) => [h.name, h])));
+  const out = ev.ev(a, {}, 0);
+  if (!out || typeof out !== 'object' || Array.isArray(out) || kindOf.get(out as object) !== 'unit') {
+    if (out !== undefined || !ev.issues.length) ev.bad('Here the code must be one test(…), suite(…) or sequence(…)', a);
+    return { json: null, issues: ev.issues };
+  }
+  return { json: ev.issues.length ? null : (out as Json), issues: ev.issues };
+}
+
+const lineIndent = (src: string, off: number) => { const s = src.lastIndexOf('\n', off - 1) + 1; return /^[ \t]*/.exec(src.slice(s, off))![0]; };
+
+/** Where a unit of a .bist text is: [path] = [list key, index] pairs from the script (e.g. [['units', 0], ['units', 1]]) */
+export interface BistUnitPlace {
+  /** Offsets of its call test(…) / suite(…) / sequence(…) in the text */
+  from: number;
+  to: number;
+  /** Indentation of the line the call starts on */
+  ind: string;
+  /** Made by a helper: the helper call in the script (edit the helper, not this item) */
+  via: { name: string; from: number; to: number; ind: string } | null;
+}
+let placeCache: { src: string; json: Json | null } = { src: '', json: null };
+export function bistUnitAt(src: string, path: [string, number][]): BistUnitPlace | null {
+  if (placeCache.src !== src || !placeCache.json) { const r = parseBist(src); placeCache = { src, json: r.issues.length ? null : r.json }; }
+  let o: unknown = placeCache.json;
+  for (const [k, i] of path) o = o && Array.isArray((o as Json)[k]) ? ((o as Json)[k] as unknown[])[i] : undefined;
+  if (!o || typeof o !== 'object') return null;
+  const p = posOf.get(o as object), v = viaOf.get(o as object);
+  if (!p) return null;
+  return { from: p.pos.off, to: p.end, ind: lineIndent(src, p.pos.off), via: v ? { name: v.name, from: v.pos.off, to: v.end, ind: lineIndent(src, v.pos.off) } : null };
+}
+
+/**
+ * The .bist text [src] changed to hold [json]: only the items whose own fields changed are written again (their lists of
+ * steps / units that did not change keep their text, comments and helper calls); the rest of the file stays as it is.
+ * null when that is not possible (the file has errors, an item made by a helper changed…) – then write the file with toBist.
+ */
+export function patchBist(src: string, json: Json, options: { helpers?: BistHelper[] } = {}): string | null {
+  const r = parseBist(src);
+  if (!r.json || r.issues.length) return null;
+  const neu = migrate(json);
+  if (jsonEquals(r.json, neu)) return src;
+  const w = new BistWriter(helperTemplates(options.helpers ?? r.helpers));
+  const edits: { from: number; to: number; text: string }[] = [];
+  const kids = (o: Json, script: boolean) => (script ? ['pre', 'units', 'after'] : o.type === 'case' ? [] : ['units']);
+  const head = (o: Json, keys: string[]) => { const h: Json = {}; for (const [k, v] of Object.entries(o)) if (!keys.includes(k)) h[k] = v; return h; };
+  const diff = (old: Json, now: Json, script: boolean): boolean => {
+    if (jsonEquals(old, now)) return true;
+    const keys = kids(old, script);
+    const same = old.type === now.type && jsonEquals(head(old, keys), head(now, keys)) && keys.every((k) => ((old[k] as Json[]) ?? []).length === ((now[k] as Json[]) ?? []).length);
+    if (same) {
+      return keys.every((k) => ((old[k] as Json[]) ?? []).every((x, i) => diff(x, (now[k] as Json[])[i], false)));
+    }
+    const e = rewrite(old, now, script);
+    if (!e) return false;
+    edits.push(e);
+    return true;
+  };
+  const rewrite = (old: Json, now: Json, script: boolean): { from: number; to: number; text: string } | null => {
+    const ast = astOf.get(old);
+    if (!ast || viaOf.has(old)) return null;
+    const doc = script ? w.script(now) : w.unit(now, '');
+    if (doc.t !== 'call') return null;
+    // Text kept as it is: [ind] = indentation of the line it starts on (its next lines are indented from there)
+    const raws: { text: string; ind: string }[] = [];
+    const raw = (a: Ast): Doc => { raws.push({ text: src.slice(a.pos.off, a.end), ind: lineIndent(src, a.pos.off) }); return { t: 'atom', s: `\u0003${raws.length - 1}\u0003` }; };
+    const unitKeys = script ? ['pre', 'units', 'after'] : ['units'];
+    for (const arg of doc.args) {
+      if (!arg.name) continue;
+      const k = arg.name, src0 = ast.named!.find((x) => x.name === k)?.value;
+      if (!src0 || old[k] === undefined) continue;
+      if (jsonEquals(old[k], now[k])) { arg.v = raw(src0); continue; }
+      // A list of units that changed: units that are the same keep their text (moved, added, deleted units)
+      if (unitKeys.includes(k) && src0.k === 'list' && arg.v.t === 'list') {
+        const olds = old[k] as Json[], used = new Set<number>(), made = arg.v.items;
+        arg.v = {
+          t: 'list',
+          force: true,
+          items: (now[k] as Json[]).map((u, i) => {
+            const j = olds.findIndex((x, jj) => !used.has(jj) && !viaOf.has(x) && jsonEquals(x, u));
+            const a = j >= 0 ? src0.items!.find((it) => it.pos.off === posOf.get(olds[j])?.pos.off && it.k === 'call') : undefined;
+            if (a) { used.add(j); return raw(a); }
+            return made[i];
+          }),
+        };
+      }
+    }
+    const ind = lineIndent(src, ast.pos.off);
+    let text = renderDoc(doc, ast.pos.col - 1, ind);
+    const lineStart = src.lastIndexOf('\n', ast.pos.off - 1) + 1;
+    const prefix = src.slice(lineStart, ast.pos.off);
+    // Raw text back, re-indented for the line it lands on
+    for (let i = 0; i < raws.length; i++) {
+      const m = `\u0003${i}\u0003`, at = text.indexOf(m);
+      const full = prefix + text.slice(0, at), newInd = /^[ \t]*/.exec(full.slice(full.lastIndexOf('\n') + 1))![0];
+      const { text: t, ind: oldInd } = raws[i];
+      const moved = t.split('\n').map((l, k) => (k && l ? newInd + (l.startsWith(oldInd) ? l.slice(oldInd.length) : l.replace(/^[ \t]*/, '')) : l)).join('\n');
+      text = text.slice(0, at) + moved + text.slice(at + m.length);
+    }
+    return { from: ast.pos.off, to: ast.end, text };
+  };
+  if (!diff(r.json, neu, true)) return null;
+  let out = src;
+  for (const e of edits.sort((a, b) => b.from - a.from)) out = out.slice(0, e.from) + e.text + out.slice(e.to);
+  const check = parseBist(out);
+  return check.json && !check.issues.length && jsonEquals(check.json, neu) ? out : null;
+}
+
+/** Position (line, column, offsets) in the .bist text of each unit / step of the last parse – for jumping from the tree to the code */
+export function bistPosition(o: object): { line: number; col: number; from: number; to: number } | null {
+  const p = posOf.get(o);
+  return p ? { line: p.pos.line, col: p.pos.col, from: p.pos.off, to: p.end } : null;
+}
+
+/**
+ * Reads the code of one item in BIST Editor: `pre: [ … ], steps: [ … ], after: [ … ]` ([sections] = the allowed names and
+ * whether they hold steps or units; [helpers] = the helper functions of the file). Missing sections are [].
+ */
+export function parseBistSections(src: string, sections: Record<string, 'steps' | 'units'>, helpers: BistHelper[] = []): { values: Record<string, Json[]> | null; issues: BistIssue[] } {
+  let list: ReturnType<BistParser['sections']>;
+  try {
+    list = new BistParser(lexBist(src)).sections();
+  } catch (e) {
+    return { values: null, issues: [syntaxIssue(e)] };
+  }
+  const ev = new BistEval(new Map(helpers.map((h) => [h.name, h])));
+  const values: Record<string, Json[]> = {};
+  for (const k of Object.keys(sections)) values[k] = [];
+  for (const s of list) {
+    if (!(s.name in sections)) { ev.bad(`Unknown section "${s.name}" – this item has ${Object.keys(sections).join(', ')}`, s); continue; }
+    const v = ev.conv(sections[s.name], ev.ev(s.value, {}, 0), s.value, s.name, s.name);
+    if (Array.isArray(v)) values[s.name] = v as Json[];
+  }
+  return { values: ev.issues.length ? null : values, issues: ev.issues };
+}
+
+// ---- Writing: JSON → .bist ----
+
+type Doc = { t: 'atom'; s: string } | { t: 'list' | 'map'; items: Doc[]; keys?: string[]; force: boolean } | { t: 'call'; name: string; args: { name?: string; v: Doc }[]; force?: boolean };
+const WIDTH = 110;
+
+/** A Dart string literal: raw r'…' for regular expressions / backslashes, $ escaped */
+export function dartString(s: string): string {
+  // eslint-disable-next-line no-control-regex
+  const ctl = /[\u0000-\u001f\u007f]/;
+  if (/[\\$]/.test(s) && !ctl.test(s) && (!s.includes("'") || !s.includes('"'))) return s.includes("'") ? `r"${s}"` : `r'${s}'`;
+  const q = s.includes("'") && !s.includes('"') ? '"' : "'";
+  return q + s.replace(/[\\$\n\r\t]|[\u0000-\u001f\u007f]/g, (c) => ({ '\\': '\\\\', $: '\\$', '\n': '\\n', '\r': '\\r', '\t': '\\t' })[c] ?? `\\u{${c.charCodeAt(0).toString(16)}}`).replace(new RegExp(q, 'g'), `\\${q}`) + q;
+}
+
+function valueDoc(v: unknown, key?: string): Doc {
+  if (isMarker(v)) return { t: 'atom', s: v as string };
+  if (typeof v === 'string') {
+    if (key && ENUM_OF[key]) {
+      const g = ENUM_OF[key], name = Object.keys(BIST_ENUMS[g]).find((x) => BIST_ENUMS[g][x] === v);
+      if (name) return { t: 'atom', s: `${g}.${name}` };
+    }
+    let m: RegExpExecArray | null;
+    if ((m = /^\{\{tc:([^{}.]+)\.([^{}]+)\}\}$/.exec(v))) return { t: 'atom', s: `tc(${dartString(m[1])}, ${dartString(m[2])})` };
+    if ((m = /^\{\{env:([^{}]+)\}\}$/.exec(v))) return { t: 'atom', s: `env(${dartString(m[1])})` };
+    if ((m = /^\{\{data\.([A-Za-z0-9_.\-]+)\}\}$/.exec(v))) return { t: 'atom', s: `dataValue(${dartString(m[1])})` };
+    return { t: 'atom', s: dartString(v) };
+  }
+  if (typeof v === 'number' || typeof v === 'boolean' || v === null) return { t: 'atom', s: String(v) };
+  if (Array.isArray(v)) return { t: 'list', items: v.map((x) => valueDoc(x)), force: false };
+  if (v && typeof v === 'object') {
+    const o = v as Json;
+    return { t: 'map', keys: Object.keys(o).map(dartString), items: Object.values(o).map((x) => valueDoc(x)), force: false };
+  }
+  throw new Error(`Can't write the value ${String(v)}`);
+}
+
+function flatDoc(d: Doc): string | null {
+  if (d.t === 'atom') return d.s;
+  if (d.t === 'call') {
+    if (d.force) return null;
+    const parts: string[] = [];
+    for (const a of d.args) { const f = flatDoc(a.v); if (f == null) return null; parts.push(a.name ? `${a.name}: ${f}` : f); }
+    return `${d.name}(${parts.join(', ')})`;
+  }
+  if (d.force) return null;
+  const parts: string[] = [];
+  for (let i = 0; i < d.items.length; i++) { const f = flatDoc(d.items[i]); if (f == null) return null; parts.push(d.keys ? `${d.keys[i]}: ${f}` : f); }
+  return d.t === 'list' ? `[${parts.join(', ')}]` : `{${parts.join(', ')}}`;
+}
+
+/** Writes [d] starting at column [col] with indentation [ind] */
+function renderDoc(d: Doc, col: number, ind: string): string {
+  const flat = flatDoc(d);
+  if (flat != null && col + flat.length <= WIDTH) return flat;
+  if (d.t === 'atom') return d.s;
+  const ind2 = ind + '  ';
+  if (d.t === 'list' || d.t === 'map') {
+    if (!d.items.length) return d.t === 'list' ? '[]' : '{}';
+    const lines = d.items.map((x, i) => { const head = ind2 + (d.keys ? `${d.keys[i]}: ` : ''); return head + renderDoc(x, head.length, ind2) + ','; });
+    return (d.t === 'list' ? '[' : '{') + '\n' + lines.join('\n') + '\n' + ind + (d.t === 'list' ? ']' : '}');
+  }
+  return renderCall(d as Extract<Doc, { t: 'call' }>, col, ind);
+}
+
+function renderCall(d: Extract<Doc, { t: 'call' }>, col: number, ind: string): string {
+  const ind2 = ind + '  ';
+  // Hug the last list / map: test('Name', id: 'x', steps: [ … ])
+  const last = d.args[d.args.length - 1];
+  if (!d.force && last && (last.v.t === 'list' || last.v.t === 'map')) {
+    const before = d.args.slice(0, -1).map((a) => { const f = flatDoc(a.v); return f == null ? null : a.name ? `${a.name}: ${f}` : f; });
+    if (before.every((x) => x != null)) {
+      const head = `${d.name}(${[...before, ''].join(', ')}${last.name ? `${last.name}: ` : ''}`;
+      if (col + head.length + 1 <= WIDTH) return head + renderDoc(last.v, col + head.length, ind) + ')';
+    }
+  }
+  const lines = d.args.map((a) => { const head = ind2 + (a.name ? `${a.name}: ` : ''); return head + renderDoc(a.v, head.length, ind2) + ','; });
+  return `${d.name}(\n${lines.join('\n')}\n${ind})`;
+}
+
+/** A helper toBist may call instead of writing a run of steps: [steps] with markers for the parameters */
+interface Template {
+  name: string;
+  params: string[];
+  steps: unknown[];
+}
+
+function bindTemplate(t: unknown, v: unknown, bind: unknown[]): boolean {
+  if (isMarker(t)) {
+    const i = Number((t as string).slice(MARK.length));
+    if (bind[i] === undefined) { bind[i] = v; return true; }
+    return JSON.stringify(bind[i]) === JSON.stringify(v);
+  }
+  if (Array.isArray(t)) return Array.isArray(v) && v.length === t.length && t.every((x, i) => bindTemplate(x, v[i], bind));
+  if (t && typeof t === 'object') {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
+    const a = Object.keys(t), b = Object.keys(v);
+    return a.length === b.length && a.every((k, i) => k === b[i] && bindTemplate((t as Json)[k], (v as Json)[k], bind));
+  }
+  return t === v;
+}
+
+/** Templates of the helpers of a parsed file (those that return steps and use all their parameters) */
+function helperTemplates(helpers: BistHelper[]): Template[] {
+  const map = new Map(helpers.map((h) => [h.name, h]));
+  const out: Template[] = [];
+  for (const h of helpers) {
+    const ev = new BistEval(map, true);
+    const env: Record<string, unknown> = {};
+    h.params.forEach((p, i) => (env[p] = MARK + i));
+    let v: unknown;
+    try { v = ev.ev(h.body, env, 0); } catch { continue; }
+    if (!Array.isArray(v)) continue;
+    const steps = flatDeep(v);
+    if (!steps.length || steps.some((s) => !s || typeof s !== 'object' || kindOf.get(s as object) !== 'step')) continue;
+    const text = JSON.stringify(steps);
+    if (!h.params.every((_, i) => text.includes(JSON.stringify(MARK + i)))) continue;
+    out.push({ name: h.name, params: h.params, steps: JSON.parse(text) });
+  }
+  return out;
+}
+
+const ascii = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
+function identFrom(s: string, fallback: string): string {
+  const words = ascii(s).replace(/\{\{[^}]*\}\}/g, ' ').split(/[^A-Za-z0-9]+/).filter(Boolean).slice(0, 4);
+  const id = words.map((w, i) => (i ? w[0].toUpperCase() + w.slice(1).toLowerCase() : w.toLowerCase())).join('');
+  return /^[a-z][A-Za-z0-9]*$/.test(id) && id.length <= 30 ? id : fallback;
+}
+
+/** Every list of steps in a script (where a run of steps can become a helper call) */
+function stepLists(json: Json): Json[][] {
+  const out: Json[][] = [];
+  const steps = (list: unknown) => {
+    if (!Array.isArray(list)) return;
+    out.push(list as Json[]);
+    for (const s of list as Json[]) { steps(s.onError); steps(s.steps); }
+  };
+  const unit = (u: Json) => {
+    if (u.type === 'case') steps(u.steps);
+    steps(u.pre); steps(u.after);
+    if (Array.isArray(u.units)) u.units.forEach(unit);
+  };
+  for (const k of ['pre', 'after', 'units']) if (Array.isArray(json[k])) (json[k] as Json[]).forEach(unit);
+  return out;
+}
+
+/**
+ * Helpers for runs of steps repeated in the script (e.g. the same log-in steps in many tests): at least 3 steps twice, or
+ * 2 steps three times; the strings that differ (at most 2) become parameters.
+ */
+function autoTemplates(json: Json, taken: Set<string>): Template[] {
+  const lists = stepLists(json);
+  const HOLE = '\u0002';
+  const shape = (v: unknown, key?: string): unknown => {
+    if (typeof v === 'string') return key === 'cmd' || (key && ENUM_OF[key]) ? v : HOLE;
+    if (Array.isArray(v)) return v.map((x) => shape(x));
+    if (v && typeof v === 'object') { const o: Json = {}; for (const [k, x] of Object.entries(v)) o[k] = shape(x, k); return o; }
+    return v;
+  };
+  const leaves = (v: unknown, out: unknown[] = []): unknown[] => {
+    if (typeof v === 'string') out.push(v);
+    else if (Array.isArray(v)) v.forEach((x) => leaves(x, out));
+    else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { if (k !== 'cmd' && !ENUM_OF[k]) leaves(x, out); else if (typeof x !== 'string') leaves(x, out); }
+    return out;
+  };
+  type Occ = { li: number; i: number };
+  const groups = new Map<string, { len: number; occ: Occ[] }>();
+  lists.forEach((l, li) => {
+    for (let len = 2; len <= Math.min(12, l.length); len++) {
+      for (let i = 0; i + len <= l.length; i++) {
+        const win = l.slice(i, i + len);
+        if (win.some((s) => s.cmd === 'runTest')) continue;
+        const key = JSON.stringify(shape(win));
+        const g = groups.get(key) ?? { len, occ: [] };
+        g.occ.push({ li, i });
+        groups.set(key, g);
+      }
+    }
+  });
+  const used = lists.map((l) => new Array(l.length).fill(false));
+  const result: Template[] = [];
+  const cands = [...groups.values()].filter((g) => g.occ.length >= 2).sort((a, b) => b.len * b.occ.length - a.len * a.occ.length);
+  for (const g of cands) {
+    if (result.length >= 8) break;
+    const free: Occ[] = [];
+    for (const o of g.occ) {
+      if (used[o.li].slice(o.i, o.i + g.len).some(Boolean)) continue;
+      if (free.some((f) => f.li === o.li && o.i < f.i + g.len)) continue;
+      free.push(o);
+    }
+    if (free.length < 2 || (g.len === 2 && free.length < 3)) continue;
+    const wins = free.map((o) => lists[o.li].slice(o.i, o.i + g.len));
+    const vals = wins.map((w) => leaves(w));
+    const vary = vals[0].map((_, k) => vals.some((v) => v[k] !== vals[0][k]));
+    const nParams = vary.filter(Boolean).length;
+    if (nParams > 2 || vals[0].length - nParams < nParams * 2 + 1) continue;
+    // Template: the first run, with the differing strings as markers
+    let k = 0;
+    const paramKeys: string[] = [];
+    const mark = (v: unknown, key?: string, owner?: Json): unknown => {
+      if (typeof v === 'string' && key !== 'cmd' && !(key && ENUM_OF[key])) {
+        const j = k++;
+        if (!vary[j]) return v;
+        const idx = vary.slice(0, j).filter(Boolean).length;
+        paramKeys[idx] = owner && key === 'value' && typeof owner.text === 'string' ? owner.text : key ?? 'value';
+        return MARK + idx;
+      }
+      if (Array.isArray(v)) return v.map((x) => mark(x));
+      if (v && typeof v === 'object') { const o: Json = {}; for (const [kk, x] of Object.entries(v)) o[kk] = mark(x, kk, v as Json); return o; }
+      return v;
+    };
+    const steps = (wins[0] as unknown[]).map((s) => mark(s));
+    const lastTap = [...wins[0]].reverse().find((s) => typeof s.text === 'string' && s.cmd !== 'expect' && s.cmd !== 'notExpect') ?? wins[0].find((s) => typeof s.text === 'string');
+    let name = identFrom(lastTap ? String(lastTap.text) : '', `steps${result.length + 1}`);
+    if (BIST_SIGNATURES[name] || DART_WORDS.has(name) || taken.has(name)) name = `${name}Steps`;
+    for (let n = 2; taken.has(name) || BIST_SIGNATURES[name]; n++) name = name.replace(/\d*$/, String(n));
+    const params: string[] = [];
+    paramKeys.forEach((p) => { let x = identFrom(p, 'value'); if (DART_WORDS.has(x) || BIST_SIGNATURES[x]) x += 'Value'; while (params.includes(x)) x += '2'; params.push(x); });
+    taken.add(name);
+    result.push({ name, params, steps });
+    for (const o of free) for (let j = o.i; j < o.i + g.len; j++) used[o.li][j] = true;
+  }
+  return result;
+}
+
+/** Options of toBist */
+export interface ToBistOptions {
+  /** Helpers of the file the script was read from: runs of steps they make are written as calls again */
+  helpers?: BistHelper[];
+  /** Also make helpers for repeated runs of steps (default true) */
+  autoHelpers?: boolean;
+  /** Line ending (default '\n') */
+  eol?: string;
+}
+
+class BistWriter {
+  used = new Set<Template>();
+  constructor(public templates: Template[]) {}
+  steps(list: Json[], path: string): Doc {
+    const items: Doc[] = [];
+    for (let i = 0; i < list.length;) {
+      let hit = false;
+      for (const t of this.templates) {
+        if (i + t.steps.length > list.length) continue;
+        const bind: unknown[] = [];
+        if (!bindTemplate(t.steps, list.slice(i, i + t.steps.length), bind)) continue;
+        items.push({ t: 'call', name: t.name, args: bind.map((v) => ({ v: valueDoc(v) })) });
+        this.used.add(t);
+        i += t.steps.length;
+        hit = true;
+        break;
+      }
+      if (!hit) { items.push(this.step(list[i], `${path}[${i + 1}]`)); i++; }
+    }
+    return { t: 'list', items, force: items.length > 1 };
+  }
+  step(s: Json, path: string): Doc {
+    if (!s || typeof s !== 'object' || typeof s.cmd !== 'string') throw new Error(`${path}: not a command`);
+    const sig = BIST_SIGNATURES[s.cmd];
+    if (!sig || sig.kind !== 'step') throw new Error(`${path}: unknown command "${s.cmd}"`);
+    const args: { name?: string; v: Doc }[] = [];
+    const done = new Set(['cmd']);
+    for (const [k] of sig.pos) {
+      if (s[k] === undefined) break;
+      args.push({ v: this.arg(s.cmd, k, s[k], path) });
+      done.add(k);
+    }
+    if (sig.text && typeof s.text === 'string') { args.push({ v: valueDoc(s.text) }); done.add('text'); }
+    for (const [k, v] of Object.entries(s)) {
+      if (done.has(k) || v === undefined) continue;
+      if (!sig.named[k]) throw new Error(`${path}: ${s.cmd} has no parameter "${k}"`);
+      args.push({ name: k, v: this.arg(s.cmd, k, v, path) });
+    }
+    return { t: 'call', name: s.cmd, args };
+  }
+  arg(cmd: string, k: string, v: unknown, path: string): Doc {
+    const ty = BIST_SIGNATURES[cmd].named[k] ?? KEY_TYPES[k];
+    if (ty === 'steps' && Array.isArray(v)) return this.steps(v as Json[], `${path} ${k}`);
+    if (ty === 'step' && v && typeof v === 'object') return this.step(v as Json, `${path} ${k}`);
+    return valueDoc(v, k);
+  }
+  unit(u: Json, path: string): Doc {
+    const fn = u.type === 'case' ? 'test' : u.type === 'suite' || u.type === 'sequence' ? u.type : null;
+    if (!fn) throw new Error(`${path}: unknown type "${u.type}" – must be case, suite or sequence`);
+    const where = `${path}${typeof u.name === 'string' ? ` "${u.name}"` : ''}`;
+    if (typeof u.name !== 'string') throw new Error(`${where}: name is missing`);
+    const sig = BIST_SIGNATURES[fn];
+    const args: { name?: string; v: Doc }[] = [{ v: valueDoc(u.name) }];
+    for (const [k, v] of Object.entries(u)) {
+      if (k === 'type' || k === 'name' || v === undefined) continue;
+      if (!sig.named[k]) throw new Error(`${where}: unknown field "${k}"`);
+      if (k === 'pre' || k === 'after' || k === 'steps') args.push({ name: k, v: this.steps(v as Json[], `${where} ${k}`) });
+      else if (k === 'units') args.push({ name: k, v: { t: 'list', items: (v as Json[]).map((x, i) => this.unit(x, `${path}.${i + 1}`)), force: true } });
+      else args.push({ name: k, v: valueDoc(v, k) });
+    }
+    return { t: 'call', name: fn, args };
+  }
+  setting(s: Json, path: string): Doc {
+    const fn = s.type === 'text' ? 'BistSetting.text' : s.type === 'bool' ? 'BistSetting.toggle' : s.type === 'choice' ? 'BistSetting.choice' : null;
+    if (!fn) throw new Error(`${path}: setting type must be text, bool or choice`);
+    for (const k of Object.keys(s)) if (!['id', 'label', 'type', 'default', 'options', 'hint'].includes(k)) throw new Error(`${path}: unknown field "${k}"`);
+    const args: { name?: string; v: Doc }[] = [{ v: valueDoc(s.id) }, { v: valueDoc(s.label) }];
+    if (fn === 'BistSetting.choice') args.push({ v: valueDoc(s.options) });
+    args.push({ v: valueDoc(s.default) });
+    if (s.hint != null) args.push({ name: 'hint', v: valueDoc(s.hint) });
+    return { t: 'call', name: fn, args };
+  }
+  script(j: Json): Doc {
+    const args: { name?: string; v: Doc }[] = [{ v: valueDoc(j.name) }];
+    for (const [k, v] of Object.entries(j)) {
+      if (k === 'schema' || k === 'type' || k === 'name' || v === undefined) continue;
+      if (!SCRIPT_ARGS[k]) throw new Error(`Script: unknown field "${k}"`);
+      if (k === 'pre' || k === 'after' || k === 'units') args.push({ name: k, v: { t: 'list', items: (v as Json[]).map((x, i) => this.unit(x, k === 'units' ? String(i + 1) : `${k}${i + 1}`)), force: true } });
+      else if (k === 'settings') args.push({ name: k, v: { t: 'list', items: (v as Json[]).map((x, i) => this.setting(x, `settings[${i + 1}]`)), force: (v as Json[]).length > 1 } });
+      else args.push({ name: k, v: valueDoc(v, k) });
+    }
+    return { t: 'call', name: 'script', args, force: true };
+  }
+}
+
+/**
+ * Writes a script JSON (schema 5; the old format is converted first) as a .bist file: one step per line, so a Git diff
+ * shows only the changed steps. Runs of steps made by the [options.helpers] of the original file, and runs repeated in the
+ * script, are written as helper calls. `parseBist(toBist(json)).json` equals the JSON.
+ */
+export function toBist(json: Json, options: ToBistOptions = {}): string {
+  const root = migrate(json);
+  if (root.type !== 'script') throw new Error('The root must be a BistScript');
+  if (typeof root.name !== 'string') throw new Error('Script: name is missing');
+  const known = helperTemplates(options.helpers ?? []);
+  const taken = new Set(known.map((t) => t.name));
+  const auto = options.autoHelpers === false ? [] : autoTemplates(root, taken);
+  const all = [...known, ...auto].sort((a, b) => b.steps.length - a.steps.length);
+  const w = new BistWriter(all);
+  const main = 'main() => ' + renderDoc(w.script(root), 'main() => '.length, '') + ';';
+  const helpers = all.filter((t) => w.used.has(t)).sort((a, b) => [...known, ...auto].indexOf(a) - [...known, ...auto].indexOf(b)).map((t) => {
+    const env: Record<string, Doc> = {};
+    t.params.forEach((p, i) => (env[MARK + i] = { t: 'atom', s: p }));
+    const sub = (d: Doc): Doc => {
+      if (d.t === 'atom') return env[d.s] ?? d;
+      if (d.t === 'call') return { ...d, args: d.args.map((a) => ({ ...a, v: sub(a.v) })) };
+      return { ...d, items: d.items.map(sub) };
+    };
+    const head = `${t.name}(${t.params.join(', ')}) => `;
+    const body = sub(new BistWriter([]).steps(t.steps as Json[], t.name));
+    return head + renderDoc(body.t === 'list' ? { ...body, force: true } : body, head.length, '') + ';';
+  });
+  const text = [...helpers, main].join('\n\n') + '\n';
+  return options.eol && options.eol !== '\n' ? text.replace(/\n/g, options.eol) : text;
+}
+
+/** The steps of one list as .bist code (BIST Editor: the code of an item); [ind] = indentation of the line; runs made by [helpers] are written as their calls */
+export function stepsToBist(steps: Json[], ind = '', col = ind.length, helpers: BistHelper[] = []): string {
+  return renderDoc(new BistWriter(helperTemplates(helpers)).steps(steps, 'steps'), col, ind);
+}
+
+/** One unit as .bist code (BIST Editor: Format of the selected item) */
+export function unitToBist(unit: Json, helpers: BistHelper[] = []): string {
+  return renderDoc(new BistWriter(helperTemplates(helpers)).unit(unit, '1'), 0, '');
+}
+
+/** Units of a list as .bist code (the script's pre / after in BIST Editor) */
+export function unitsToBist(units: Json[], ind = '', col = ind.length, helpers: BistHelper[] = []): string {
+  const w = new BistWriter(helperTemplates(helpers));
+  return renderDoc({ t: 'list', items: units.map((u, i) => w.unit(u, String(i + 1))), force: units.length > 0 }, col, ind);
+}
+
+// ---- Completion and signature help (BIST Editor) ----
+
+/** One suggestion while typing */
+export interface BistCompletion {
+  /** Text inserted */
+  text: string;
+  /** What it is: command, unit, param, value, helper, section, id */
+  kind: string;
+  /** Short description (signature) */
+  detail?: string;
+}
+
+interface Frame {
+  ch: string;
+  callee?: string;
+  argIndex: number;
+  named: string[];
+  curKey?: string;
+  /** For [ / {: the named key / positional slot of the call it is an argument of */
+  key?: string;
+  slot?: number;
+  parent?: Frame;
+}
+
+/** Where the cursor is: innermost open bracket, inside a string, the word being typed */
+function scanContext(src: string, offset: number) {
+  const stack: Frame[] = [{ ch: 'top', argIndex: 0, named: [] }];
+  const prev: { t: string; v?: string }[] = [];
+  let i = 0;
+  const top = () => stack[stack.length - 1];
+  while (i < offset) {
+    const c = src[i];
+    if (src.startsWith('//', i)) { const j = src.indexOf('\n', i); if (j < 0 || j >= offset) return { comment: true, stack, prev, top: top() }; i = j; continue; }
+    if (src.startsWith('/*', i)) { const j = src.indexOf('*/', i + 2); if (j < 0 || j + 2 > offset) return { comment: true, stack, prev, top: top() }; i = j + 2; continue; }
+    const raw = (c === 'r' || c === 'R') && (src[i + 1] === "'" || src[i + 1] === '"') && !/[A-Za-z0-9_]/.test(src[i - 1] ?? '');
+    if (c === "'" || c === '"' || raw) {
+      const q0 = raw ? i + 1 : i, q = src[q0], triple = src.startsWith(q.repeat(3), q0), close = triple ? q.repeat(3) : q;
+      let j = q0 + close.length;
+      while (j < src.length && !src.startsWith(close, j) && (triple || src[j] !== '\n')) j += !raw && src[j] === '\\' ? 2 : 1;
+      if (j >= offset || !src.startsWith(close, j)) return { string: true, strStart: q0 + close.length, stack, prev, top: top() };
+      prev.push({ t: 'str' });
+      i = j + close.length;
+      continue;
+    }
+    const m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(src.slice(i, i + 100));
+    if (m) { prev.push({ t: 'id', v: m[0] }); i += m[0].length; continue; }
+    if (c === '(') {
+      const p1 = prev[prev.length - 1], p2 = prev[prev.length - 2], p3 = prev[prev.length - 3];
+      const callee = p1?.t === 'id' ? (p2?.t === '.' && p3?.t === 'id' ? `${p3.v}.${p1.v}` : p1.v) : undefined;
+      const t = top();
+      stack.push({ ch: '(', callee, argIndex: 0, named: [], key: t.curKey, slot: t.argIndex, parent: t });
+    } else if (c === '[' || c === '{') {
+      const t = top();
+      stack.push({ ch: c, argIndex: 0, named: [], key: t.ch === '(' || t.ch === 'top' ? t.curKey : t.key, slot: t.argIndex, parent: t });
+    } else if (c === ')' || c === ']' || c === '}') {
+      if (stack.length > 1) stack.pop();
+    } else if (c === ',') {
+      top().argIndex++;
+      top().curKey = undefined;
+    } else if (c === ':') {
+      const p1 = prev[prev.length - 1];
+      if (p1?.t === 'id' && (top().ch === '(' || top().ch === 'top')) { top().curKey = p1.v; top().named.push(p1.v!); }
+    } else if (c === ';') {
+      stack.length = 1;
+      top().argIndex = 0; top().curKey = undefined; top().named = [];
+    }
+    if (!/\s/.test(c)) prev.push({ t: c });
+    if (prev.length > 50) prev.splice(0, 25);
+    i++;
+  }
+  return { stack, prev, top: top() };
+}
+
+/** What the slot holds: steps, units, settings… (for the list / argument the cursor is in) */
+function slotType(f: Frame | undefined): ArgType | 'section' | null {
+  if (!f) return null;
+  if (f.ch === 'top') return 'section';
+  if (f.ch === '(') {
+    const sig = f.callee ? BIST_SIGNATURES[f.callee] : undefined;
+    if (!sig) return null;
+    if (f.curKey) return sig.named[f.curKey] ?? null;
+    const slots = [...sig.pos, ...(sig.text ? [['text', 'str'] as [string, ArgType]] : [])];
+    return slots[f.argIndex]?.[1] ?? null;
+  }
+  const p = f.parent;
+  if (!p) return null;
+  if (p.ch === 'top') return f.key === 'units' ? 'units' : f.key === 'pre' || f.key === 'after' || f.key === 'steps' ? 'steps' : null;
+  if (p.ch === '(') {
+    const sig = p.callee ? BIST_SIGNATURES[p.callee] : undefined;
+    if (!sig) return p.callee ? 'steps' : null;
+    if (f.key) return sig.named[f.key] ?? null;
+    const slots = [...sig.pos, ...(sig.text ? [['text', 'str'] as [string, ArgType]] : [])];
+    return slots[f.slot ?? 0]?.[1] ?? null;
+  }
+  return slotType(p);
+}
+
+/** Short signature: `tap([text], {id, type, …})` */
+export function bistSignatureText(name: string): string {
+  const s = BIST_SIGNATURES[name];
+  if (!s) return '';
+  const pos = s.pos.map(([k]) => k);
+  if (s.text) pos.push('[text]');
+  const named = Object.keys(s.named).filter((k) => !s.pos.some(([p]) => p === k));
+  return `${name}(${[...pos, ...(named.length ? [`{${named.join(', ')}}`] : [])].join(', ')})`;
+}
+
+/**
+ * Suggestions at [offset] of a .bist text (or of the code of one item when [o.sections] is given): commands and helpers in a
+ * list of steps, test / suite / sequence in units, parameter names inside a call, constants (WidgetType.button), true /
+ * false, ids in runTest('…'). Returns the range the suggestion replaces.
+ */
+export function bistCompletions(src: string, offset: number, o: { helpers?: string[]; ids?: string[]; sections?: string[]; top?: 'units' } = {}): { from: number; to: number; items: BistCompletion[] } | null {
+  const ctx = scanContext(src, offset);
+  if (ctx.comment) return null;
+  const f = ctx.top;
+  if (ctx.string) {
+    if (f.ch === '(' && f.callee === 'runTest' && f.argIndex === 0 && !f.curKey && o.ids) {
+      const typed = src.slice(ctx.strStart, offset);
+      return { from: ctx.strStart!, to: offset, items: o.ids.filter((x) => x.startsWith(typed)).map((x) => ({ text: x, kind: 'id' })) };
+    }
+    return null;
+  }
+  let from = offset;
+  while (from > 0 && /[A-Za-z0-9_]/.test(src[from - 1])) from--;
+  const word = src.slice(from, offset);
+  const before = src.slice(0, from).replace(/\s+$/, '');
+  const startsWith = (x: BistCompletion) => !word || x.text.toLowerCase().startsWith(word.toLowerCase()) || (word.length > 1 && x.text.toLowerCase().includes(word.toLowerCase()));
+  const done = (items: BistCompletion[]) => ({ from, to: offset, items: items.filter(startsWith) });
+  // WidgetType.| → its values
+  const mm = /([A-Za-z_][A-Za-z0-9_]*)\.$/.exec(before.slice(-60));
+  if (src[from - 1] === '.' && mm && BIST_ENUMS[mm[1]]) return done(Object.keys(BIST_ENUMS[mm[1]]).map((v) => ({ text: v, kind: 'value', detail: `'${BIST_ENUMS[mm[1]][v]}'` })));
+  if (src[from - 1] === '.' && mm && mm[1] === 'BistSetting') return done(['text', 'toggle', 'choice'].map((v) => ({ text: v, kind: 'unit', detail: bistSignatureText(`BistSetting.${v}`) })));
+  const last = before[before.length - 1];
+  const commands = (): BistCompletion[] => [
+    ...(o.helpers ?? []).map((h) => ({ text: h, kind: 'helper' })),
+    ...COMMANDS.map((c) => ({ text: c, kind: 'command', detail: bistSignatureText(c) })),
+  ];
+  const units = (): BistCompletion[] => ['test', 'suite', 'sequence'].map((c) => ({ text: c, kind: 'unit', detail: bistSignatureText(c) }));
+  const valuesOf = (ty: ArgType | 'section' | null, key?: string): BistCompletion[] => {
+    if (ty === 'steps' || ty === 'step') return commands();
+    if (ty === 'units') return units();
+    if (ty === 'settings') return ['text', 'toggle', 'choice'].map((v) => ({ text: `BistSetting.${v}`, kind: 'unit', detail: bistSignatureText(`BistSetting.${v}`) }));
+    if (ty === 'bool') return [{ text: 'true', kind: 'value' }, { text: 'false', kind: 'value' }];
+    if (ty === 'enum' && key && ENUM_OF[key]) return Object.keys(BIST_ENUMS[ENUM_OF[key]]).map((v) => ({ text: `${ENUM_OF[key]}.${v}`, kind: 'value' }));
+    if (ty === 'str') return ['tc', 'env', 'dataValue'].map((v) => ({ text: v, kind: 'value', detail: bistSignatureText(v) }));
+    return [];
+  };
+  if (f.ch === 'top') {
+    if (o.sections) return last === ':' ? done(valuesOf(f.curKey === 'units' ? 'units' : 'steps')) : done(o.sections.filter((s) => !f.named.includes(s)).map((s) => ({ text: s, kind: 'section' })));
+    if (o.top === 'units') return done(units());
+    if (last === '>' && before.endsWith('=>')) return done([...commands(), { text: 'script', kind: 'unit', detail: bistSignatureText('script') }]);
+    return null;
+  }
+  if (f.ch === '(') {
+    const sig = f.callee ? BIST_SIGNATURES[f.callee] : undefined;
+    if (last === ':' && f.curKey) return done(valuesOf(sig?.named[f.curKey] ?? null, f.curKey));
+    if (last === '(' || last === ',') {
+      const out: BistCompletion[] = [];
+      if (sig) {
+        const given = new Set(f.named);
+        const slots = [...sig.pos, ...(sig.text ? [['text', 'str'] as [string, ArgType]] : [])];
+        if (!f.named.length && f.argIndex < slots.length) out.push(...valuesOf(slots[f.argIndex][1], slots[f.argIndex][0]));
+        for (const k of Object.keys(sig.named)) if (!given.has(k) && !(sig.pos.findIndex(([p]) => p === k) >= 0 && sig.pos.findIndex(([p]) => p === k) < f.argIndex)) out.push({ text: `${k}: `, kind: 'param', detail: KEY_TYPES[k] ? `${KEY_TYPES[k] === 'enum' ? ENUM_OF[k] : KEY_TYPES[k]}` : '' });
+      } else if (f.callee && o.helpers?.includes(f.callee)) out.push(...valuesOf('str'));
+      return done(out);
+    }
+    return null;
+  }
+  // In a list / map
+  if (f.ch === '[' && (last === '[' || last === ',')) return done(valuesOf(slotType(f), f.key));
+  return null;
+}
+
+/** The call the cursor is in, for the signature line: name, its parameters, the one being typed */
+export function bistSignatureAt(src: string, offset: number): { name: string; text: string; param?: string } | null {
+  const ctx = scanContext(src, offset);
+  for (let k = ctx.stack.length - 1; k >= 0; k--) {
+    const f = ctx.stack[k];
+    if (f.ch !== '(' || !f.callee || !BIST_SIGNATURES[f.callee]) continue;
+    const sig = BIST_SIGNATURES[f.callee];
+    const slots = [...sig.pos, ...(sig.text ? [['text', 'str'] as [string, ArgType]] : [])];
+    return { name: f.callee, text: bistSignatureText(f.callee), param: f.curKey ?? (f.named.length ? undefined : slots[f.argIndex]?.[0]) };
+  }
+  return null;
+}
+
+/** Type of a parameter for help texts: `int`, `WidgetType`… */
+export function bistParamType(key: string): string {
+  const t = KEY_TYPES[key] ?? UNIT_ARGS[key] ?? SCRIPT_ARGS[key];
+  return t === 'enum' ? ENUM_OF[key] : t ?? '';
+}
+
+
+/** Same JSON, key order aside (a script round trip JSON → .bist → JSON keeps every value) */
+export function jsonEquals(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (Array.isArray(a) || Array.isArray(b)) return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => jsonEquals(x, b[i]));
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  const ka = Object.keys(a).filter((k) => (a as Json)[k] !== undefined), kb = Object.keys(b).filter((k) => (b as Json)[k] !== undefined);
+  return ka.length === kb.length && ka.every((k) => jsonEquals((a as Json)[k], (b as Json)[k]));
+}
+
+
 // ==== Tools: transpile, type check, bundle (shared by editor.html and the command line) ====
 
 /** Error with a line number */
@@ -979,7 +2310,14 @@ ${code}
 `;
 }
 
-// ==== Command line: node bin/bist.mjs <scripts dir> <JSON dir> [--mjs <dir>] ====
+// ==== Command line ====
+//
+//   node bin/bist.mjs <scripts dir | file.bist> <JSON dir> [--mjs <dir>]
+//       .bist files (and the old .ts files) → <id>.json for the app (written with line breaks). Other files in <JSON dir>
+//       are never deleted (a warning lists the .json files this run did not write).
+//   node bin/bist.mjs --to-bist <file.json | JSON dir> [<out dir>] [--force]
+//       script JSON → .bist (Dart subset); checks that reading the .bist back gives the same JSON. Existing .bist files are
+//       kept unless --force.
 
 const imp = (m: string): Promise<any> => import(m);
 
@@ -987,106 +2325,154 @@ async function main(argv: string[]): Promise<number> {
   const [fs, path, url, cp, mod] = await Promise.all(['node:fs', 'node:path', 'node:url', 'node:child_process', 'node:module'].map(imp));
   const self = url.fileURLToPath(import.meta.url);
   const here = path.dirname(self);
-
-  // Embed bist.ts into the editor page (so it opens with a double click)
-  if (argv[0] === '--embed' && argv[1] && argv[2] && argv[3]) {
-    // node bist.mjs --embed <bist.ts> <editor.html source> <output editor.html>
-    const src = fs.readFileSync(argv[1], 'utf8');
-    if (/<\/script/i.test(src)) throw new Error('bist.ts must not contain a closing script tag');
-    const html = fs.readFileSync(argv[2], 'utf8');
-    const re = /(<script id="bist-src" type="text\/plain">)[\s\S]*?(<\/script>)/;
-    if (!re.test(html)) throw new Error(`${argv[2]} is missing <script id="bist-src" type="text/plain">`);
-    fs.writeFileSync(argv[3], html.replace(re, (_: string, a: string, b: string) => a + src + b));
-    console.log(`Embedded ${path.basename(argv[1])} into ${argv[3]}`);
-    return 0;
-  }
   const args = [...argv];
+  const flag = (name: string) => { const i = args.indexOf(name); if (i < 0) return false; args.splice(i, 1); return true; };
+  const rel = (p: string) => path.relative(process.cwd(), p) || '.';
+  const lines = (t: string) => t.split('\n').length - (t.endsWith('\n') ? 1 : 0);
+
+  // JSON → .bist
+  if (flag('--to-bist')) {
+    const force = flag('--force');
+    if (!args.length || args.length > 2) {
+      console.error('Usage: node bist.mjs --to-bist <file.json | JSON dir> [<out dir>] [--force]');
+      return 2;
+    }
+    const input = path.resolve(args[0]);
+    const files: string[] = fs.statSync(input).isDirectory()
+      ? fs.readdirSync(input).filter((f: string) => f.endsWith('.json')).sort().map((f: string) => path.join(input, f))
+      : [input];
+    const outDir = path.resolve(args[1] ?? (fs.statSync(input).isDirectory() ? input : path.dirname(input)));
+    fs.mkdirSync(outDir, { recursive: true });
+    let failed = 0;
+    for (const f of files) {
+      const out = path.join(outDir, path.basename(f).replace(/\.json$/, '') + '.bist');
+      try {
+        const text = fs.readFileSync(f, 'utf8');
+        const json = JSON.parse(text);
+        const bist = toBist(json);
+        const back = parseBist(bist);
+        if (back.issues.length) throw new Error(`the .bist written can't be read back: ${back.issues[0].line}:${back.issues[0].col} ${back.issues[0].message}`);
+        if (!jsonEquals(back.json, migrate(json))) throw new Error('reading the .bist back gives a different JSON');
+        if (fs.existsSync(out) && !force) throw new Error(`${rel(out)} exists – add --force to overwrite`);
+        fs.writeFileSync(out, bist);
+        console.log(`${rel(f)} (${lines(text)} lines) → ${rel(out)} (${lines(bist)} lines)`);
+      } catch (e: any) {
+        console.error(`${rel(f)}: ${e.message}`);
+        failed++;
+      }
+    }
+    return failed ? 1 : 0;
+  }
+
   const mjsFlag = args.indexOf('--mjs');
   const mjsArg = mjsFlag >= 0 ? args.splice(mjsFlag, 2)[1] : null;
   if (args.length !== 2) {
-    console.error('Usage: node bist.mjs <scripts dir> <JSON dir> [--mjs <.mjs dir>]');
+    console.error('Usage: node bist.mjs <scripts dir | file.bist> <JSON dir> [--mjs <.mjs dir>]\n       node bist.mjs --to-bist <file.json | JSON dir> [<out dir>] [--force]');
     return 2;
   }
-  const [srcDir, outDir] = args.map((a: string) => path.resolve(a));
-  const mjsDir = path.resolve(mjsArg ?? path.join(srcDir, 'build'));
-
-  // typescript: next to this file, in the current directory, or installed globally
-  let ts: any;
-  for (const from of [self, path.join(here, '..', 'tools', 'editor', 'x.js'), path.join(process.cwd(), 'x.js')]) {
-    try {
-      ts = mod.createRequire(from)('typescript');
-      break;
-    } catch {
-      // try the next location
-    }
-  }
-  if (!ts) {
-    try {
-      const root = cp.execSync('npm root -g', { encoding: 'utf8' }).trim();
-      ts = mod.createRequire(path.join(root, 'x.js'))('typescript');
-    } catch {
-      console.error('Missing the typescript package: run `npm install` in flutter_bist/tools/editor (or `npm i -g typescript`)');
-      return 2;
-    }
-  }
-  const bistSource = fs.readFileSync(self, 'utf8');
-  const dtsPath = path.join(here, 'bist.d.ts');
-  if (!fs.existsSync(dtsPath)) {
-    console.error(`Missing ${dtsPath}: run \`npm run build\` in flutter_bist/tools/editor`);
-    return 2;
-  }
-  const dts = fs.readFileSync(dtsPath, 'utf8');
-  const libDir = path.dirname(ts.getDefaultLibFilePath({ target: ts.ScriptTarget.ES2022 }));
-  const libFiles: Record<string, string> = {};
-  for (const f of fs.readdirSync(libDir)) if (/^lib\.es(5|20\d\d)(\.[a-z]+)*\.d\.ts$/.test(f) || f === 'lib.decorators.d.ts' || f === 'lib.decorators.legacy.d.ts') libFiles[f] = fs.readFileSync(path.join(libDir, f), 'utf8');
-  const libOrdered = { 'lib.es2022.d.ts': libFiles['lib.es2022.d.ts'], ...libFiles };
-
-  // tsconfig.json for VS Code (import 'flutter_bist' / '@tlt/bist' → this library), created if missing
-  const tsconfig = path.join(srcDir, 'tsconfig.json');
-  if (!fs.existsSync(tsconfig)) {
-    const target = path.join(here, 'bist.d.ts');
-    const rel = path.relative(srcDir, target).split(path.sep).join('/');
-    const cfg = { compilerOptions: { target: 'ES2022', module: 'ESNext', moduleResolution: 'Bundler', strict: true, noEmit: true, skipLibCheck: true, lib: ['ES2022'], types: [], paths: { flutter_bist: [rel], '@tlt/bist': [rel] } }, include: ['*.ts'] };
-    fs.writeFileSync(tsconfig, JSON.stringify(cfg, null, 2) + '\n');
-    console.log(`Created ${path.relative(process.cwd(), tsconfig)}`);
-  }
-
-  const files = fs.readdirSync(srcDir).filter((f: string) => f.endsWith('.ts') && !f.endsWith('.d.ts')).sort();
+  const [srcArg, outDir] = args.map((a: string) => path.resolve(a));
+  const single = fs.existsSync(srcArg) && fs.statSync(srcArg).isFile();
+  const srcDir = single ? path.dirname(srcArg) : srcArg;
+  const files: string[] = (single ? [path.basename(srcArg)] : fs.readdirSync(srcDir))
+    .filter((f: string) => f.endsWith('.bist') || (f.endsWith('.ts') && !f.endsWith('.d.ts')))
+    .sort();
   if (!files.length) {
-    console.error(`No .ts files in ${srcDir}`);
+    console.error(`No .bist or .ts files in ${srcDir}`);
     return 1;
   }
-  fs.mkdirSync(mjsDir, { recursive: true });
   const errors: string[] = [];
   const roots = new Map<string, BistScriptNode>();
-  for (const f of files) {
-    const id = f.replace(/\.ts$/, '');
-    const source = fs.readFileSync(path.join(srcDir, f), 'utf8');
-    const diag = typecheck(ts, source, f, dts, libOrdered);
-    if (diag.length) {
-      errors.push(`${f}:\n  ${diag.map((d) => `Line ${d.line}: ${d.message}`).join('\n  ')}`);
+  const add = (f: string, json: Json) => {
+    const e = validate(json, f);
+    if (e.length) errors.push(`${f}:\n  ${e.join('\n  ')}`);
+    else roots.set(json.id as string, migrate(json) as unknown as BistScriptNode);
+    for (const w of [...formatWarnings(json), ...localeWarnings(json)]) console.warn(`${f}: warning: ${w}`);
+  };
+
+  // .bist: read directly (an old .bist written by BIST Editor before is JSON)
+  for (const f of files.filter((x) => x.endsWith('.bist'))) {
+    const text = fs.readFileSync(path.join(srcDir, f), 'utf8');
+    if (/^\s*\{/.test(text)) {
+      try { add(f, JSON.parse(text)); } catch (e: any) { errors.push(`${f}: not valid JSON (${e.message})`); }
       continue;
     }
-    const { code } = transpile(ts, source, f);
-    const mjs = path.join(mjsDir, `${id}.mjs`);
-    fs.writeFileSync(mjs, bundleMjs(id, f, code, bistSource));
-    let out: string;
-    try {
-      out = cp.execFileSync(process.execPath, [mjs], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-    } catch (e: any) {
-      errors.push(`${f}: ${`${e.stderr ?? e.message}`.trim().split('\n').filter((l: string) => !l.startsWith('    at ')).join('\n')}`);
-      continue;
+    const r = parseBist(text);
+    if (r.issues.length) errors.push(r.issues.map((i) => `${f}:${i.line}:${i.col}: ${i.message}`).join('\n'));
+    else if (r.json) add(f, r.json);
+    else if (r.library) console.log(`${f}: ${BIST_LIBRARY_NOTE}`);
+  }
+
+  // .ts (old way of writing scripts): type check, run, read the printed JSON – needs the typescript package
+  const tsFiles = files.filter((x) => x.endsWith('.ts'));
+  let mjsDir = '';
+  if (tsFiles.length) {
+    mjsDir = path.resolve(mjsArg ?? path.join(srcDir, 'build'));
+    let ts: any;
+    for (const from of [self, path.join(here, '..', 'tools', 'editor', 'x.js'), path.join(process.cwd(), 'x.js')]) {
+      try {
+        ts = mod.createRequire(from)('typescript');
+        break;
+      } catch {
+        // try the next location
+      }
     }
-    try {
-      const json = JSON.parse(out.slice(out.indexOf('{')));
-      const e = validate(json, f);
-      if (e.length) errors.push(`${f}:\n  ${e.join('\n  ')}`);
-      else roots.set(json.id, migrate(json) as unknown as BistScriptNode);
-      for (const w of [...formatWarnings(json), ...localeWarnings(json)]) console.warn(`${f}: warning: ${w}`);
-    } catch (e: any) {
-      errors.push(`${f}: couldn't read JSON (${e.message}) – the file must call printJson(root)`);
+    if (!ts) {
+      try {
+        const root = cp.execSync('npm root -g', { encoding: 'utf8' }).trim();
+        ts = mod.createRequire(path.join(root, 'x.js'))('typescript');
+      } catch {
+        console.error('Missing the typescript package (needed for .ts scripts): run `npm install` in flutter_bist/tools/editor (or `npm i -g typescript`), or convert them to .bist');
+        return 2;
+      }
+    }
+    const bistSource = fs.readFileSync(self, 'utf8');
+    const dtsPath = path.join(here, 'bist.d.ts');
+    if (!fs.existsSync(dtsPath)) {
+      console.error(`Missing ${dtsPath}: run \`npm run build\` in flutter_bist/tools/editor`);
+      return 2;
+    }
+    const dts = fs.readFileSync(dtsPath, 'utf8');
+    const libDir = path.dirname(ts.getDefaultLibFilePath({ target: ts.ScriptTarget.ES2022 }));
+    const libFiles: Record<string, string> = {};
+    for (const f of fs.readdirSync(libDir)) if (/^lib\.es(5|20\d\d)(\.[a-z]+)*\.d\.ts$/.test(f) || f === 'lib.decorators.d.ts' || f === 'lib.decorators.legacy.d.ts') libFiles[f] = fs.readFileSync(path.join(libDir, f), 'utf8');
+    const libOrdered = { 'lib.es2022.d.ts': libFiles['lib.es2022.d.ts'], ...libFiles };
+
+    // tsconfig.json for VS Code (import 'flutter_bist' / '@tlt/bist' → this library), created if missing
+    const tsconfig = path.join(srcDir, 'tsconfig.json');
+    if (!fs.existsSync(tsconfig)) {
+      const target = path.join(here, 'bist.d.ts');
+      const relTarget = path.relative(srcDir, target).split(path.sep).join('/');
+      const cfg = { compilerOptions: { target: 'ES2022', module: 'ESNext', moduleResolution: 'Bundler', strict: true, noEmit: true, skipLibCheck: true, lib: ['ES2022'], types: [], paths: { flutter_bist: [relTarget], '@tlt/bist': [relTarget] } }, include: ['*.ts'] };
+      fs.writeFileSync(tsconfig, JSON.stringify(cfg, null, 2) + '\n');
+      console.log(`Created ${rel(tsconfig)}`);
+    }
+    fs.mkdirSync(mjsDir, { recursive: true });
+    for (const f of tsFiles) {
+      const id = f.replace(/\.ts$/, '');
+      const source = fs.readFileSync(path.join(srcDir, f), 'utf8');
+      const diag = typecheck(ts, source, f, dts, libOrdered);
+      if (diag.length) {
+        errors.push(`${f}:\n  ${diag.map((d) => `Line ${d.line}: ${d.message}`).join('\n  ')}`);
+        continue;
+      }
+      const { code } = transpile(ts, source, f);
+      const mjs = path.join(mjsDir, `${id}.mjs`);
+      fs.writeFileSync(mjs, bundleMjs(id, f, code, bistSource));
+      let out: string;
+      try {
+        out = cp.execFileSync(process.execPath, [mjs], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+      } catch (e: any) {
+        errors.push(`${f}: ${`${e.stderr ?? e.message}`.trim().split('\n').filter((l: string) => !l.startsWith('    at ')).join('\n')}`);
+        continue;
+      }
+      try {
+        add(f, JSON.parse(out.slice(out.indexOf('{'))));
+      } catch (e: any) {
+        errors.push(`${f}: couldn't read JSON (${e.message}) – the file must call printJson(root)`);
+      }
     }
   }
+
   const owner = new Map<string, string>();
   for (const [file, root] of roots) {
     for (const id of collectIds(root).ids) {
@@ -1099,7 +2485,7 @@ async function main(argv: string[]): Promise<number> {
       // runTest('login.{{data.account}}'): every id it can become must exist
       const all = runTestIds(id, root);
       if (all == null) console.warn(`${file}: warning: runTest("${id}") – not checked: the values of its {{…}} are not known (only {{data.<key>}} of a setting or of data)`);
-      else for (const x of all) if (!owner.has(x)) errors.push(`${file}: runTest("${id}") – no item has ${x === id ? 'this id' : `the id "${x}"`}`);
+      else if (!single) for (const x of all) if (!owner.has(x)) errors.push(`${file}: runTest("${id}") – no item has ${x === id ? 'this id' : `the id "${x}"`}`);
     }
   }
   if (errors.length) {
@@ -1107,9 +2493,17 @@ async function main(argv: string[]): Promise<number> {
     return 1;
   }
   fs.mkdirSync(outDir, { recursive: true });
-  for (const f of fs.readdirSync(outDir)) if (f.endsWith('.json')) fs.rmSync(path.join(outDir, f));
-  for (const [id, json] of roots) fs.writeFileSync(path.join(outDir, `${id}.json`), JSON.stringify(toRootJson(json), null, 2) + '\n');
-  console.log(`BIST: ${roots.size} script(s) → ${path.relative(process.cwd(), outDir) || '.'} (.mjs in ${path.relative(process.cwd(), mjsDir)})`);
+  const written = new Set<string>();
+  for (const [id, json] of roots) {
+    fs.writeFileSync(path.join(outDir, `${id}.json`), JSON.stringify(toRootJson(json), null, 2) + '\n');
+    written.add(`${id}.json`);
+  }
+  // Never delete: a .json in the folder may be a script written by hand
+  if (!single) {
+    const other = fs.readdirSync(outDir).filter((f: string) => f.endsWith('.json') && !written.has(f));
+    if (other.length) console.warn(`Kept (not written by this run, delete them if they are old exports): ${other.join(', ')}`);
+  }
+  console.log(`BIST: ${roots.size} script(s) → ${rel(outDir)}${mjsDir ? ` (.mjs in ${rel(mjsDir)})` : ''}`);
   return 0;
 }
 

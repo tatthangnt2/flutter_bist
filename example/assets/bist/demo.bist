@@ -1,0 +1,54 @@
+main() => script(
+  'Demo app',
+  id: 'demo',
+  appIds: {'android:com.example.flutter_bist_example': '1.0.0', 'ios:com.example.flutterBistExample': '1.0.0'},
+  publish: 'BIST team',
+  publishDate: '2026-12-14',
+  createDate: '2026-11-18',
+  lastModify: '2026-12-14T10:00:00',
+  locale: 'en',
+  data: {'user': 'alice', 'newOrder': 'Order 3'},
+  settings: [
+    BistSetting.choice('user', 'Sign in as', ['alice', 'bob'], 'alice', hint: 'Any name works in the demo'),
+  ],
+  pre: [
+    test('Start on the login screen', id: 'demo.start', steps: [
+      nav('/login'),
+      expect('SIGN IN'),
+    ]),
+  ],
+  after: [
+    test('Back to the login screen', id: 'demo.end', steps: [nav('/login')]),
+  ],
+  units: [
+    suite('Login', id: 'login', pre: [nav('/login')], units: [
+      test('Missing fields', id: 'login.empty', steps: [
+        input('', text: 'Username'),
+        input('', text: 'Password'),
+        tap('SIGN IN', type: WidgetType.button),
+        expect('Please enter your username and password.'),
+      ]),
+      test('Wrong password', id: 'login.wrong', steps: [
+        input(dataValue('user'), text: 'Username'),
+        input('x', text: 'Password'),
+        tap('SIGN IN', type: WidgetType.button),
+        expect('Wrong password.'),
+      ]),
+    ]),
+    sequence('Orders', id: 'orders', units: [
+      test('Sign in', id: 'orders.open', steps: [
+        nav('/login'),
+        input(dataValue('user'), text: 'Username'),
+        input('secret', text: 'Password'),
+        tap('SIGN IN', type: WidgetType.button),
+        expect(route: '/orders', timeout: 3000),
+      ]),
+      test('Add an order', id: 'orders.add', steps: [
+        expect(r'^Order \d+$', match: TextMatch.regex, count: 2),
+        tap(icon: 'add'),
+        expect(dataValue('newOrder')),
+        notExpect('Order 4'),
+      ]),
+    ]),
+  ],
+);

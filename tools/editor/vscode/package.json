@@ -1,0 +1,30 @@
+{
+  "name": "bist-editor",
+  "displayName": "BIST Editor",
+  "description": "Edit flutter_bist test scripts (.bist, a small subset of Dart): the tree of suites and tests next to their code, problems while typing.",
+  "version": "0.1.1",
+  "publisher": "flutter-bist",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/tatthangnt2/flutter_bist", "directory": "tools/editor/vscode" },
+  "engines": { "vscode": "^1.85.0" },
+  "categories": ["Testing", "Other"],
+  "main": "./extension.js",
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "flutterBist.editor",
+        "displayName": "BIST Editor",
+        "selector": [{ "filenamePattern": "*.bist" }],
+        "priority": "default"
+      },
+      {
+        "viewType": "flutterBist.jsonEditor",
+        "displayName": "BIST Editor (JSON script)",
+        "selector": [{ "filenamePattern": "**/bist/**/*.json" }],
+        "priority": "option"
+      }
+    ],
+    "languages": [{ "id": "dart", "extensions": [".bist"] }],
+    "configurationDefaults": { "files.associations": { "*.bist": "dart" } }
+  }
+}

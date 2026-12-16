@@ -1,0 +1,14 @@
+{
+  "name": "bist-editor-desktop",
+  "private": true,
+  "type": "module",
+  "description": "BIST Editor as a desktop app (Tauri 2). `npm run build` → .dmg / .app (macOS), NSIS .exe / .msi (Windows) in src-tauri/target/release/bundle/. The version is the VS Code extension's (../vscode/package.json).",
+  "scripts": {
+    "page": "node build.mjs",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.1"
+  }
+}
