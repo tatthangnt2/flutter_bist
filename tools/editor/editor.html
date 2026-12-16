@@ -6,13 +6,15 @@
 <title>BIST Editor</title>
 <!--
   BIST Editor. Double-click to open in Chrome / Edge (file://),
-  no web server, no Node needed. Needs network access to load CodeMirror + TypeScript from cdnjs.
-  - A .bist file = compact JSON of one BistScript (schema 5) – sent straight to the app to run. Old files (root BistSuite /
-    BistSequence, schema 4) are converted when opened (bist.ts `migrate`); Save writes the new format.
-  - Left: project tree (name, id). Center: steps of the selected item as
-    `export default { pre: [...], steps: [...], after: [...] }`; the script's own pre / after units are in its code
-    (`export default { pre: [BistCase({ ... })], after: [...] }`), not in the tree. Right: properties. Bottom: Analysis (errors, warnings).
-  The bist.ts library is embedded below (source in tools/editor; run `npm run build` there after editing bist.ts or this file).
+  no web server, no Node needed. Needs network access to load CodeMirror from cdnjs (the zip from `npm run zip` works offline).
+  - A .bist file = one BistScript (schema 5) written in a small subset of Dart: `main() => script('Name', id: 'x', units: [ … ]);`.
+    It is read by bist.ts `parseBist` (no code is run). The app reads the .json exported from it (`node bin/bist.mjs`,
+    or "Save JSON for the app"). A .json script opens too, and is saved as pretty JSON. Old files (root BistSuite /
+    BistSequence, schema 4; .bist holding JSON) are converted when opened (bist.ts `migrate`).
+  - Left: project tree (name, id). Center: the code – the whole file when the script (root) is selected, else the sections of
+    the selected item: `pre: [ … ], steps: [ … ], after: [ … ],`. Right: properties. Bottom: Analysis (errors, warnings).
+  - Inside VS Code (tools/editor/vscode) the page talks to the extension: it gets the file text, sends the edited text back.
+  The bist.ts library is embedded below as JavaScript (source in tools/editor; run `npm run build` there after editing bist.ts or this file).
 -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.css">
@@ -126,7 +128,7 @@
   #work.noprops #props { display: none; }
   #center { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   #editorWrap { flex: 1; min-height: 0; }
-  #sig { padding: 4px 14px; font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; color: var(--muted); white-space: pre-wrap; max-height: 64px; overflow: auto; border-top: 1px solid var(--line); min-height: 25px; }
+  #sig { flex: none; padding: 4px 14px; font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; color: var(--muted); white-space: pre-wrap; max-height: 64px; overflow: auto; border-top: 1px solid var(--line); min-height: 25px; }
   #sig .p-on { color: var(--link); font-weight: 700; }
   #welcome { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--muted); background: var(--bg); z-index: 5; }
   #welcome h2 { color: var(--text); font-weight: 600; font-size: 20px; margin: 0 0 6px; }
@@ -280,6 +282,14 @@
   .cm-section { color: var(--tk-kw); font-weight: 700; }
   .cm-tvar { color: var(--tk-var2); font-weight: 600; }
   .cm-err-mark { text-decoration: underline wavy var(--err); text-underline-offset: 3px; }
+  /* Dialogs of the page (replace alert / confirm / prompt: they don't work inside VS Code) */
+  dialog.ask { width: min(460px, 92vw); }
+  dialog.ask .msg { padding: 16px 18px 6px; white-space: pre-wrap; line-height: 1.5; }
+  dialog.ask input { margin: 8px 18px 0; width: calc(100% - 36px); height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
+  dialog.ask .foot { display: flex; justify-content: flex-end; gap: 8px; padding: 16px 18px; }
+  dialog.ask .btn { min-width: 84px; justify-content: center; }
+  dialog.ask .btn.danger { background: var(--err); border-color: var(--err); color: #fff; }
+  body.host #btnTheme, body.host [data-ptab="agent"] { display: none; }
   .gutter-err { color: var(--err); font-size: 10px; padding-left: 4px; }
   /* VS Code style code folding: arrows in the gutter (shown on gutter hover), folded blocks show ⋯ */
   .CodeMirror-foldgutter { width: 16px; }
@@ -289,11 +299,11 @@
   .CodeMirror-gutters .CodeMirror-foldgutter, .CodeMirror-gutter-elt.CodeMirror-foldgutter-open { transition: opacity .15s; }
   .CodeMirror:not(:hover) .CodeMirror-foldgutter-open { opacity: 0; }
   .CodeMirror-foldmarker { color: var(--muted); background: var(--hover); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; margin: 0 2px; font-family: inherit; text-shadow: none; cursor: pointer; }
-  .CodeMirror-hints { background: var(--menu); border: 1px solid var(--line); border-radius: 10px; padding: 4px; font: 12.5px/1.5 ui-monospace, Menlo, Consolas, monospace; z-index: 50; max-height: 280px; box-shadow: var(--shadow); }
-  .CodeMirror-hint { color: var(--text); padding: 3px 8px; border-radius: 6px; display: flex; gap: 8px; align-items: baseline; }
+  .CodeMirror-hints { background: var(--menu); border: 1px solid var(--line); border-radius: 10px; padding: 4px; font: 12.5px/1.5 ui-monospace, Menlo, Consolas, monospace; z-index: 50; max-height: 280px; max-width: min(760px, 90vw); box-shadow: var(--shadow); }
+  .CodeMirror-hint { color: var(--text); padding: 3px 8px; white-space: nowrap; overflow: hidden; border-radius: 6px; display: flex; gap: 8px; align-items: baseline; }
   li.CodeMirror-hint-active { background: var(--sel); color: var(--text); }
-  .hint-kind { font-size: 10.5px; color: var(--faint); min-width: 50px; font-family: system-ui, sans-serif; }
-  .hint-src { margin-left: auto; font-size: 11px; color: var(--faint); font-family: system-ui, sans-serif; }
+  .hint-kind { flex: none; font-size: 10.5px; color: var(--faint); min-width: 54px; font-family: system-ui, sans-serif; }
+  .hint-src { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--faint); font-family: system-ui, sans-serif; }
   #hintDoc, #tip { position: fixed; z-index: 60; max-width: 440px; background: var(--menu); border: 1px solid var(--line); border-radius: 10px; padding: 8px 11px; box-shadow: var(--shadow); font-size: 12.5px; display: none; white-space: pre-wrap; }
   #tip { pointer-events: none; max-width: 520px; }
   #hintDoc code { font-family: ui-monospace, Menlo, Consolas, monospace; }
@@ -436,7 +446,7 @@
             <h2>BIST Editor</h2>
             <div>Write test scripts for the app – <code>.bist</code> files.</div>
             <div class="row">
-              <button class="btn primary" id="wOpen"><svg class="i"><use href="#i-open"/></svg>Open .bist file…</button>
+              <button class="btn primary" id="wOpen"><svg class="i"><use href="#i-open"/></svg>Open .bist / .json…</button>
               <button class="btn" id="wReopen" hidden></button>
               <button class="btn" id="wNew"><svg class="i"><use href="#i-plus"/></svg>New project</button>
             </div>
@@ -448,7 +458,7 @@
     <section id="props">
       <div class="split split-v" id="splitProps" title="Drag to resize"></div>
       <div class="ptabs"><button class="on" data-ptab="props">Properties</button><button data-ptab="agent">✦ Agent</button></div>
-      <form id="propForm" autocomplete="off" onsubmit="return false"><span class="muted">Nothing selected.</span></form>
+      <form id="propForm" autocomplete="off"><span class="muted">Nothing selected.</span></form>
       <div id="agent" hidden>
         <div id="aiBar">
           <span class="muted">Chat</span><span class="sp"></span>
@@ -527,10 +537,17 @@
     <button class="ibtn" id="jsonPretty">Pretty</button><button class="ibtn" id="jsonCopy"><svg class="i"><use href="#i-copy"/></svg>Copy</button><button class="ibtn" id="jsonClose" title="Close (Esc)"><svg class="i"><use href="#i-x"/></svg></button></div>
   <pre id="jsonText"></pre>
 </dialog>
+<dialog id="askDlg" class="ask">
+  <div class="dh"><b id="askTitle">BIST Editor</b></div>
+  <div class="msg" id="askMsg"></div>
+  <input type="text" id="askInput" spellcheck="false" hidden>
+  <div class="foot"><button class="btn" id="askCancel">Cancel</button><button class="btn primary" id="askOk">OK</button></div>
+</dialog>
 <input type="file" id="filePick" accept=".bist,.json,application/json" hidden>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/dart/dart.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
@@ -543,44 +560,28 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/foldgutter.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/brace-fold.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/comment-fold.min.js"></script>
-<!-- Unminified build: typescript.min.js fails when getting signature help (getSignatureHelpItems) -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/typescript/5.8.3/typescript.js"></script>
-
-<!-- Embedded bist.ts library – generated by `npm run build` (tools/editor), do not edit by hand -->
-<script id="bist-src" type="text/plain"></script>
+<!-- Embedded bist.ts library (compiled to JavaScript, sets window.bistLib / window.bistDocs) – generated by `npm run build` (tools/editor), do not edit by hand -->
+<script id="bist-lib"></script>
 
 <script>
 'use strict';
 (() => {
 const VERSION_APP = 'v1.0.0';
 const $ = (id) => document.getElementById(id);
-const ts = window.ts;
-const BIST_PATH = '/node_modules/flutter_bist/index.ts';
-const LIB_PATH = '/lib.bist.d.ts';
-const NODE_PATH = '/node.ts';
-// Tool / tree-building functions of bist.ts – not suggested in the steps editor
-const HIDE = new Set(['transpile', 'typecheck', 'bundleMjs', 'validate', 'collectIds', 'toRootJson', 'MINI_LIB', 'SCHEMA', 'OLD_SCHEMA', 'PLATFORMS', 'DATA_KEY', 'SECRET_PATTERN', 'VALUE_PATTERN', 'COMMANDS', 'printJson', 'migrate', 'formatWarnings', 'runTestIds', 'BistScript', 'BistSetting']);
-// BistCase / BistSuite / BistSequence stay: the script's pre / after units are written with them
-const NON_CALL = new Set(['WidgetType', 'LogLevel', 'SwipeDirection']);
-// Positional parameters of each command (same as `FIELDS.main` in bist.ts); the rest go into the trailing object
-const MAIN = {
-  input: ['value'], inputDate: ['value'], inputDateRange: ['start', 'end'], pickFile: ['url'], swipe: ['direction'], wait: ['ms'],
-  runTest: ['script'], loop: ['from', 'to', 'steps'], loopWhile: ['condition', 'steps'], randInt: ['name', 'min', 'max'],
-  randText: ['name', 'minLength', 'maxLength'], getText: ['name'], getLog: ['name', 'tag'], getEnv: ['name', 'key'], log: ['message'],
-  toast: ['message'], confirm: ['message'], ask: ['name', 'message'], nav: ['path'], server: ['name'], expectLog: ['tag'],
-  locale: ['value'], toggle: ['id', 'on'], mockApi: ['api'],
-};
-const NEED_OBJ = new Set(['tap', 'tapLong', 'tapDouble', 'hover', 'expect', 'notExpect', 'getText']);
 const ID_RE = /^[A-Za-z0-9_.\-]+$/;
 const icon = (name, extra = '') => `<svg class="i" ${extra}><use href="#i-${name}"/></svg>`;
+// Inside VS Code (tools/editor/vscode): the extension gives the file text and saves it
+const host = typeof acquireVsCodeApi === 'function' ? acquireVsCodeApi() : null;
 
 // ===== State =====
 let root = null, sel = null, fileHandle = null, fileName = '', dirty = false;
-let bistSource = '', bistLib = null, miniLib = '', ls = null;
-let bistNames = [], bistNameSet = new Set();
-let nodeText = '', nodeVersion = 0, prefix = '';
-let stepError = '';        // error writing the steps editor into the selected item
-let editorDiags = [];      // TypeScript errors of the steps editor
+let bistLib = null, bistDocs = {}, bistNameSet = new Set();
+let stepError = '';        // error writing the code editor into the selected item
+let editorDiags = [];      // problems of the code in the editor (line:column)
+// The .bist text of the file: kept as typed while the script it makes is unchanged, else written again by bistLib.toBist
+let fileText = null, fileTextJson = '', fileHelpers = [], fileEol = '\n', fromJson = false;
+// The file could not be read (syntax error…): the script view shows its text until it is fixed
+let brokenText = null;
 const collapsed = new WeakSet();
 const errNodes = new Map();
 const codeOf = new WeakMap();
@@ -591,46 +592,40 @@ function toast(msg, bad = false) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.className = bad ? 'bad' : ''), bad ? 4000 : 2200);
 }
 
-// ===== JSON ↔ steps code =====
-const q = (s) => "'" + String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n') + "'";
-const keyStr = (k) => (/^[A-Za-z_$][\w$]*$/.test(k) ? k : q(k));
-function valueCode(v, ind) {
-  if (Array.isArray(v)) return listCode(v, ind);
-  if (v && typeof v === 'object') return v.cmd ? stepCode(v, ind) : UNIT_FN[v.type] ? unitCode(v, ind) : objCode(v, ind);
-  if (typeof v === 'string') return q(v);
-  return JSON.stringify(v);
-}
-function objCode(o, ind) {
-  const ks = Object.keys(o);
-  if (!ks.length) return '{}';
-  const inline = '{ ' + ks.map((k) => `${keyStr(k)}: ${valueCode(o[k], ind)}`).join(', ') + ' }';
-  if (inline.length + ind.length <= 110 && !inline.includes('\n')) return inline;
-  const ind2 = ind + '  ';
-  return '{\n' + ks.map((k) => `${ind2}${keyStr(k)}: ${valueCode(o[k], ind2)},`).join('\n') + '\n' + ind + '}';
-}
-function listCode(list, ind) {
-  if (!list.length) return '[]';
-  const isSteps = list.every((x) => x && typeof x === 'object' && x.cmd);
-  const inline = '[' + list.map((x) => valueCode(x, ind)).join(', ') + ']';
-  if ((!isSteps || list.length === 1) && inline.length + ind.length <= 100 && !inline.includes('\n')) return inline;
-  const ind2 = ind + '  ';
-  return '[\n' + list.map((x) => ind2 + valueCode(x, ind2) + ',').join('\n') + '\n' + ind + ']';
-}
-// A unit in code (the script's pre / after): BistCase({ name, steps: [...] }), BistSuite({ name, units: [...] })
-const UNIT_FN = { case: 'BistCase', suite: 'BistSuite', sequence: 'BistSequence' };
-function unitCode(u, ind) { const { type, ...rest } = u; return `${UNIT_FN[type]}(${objCode(rest, ind)})`; }
-function stepCode(s, ind = '') {
-  const main = MAIN[s.cmd] ?? [];
-  const args = main.map((k) => valueCode(s[k], ind));
-  const rest = {};
-  for (const [k, v] of Object.entries(s)) if (k !== 'cmd' && !main.includes(k)) rest[k] = v;
-  if (Object.keys(rest).length || NEED_OBJ.has(s.cmd)) args.push(objCode(rest, ind));
-  return `${s.cmd}(${args.join(', ')})`;
-}
+// ===== Dialogs of the page: ui.alert / ui.confirm / ui.prompt (window.alert / confirm / prompt don't work inside VS Code) =====
+const ui = {
+  /** Shows [msg]; resolves to the text typed (prompt), true (confirm / alert) or null when cancelled */
+  ask(msg, { input = null, ok = 'OK', cancel = 'Cancel', danger = false, title = 'BIST Editor' } = {}) {
+    const d = $('askDlg');
+    if (d.open) d.close();
+    $('askTitle').textContent = title;
+    $('askMsg').textContent = msg;
+    const inp = $('askInput');
+    inp.hidden = input == null; inp.value = input ?? '';
+    $('askOk').textContent = ok; $('askOk').className = 'btn ' + (danger ? 'danger' : 'primary');
+    $('askCancel').textContent = cancel; $('askCancel').hidden = !cancel;
+    return new Promise((done) => {
+      const finish = (v) => { d.onclose = null; if (d.open) d.close(); done(v); };
+      $('askOk').onclick = () => finish(input == null ? true : inp.value);
+      $('askCancel').onclick = () => finish(null);
+      inp.onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); finish(inp.value); } };
+      d.onclose = () => finish(null);
+      d.showModal();
+      (input == null ? $('askOk') : inp).focus();
+      if (input != null) inp.select();
+    });
+  },
+  alert: (msg) => ui.ask(msg, { cancel: '' }),
+  confirm: async (msg, o = {}) => (await ui.ask(msg, o)) === true,
+  prompt: (msg, value = '') => ui.ask(msg, { input: value }),
+};
+
+// ===== Code of an item (.bist, Dart subset) =====
 const isSuite = (n) => n && n.type !== 'case';
 const isScript = (n) => n && n.type === 'script';
 // The script (root) has no steps of its own: its pre / after are units, written in its code (not in the tree)
 const sections = (n) => (n.type === 'case' ? ['pre', 'steps', 'after'] : ['pre', 'after']);
+const sectionKinds = (n) => Object.fromEntries(sections(n).map((k) => [k, isScript(n) ? 'units' : 'steps']));
 // Children in the tree: the units of a script / suite
 const kidLists = (n) => (!isSuite(n) ? [] : [['units', '']]);
 // Every unit, the script's pre / after units too (ids, runTest checks, validation messages `pre1 …`)
@@ -645,28 +640,25 @@ const SECTION_NOTE = {
   steps: () => 'Test steps',
   after: (n) => (isScript(n) ? 'Units run once after all the units, always' : n.type === 'case' ? 'Cleanup – run after the steps' : n.type === 'sequence' ? 'Cleanup – run once after the whole sequence' : 'Cleanup – run after EACH child'),
 };
-function nodeCode(n) {
-  if (isScript(n)) return 'export default {\n  // Apps, publish, data and run settings are in Properties. Units: BistCase({ name, id, steps: [...] }), BistSuite({ name, units: [...] })\n' +
-    sections(n).map((sec) => `  // ${SECTION_NOTE[sec](n)}\n  ${sec}: ${listCode(n[sec] ?? [], '  ')},\n`).join('') + '};\n';
-  return 'export default {\n' + sections(n).map((sec) => `  // ${SECTION_NOTE[sec](n)}\n  ${sec}: ${listCode(n[sec] ?? [], '  ')},\n`).join('') + '};\n';
+/** The .bist text of the whole file (the script view) */
+function bistText() {
+  if (brokenText != null) return brokenText;
+  const j = toJson(), key = JSON.stringify(j);
+  if (fileText != null && key === fileTextJson) return fileText;
+  fileText = bistLib.toBist(j, { helpers: fileHelpers, autoHelpers: fromJson && !fileHelpers.length });
+  fileTextJson = key;
+  return fileText;
 }
-// Run the steps editor code with the BIST library → { pre, steps, after }
+/** Code of the selected item: the whole file for the script, else `pre: [ … ], steps: [ … ], after: [ … ],` */
+function nodeCode(n) {
+  if (n === root) return bistText();
+  return sections(n).map((sec) => `// ${SECTION_NOTE[sec](n)}\n${sec}: ${isScript(n) ? bistLib.unitsToBist(n[sec] ?? [], '', sec.length + 2, fileHelpers) : bistLib.stepsToBist(n[sec] ?? [], '', sec.length + 2, fileHelpers)},\n`).join('');
+}
+/** Reads the code of an item → { pre, steps, after } (throws with the first problem) */
 function evalNodeCode(code, n) {
-  const body = code.replace(/^(\s*(?:\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)?)*\s*export\s+default\s+/, (m) => m.replace(/export\s+default\s+$/, 'return '));
-  if (!/\breturn\b/.test(body)) throw new Error('Missing `export default { … }`');
-  const r = new Function(...bistNames, body)(...bistNames.map((k) => bistLib[k]));
-  if (!r || typeof r !== 'object' || Array.isArray(r)) throw new Error('`export default` must be an object { pre, steps, after }');
-  const allowed = sections(n);
-  for (const k of Object.keys(r)) if (!allowed.includes(k)) throw new Error(`Unknown block "${k}" – a ${n.type === 'case' ? 'test' : isScript(n) ? 'script' : 'suite'} only has ${allowed.join(', ')}`);
-  const out = {};
-  for (const k of allowed) {
-    const v = r[k] ?? [];
-    if (!Array.isArray(v)) throw new Error(`${k} must be a list [ … ]`);
-    if (isScript(n)) v.forEach((u, i) => { if (!u || typeof u !== 'object' || !UNIT_FN[u.type]) throw new Error(`${k}: item ${i + 1} is not a unit – BistCase({ name, steps: [...] }) or BistSuite({ name, units: [...] })`); });
-    else v.forEach((s, i) => { if (!s || typeof s !== 'object' || !s.cmd) throw new Error(`${k}: item ${i + 1} is not a BIST command`); });
-    out[k] = v;
-  }
-  return JSON.parse(JSON.stringify(out));
+  const r = bistLib.parseBistSections(code, sectionKinds(n), fileHelpers);
+  if (r.issues.length) { const i = r.issues[0]; throw new Error(`line ${i.line}:${i.col}: ${i.message}`); }
+  return JSON.parse(JSON.stringify(r.values));
 }
 
 // ===== Tree =====
@@ -772,10 +764,12 @@ function duplicateSel() {
   l.splice(l.indexOf(sel) + 1, 0, copy);
   changed(); select(copy);
 }
-function deleteSel() {
+async function deleteSel() {
   const p = sel && parentOf(sel); if (!p) return;
   let count = 0; walk(sel, (n) => n.type === 'case' && count++);
-  if (!confirm(`Delete "${sel.name}"${isSuite(sel) ? ` and the ${count} test(s) inside` : ''}?`)) return;
+  const n = sel;
+  if (!(await ui.confirm(`Delete "${n.name}"${isSuite(n) ? ` and the ${count} test(s) inside` : ''}?`, { ok: 'Delete', danger: true }))) return;
+  if (sel !== n) return;
   const l = listOf(sel), i = l.indexOf(sel);
   l.splice(i, 1); sel = null;
   changed(); select(l[Math.min(i, l.length - 1)] ?? p);
@@ -838,15 +832,18 @@ function plusItems() {
   const reopen = lastHandle && (!fileHandle || lastHandle.name !== fileName)
     ? [{ icon: 'file', label: `Reopen “${lastHandle.name}”`, run: () => reopenFile(lastHandle) }] : [];
   return [
-    { icon: 'open', label: 'Open project…', key: isMac ? '⌘O' : 'Ctrl+O', run: openFile },
-    ...reopen,
-    { icon: 'plus', label: 'New project…', run: newFile },
-    '-',
+    ...(host ? [] : [
+      { icon: 'open', label: 'Open project…', key: isMac ? '⌘O' : 'Ctrl+O', run: openFile },
+      ...reopen,
+      { icon: 'plus', label: 'New project…', run: newFile },
+      '-',
+    ]),
     { icon: 'folder', label: 'New suite', disabled: !root, run: () => addNode('suite') },
     { icon: 'test', label: 'New test', disabled: !root, run: () => addNode('case') },
     '-',
     { icon: 'save', label: 'Save', key: isMac ? '⌘S' : 'Ctrl+S', disabled: !root, run: () => save(false) },
-    { icon: 'save', label: 'Save as…', disabled: !root, run: () => save(true) },
+    ...(host ? [] : [{ icon: 'save', label: 'Save as…', disabled: !root, run: () => save(true) }]),
+    { icon: 'save', label: 'Save JSON for the app…', disabled: !root, run: saveJson },
     { icon: 'send', label: 'Publish…', disabled: !root, run: publish },
     '-',
     { icon: 'edit', label: 'Rename project', disabled: !root, run: () => focusName(root) },
@@ -873,19 +870,19 @@ function refreshCrumb() {
   document.title = root ? `${dirty ? '● ' : ''}${fileName || root.name} · BIST Editor` : 'BIST Editor';
 }
 
-let loading = false;
-function loadEditor() {
+let loading = false, readOnly = false;
+function loadEditor(keepCursor = false) {
   loading = true;
-  const code = nodeCode(sel);
-  cm.setValue(code); cm.clearHistory(); cm.setOption('readOnly', false);
+  const code = nodeCode(sel), cur = cm.getCursor(), top = cm.getScrollInfo().top;
+  cm.setValue(code); cm.clearHistory(); cm.setOption('readOnly', readOnly);
   codeOf.set(sel, code);
-  nodeText = code; nodeVersion++;
   loading = false;
   stepError = '';
   refreshCrumb();
   refreshDiagnostics();
+  if (keepCursor) { cm.setCursor(cur); cm.scrollTo(null, top); return; }
   const lines = code.split('\n');
-  const at = Math.max(0, lines.findIndex((l) => l.startsWith(sel.type === 'case' ? '  steps:' : '  pre:')));
+  const at = Math.max(0, lines.findIndex((l) => (sel === root ? /^main\(\)/.test(l) : l.startsWith(sel.type === 'case' ? 'steps:' : 'pre:'))));
   cm.setCursor({ line: at, ch: lines[at].length });
 }
 
@@ -895,6 +892,20 @@ function commitEditor() {
   if (!sel || loading) return true;
   const code = cm.getValue();
   if (code === codeOf.get(sel)) { if (stepError) { stepError = ''; renderAnalysis(); renderTree(); } return true; }
+  // The script view: the whole file – its tree is replaced, the item numbers stay
+  if (sel === root) {
+    const r = bistLib.parseBist(code);
+    if (!r.json || r.issues.length) { const i = r.issues[0]; stepError = `Code not applied: line ${i.line}:${i.col}: ${i.message}`; renderAnalysis(); renderTree(); return false; }
+    const was = brokenText != null;
+    brokenText = null;
+    root = r.json; sel = root;
+    fileText = code; fileHelpers = r.helpers; fileTextJson = JSON.stringify(toJson());
+    codeOf.set(root, code);
+    stepError = '';
+    changed(true, true); renderProps();
+    if (was) { resetHistory(); $('btnJson').disabled = false; }
+    return true;
+  }
   try {
     const r = evalNodeCode(code, sel);
     for (const sec of sections(sel)) {
@@ -903,7 +914,7 @@ function commitEditor() {
     }
     codeOf.set(sel, code);
     stepError = '';
-    changed(false); checkProps();
+    changed(false, true); checkProps();
     return true;
   } catch (e) {
     stepError = 'Steps not applied: ' + (e.message ?? e);
@@ -985,6 +996,7 @@ function renderProps() {
   $('p-writes').checked = !!n.writes;
   $('p-writes').onchange = (e) => { if (e.target.checked) n.writes = true; else delete n.writes; changed(); };
   $('p-type').onchange = (e) => { commitEditor(); n.type = e.target.value; changed(); loadEditor(); };
+  for (const el of f.querySelectorAll('input, textarea, select')) el.disabled = readOnly || el.disabled;
   checkProps();
 }
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -1054,7 +1066,8 @@ function renderAnalysis() {
   ul.innerHTML = '';
   if (!root) { $('anaSum').textContent = ''; return; }
   const items = [];
-  if (stepError) items.push({ level: 'bad', where: sel ? (numberOf(sel) || 'root') : '', message: stepError, node: sel });
+  // The problems of the code are listed by line: the summary "not applied" only when there is none
+  if (stepError && !editorDiags.length) items.push({ level: 'bad', where: sel ? (numberOf(sel) || 'root') : '', message: stepError, node: sel });
   for (const d of editorDiags) items.push({ level: 'bad', where: `line ${d.line + 1}`, message: d.message, line: d.line, ch: d.ch });
   for (const e of validation) items.push({ level: e.level, where: numberOf(e.node) || 'root', message: e.message, node: e.node });
   const bad = items.filter((i) => i.level === 'bad').length, warn = items.length - bad;
@@ -1086,11 +1099,54 @@ function toJson() {
   return j;
 }
 const toMini = () => JSON.stringify(toJson());
-function changed(redraw = true) {
-  dirty = true; refreshCrumb();
+/** Something changed. [fromCode]: the code editor made the change (else the script view shows the file written again) */
+function changed(redraw = true, fromCode = false) {
+  if (!host) dirty = true;
+  refreshCrumb();
   clearTimeout(changed.t); changed.t = setTimeout(revalidate, 250);
   scheduleRecord();
   if (redraw) renderTree();
+  if (!fromCode && sel === root && brokenText == null) loadEditor(true);
+  hostEdit();
+}
+// ===== Text of the file: .bist (Dart subset) or .json (pretty), with the file's own line ending =====
+const isJsonFile = () => /\.json$/i.test(fileName);
+const withEol = (t) => (fileEol === '\n' ? t : t.replace(/\n/g, fileEol));
+const jsonText = () => withEol(JSON.stringify(toJson(), null, 2) + '\n');
+const fileContent = () => (isJsonFile() ? jsonText() : withEol(bistText()));
+/** Reads the text of a file: a .bist in Dart, or JSON (a .json, or an old .bist holding JSON) → { json, helpers, text } */
+function readFileText(text, name) {
+  fileEol = /\r\n/.test(text) ? '\r\n' : '\n';
+  const t = text.replace(/\r\n/g, '\n');
+  if (/\.json$/i.test(name) || /^\s*\{/.test(t)) return { json: JSON.parse(t), helpers: [], text: null, isJson: true };
+  const r = bistLib.parseBist(t);
+  return { json: r.issues.length ? null : r.json, helpers: r.helpers, text: t, issues: r.issues, isJson: false };
+}
+// ===== VS Code: the extension sends the file text (load), the page sends back the edited text (edit) =====
+let hostSent = null, hostTimer = 0;
+function hostEdit() {
+  if (!host || readOnly || brokenText != null || !root) return;
+  clearTimeout(hostTimer);
+  hostTimer = setTimeout(() => { const text = fileContent(); if (text !== hostSent) { hostSent = text; host.postMessage({ type: 'edit', text }); } }, 300);
+}
+function hostLoad(m) {
+  readOnly = !!m.readOnly;
+  if (m.text === hostSent && root) return; // our own edit coming back
+  hostSent = m.text;
+  const keep = sel ? (sel === root ? '' : numberOf(sel)) : '';
+  const same = root && fileName === m.fileName;
+  try { openText(m.text, m.fileName, null, true); }
+  catch (e) { toast(`Couldn't read ${m.fileName}: ${e.message}`, true); return; }
+  // Keep the selected item (by its number) when the file changes outside the page (undo in VS Code, Git…)
+  if (same && keep) { const n = nodeByNumber(keep); if (n && n !== sel) select(n); }
+}
+if (host) {
+  document.body.classList.add('host');
+  addEventListener('message', (e) => { const m = e.data; if (m && m.type === 'load') hostLoad(m); });
+  // Light / dark as VS Code
+  const syncTheme = () => { const c = document.body.classList; applyTheme(c.contains('vscode-light') || c.contains('vscode-high-contrast-light') ? 'light' : 'dark'); };
+  new MutationObserver(syncTheme).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  setTimeout(syncTheme, 0);
 }
 
 // ===== Project history (Undo / Redo): JSON snapshot after each change (changes within 0.6 seconds are merged) =====
@@ -1131,7 +1187,7 @@ function goHistory(d) {
   toast(d < 0 ? 'Undone' : 'Redone');
 }
 const undo = () => goHistory(-1), redo = () => goHistory(1);
-function openRoot(json, name, handle) {
+function openRoot(json, name, handle, keepState = false) {
   if (!json || typeof json !== 'object' || !['script', 'suite', 'sequence'].includes(json.type)) throw new Error('Not a BIST script (root must be a BistScript, or an old root BistSuite / BistSequence)');
   // Old format (root BistSuite, schema 4): converted to a BistScript – Save writes the new format
   const old = json.type !== 'script';
@@ -1142,39 +1198,60 @@ function openRoot(json, name, handle) {
   fileHandle = handle ?? null; fileName = name; dirty = false;
   $('welcome').hidden = true; $('btnJson').disabled = false;
   sel = null; select(root); revalidate();
-  resetHistory();
+  if (!keepState) resetHistory();
+}
+/** Opens the text of a file (.bist in Dart, .json, or an old .bist holding JSON) */
+function openText(text, name, handle, fromHost = false) {
+  const r = readFileText(text, name);
+  fromJson = r.isJson;
+  fileHelpers = r.helpers; fileText = r.text; fileTextJson = '';
+  brokenText = null;
+  if (!r.json) {
+    // Can't be read: show its text in the script view with the problems, the tree fills in once it is fixed
+    brokenText = r.text;
+    const id = name.replace(/\.[^.]*$/, '');
+    openRoot({ schema: bistLib.SCHEMA, type: 'script', id, name: id, units: [] }, name, handle, fromHost && !!root);
+    $('btnJson').disabled = true;
+    toast(`${name}: ${r.issues.length} problem(s) – fix them in the code`, true);
+    return;
+  }
+  if (r.text != null) fileTextJson = JSON.stringify(bistLib.migrate(r.json));
+  openRoot(r.json, name, handle, fromHost && !!root);
+  if (r.text != null) fileTextJson = JSON.stringify(toJson());
+  if (r.isJson && /\.bist$/i.test(name)) setTimeout(() => toast(`${name} holds JSON (old format) – Save writes it as .bist code; the app reads the JSON from "Save JSON for the app"`, true), 0);
 }
 let lastHandle = null;
 async function openFile() {
-  if (!confirmDiscard()) return;
+  if (host || !(await confirmDiscard())) return;
   if (window.showOpenFilePicker) {
     let h;
-    try { [h] = await window.showOpenFilePicker({ id: 'bist', types: [{ description: 'BIST script', accept: { 'application/json': ['.bist', '.json'] } }] }); } catch { return; }
+    try { [h] = await window.showOpenFilePicker({ id: 'bist', types: [{ description: 'BIST script', accept: { 'text/plain': ['.bist', '.json'] } }] }); } catch { return; }
     const file = await h.getFile();
-    try { openRoot(JSON.parse(await file.text()), file.name, h); lastHandle = h; await idb.set('file', h); toast(`Opened ${file.name}`); }
-    catch (e) { alert(`Couldn't open ${file.name}: ${e.message}`); }
+    try { openText(await file.text(), file.name, h); lastHandle = h; await idb.set('file', h); toast(`Opened ${file.name}`); }
+    catch (e) { await ui.alert(`Couldn't open ${file.name}: ${e.message}`); }
     return;
   }
   $('filePick').click();
 }
 $('filePick').onchange = async (e) => {
   const file = e.target.files[0]; if (!file) return;
-  try { openRoot(JSON.parse(await file.text()), file.name, null); toast(`Opened ${file.name} – this browser can't overwrite files, Save will download a copy`); }
-  catch (er) { alert(`Couldn't open ${file.name}: ${er.message}`); }
+  try { openText(await file.text(), file.name, null); toast(`Opened ${file.name} – this browser can't overwrite files, Save will download a copy`); }
+  catch (er) { await ui.alert(`Couldn't open ${file.name}: ${er.message}`); }
   e.target.value = '';
 };
 async function reopenFile(h) {
-  if (!confirmDiscard()) return;
+  if (!(await confirmDiscard())) return;
   try { if ((await h.requestPermission({ mode: 'readwrite' })) !== 'granted') return; } catch { return openFile(); }
-  try { const file = await h.getFile(); openRoot(JSON.parse(await file.text()), file.name, h); toast(`Opened ${file.name}`); }
-  catch (e) { alert(`Couldn't reopen: ${e.message}`); }
+  try { const file = await h.getFile(); openText(await file.text(), file.name, h); toast(`Opened ${file.name}`); }
+  catch (e) { await ui.alert(`Couldn't reopen: ${e.message}`); }
 }
-function newFile() {
-  if (!confirmDiscard()) return;
-  const name = (prompt('Project name (e.g. My App):', '') ?? '').trim();
+async function newFile() {
+  if (host || !(await confirmDiscard())) return;
+  const name = ((await ui.prompt('Project name (e.g. My App):', '')) ?? '').trim();
   if (!name) return;
   const id = name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'project';
-  openRoot({ schema: bistLib.SCHEMA, type: 'script', id, name, createDate: nowIso(), units: [{ type: 'case', id: `${id}.1`, name: 'Test 1', steps: [{ cmd: 'expect', text: 'Hello' }] }] }, `${id}.bist`, null);
+  fileText = null; fileTextJson = ''; fileHelpers = []; fileEol = '\n'; fromJson = false; brokenText = null;
+  openRoot({ schema: bistLib.SCHEMA, type: 'script', id, name, createDate: today(), units: [{ type: 'case', id: `${id}.1`, name: 'Test 1', steps: [{ cmd: 'expect', text: 'Hello' }] }] }, `${id}.bist`, null);
   dirty = true; refreshCrumb();
 }
 let saving = false;
@@ -1183,40 +1260,54 @@ async function save(as = false) {
   saving = true;
   try { await saveNow(as); } finally { saving = false; }
 }
+/** Writes [text] to the file of [handle], or downloads it */
+async function writeFile(handle, name, text) {
+  if (handle) { const w = await handle.createWritable(); await w.write(text); await w.close(); return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+  a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
 async function saveNow(as) {
-  if (!commitEditor() && !confirm('The steps editor has errors – save with the previous steps of that item?')) return;
+  if (!commitEditor() && !(await ui.confirm('The code has errors – save with the previous code of that item?', { ok: 'Save anyway' }))) return;
+  if (brokenText != null) { await ui.alert('The file has errors that stop it from being read – fix them first (see Analysis).'); return; }
   const bad = validateAll().filter((e) => e.level === 'bad').length;
-  if (bad && !confirm(`The script has ${bad} error(s) – the app will skip this file. Save anyway?`)) return;
-  // Metadata: when it was made (kept) and last saved
+  if (bad && !(await ui.confirm(`The script has ${bad} error(s) – the app will skip this file. Save anyway?`, { ok: 'Save anyway' }))) return;
+  if (host) { hostEdit(); clearTimeout(hostTimer); const text = fileContent(); hostSent = text; host.postMessage({ type: 'edit', text }); host.postMessage({ type: 'save' }); return; }
+  // Metadata of a .json: when it was made (kept) and last saved. A .bist keeps what is written in it (no diff noise)
   const before = { createDate: root.createDate, lastModify: root.lastModify };
-  root.createDate ??= nowIso();
-  root.lastModify = nowIso();
-  const text = toMini();
-  const suggested = (fileName || `${root.id}.bist`).replace(/\.json$/, '.bist');
+  if (isJsonFile()) { root.createDate ??= nowIso(); root.lastModify = nowIso(); }
+  const suggested = fileName || `${root.id}.bist`;
   if ((as || !fileHandle) && window.showSaveFilePicker) {
     try {
-      fileHandle = await window.showSaveFilePicker({ id: 'bist', suggestedName: suggested, types: [{ description: 'BIST script', accept: { 'application/json': ['.bist'] } }] });
+      fileHandle = await window.showSaveFilePicker({ id: 'bist', suggestedName: suggested, types: [{ description: 'BIST script', accept: { 'text/plain': ['.bist', '.json'] } }] });
       fileName = fileHandle.name; lastHandle = fileHandle; await idb.set('file', fileHandle);
     } catch { Object.assign(root, before); if (!before.createDate) delete root.createDate; if (!before.lastModify) delete root.lastModify; return; }
   }
   if (sel === root) renderProps();
-  if (fileHandle) {
-    try { const w = await fileHandle.createWritable(); await w.write(text); await w.close(); }
-    catch (e) { toast(`Couldn't write ${fileName}: ${e.message}`, true); return; }
-  } else {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-    a.download = suggested; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  }
+  const text = fileContent();
+  try { await writeFile(fileHandle, fileName || suggested, text); }
+  catch (e) { toast(`Couldn't write ${fileName}: ${e.message}`, true); return; }
   dirty = false; refreshCrumb();
   toast(`Saved ${fileName || suggested} · ${(new Blob([text]).size / 1024).toFixed(1)} KB${bad ? ` · ${bad} error(s)` : ''}`, !!bad);
+}
+// The JSON the app reads (assets/bist/<id>.json), pretty with a line break at the end
+async function saveJson() {
+  if (!root || !commitEditor() || brokenText != null) return;
+  const text = jsonText(), name = `${root.id || 'script'}.json`;
+  if (host) { host.postMessage({ type: 'saveJson', text, fileName: name }); return; }
+  let h = null;
+  if (window.showSaveFilePicker) {
+    try { h = await window.showSaveFilePicker({ id: 'bist-json', suggestedName: name, types: [{ description: 'BIST script for the app', accept: { 'application/json': ['.json'] } }] }); } catch { return; }
+  }
+  try { await writeFile(h, h ? h.name : name, text); toast(`Saved ${h ? h.name : name} for the app`); }
+  catch (e) { toast(`Couldn't write ${name}: ${e.message}`, true); }
 }
 // Publish: who publishes it and today's date go into the script, then Save
 async function publish() {
   if (!root) return;
   let who = '';
   try { who = localStorage.getItem('bist-publisher') ?? ''; } catch { /* ignore */ }
-  const name = (prompt('Published by (your name):', root.publish ?? who) ?? '').trim();
+  const name = ((await ui.prompt('Published by (your name):', root.publish ?? who)) ?? '').trim();
   if (!name) return;
   try { localStorage.setItem('bist-publisher', name); } catch { /* ignore */ }
   commitEditor();
@@ -1224,7 +1315,7 @@ async function publish() {
   changed(); if (sel === root) renderProps();
   await save(false);
 }
-function confirmDiscard() { commitEditor(); return !dirty || confirm('The open project has unsaved changes – discard them?'); }
+async function confirmDiscard() { commitEditor(); return !dirty || ui.confirm('The open project has unsaved changes – discard them?', { ok: 'Discard', danger: true }); }
 window.addEventListener('beforeunload', (e) => { commitEditor(); if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 const idb = {
   open: () => new Promise((ok, no) => { const r = indexedDB.open('bist-editor', 2); r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains('kv')) r.result.createObjectStore('kv'); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }),
@@ -1234,7 +1325,7 @@ const idb = {
 
 // ===== Steps editor (CodeMirror) =====
 const cm = CodeMirror.fromTextArea($('editor'), {
-  mode: 'javascript', lineNumbers: true, matchBrackets: true, autoCloseBrackets: true, styleActiveLine: true,
+  mode: 'dart', lineNumbers: true, matchBrackets: true, autoCloseBrackets: true, styleActiveLine: true,
   indentUnit: 2, tabSize: 2, indentWithTabs: false, readOnly: 'nocursor',
   gutters: ['gutter-err', 'CodeMirror-linenumbers', 'CodeMirror-foldgutter'],
   foldGutter: true,
@@ -1257,25 +1348,24 @@ const cm = CodeMirror.fromTextArea($('editor'), {
 });
 cm.addOverlay({
   token(stream) {
-    if (stream.sol() && stream.match(/^\s*(pre|steps|after)(?=\s*:)/)) return 'section';
+    if (stream.sol() && stream.match(/^(pre|steps|after)(?=\s*:)/)) return 'section';
     if (stream.match(/^\{\{[^}]*\}\}/)) return 'tvar';
-    if (stream.match(/^[A-Za-z_$][\w$]*/)) return bistNameSet.has(stream.current()) && stream.peek() === '(' ? 'bist' : null;
+    if (stream.match(/^[A-Za-z_][\w]*(\.[A-Za-z_]\w*)?/)) return bistNameSet.has(stream.current()) && stream.peek() === '(' ? 'bist' : null;
     stream.next();
     return null;
   },
 });
 // ===== Close the open item's code (× on the top bar) =====
-function closeNode() {
+async function closeNode() {
   if (!sel) return;
-  if (!commitEditor() && !confirm('The steps have errors and were not applied – close anyway (changes are lost)?')) return;
+  if (!commitEditor() && !(await ui.confirm('The code has errors and was not applied – close anyway (changes are lost)?', { ok: 'Close', danger: true }))) return;
   sel = null;
   loading = true; cm.setValue(''); cm.clearHistory(); loading = false;
   cm.setOption('readOnly', 'nocursor');
-  nodeText = ''; nodeVersion++;
   stepError = ''; editorDiags = [];
   marks.forEach((m) => m.clear()); marks = []; cm.clearGutter('gutter-err');
   closeFind();
-  $('sig').textContent = 'Type for suggestions (Ctrl+Space) · hover a command for docs · Ctrl+Alt+L to format · Ctrl+D duplicate line · Ctrl+Shift+F find in project · Ctrl+S to save';
+  $('sig').textContent = SIG_HELP;
   renderProps(); renderTree(); renderAnalysis(); refreshCrumb();
 }
 
@@ -1519,7 +1609,6 @@ cm.on('changes', () => { if (!$('findBar').hidden) { clearTimeout(findTimer); fi
 
 cm.on('changes', () => {
   if (loading || !sel) return;
-  nodeText = cm.getValue(); nodeVersion++;
   scheduleDiagnostics();
   clearTimeout(commitTimer); commitTimer = setTimeout(commitEditor, 500);
 });
@@ -1533,7 +1622,7 @@ function foldAllAt(level) {
   cm.operation(() => {
     for (let l = cm.firstLine(); l <= cm.lastLine(); l++) {
       if (level === 0) cm.foldCode(CodeMirror.Pos(l, 0), null, 'unfold');
-      else if (/^\s{2}(pre|steps|after):\s*\[\s*$/.test(cm.getLine(l))) cm.foldCode(CodeMirror.Pos(l, 0), null, 'fold');
+      else if (/^(pre|steps|after):\s*\[\s*$|^\s{4}(test|suite|sequence)\(/.test(cm.getLine(l))) cm.foldCode(CodeMirror.Pos(l, 0), null, 'fold');
     }
   });
 }
@@ -1562,7 +1651,7 @@ cm.getWrapperElement().addEventListener('contextmenu', (e) => {
     { label: 'Select all', key: mod('A'), run: () => { cm.focus(); cm.execCommand('selectAll'); } },
     '-',
     { icon: 'chev', label: 'Fold block at cursor', key: isMac ? '⌥⌘[' : 'Ctrl+Shift+[', run: () => cm.foldCode(cm.getCursor(), null, 'fold') },
-    { label: 'Fold pre / steps / after', run: () => foldAllAt(1) },
+    { label: 'Fold pre / steps / after, units', run: () => foldAllAt(1) },
     { label: 'Unfold all', run: () => foldAllAt(0) },
   ]);
 });
@@ -1576,53 +1665,37 @@ async function paste() {
   catch { toast(`The browser blocked clipboard access – use ${mod('V')}`, true); }
 }
 function formatEditor() {
-  if (!sel || !commitEditor()) return;
+  if (!sel || readOnly || !commitEditor()) return;
   const cur = cm.getCursor();
+  if (sel === root) { fileText = null; fileTextJson = ''; }
   loading = true; cm.setValue(nodeCode(sel)); loading = false;
-  nodeText = cm.getValue(); nodeVersion++; codeOf.set(sel, nodeText);
+  codeOf.set(sel, cm.getValue());
   cm.setCursor(cur); refreshDiagnostics(); toast('Formatted');
+  if (sel === root) hostEdit();
 }
 
-// ===== TypeScript Language Service for the steps editor =====
-function readVirtual(v) {
-  if (v === BIST_PATH) return bistSource;
-  if (v === LIB_PATH) return miniLib;
-  if (v === NODE_PATH) return prefix + nodeText;
-  return undefined;
+// ===== Problems, suggestions, signature, docs: bist.ts reads the code (parseBist / parseBistSections / bistCompletions) =====
+const helperNames = () => fileHelpers.map((h) => h.name);
+/** Problems of the code in the editor (line / column from 1) */
+function codeIssues(code) {
+  if (sel === root) { const r = bistLib.parseBist(code); if (!r.issues.length) fileHelpersLive = r.helpers; return r.issues; }
+  return bistLib.parseBistSections(code, sectionKinds(sel), fileHelpers).issues;
 }
-function createLanguageService() {
-  const opts = { allowJs: true, noLib: true, strict: true, noImplicitAny: false, noEmit: true, skipLibCheck: true, types: [], target: ts.ScriptTarget.ES5, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Node10 };
-  const host = {
-    getScriptFileNames: () => [LIB_PATH, NODE_PATH],
-    getScriptVersion: (v) => (v === NODE_PATH ? String(nodeVersion) : '1'),
-    getScriptSnapshot: (v) => { const t = readVirtual(v); return t == null ? undefined : ts.ScriptSnapshot.fromString(t); },
-    getCurrentDirectory: () => '/', getCompilationSettings: () => opts, getDefaultLibFileName: () => LIB_PATH,
-    fileExists: (v) => readVirtual(v) != null, readFile: readVirtual, readDirectory: () => [], directoryExists: () => true, getDirectories: () => [],
-    resolveModuleNames: (names) => names.map((n) => (n === 'flutter_bist' || n === '@tlt/bist' ? { resolvedFileName: BIST_PATH, extension: ts.Extension.Ts, isExternalLibraryImport: false } : undefined)),
-    useCaseSensitiveFileNames: () => true,
-  };
-  return ts.createLanguageService(host, ts.createDocumentRegistry());
-}
-const plain = (parts) => (parts ?? []).map((p) => p.text).join('');
-const toVirtual = (pos) => prefix.length + cm.getDoc().indexFromPos(pos);
-const fromVirtual = (off) => cm.getDoc().posFromIndex(Math.max(0, off - prefix.length));
-
+// Helpers of the file being typed in the script view (suggestions)
+let fileHelpersLive = [];
 let diagTimer = 0, marks = [];
-function scheduleDiagnostics() { clearTimeout(diagTimer); diagTimer = setTimeout(refreshDiagnostics, 300); }
+function scheduleDiagnostics() { clearTimeout(diagTimer); diagTimer = setTimeout(refreshDiagnostics, 250); }
 function refreshDiagnostics() {
-  if (!ls || !sel) return;
+  if (!bistLib || !sel) return;
   marks.forEach((m) => m.clear()); marks = [];
   cm.clearGutter('gutter-err');
   editorDiags = [];
-  let list = [];
-  try { list = [...ls.getSyntacticDiagnostics(NODE_PATH), ...ls.getSemanticDiagnostics(NODE_PATH)]; } catch { /* ignore */ }
-  for (const d of list) {
-    if (d.category !== ts.DiagnosticCategory.Error || (d.start ?? 0) < prefix.length) continue;
-    const msg = ts.flattenDiagnosticMessageText(d.messageText, '\n');
-    const from = fromVirtual(d.start), to = fromVirtual(d.start + Math.max(d.length ?? 0, 1));
-    editorDiags.push({ line: from.line, ch: from.ch, message: msg });
-    marks.push(cm.markText(from, to, { className: 'cm-err-mark', attributes: { 'data-err': msg } }));
-    const g = document.createElement('span'); g.className = 'gutter-err'; g.textContent = '●'; g.title = msg;
+  const doc = cm.getDoc();
+  for (const d of codeIssues(cm.getValue())) {
+    const from = doc.posFromIndex(d.from), to = doc.posFromIndex(Math.max(d.to, d.from + 1));
+    editorDiags.push({ line: from.line, ch: from.ch, message: d.message });
+    marks.push(cm.markText(from, to, { className: 'cm-err-mark', attributes: { 'data-err': d.message } }));
+    const g = document.createElement('span'); g.className = 'gutter-err'; g.textContent = '●'; g.title = d.message;
     cm.setGutterMarker(from.line, 'gutter-err', g);
   }
   renderAnalysis();
@@ -1630,101 +1703,87 @@ function refreshDiagnostics() {
 }
 
 // --- Completion ---
-const KIND_VI = { function: 'command', method: 'command', property: 'property', const: 'const', let: 'var', var: 'var', alias: 'command', interface: 'type', type: 'type', string: 'value', keyword: 'keyword', parameter: 'param', 'local var': 'var', enum: 'enum' };
+const docOf = (name) => bistDocs[name] ?? '';
 function showHint(manual) {
-  if (!ls || !sel || (cm.state.completionActive && !manual)) return;
-  cm.showHint({ hint: tsHint, completeSingle: false, closeCharacters: /[\s()\[\]{};:>,=]/ });
+  if (!bistLib || !sel || readOnly || (cm.state.completionActive && !manual)) return;
+  cm.showHint({ hint: bistHint, completeSingle: false, closeCharacters: /[\s()\[\]{};:>,=]/ });
 }
-function idHint(cur, line) {
-  const m = /runTest\(\s*(['"])([\w.\-]*)$/.exec(line.slice(0, cur.ch));
-  if (!m) return null;
-  const nodes = []; walkAll(root, (n) => n.id && nodes.push(n));
-  const list = nodes.filter((n) => n.id.startsWith(m[2])).map((n) => ({
-    text: n.id,
-    render(el) { el.innerHTML = '<span class="hint-kind">id</span><span></span><span class="hint-src"></span>'; el.children[1].textContent = n.id; el.children[2].textContent = n.name; },
+function bistHint(editor) {
+  const doc = editor.getDoc(), src = editor.getValue(), off = doc.indexFromPos(editor.getCursor());
+  const ids = []; walkAll(root, (n) => n.id && ids.push(n.id));
+  const names = [...new Set([...helperNames(), ...(sel === root ? fileHelpersLive.map((h) => h.name) : [])])];
+  const r = bistLib.bistCompletions(src, off, { helpers: names, ids, sections: sel === root ? undefined : sections(sel) });
+  if (!r || !r.items.length) return null;
+  const list = r.items.slice(0, 150).map((it) => ({
+    text: it.text, item: it,
+    render(el) { el.innerHTML = '<span class="hint-kind"></span><span></span><span class="hint-src"></span>'; el.children[0].textContent = it.kind; el.children[1].textContent = it.text; el.children[2].textContent = it.detail ?? ''; },
+    hint(cmi, data, comp) {
+      cmi.replaceRange(comp.text, data.from, data.to, 'complete');
+      const c = cmi.getCursor(), next = cmi.getLine(c.line)[c.ch];
+      if ((it.kind === 'command' || it.kind === 'unit' || it.kind === 'helper' || bistLib.BIST_SIGNATURES[comp.text]) && next !== '(') { cmi.replaceRange('()', c); cmi.setCursor({ line: c.line, ch: c.ch + 1 }); scheduleSignature(0); }
+      else if (it.kind === 'param' && !comp.text.endsWith(': ') && next !== ':') cmi.replaceRange(': ', cmi.getCursor());
+      else if (it.kind === 'section' && next !== ':') { cmi.replaceRange(': [\n  \n],', cmi.getCursor()); cmi.setCursor({ line: c.line + 1, ch: 2 }); }
+    },
   }));
-  return list.length ? { list, from: CodeMirror.Pos(cur.line, cur.ch - m[2].length), to: cur } : null;
-}
-function tsHint(editor) {
-  const cur = editor.getCursor(), line = editor.getLine(cur.line);
-  const idh = idHint(cur, line);
-  if (idh) return idh;
-  let start = cur.ch;
-  while (start > 0 && /[\w$]/.test(line[start - 1])) start--;
-  const low = line.slice(start, cur.ch).toLowerCase();
-  let res;
-  try { res = ls.getCompletionsAtPosition(NODE_PATH, toVirtual(cur), { includeCompletionsWithInsertText: true }); } catch { return null; }
-  if (!res) return null;
-  const inString = res.entries.some((e) => e.kind === 'string');
-  const list = res.entries
-    .filter((e) => e.kind === 'property' || e.kind === 'string' || !HIDE.has(e.name))
-    .filter((e) => !low || e.name.toLowerCase().startsWith(low) || (low.length > 1 && e.name.toLowerCase().includes(low)))
-    .filter((e) => low || inString || res.isMemberCompletion || e.kind === 'property' || e.kind === 'string' || bistNameSet.has(e.name))
-    .sort((a, b) => (a.name.toLowerCase().startsWith(low) ? 0 : 1) - (b.name.toLowerCase().startsWith(low) ? 0 : 1) || (bistNameSet.has(b.name) - bistNameSet.has(a.name)) || (a.sortText ?? '').localeCompare(b.sortText ?? '') || a.name.localeCompare(b.name))
-    .slice(0, 120)
-    .map((e) => ({
-      text: e.insertText ?? e.name, entry: e,
-      render(el) { el.innerHTML = '<span class="hint-kind"></span><span></span>'; el.children[0].textContent = KIND_VI[e.kind] ?? e.kind; el.children[1].textContent = e.name; },
-      hint(cmi, data, comp) {
-        cmi.replaceRange(comp.text, data.from, data.to, 'complete');
-        const c = cmi.getCursor();
-        if (bistNameSet.has(e.name) && !NON_CALL.has(e.name) && !res.isMemberCompletion && cmi.getLine(c.line)[c.ch] !== '(') { cmi.replaceRange('(', c); scheduleSignature(0); }
-      },
-    }));
-  if (!list.length) return null;
-  let from = CodeMirror.Pos(cur.line, start), to = cur;
-  if (res.optionalReplacementSpan && inString) { from = fromVirtual(res.optionalReplacementSpan.start); to = fromVirtual(res.optionalReplacementSpan.start + res.optionalReplacementSpan.length); }
-  const data = { list, from, to };
-  CodeMirror.on(data, 'select', (comp, el) => showHintDoc(comp.entry, el));
+  const data = { list, from: doc.posFromIndex(r.from), to: doc.posFromIndex(r.to) };
+  CodeMirror.on(data, 'select', (comp, el) => showHintDoc(comp.item, el));
   CodeMirror.on(data, 'close', () => ($('hintDoc').style.display = 'none'));
   return data;
 }
-function showHintDoc(entry, el) {
+function showHintDoc(it, el) {
   const box = $('hintDoc');
-  let d = null;
-  try { d = entry && ls.getCompletionEntryDetails(NODE_PATH, toVirtual(cm.getCursor()), entry.name, {}, entry.source, {}, entry.data); } catch { /* ignore */ }
-  if (!d) { box.style.display = 'none'; return; }
-  const doc = plain(d.documentation);
-  box.innerHTML = '<code></code>' + (doc ? '\n\n' : '') + '<span></span>';
-  box.children[0].textContent = plain(d.displayParts);
-  box.children[1].textContent = doc;
+  const sig = bistLib.bistSignatureText(it.text), d = docOf(it.text);
+  if (!sig && !d && !it.detail) { box.style.display = 'none'; return; }
+  box.innerHTML = '<code></code>' + (d ? '\n\n' : '') + '<span></span>';
+  box.children[0].textContent = sig || it.detail || it.text;
+  box.children[1].textContent = d;
   const r = el.closest('ul').getBoundingClientRect();
-  box.style.display = 'block'; box.style.top = r.top + 'px';
-  box.style.left = (r.right + 446 > innerWidth ? Math.max(4, r.left - 446) : r.right + 6) + 'px';
+  box.style.display = 'block';
+  // Right of the list, else left of it, else under it (never on top of the list).
+  const right = r.right + 446 <= innerWidth, left = r.left >= 450;
+  box.style.top = (right || left ? r.top : r.bottom + 6) + 'px';
+  box.style.left = (right ? r.right + 6 : left ? r.left - 446 : Math.max(4, Math.min(r.left, innerWidth - 446))) + 'px';
 }
 cm.on('inputRead', (editor, change) => {
   const ch = change.text.join('');
-  if (/^[A-Za-z_$]$/.test(ch) || ch === '.' || ch === "'" || ch === '"') showHint(false);
+  if (/^[A-Za-z_]$/.test(ch) || ch === '.' || ch === "'" || ch === '"' || ch === '(' || ch === ',') showHint(false);
 });
 
 let sigTimer = 0;
+const SIG_HELP = 'Type for suggestions (Ctrl+Space) · hover a command for docs · Ctrl+Alt+L to format · Ctrl+D duplicate line · Ctrl+Shift+F find in project · Ctrl+S to save';
 function scheduleSignature(delay = 120) { clearTimeout(sigTimer); sigTimer = setTimeout(showSignature, delay); }
 function showSignature() {
-  if (!ls || !sel) return;
-  let s; try { s = ls.getSignatureHelpItems(NODE_PATH, toVirtual(cm.getCursor()), {}); } catch { s = null; }
-  if (!s || !s.items.length) return;
-  const box = $('sig'), it = s.items[s.selectedItemIndex] ?? s.items[0];
+  if (!bistLib || !sel) return;
+  const s = bistLib.bistSignatureAt(cm.getValue(), cm.getDoc().indexFromPos(cm.getCursor()));
+  const box = $('sig');
+  if (!s) { box.textContent = SIG_HELP; return; }
   box.innerHTML = '';
   const add = (t, cls) => { const sp = document.createElement('span'); if (cls) sp.className = cls; sp.textContent = t; box.appendChild(sp); };
-  add(plain(it.prefixDisplayParts));
-  it.parameters.forEach((p, i) => { if (i) add(plain(it.separatorDisplayParts)); add(plain(p.displayParts), i === s.argumentIndex ? 'p-on' : ''); });
-  add(plain(it.suffixDisplayParts));
-  const fdoc = plain(it.documentation), pdoc = plain(it.parameters[s.argumentIndex]?.documentation);
-  if (fdoc || pdoc) add('  — ' + [fdoc, pdoc].filter(Boolean).join(' · '), 'muted');
+  // name(a, b, {c, d}) with the parameter being typed in bold
+  const parts = s.text.split(/([A-Za-z_][\w]*)/);
+  parts.forEach((p) => add(p, s.param && p === s.param ? 'p-on' : ''));
+  const t = s.param ? bistLib.bistParamType(s.param) : '';
+  const d = docOf(s.name).split(/(?<=[.:])\s|\n/)[0];
+  if (t || d) add('  — ' + [s.param && t ? `${s.param}: ${t}` : '', d].filter(Boolean).join(' · '), 'muted');
 }
 
 let tipTimer = 0;
 cm.getWrapperElement().addEventListener('mousemove', (ev) => {
   clearTimeout(tipTimer); $('tip').style.display = 'none';
   tipTimer = setTimeout(() => {
-    if (!ls || !sel) return;
+    if (!bistLib || !sel) return;
     const errEl = ev.target.closest?.('[data-err]');
     let text = errEl ? '⚠ ' + errEl.getAttribute('data-err') : '';
     if (!text) {
-      try {
-        const qi = ls.getQuickInfoAtPosition(NODE_PATH, toVirtual(cm.coordsChar({ left: ev.clientX, top: ev.clientY }, 'window')));
-        if (qi) text = plain(qi.displayParts) + (qi.documentation?.length ? '\n' + plain(qi.documentation) : '');
-      } catch { /* ignore */ }
+      const pos = cm.coordsChar({ left: ev.clientX, top: ev.clientY }, 'window');
+      const line = cm.getLine(pos.line) ?? '';
+      let a = pos.ch, b = pos.ch;
+      while (a > 0 && /[\w.]/.test(line[a - 1])) a--;
+      while (b < line.length && /[\w]/.test(line[b])) b++;
+      const word = line.slice(a, b);
+      const sig = bistLib.bistSignatureText(word);
+      if (sig) text = sig + (docOf(word) ? '\n' + docOf(word) : '');
+      else if (word && /^\w+$/.test(word) && line[b] === ':' && bistLib.bistParamType(word)) text = `${word}: ${bistLib.bistParamType(word)}`;
     }
     if (!text) return;
     const tip = $('tip'); tip.textContent = text; tip.style.display = 'block';
@@ -1938,9 +1997,10 @@ $('aiModels').onclick = async () => {
 $('aiClear').onclick = () => { if (aiAbort) aiAbort.abort(); chat = []; renderChat(); $('aiInput').focus(); };
 
 // Context sent to the model: BIST rules, the command API (extracted from bist.ts), the open project, the selected item, current errors
+// Every call of a .bist file: signature (positional, {named}) and the first line of its docs
 function bistApiText() {
-  const cut = (a, b) => { const i = bistSource.indexOf(a), j = bistSource.indexOf(b, i + 1); return i >= 0 && j > i ? bistSource.slice(i, j) : ''; };
-  return cut('// ==== Types ====', '// ==== Command table') + '\n' + cut('// ==== Building actions ====', '// ==== Script tree ====');
+  return Object.keys(bistLib.BIST_SIGNATURES).map((k) => `${bistLib.bistSignatureText(k)}${docOf(k) ? ' // ' + docOf(k).split('\n')[0] : ''}`).join('\n') +
+    '\n// Constants: ' + Object.entries(bistLib.BIST_ENUMS).map(([g, v]) => `${g}.{${Object.keys(v).join(', ')}}`).join(' · ');
 }
 function aiSystemPrompt() {
   const cur = sel ? `${numberOf(sel) || 'root'} "${sel.name}"${sel.id ? ' #' + sel.id : ''} (${sel.type})` : 'nothing';
@@ -1952,30 +2012,28 @@ Answer in the user's language, briefly.
 - A script file is one BistScript (the root): name, id, appIds ({"android:<package>": "<version>"}), publish / publishDate, createDate / lastModify, data (values for {{data.key}}), settings (asked before a run), pre / after (UNITS run once before / after the whole script, e.g. a login case; a failing pre blocks the units), units.
 - Its tree: BistSuite (children independent; pre/after actions run around EACH child), BistSequence (children run in order, stop on failure; pre/after once), BistCase (a test with steps).
 - Node fields: type ('suite'|'sequence'|'case'), name (required), id (optional, unique in the project, [A-Za-z0-9_.-]; used by runTest('<id>')), data (merged script → suite → case), manual (reason the test can't be automated), writes (true if it creates/changes data), locale, tags, pre, after (actions), steps (unit only), units (groups). No minVersion / maxVersion (removed): conditions go in a pre unit ("check first, act only if missing").
-- Steps are BIST commands. In the editor each item's steps are written as JavaScript calling the BIST library:
-  export default { pre: [...], steps: [...], after: [...] }   (suites have only pre and after)
+- Scripts are .bist files written in a small subset of Dart (no variables, loops, if or $x in strings): calls with positional then named arguments, 'strings', r'raw strings', numbers, true / false, lists, {'key': 'value'} maps, // comments, one-line helpers \`login(user, pass) => [input(user, text: 'User'), …];\` and \`main() => script('Name', id: 'x', units: [test('Name', id: 'a', steps: [ … ])]);\`.
+- In the editor each item's code is its sections: \`pre: [ … ], steps: [ … ], after: [ … ],\` (suites have only pre and after; the script's pre / after hold test(…) units).
 - Values may use {{now}}, {{date:+1}}, {{i}}, {{name}} (variables), {{data.key}} (script / suite / case data and the chosen settings), env('key') for app / user / server info, and tc('Group','field') for test data provided by the app (BistProvider.testData, e.g. test accounts). Never write passwords.
 - Find widgets by text (visible text), id (Key), type ('button'|'input'|'text'|'image'), icon (e.g. 'add', 'logout'), route, inside (text of the containing card). Prefer visible text + type.
 
-## BIST library (TypeScript)
-\`\`\`ts
+## BIST calls (.bist)
+\`\`\`dart
 ${bistApiText()}
 \`\`\`
 
 ## Proposing changes
-${ai.mode === 'chat' ? 'Mode: CHAT ONLY. Do not propose project changes and never use bist-steps / bist-add blocks; you may show example code in normal js blocks.' : ai.mode === 'auto'
+${ai.mode === 'chat' ? 'Mode: CHAT ONLY. Do not propose project changes and never use bist-steps / bist-add blocks; you may show example code in normal dart blocks.' : ai.mode === 'auto'
   ? 'Mode: AUTO APPLY. Blocks below are applied to the project immediately (the user can Undo), so only output them when the user asks to write or change tests.'
   : 'Mode: SUGGEST. The user reviews each block and clicks Apply. Only output them when the user asks to write or change tests.'}
 Use exactly these fenced blocks:
 1. Replace the steps of an existing item (target = its number like 1.2 or its id; whole object, all sections):
 \`\`\`bist-steps target=1.2
-export default {
-  pre: [],
-  steps: [
-    tap({ text: 'Save', type: 'button' }),
-  ],
-  after: [],
-};
+pre: [],
+steps: [
+  tap('Save', type: WidgetType.button),
+],
+after: [],
 \`\`\`
 2. Add a new item (JSON in BIST format, steps as {"cmd": ...} objects; parent = number, id or root):
 \`\`\`bist-add parent=1
@@ -1988,7 +2046,7 @@ ${root ? JSON.stringify(toJson()) : '(no project open)'}
 
 ## Selected item
 ${cur}
-${sel ? 'Its current code:\n```js\n' + cm.getValue() + '\n```' : ''}
+${sel ? 'Its current code:\n```dart\n' + cm.getValue() + '\n```' : ''}
 
 ## Current problems
 ${errs}`;
@@ -2351,34 +2409,24 @@ new ResizeObserver(placePropsSplit).observe($('props'));
 addEventListener('resize', placePropsSplit);
 
 // ===== Startup =====
-function loadBistLibrary() {
-  const src = bistSource.replace(/import\.meta\.url/g, '""');
-  const out = ts.transpileModule(src, { fileName: 'bist.ts', compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText;
-  const module = { exports: {} };
-  new Function('exports', 'module', 'require', 'process', out)(module.exports, module, () => ({}), undefined);
-  return module.exports;
-}
 async function init() {
   $('ver').textContent = VERSION_APP;
   refreshCrumb();
-  if (!ts || !window.CodeMirror) { toast("Couldn't load TypeScript / CodeMirror from cdnjs – check the network and reload", true); return; }
-  bistSource = $('bist-src').textContent.replace(/^\s*\n/, '');
-  if (!bistSource.trim()) { toast('bist.ts is not embedded – run node bist.mjs --embed editor.html', true); return; }
-  try { bistLib = loadBistLibrary(); } catch (e) { toast("Couldn't load the bist.ts library: " + e.message, true); return; }
-  miniLib = bistLib.MINI_LIB ?? '';
-  bistNames = Object.keys(bistLib).filter((k) => !HIDE.has(k) && /^[A-Za-z_$][\w$]*$/.test(k) && k !== 'default' && k !== '__esModule');
-  bistNameSet = new Set(bistNames);
-  prefix = `import { ${bistNames.join(', ')} } from 'flutter_bist';\n`;
-  ls = createLanguageService();
-  $('ver').title = `TypeScript ${ts.version} · BIST schema ${bistLib.SCHEMA}`;
+  if (!window.CodeMirror) { toast("Couldn't load CodeMirror from cdnjs – check the network and reload", true); return; }
+  bistLib = window.bistLib; bistDocs = window.bistDocs ?? {};
+  if (!bistLib) { toast('bist.ts is not embedded – run npm run build in tools/editor', true); return; }
+  bistNameSet = new Set(Object.keys(bistLib.BIST_SIGNATURES));
+  $('ver').title = `BIST schema ${bistLib.SCHEMA}`;
+  if (host) { host.postMessage({ type: 'ready' }); $('welcome').hidden = true; return; }
   const h = await idb.get('file');
   if (h && h.requestPermission) {
     lastHandle = h;
     const b = $('wReopen'); b.innerHTML = icon('file') + '<span></span>'; b.children[1].textContent = `Reopen “${h.name}”`; b.hidden = false; b.onclick = () => reopenFile(h);
   }
 }
+$('propForm').addEventListener('submit', (e) => e.preventDefault());
 // Debugging / automated testing: bistEditor.openRoot(json, 'x.bist')
-window.bistEditor = { addFiles, get aiPending() { return aiPending; }, get ai() { return ai; }, aiStream, autoApply, aiSystemPrompt, applyAction, renderChat, get chat() { return chat; }, set chat(v) { chat = v; }, selectPTab, openSearch, runSearch, duplicateLine, closeNode, openFind, closeFind, findMove, replaceOne, replaceAll, undo, redo, openRoot, select, commitEditor, toJson, toMini, nodeCode, evalNodeCode, stepCode, cm, tsHint, validateAll, addNode, moveSel, indentSel, outdentSel, duplicateSel, deleteSel, formatEditor, toggleProps, openNodeMenu, openPlusMenu, get root() { return root; }, get sel() { return sel; } };
+window.bistEditor = { addFiles, get aiPending() { return aiPending; }, get ai() { return ai; }, aiStream, autoApply, aiSystemPrompt, applyAction, renderChat, get chat() { return chat; }, set chat(v) { chat = v; }, selectPTab, openSearch, runSearch, duplicateLine, closeNode, openFind, closeFind, findMove, replaceOne, replaceAll, undo, redo, openRoot, select, commitEditor, toJson, toMini, nodeCode, evalNodeCode, openText, bistText, jsonText, saveJson, ui, cm, bistHint, showSignature, validateAll, addNode, moveSel, indentSel, outdentSel, duplicateSel, deleteSel, formatEditor, toggleProps, openNodeMenu, openPlusMenu, get root() { return root; }, get sel() { return sel; } };
 init();
 })();
 </script>
