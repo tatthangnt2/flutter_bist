@@ -6,7 +6,7 @@ This page lists every command a script can use, together with its options. To le
 
 Scripts are saved as JSON with `schema: 5`. Older files with `schema: 4` (where the root is a `BistSuite`) still load, but the app shows an "old format" warning for them.
 
-You can also build scripts in code. The builder functions have the same names as the commands. In TypeScript you import them with `import … from 'flutter_bist'` and pass the options in an object: `tap({ text: 'Send' })`. In Dart you import `package:flutter_bist/flutter_bist.dart` and pass named parameters: `tap(text: 'Send')`.
+You can also build scripts in code. The builder functions have the same names as the commands. In TypeScript you import them with `import … from 'flutter_bist'` and pass the options in an object: `tap({ text: 'Send' })`. In Dart you import `package:flutter_bist/flutter_bist.dart` and pass named parameters: `tap(text: 'Send')`. In a `.bist` script file (short Dart, [Scripts](scripts.md#41-bist-editor-no-installation)) the main value comes first and the rest are named: `tap('Send', type: WidgetType.button)`.
 
 In Dart, each command is a class that extends `BistAction`, named `<Command>BistAction` (`TapBistAction`, `InputBistAction`, …). The command name is simply that class's constructor: `final tap = TapBistAction.new;`, so writing `tap(...)` and writing `TapBistAction(...)` do exactly the same thing.
 

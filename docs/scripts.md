@@ -160,15 +160,42 @@ All three ways produce the same JSON (`schema: 5`), which the app loads.
 
 ### 4.1. BIST Editor (no installation)
 
+A script file is a `<id>.bist` file written in **short Dart**: only calls of the BIST commands, text, numbers, lists and
+comments. There are no variables, loops or `if`, so a tester can read it, and the editor checks every command, parameter
+name and type as you type. The app itself still loads JSON: the editor and the command line turn `.bist` into `.json`.
+
+```dart
+// Login screen
+main() => script('Login', id: 'login', locale: 'en',
+  appIds: {'android:com.example.app': '1.0.0'},
+  units: [
+    test('Missing fields', id: 'login.empty', steps: [
+      nav('/login'),
+      input('', id: 'login-user'),
+      tap('SIGN IN', type: WidgetType.button),
+      expect('Please enter your username and password.'),
+    ]),
+  ],
+);
+```
+
+- Commands take their main value first (`tap('SIGN IN')`, `wait(500)`, `nav('/login')`), then named options
+  (`type:`, `id:`, `timeout:`…). Every command and option: [Commands](commands.md).
+- Units: `script(...)` is the root, `suite(...)`, `sequence(...)` and `test(...)` go in `units:`, `pre:` and `after:`.
+  Settings: `BistSetting.choice(...)` / `BistSetting.toggle(...)`; data: `dataValue('user')`, test data: `tc('account', 'pass')`.
+- Text: `'...'`, `"..."` or raw `r'^Order \d+$'` (no `$name` inside text). Comments: `//` and `/* */`.
+- Steps used many times can become a one-line helper above `main`, then be called like a command:
+  `login(user, pass) => [input(user, id: 'u'), input(pass, id: 'p'), tap(id: 'ok')];`.
+
 Download [`bin/editor.html`](../bin/editor.html) and double-click it to open it in Chrome or Edge. There is nothing to
 install, but it needs an internet connection, because the code editor part is loaded from a CDN (a public web server
 for libraries).
 
 **For testers without git or internet:** give them the zip file `bist-editor-<version>-<commit>.zip`. It contains:
 
-- `bist-editor.html`, with the code editor and TypeScript built in (about 9 MB; it opens without internet);
+- `bist-editor.html`, with the code editor built in (about 0.5 MB; it opens without internet);
 - `HUONG-DAN.txt`, which explains how to use it;
-- an example script.
+- an example script (`demo.bist`).
 
 To make the zip, run `npm run zip` in `tools/editor`, after `npm run build`. It needs the internet once, to fetch the
 libraries. The zip is written to `tools/editor/out/`. Put it next to the app build you send the tester, so the editor
@@ -176,43 +203,68 @@ matches the flutter_bist version inside that app.
 
 What you find in the editor:
 
-- **Three panels.** On the left, the tree: the script and its tests. In the middle, the code of the selected node, with
-  completion, command signatures and error checks. On the right, the properties of the selected node. For the script
-  itself these are: name, id, apps (`platform:package = version`, one per line), published by and date, data and
-  settings (as JSON).
+- **Three panels.** On the left, the tree: the script and its tests. In the middle, the code: the whole `.bist` file when
+  the script is selected, or the `pre:` / `steps:` / `after:` of the selected item. It completes commands, option names
+  and values as you type, shows the command's parameters under the code, and underlines mistakes in red with the line
+  and column. On the right, the properties of the selected node. For the script itself these are: name, id, apps
+  (`platform:package = version`, one per line), published by and date, data and settings (as JSON).
 - **The script's own `pre` / `after` units** (which run once before or after all the units) are not in the tree. They
-  are in the script's code: `export default { pre: [BistCase({ name: 'Log in', steps: [...] })], after: [...] }`. To
-  add one, use **Add pre unit** or **Add after unit** in the script's ⋯ menu.
-- **Old files.** Opening an old file (whose root is a `BistSuite`) converts it to a script.
-- **Saving and publishing.** **Save** writes the new format and fills `createDate` and `lastModify`. **Publish…** asks
-  for your name, fills `publish` and `publishDate`, then saves.
+  are in the script's code (`pre: [test('Log in', steps: [...])]`). To add one, use **Add pre unit** or **Add after
+  unit** in the script's ⋯ menu.
+- **Old files.** A `.json` file, or an old `.bist` file that holds JSON (and an old file whose root is a `BistSuite`),
+  opens too; it is shown as code and saved as code.
+- **Saving and publishing.** **Save** writes the `.bist` code, with the line endings the file already had. **Save JSON
+  for the app…** writes the `<id>.json` the app loads (pretty JSON, it fills `createDate` and `lastModify`).
+  **Publish…** asks for your name, fills `publish` and `publishDate`, then saves.
+- Questions and confirmations open in the page itself (no browser pop-ups), so they also work inside VS Code.
 - Find and replace, find in the whole project, undo and redo.
 - An optional AI assistant that writes or fixes steps for you. It can use Gemini, OpenRouter, Claude, ChatGPT, Ollama,
   any OpenAI-compatible server, or WebLLM running in the browser.
-- **The menu** has **New project…**, **Open project…**, **Save** and **Save as…**. Saving writes a `.bist` file (compact
-  JSON). Put that file in the app's `assets/bist/` folder, or put it on a web server and give the URL to a tester.
+- **The menu** has **New project…**, **Open project…**, **Save**, **Save as…** and **Save JSON for the app…**. Put the
+  JSON in the app's `assets/bist/` folder, or put it on a web server and give the URL to a tester.
 - **View JSON for the app** shows the script's JSON. Copy it and paste it in the app under ⚙ Settings → Add
   ([Overview, Step 3](../README.md#step-3-run-on-the-app)) to try a script without making a new build.
 
-The editor's source is `tools/editor/editor.html`. `bin/editor.html` is the built file, with the script library
-inside; running `npm run build` in `tools/editor` writes it.
+<img src="images/bist-editor-errors.png" alt="BIST Editor: a test whose code has three mistakes underlined in red, the list of errors with their lines below, and the completion list for a command being typed" width="800">
 
-### 4.2. TypeScript / JavaScript files
+**In VS Code.** `npm run vsix` in `tools/editor` packs the editor as a VS Code extension
+(`tools/editor/out/bist-editor-vscode-<version>.vsix`; install it with **Extensions → ⋯ → Install from VSIX…**). A
+`.bist` file then opens in BIST Editor (tree and code side by side, light or dark like VS Code); **Reopen Editor
+With… → Text Editor** shows the plain text, coloured as Dart. A JSON script under a `bist/` folder opens in BIST Editor
+with **Open With… → BIST Editor (JSON script)**. Edits go into the VS Code document, so undo, save and git work as usual.
 
-Keep one `<id>.ts` file per script in a folder of your project, then export them all at once:
+<img src="images/bist-vscode.png" alt="VS Code with demo.bist open in BIST Editor, dark theme: the tree, the code and the properties side by side" width="800">
+
+The editor's source is `tools/editor/editor.html` and `tools/editor/bist.ts` (the `.bist` reader, the converters and the
+command line). `bin/editor.html` is the built file, with the script library inside; running `npm run build` in
+`tools/editor` writes it. `npm test` runs the tests of the reader and the command line.
+
+### 4.2. Script files on your computer: `.bist`, TypeScript / JavaScript
+
+Keep one `<id>.bist` (or `<id>.ts`) file per script in a folder of your project, then export them all at once:
 
 ```bash
-cd <flutter_bist>/tools/editor && npm install   # once, installs the typescript package
 node <flutter_bist>/bin/bist.mjs <scripts folder> <app>/assets/bist
 ```
 
-`bin/bist.mjs` type-checks every file, runs it and writes `<id>.json`. When a script is wrong, it stops and shows the
-errors. It also prints warnings, for example a step that finds by text when no `locale` is set.
+`bin/bist.mjs` reads every file, checks it and writes `<id>.json` (pretty JSON). When a script is wrong, it stops and
+shows the errors as `file:line:column: message`. It also prints warnings, for example a step that finds by text when no
+`locale` is set. It never deletes the other files in the output folder.
 
-It also creates a `tsconfig.json` that points to `bin/bist.d.ts`, so VS Code can complete the commands as you type.
-Example: [`example/scripts/demo.ts`](../example/scripts/demo.ts).
+To turn the JSON scripts you already have into `.bist` files:
 
-### 4.3. Dart
+```bash
+node <flutter_bist>/bin/bist.mjs --to-bist <json file or folder> [output folder] [--force]
+```
+
+It checks that each `.bist` exports the same JSON again, and does not overwrite a `.bist` file without `--force`.
+
+`.ts` files need the typescript package once (`cd <flutter_bist>/tools/editor && npm install`). For them the command also
+creates a `tsconfig.json` that points to `bin/bist.d.ts`, so VS Code can complete the commands as you type. Examples:
+[`example/assets/bist/demo.bist`](../example/assets/bist/demo.bist),
+[`example/scripts/demo.ts`](../example/scripts/demo.ts).
+
+### 4.3. Dart in the app
 
 `import 'package:flutter_bist/flutter_bist.dart';` gives you the same builders, with named parameters
 (`tap(id: 'login-submit')`), plus `BistScript(...)` and `BistSetting.choice(...)`.

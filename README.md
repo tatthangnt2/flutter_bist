@@ -8,9 +8,9 @@ Profile or Release build. They use the screen and check what it shows from start
 - **Runs anywhere**: scripts run inside the app and are easy to load. No test framework, no computer plugged in.
 - **Real input**: typing on the keyboard, tapping, swiping and scrolling, so input formats and data checks behave exactly as
   they do for a user.
-- **Scripts**: write them in **BIST Editor** – one HTML file, just download it and open it in a browser. The default syntax
-  is JavaScript / TypeScript, saved as JSON (a `.bist` file), so you can also write scripts in any programming language
-  you know.
+- **Scripts**: write them in **BIST Editor** – one HTML file, just download it and open it in a browser, or open it in
+  VS Code. A script is a `.bist` file in short Dart (only command calls, no variables or loops), checked as you type and
+  saved as the JSON the app loads, so you can also make scripts in any programming language you know.
 - **BistProvider**: the methods that connect BIST to your router, HTTP client, logs, servers and custom widgets, so it
   works with any app and extends to any library.
 - **AI agent support**: an MCP Server in the app and an MCP Bridge on the computer let agents write and run scripts
@@ -48,21 +48,21 @@ more on scripts: [Scripts](docs/scripts.md).
 
 A short example – log in with an empty form and check the error message:
 
-```ts
-BistScript({ id: 'login', name: 'Login', locale: 'en', appIds: { 'android:com.example.app': '1.0.0' }, units: [
-  BistCase({ name: 'Missing fields', steps: [
+```dart
+main() => script('Login', id: 'login', locale: 'en', appIds: {'android:com.example.app': '1.0.0'}, units: [
+  test('Missing fields', steps: [
     nav('/login'),
-    input('', { id: 'login-user' }),
-    input('', { id: 'login-pass' }),
-    tap({ id: 'login-submit' }),
-    expect({ text: 'Please enter your username and password.' }),
-  ] }),
-] })
+    input('', id: 'login-user'),
+    input('', id: 'login-pass'),
+    tap(id: 'login-submit'),
+    expect('Please enter your username and password.'),
+  ]),
+]);
 ```
 
-Save it as a `.bist` file, or use **View JSON for the app** to copy the JSON and paste it in the app (Step 3).
+Save it as a `.bist` file, then **Save JSON for the app…** for the app's `assets/bist/` (or `node bin/bist.mjs <folder> <app>/assets/bist`), or use **View JSON for the app** to copy the JSON and paste it in the app (Step 3).
 
-<img src="docs/images/bist-editor.png" alt="BIST Editor: the suite tree on the left, the code of the selected item in the middle (the script: its pre / after units), its properties on the right and the analysis below" width="800">
+<img src="docs/images/bist-editor.png" alt="BIST Editor: the suite tree on the left, the .bist code in the middle (the whole script when the script is selected), its properties on the right and the analysis below" width="800">
 
 ### Step 3. Run on the app
 

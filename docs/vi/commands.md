@@ -6,7 +6,7 @@ Trang này liệt kê mọi lệnh dùng được trong kịch bản, kèm các 
 
 Kịch bản được lưu dưới dạng JSON với `schema: 5`. Tệp cũ có `schema: 4` (gốc là `BistSuite`) vẫn nạp được, nhưng ứng dụng sẽ hiện cảnh báo "old format".
 
-Bạn cũng có thể viết kịch bản bằng code. Các hàm dựng (builder) có cùng tên với lệnh. Trong TypeScript, nạp bằng `import … from 'flutter_bist'` và truyền tùy chọn trong một object: `tap({ text: 'Send' })`. Trong Dart, nạp `package:flutter_bist/flutter_bist.dart` và truyền tham số có tên (named parameters): `tap(text: 'Send')`.
+Bạn cũng có thể viết kịch bản bằng code. Các hàm dựng (builder) có cùng tên với lệnh. Trong TypeScript, nạp bằng `import … from 'flutter_bist'` và truyền tùy chọn trong một object: `tap({ text: 'Send' })`. Trong Dart, nạp `package:flutter_bist/flutter_bist.dart` và truyền tham số có tên (named parameters): `tap(text: 'Send')`. Trong tệp kịch bản `.bist` (Dart rút gọn, [Kịch bản](scripts.md#41-bist-editor-không-cần-cài)) giá trị chính đứng trước, còn lại là tham số có tên: `tap('Send', type: WidgetType.button)`.
 
 Trong Dart, mỗi lệnh là một class kế thừa `BistAction`, đặt tên theo mẫu `<Command>BistAction` (`TapBistAction`, `InputBistAction`, …). Tên lệnh chính là hàm khởi tạo của class đó: `final tap = TapBistAction.new;`, nên viết `tap(...)` hay `TapBistAction(...)` đều như nhau.
 

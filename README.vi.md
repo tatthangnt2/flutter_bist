@@ -7,7 +7,7 @@ thật, môi trường Debug/Profile/Release. Thao tác và kiểm tra nội dun
 
 - **Chạy ở bất cứ đâu**: Kịch bản kiểm thử chạy ngay bên trong app, nạp kịch bản dễ dàng, không cần framework, không cần cắm máy tính. 
 - **Thao tác thật**: Nhập chuỗi bằng bàn phím, chạm, vuốt, cuộn, kiểm định dạng ô nhập và dữ liệu hoạt động y như với người dùng.
-- **Kịch bản**: Viết bằng **BIST Editor** - một tệp HTML, chỉ cần tải về và mở trên trình duyệt. Cú pháp mặc định dùng Javascript/Typescript, lưu dưới định dạng JSON (tệp `.bist`), dễ dàng soạn thảo bằng bất kỳ ngôn ngữ lập trình nào mà bạn quen thuộc.
+- **Kịch bản**: Viết bằng **BIST Editor** - một tệp HTML, chỉ cần tải về và mở trên trình duyệt, hoặc mở trong VS Code. Kịch bản là tệp `.bist` viết bằng Dart rút gọn (chỉ gọi lệnh, không biến, không vòng lặp), được kiểm ngay khi gõ và lưu ra JSON cho ứng dụng nạp, nên vẫn có thể soạn bằng bất kỳ ngôn ngữ lập trình nào mà bạn quen thuộc.
 - **BistProvider**: Định nghĩa các phương thức nối: router, HTTP, log, máy chủ, widget riêng để dùng với mọi ứng dụng, thư viện mở rộng.
 - **Hỗ trợ AI Agent**: MCP Server trong ứng dụng và MCP Bridge trên máy tính cho phép các Agent viết và chạy kịch bản hiệu quả và tối ưu.
 
@@ -43,21 +43,21 @@ các bước – editor gợi ý lệnh và báo lỗi ngay khi gõ. Mọi lện
 
 Ví dụ ngắn – đăng nhập với ô trống và kiểm tra thông báo lỗi:
 
-```ts
-BistScript({ id: 'login', name: 'Login', locale: 'en', appIds: { 'android:com.example.app': '1.0.0' }, units: [
-  BistCase({ name: 'Missing fields', steps: [
+```dart
+main() => script('Login', id: 'login', locale: 'en', appIds: {'android:com.example.app': '1.0.0'}, units: [
+  test('Missing fields', steps: [
     nav('/login'),
-    input('', { id: 'login-user' }),
-    input('', { id: 'login-pass' }),
-    tap({ id: 'login-submit' }),
-    expect({ text: 'Please enter your username and password.' }),
-  ] }),
-] })
+    input('', id: 'login-user'),
+    input('', id: 'login-pass'),
+    tap(id: 'login-submit'),
+    expect('Please enter your username and password.'),
+  ]),
+]);
 ```
 
-Lưu thành tệp `.bist`, hoặc dùng **View JSON for the app** để sao chép JSON rồi dán vào ứng dụng (Bước 3).
+Lưu thành tệp `.bist`, rồi chọn **Save JSON for the app…** để có tệp cho `assets/bist/` của ứng dụng (hoặc `node bin/bist.mjs <thư mục> <app>/assets/bist`), hoặc dùng **View JSON for the app** để sao chép JSON rồi dán vào ứng dụng (Bước 3).
 
-<img src="docs/images/bist-editor.png" alt="BIST Editor: cây bộ kiểm thử bên trái, mã của mục đang chọn ở giữa (kịch bản: các unit pre / after), thuộc tính bên phải và phần phân tích bên dưới" width="800">
+<img src="docs/images/bist-editor.png" alt="BIST Editor: cây bộ kiểm thử bên trái, mã .bist ở giữa (cả kịch bản khi chọn kịch bản), thuộc tính bên phải và phần phân tích bên dưới" width="800">
 
 ### Bước 3. Chạy trên ứng dụng
 

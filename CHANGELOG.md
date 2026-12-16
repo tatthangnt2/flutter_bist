@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- **Script files in short Dart (`<id>.bist`)**: only command calls (main value first, then named options), text, raw
+  text, numbers, lists, comments and one-line helpers `f(a, b) => …;`; no variables, loops or `if`. The root is
+  `main() => script(...)`. BIST Editor and `bin/bist.mjs` read it with their own reader (no `eval`), check every command,
+  option name and value type with `line:column`, and turn it into the same JSON (`schema: 5`) the app loads; the app
+  still reads `.json` (`scriptAssets` skips `.bist` files that are code, old `.bist` files holding JSON still load).
+  Example: `example/assets/bist/demo.bist` (exports exactly `demo.json`).
+- `bin/bist.mjs <folder> <out>` reads `.bist` (and `.ts` as before), writes pretty `<id>.json`, prints errors as
+  `file:line:column: message` and never deletes other files in `<out>`. `bin/bist.mjs --to-bist <json file or folder>
+  [out] [--force]` turns JSON scripts into `.bist` code (keeps the order, uses helpers for repeated steps) and checks that
+  the `.bist` exports the same JSON again.
+- BIST Editor works on `.bist` code: the script shows as the whole file, an item as its `pre:` / `steps:` / `after:`;
+  completion of commands, option names and values, the parameter bar, red underlines with line and column. TypeScript
+  is no longer loaded in the page (the offline zip is about 0.5 MB instead of 9 MB). **Save** keeps the file's line
+  endings; **Save JSON for the app…** writes pretty JSON. Questions and confirmations are dialogs of the page (no
+  `alert` / `confirm` / `prompt`).
+- **VS Code extension** (`npm run vsix` in `tools/editor`): `*.bist` opens in BIST Editor by default (tree and code side
+  by side, VS Code light / dark theme), JSON scripts under `bist/` via **Open With…**; `.bist` text is coloured as Dart.
+  The page loads only files of the extension (CSP with a nonce, no `unsafe-eval`).
 - BIST box sections in a new order and with new names: **Test data** (closed while empty) → **Test script** (was
   Scripts) → **Test result** (was Results); Vietnamese (`BistLocalizationVi`): Dữ liệu thử, Kịch bản, Kết quả. Same
   buttons and behaviour (☑ check, ▶ run all, ▶ per row, run popup); apps or tests that look for "Scripts (" / "Results ("

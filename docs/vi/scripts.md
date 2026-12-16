@@ -162,14 +162,42 @@ Cả ba cách đều cho ra cùng một JSON (`schema: 5`) mà ứng dụng nạ
 
 ### 4.1. BIST Editor (không cần cài)
 
+Kịch bản là tệp `<id>.bist` viết bằng **Dart rút gọn**: chỉ có lời gọi lệnh BIST, chữ, số, danh sách và chú thích.
+Không có biến, vòng lặp hay `if`, nên kiểm thử viên đọc được, và editor kiểm từng lệnh, tên tham số, kiểu giá trị ngay khi
+gõ. Ứng dụng vẫn nạp JSON: editor và lệnh dòng lệnh chuyển `.bist` thành `.json`.
+
+```dart
+// Màn hình đăng nhập
+main() => script('Đăng nhập', id: 'login', locale: 'vi',
+  appIds: {'android:com.example.app': '1.0.0'},
+  units: [
+    test('Bỏ trống ô', id: 'login.empty', steps: [
+      nav('/login'),
+      input('', id: 'login-user'),
+      tap('ĐĂNG NHẬP', type: WidgetType.button),
+      expect('Vui lòng nhập tên đăng nhập và mật khẩu.'),
+    ]),
+  ],
+);
+```
+
+- Lệnh nhận giá trị chính trước (`tap('ĐĂNG NHẬP')`, `wait(500)`, `nav('/login')`), sau đó là tuỳ chọn có tên
+  (`type:`, `id:`, `timeout:`…). Mọi lệnh và tuỳ chọn: [Lệnh](commands.md).
+- Unit: `script(...)` là gốc; `suite(...)`, `sequence(...)`, `test(...)` đặt trong `units:`, `pre:`, `after:`. Cài đặt
+  lần chạy: `BistSetting.choice(...)` / `BistSetting.toggle(...)`; dữ liệu: `dataValue('user')`; dữ liệu thử:
+  `tc('account', 'pass')`.
+- Chữ: `'...'`, `"..."` hoặc chuỗi thô `r'^Order \d+$'` (không dùng `$tên` trong chữ). Chú thích: `//` và `/* */`.
+- Nhóm bước dùng nhiều lần thì viết thành hàm trợ giúp một dòng phía trên `main`, rồi gọi như một lệnh:
+  `login(user, pass) => [input(user, id: 'u'), input(pass, id: 'p'), tap(id: 'ok')];`.
+
 Tải tệp [`bin/editor.html`](../../bin/editor.html) về rồi bấm đúp để mở bằng Chrome hoặc Edge. Không cần cài gì, nhưng
 máy cần có mạng, vì phần soạn mã được tải từ CDN (máy chủ thư viện công khai trên mạng).
 
 **Cho kiểm thử viên không dùng git, không có mạng:** gửi họ tệp `bist-editor-<phiên bản>-<commit>.zip`. Trong tệp có:
 
-- `bist-editor.html`, đã gói sẵn phần soạn mã và TypeScript (khoảng 9 MB, mở được cả khi không có mạng);
+- `bist-editor.html`, đã gói sẵn phần soạn mã (khoảng 0,5 MB, mở được cả khi không có mạng);
 - `HUONG-DAN.txt`, hướng dẫn cách dùng;
-- một kịch bản mẫu.
+- một kịch bản mẫu (`demo.bist`).
 
 Để tạo tệp zip, chạy `npm run zip` trong `tools/editor`, sau khi đã chạy `npm run build`. Lần đầu cần có mạng để tải
 thư viện. Tệp zip nằm ở `tools/editor/out/`. Hãy để tệp zip cạnh bản build ứng dụng gửi kiểm thử viên, để editor khớp
@@ -177,42 +205,68 @@ với phiên bản flutter_bist trong ứng dụng đó.
 
 Những gì có trong editor:
 
-- **Ba khung.** Bên trái là cây: kịch bản và các bài kiểm thử. Ở giữa là mã của nút đang chọn, có gợi ý lệnh, chữ ký
-  lệnh và báo lỗi. Bên phải là thuộc tính của nút đang chọn. Với chính kịch bản, đó là: tên, id, ứng dụng
-  (`nền tảng:package = phiên bản`, mỗi dòng một ứng dụng), người và ngày xuất bản, data và settings (dạng JSON).
+- **Ba khung.** Bên trái là cây: kịch bản và các bài kiểm thử. Ở giữa là mã: cả tệp `.bist` khi chọn kịch bản, hoặc
+  phần `pre:` / `steps:` / `after:` của mục đang chọn. Khi gõ, editor gợi ý lệnh, tên tuỳ chọn và giá trị, hiện tham số
+  của lệnh bên dưới mã, gạch đỏ chỗ sai kèm dòng và cột. Bên phải là thuộc tính của nút đang chọn. Với chính kịch bản,
+  đó là: tên, id, ứng dụng (`nền tảng:package = phiên bản`, mỗi dòng một ứng dụng), người và ngày xuất bản, data và
+  settings (dạng JSON).
 - **Các unit `pre` / `after` của kịch bản** (chạy một lần trước hoặc sau mọi unit) không nằm trong cây mà nằm trong mã
-  của kịch bản: `export default { pre: [BistCase({ name: 'Đăng nhập', steps: [...] })], after: [...] }`. Muốn thêm
-  một unit vào đó, chọn **Add pre unit** hoặc **Add after unit** trong menu ⋯ của kịch bản.
-- **Tệp cũ.** Mở tệp cũ (gốc là `BistSuite`) thì editor tự chuyển thành kịch bản.
-- **Lưu và xuất bản.** **Save** ghi theo định dạng mới và điền `createDate`, `lastModify`. **Publish…** hỏi tên bạn,
-  điền `publish`, `publishDate` rồi lưu.
+  của kịch bản (`pre: [test('Đăng nhập', steps: [...])]`). Muốn thêm một unit vào đó, chọn **Add pre unit** hoặc **Add
+  after unit** trong menu ⋯ của kịch bản.
+- **Tệp cũ.** Tệp `.json`, tệp `.bist` cũ chứa JSON (và tệp cũ có gốc là `BistSuite`) vẫn mở được; editor hiện thành mã
+  và lưu thành mã.
+- **Lưu và xuất bản.** **Save** ghi mã `.bist`, giữ kiểu xuống dòng sẵn có của tệp. **Save JSON for the app…** ghi tệp
+  `<id>.json` cho ứng dụng nạp (JSON có xuống dòng, điền `createDate`, `lastModify`). **Publish…** hỏi tên bạn, điền
+  `publish`, `publishDate` rồi lưu.
+- Câu hỏi và xác nhận mở ngay trong trang (không dùng hộp thoại của trình duyệt), nên dùng được cả trong VS Code.
 - Tìm và thay, tìm trong cả dự án, hoàn tác và làm lại.
 - Trợ lý AI (không bắt buộc) viết hoặc sửa bước giúp bạn. Trợ lý dùng được Gemini, OpenRouter, Claude, ChatGPT,
   Ollama, máy chủ bất kỳ tương thích OpenAI, hoặc WebLLM chạy ngay trong trình duyệt.
-- **Menu** có **New project…**, **Open project…**, **Save** và **Save as…**. Lưu sẽ ra tệp `.bist` (JSON thu gọn).
-  Đặt tệp này vào thư mục `assets/bist/` của ứng dụng, hoặc đưa lên một máy chủ web rồi gửi URL cho kiểm thử viên.
+- **Menu** có **New project…**, **Open project…**, **Save**, **Save as…** và **Save JSON for the app…**. Đặt tệp JSON vào
+  thư mục `assets/bist/` của ứng dụng, hoặc đưa lên một máy chủ web rồi gửi URL cho kiểm thử viên.
 - **View JSON for the app** hiện JSON của kịch bản. Sao chép rồi dán vào ứng dụng ở ⚙ Cài đặt → Add
   ([Tổng quan, Bước 3](../../README.vi.md#bước-3-chạy-trên-ứng-dụng)) để thử kịch bản mà không cần build lại.
 
-Mã nguồn của editor là `tools/editor/editor.html`. `bin/editor.html` là bản đã build, có sẵn thư viện kịch bản bên
-trong; chạy `npm run build` trong `tools/editor` sẽ tạo ra tệp này.
+<img src="../images/bist-editor-errors.png" alt="BIST Editor: một bài kiểm thử có ba chỗ sai gạch đỏ, danh sách lỗi kèm dòng bên dưới, và danh sách gợi ý khi đang gõ tên lệnh" width="800">
 
-### 4.2. Tệp TypeScript / JavaScript
+**Trong VS Code.** Chạy `npm run vsix` trong `tools/editor` để đóng gói editor thành extension VS Code
+(`tools/editor/out/bist-editor-vscode-<phiên bản>.vsix`; cài bằng **Extensions → ⋯ → Install from VSIX…**). Khi đó tệp
+`.bist` mở bằng BIST Editor (cây và mã cạnh nhau, sáng hoặc tối theo VS Code); **Reopen Editor With… → Text Editor**
+hiện chữ thuần, tô màu như Dart. Tệp JSON kịch bản trong thư mục `bist/` mở bằng BIST Editor qua **Open With… → BIST
+Editor (JSON script)**. Mọi sửa đổi đi vào tài liệu của VS Code, nên hoàn tác, lưu và git vẫn như bình thường.
 
-Mỗi kịch bản là một tệp `<id>.ts`, để chung trong một thư mục của dự án, rồi xuất tất cả cùng lúc:
+<img src="../images/bist-vscode.png" alt="VS Code mở demo.bist bằng BIST Editor, giao diện tối: cây, mã và thuộc tính cạnh nhau" width="800">
+
+Mã nguồn của editor là `tools/editor/editor.html` và `tools/editor/bist.ts` (bộ đọc `.bist`, bộ chuyển đổi và lệnh dòng
+lệnh). `bin/editor.html` là bản đã build, có sẵn thư viện kịch bản bên trong; chạy `npm run build` trong `tools/editor`
+sẽ tạo ra tệp này. `npm test` chạy các bài kiểm thử của bộ đọc và lệnh dòng lệnh.
+
+### 4.2. Tệp kịch bản trên máy: `.bist`, TypeScript / JavaScript
+
+Mỗi kịch bản là một tệp `<id>.bist` (hoặc `<id>.ts`), để chung trong một thư mục của dự án, rồi xuất tất cả cùng lúc:
 
 ```bash
-cd <flutter_bist>/tools/editor && npm install   # một lần, cài package typescript
 node <flutter_bist>/bin/bist.mjs <thư mục kịch bản> <app>/assets/bist
 ```
 
-`bin/bist.mjs` kiểm kiểu từng tệp, chạy tệp rồi ghi ra `<id>.json`. Kịch bản nào sai thì lệnh dừng lại và in lỗi. Lệnh
-cũng in cảnh báo, ví dụ khi có bước tìm theo chữ mà chưa đặt `locale`.
+`bin/bist.mjs` đọc và kiểm từng tệp rồi ghi ra `<id>.json` (JSON có xuống dòng). Kịch bản nào sai thì lệnh dừng lại và in
+lỗi dạng `tệp:dòng:cột: nội dung`. Lệnh cũng in cảnh báo, ví dụ khi có bước tìm theo chữ mà chưa đặt `locale`. Lệnh
+không xoá các tệp khác trong thư mục đích.
 
-Lệnh còn tạo tệp `tsconfig.json` trỏ tới `bin/bist.d.ts`, nhờ đó VS Code gợi ý được lệnh khi bạn gõ. Ví dụ:
+Chuyển các kịch bản JSON đang có sang `.bist`:
+
+```bash
+node <flutter_bist>/bin/bist.mjs --to-bist <tệp hoặc thư mục JSON> [thư mục đích] [--force]
+```
+
+Lệnh kiểm mỗi tệp `.bist` xuất lại đúng JSON cũ, và không ghi đè tệp `.bist` đã có nếu không thêm `--force`.
+
+Tệp `.ts` cần package typescript (một lần: `cd <flutter_bist>/tools/editor && npm install`). Với tệp `.ts`, lệnh còn tạo
+`tsconfig.json` trỏ tới `bin/bist.d.ts`, nhờ đó VS Code gợi ý được lệnh khi bạn gõ. Ví dụ:
+[`example/assets/bist/demo.bist`](../../example/assets/bist/demo.bist),
 [`example/scripts/demo.ts`](../../example/scripts/demo.ts).
 
-### 4.3. Dart
+### 4.3. Dart trong ứng dụng
 
 `import 'package:flutter_bist/flutter_bist.dart';` cho bạn cùng các hàm dựng, nhưng dùng tham số có tên (named
 parameter, `tap(id: 'login-submit')`), cùng với `BistScript(...)` và `BistSetting.choice(...)`.
