@@ -186,6 +186,9 @@ main() => script('Login', id: 'login', locale: 'en',
 - Text: `'...'`, `"..."` or raw `r'^Order \d+$'` (no `$name` inside text). Comments: `//` and `/* */`.
 - Steps used many times can become a one-line helper above `main`, then be called like a command:
   `login(user, pass) => [input(user, id: 'u'), input(pass, id: 'p'), tap(id: 'ok')];`.
+- A file without `main()` holds only helpers: it is read and checked, but there is no script to export
+  (`bin/bist.mjs` says `No main() – a library of helper functions, nothing to export`). Using it from another file
+  (`import`) will come later.
 
 Download [`bin/editor.html`](../bin/editor.html) and double-click it to open it in Chrome or Edge. There is nothing to
 install, but it needs an internet connection, because the code editor part is loaded from a CDN (a public web server
@@ -204,9 +207,13 @@ matches the flutter_bist version inside that app.
 What you find in the editor:
 
 - **Three panels.** On the left, the tree: the script and its tests. In the middle, the code: the whole `.bist` file when
-  the script is selected, or the `pre:` / `steps:` / `after:` of the selected item. It completes commands, option names
-  and values as you type, shows the command's parameters under the code, and underlines mistakes in red with the line
-  and column. On the right, the properties of the selected node. For the script itself these are: name, id, apps
+  the script is selected, or only the code of the selected item (for a suite `suite('Login', id: 'login', pre: [...],
+  units: [ ... ])`, for a test its `test(…)` call). That code is the item's own text in the file – comments, helper
+  calls and line breaks kept – and editing it, or its properties, changes only that part of the file; the rest stays
+  byte for byte. An item made by a helper (`login(…)` returning a `test(…)`) shows the helper call, read only: change it
+  where the helper is defined. It completes commands, option names and values as you type (inside a suite: `test`,
+  `suite`, `sequence`; inside a test: the steps), shows the command's parameters under the code, and underlines
+  mistakes in red with the line and column. On the right, the properties of the selected node. For the script itself these are: name, id, apps
   (`platform:package = version`, one per line), published by and date, data and settings (as JSON).
 - **The script's own `pre` / `after` units** (which run once before or after all the units) are not in the tree. They
   are in the script's code (`pre: [test('Log in', steps: [...])]`). To add one, use **Add pre unit** or **Add after
@@ -224,6 +231,8 @@ What you find in the editor:
   JSON in the app's `assets/bist/` folder, or put it on a web server and give the URL to a tester.
 - **View JSON for the app** shows the script's JSON. Copy it and paste it in the app under ⚙ Settings → Add
   ([Overview, Step 3](../README.md#step-3-run-on-the-app)) to try a script without making a new build.
+
+<img src="images/bist-editor-suite.png" alt="BIST Editor with the suite Login selected: the middle shows only the code of that suite, suite('Login', id: 'login', pre: [nav('/login')], units: [ … ])" width="800">
 
 <img src="images/bist-editor-errors.png" alt="BIST Editor: a test whose code has three mistakes underlined in red, the list of errors with their lines below, and the completion list for a command being typed" width="800">
 

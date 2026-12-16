@@ -189,6 +189,9 @@ main() => script('Đăng nhập', id: 'login', locale: 'vi',
 - Chữ: `'...'`, `"..."` hoặc chuỗi thô `r'^Order \d+$'` (không dùng `$tên` trong chữ). Chú thích: `//` và `/* */`.
 - Nhóm bước dùng nhiều lần thì viết thành hàm trợ giúp một dòng phía trên `main`, rồi gọi như một lệnh:
   `login(user, pass) => [input(user, id: 'u'), input(pass, id: 'p'), tap(id: 'ok')];`.
+- Tệp không có `main()` chỉ chứa hàm trợ giúp: vẫn được đọc và kiểm lỗi, nhưng không có kịch bản để xuất JSON
+  (`bin/bist.mjs` báo `No main() – a library of helper functions, nothing to export`). Dùng tệp đó từ tệp khác
+  (`import`) sẽ làm sau.
 
 Tải tệp [`bin/editor.html`](../../bin/editor.html) về rồi bấm đúp để mở bằng Chrome hoặc Edge. Không cần cài gì, nhưng
 máy cần có mạng, vì phần soạn mã được tải từ CDN (máy chủ thư viện công khai trên mạng).
@@ -206,8 +209,12 @@ với phiên bản flutter_bist trong ứng dụng đó.
 Những gì có trong editor:
 
 - **Ba khung.** Bên trái là cây: kịch bản và các bài kiểm thử. Ở giữa là mã: cả tệp `.bist` khi chọn kịch bản, hoặc
-  phần `pre:` / `steps:` / `after:` của mục đang chọn. Khi gõ, editor gợi ý lệnh, tên tuỳ chọn và giá trị, hiện tham số
-  của lệnh bên dưới mã, gạch đỏ chỗ sai kèm dòng và cột. Bên phải là thuộc tính của nút đang chọn. Với chính kịch bản,
+  chỉ mã của mục đang chọn (với bộ: `suite('Login', id: 'login', pre: [...], units: [ ... ])`, với bài kiểm thử: lời
+  gọi `test(…)` của nó). Đó là đúng đoạn chữ của mục trong tệp, giữ chú thích, lời gọi hàm trợ giúp và cách xuống
+  dòng; sửa đoạn đó, hoặc sửa thuộc tính của mục, chỉ thay đúng đoạn đó trong tệp, phần còn lại giữ nguyên từng byte.
+  Mục do hàm trợ giúp sinh ra (`login(…)` trả về một `test(…)`) chỉ hiện lời gọi hàm, không sửa được ở đây: sửa ở chỗ
+  định nghĩa hàm. Khi gõ, editor gợi ý lệnh, tên tuỳ chọn và giá trị (trong bộ: `test`, `suite`, `sequence`; trong bài
+  kiểm thử: các bước), hiện tham số của lệnh bên dưới mã, gạch đỏ chỗ sai kèm dòng và cột. Bên phải là thuộc tính của nút đang chọn. Với chính kịch bản,
   đó là: tên, id, ứng dụng (`nền tảng:package = phiên bản`, mỗi dòng một ứng dụng), người và ngày xuất bản, data và
   settings (dạng JSON).
 - **Các unit `pre` / `after` của kịch bản** (chạy một lần trước hoặc sau mọi unit) không nằm trong cây mà nằm trong mã
@@ -226,6 +233,8 @@ Những gì có trong editor:
   thư mục `assets/bist/` của ứng dụng, hoặc đưa lên một máy chủ web rồi gửi URL cho kiểm thử viên.
 - **View JSON for the app** hiện JSON của kịch bản. Sao chép rồi dán vào ứng dụng ở ⚙ Cài đặt → Add
   ([Tổng quan, Bước 3](../../README.vi.md#bước-3-chạy-trên-ứng-dụng)) để thử kịch bản mà không cần build lại.
+
+<img src="../images/bist-editor-suite.png" alt="BIST Editor khi chọn bộ Login: khung giữa chỉ hiện mã của bộ đó, suite('Login', id: 'login', pre: [nav('/login')], units: [ … ])" width="800">
 
 <img src="../images/bist-editor-errors.png" alt="BIST Editor: một bài kiểm thử có ba chỗ sai gạch đỏ, danh sách lỗi kèm dòng bên dưới, và danh sách gợi ý khi đang gõ tên lệnh" width="800">
 

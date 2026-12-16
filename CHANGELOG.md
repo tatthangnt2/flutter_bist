@@ -4,7 +4,8 @@
 
 - **Script files in short Dart (`<id>.bist`)**: only command calls (main value first, then named options), text, raw
   text, numbers, lists, comments and one-line helpers `f(a, b) => …;`; no variables, loops or `if`. The root is
-  `main() => script(...)`. BIST Editor and `bin/bist.mjs` read it with their own reader (no `eval`), check every command,
+  `main() => script(...)`; a file without `main()` is a library of helpers only (read and checked, nothing exported –
+  ready for `import` later). BIST Editor and `bin/bist.mjs` read it with their own reader (no `eval`), check every command,
   option name and value type with `line:column`, and turn it into the same JSON (`schema: 5`) the app loads; the app
   still reads `.json` (`scriptAssets` skips `.bist` files that are code, old `.bist` files holding JSON still load).
   Example: `example/assets/bist/demo.bist` (exports exactly `demo.json`).
@@ -12,7 +13,8 @@
   `file:line:column: message` and never deletes other files in `<out>`. `bin/bist.mjs --to-bist <json file or folder>
   [out] [--force]` turns JSON scripts into `.bist` code (keeps the order, uses helpers for repeated steps) and checks that
   the `.bist` exports the same JSON again.
-- BIST Editor works on `.bist` code: the script shows as the whole file, an item as its `pre:` / `steps:` / `after:`;
+- BIST Editor works on `.bist` code: the script shows as the whole file, an item as its own text in the file (its `suite(…)` /
+  `test(…)` call with comments and helper calls); editing it, or its properties, changes only that part of the file;
   completion of commands, option names and values, the parameter bar, red underlines with line and column. TypeScript
   is no longer loaded in the page (the offline zip is about 0.5 MB instead of 9 MB). **Save** keeps the file's line
   endings; **Save JSON for the app…** writes pretty JSON. Questions and confirmations are dialogs of the page (no
