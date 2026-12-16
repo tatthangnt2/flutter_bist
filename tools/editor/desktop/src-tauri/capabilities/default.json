@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Every BIST Editor window: events (menu commands) and the app's own commands (read / write a file, file dialogs)",
+  "windows": ["*"],
+  "permissions": ["core:default"]
+}

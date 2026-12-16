@@ -1309,7 +1309,7 @@ async function saveNow(as) {
   if (brokenText != null) { await ui.alert('The file has errors that stop it from being read – fix them first (see Analysis).'); return; }
   const bad = validateAll().filter((e) => e.level === 'bad').length;
   if (bad && !(await ui.confirm(`The script has ${bad} error(s) – the app will skip this file. Save anyway?`, { ok: 'Save anyway' }))) return;
-  if (host) { hostEdit(); clearTimeout(hostTimer); const text = fileContent(); hostSent = text; host.postMessage({ type: 'edit', text }); host.postMessage({ type: 'save' }); return; }
+  if (host) { hostEdit(); clearTimeout(hostTimer); const text = fileContent(); hostSent = text; host.postMessage({ type: 'edit', text }); host.postMessage({ type: 'save', as: !!as }); return; }
   // Metadata of a .json: when it was made (kept) and last saved. A .bist keeps what is written in it (no diff noise)
   const before = { createDate: root.createDate, lastModify: root.lastModify };
   if (isJsonFile()) { root.createDate ??= nowIso(); root.lastModify = nowIso(); }
@@ -2462,7 +2462,7 @@ async function init() {
 }
 $('propForm').addEventListener('submit', (e) => e.preventDefault());
 // Debugging / automated testing: bistEditor.openRoot(json, 'x.bist')
-window.bistEditor = { addFiles, get aiPending() { return aiPending; }, get ai() { return ai; }, aiStream, autoApply, aiSystemPrompt, applyAction, renderChat, get chat() { return chat; }, set chat(v) { chat = v; }, selectPTab, openSearch, runSearch, duplicateLine, closeNode, openFind, closeFind, findMove, replaceOne, replaceAll, undo, redo, openRoot, select, commitEditor, toJson, toMini, nodeCode, evalNodeCode, openText, bistText, jsonText, saveJson, ui, cm, bistHint, showSignature, validateAll, addNode, moveSel, indentSel, outdentSel, duplicateSel, deleteSel, formatEditor, toggleProps, openNodeMenu, openPlusMenu, get root() { return root; }, get sel() { return sel; } };
+window.bistEditor = { addFiles, save, get aiPending() { return aiPending; }, get ai() { return ai; }, aiStream, autoApply, aiSystemPrompt, applyAction, renderChat, get chat() { return chat; }, set chat(v) { chat = v; }, selectPTab, openSearch, runSearch, duplicateLine, closeNode, openFind, closeFind, findMove, replaceOne, replaceAll, undo, redo, openRoot, select, commitEditor, toJson, toMini, nodeCode, evalNodeCode, openText, bistText, jsonText, saveJson, ui, cm, bistHint, showSignature, validateAll, addNode, moveSel, indentSel, outdentSel, duplicateSel, deleteSel, formatEditor, toggleProps, openNodeMenu, openPlusMenu, get root() { return root; }, get sel() { return sel; } };
 init();
 })();
 </script>
