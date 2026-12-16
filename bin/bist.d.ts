@@ -433,6 +433,145 @@ export declare const BistSetting: {
 export declare const toRootJson: (root: BistScriptNode | BistSuiteNode) => Json;
 /** Prints the script file JSON – at the end of each `<id>.ts` file: `printJson(script)`. Throws on errors instead of printing. */
 export declare function printJson(root: BistScriptNode | BistSuiteNode): void;
+/** A problem in a .bist text: 1-based line and column, [from] / [to] = offsets of the wrong text */
+export interface BistIssue {
+    line: number;
+    col: number;
+    from: number;
+    to: number;
+    message: string;
+}
+interface SrcPos {
+    line: number;
+    col: number;
+    off: number;
+}
+/** Constants written as `WidgetType.button` (a plain string `'button'` works too) */
+export declare const BIST_ENUMS: Record<string, Record<string, string>>;
+type ArgType = 'str' | 'int' | 'num' | 'bool' | 'steps' | 'step' | 'units' | 'map' | 'strMap' | 'strList' | 'settings' | 'since' | 'body' | 'any' | 'enum';
+/** Signature of a function a .bist file can call */
+export interface BistSignature {
+    /** Positional parameters, in order */
+    pos: [string, ArgType][];
+    /** A leading `text` may be given without its name: `tap('Save')` */
+    text?: boolean;
+    named: Record<string, ArgType>;
+    /** What the call makes */
+    kind: 'step' | 'unit' | 'script' | 'setting' | 'value';
+    /** Order of the keys in the JSON it makes */
+    order: string[];
+}
+/** Every function of a .bist file: the BIST commands (same names as `cmd`), test / suite / sequence / script, settings, placeholders */
+export declare const BIST_SIGNATURES: Record<string, BistSignature>;
+interface Ast {
+    k: 'lit' | 'list' | 'map' | 'ref' | 'member' | 'call';
+    pos: SrcPos;
+    end: number;
+    v?: unknown;
+    items?: Ast[];
+    entries?: {
+        key: Ast;
+        value: Ast;
+    }[];
+    name?: string;
+    args?: Ast[];
+    named?: {
+        name: string;
+        pos: SrcPos;
+        end: number;
+        value: Ast;
+    }[];
+}
+/** A helper function of a .bist file: `login(user, pass) => [ … ];` */
+export interface BistHelper {
+    name: string;
+    params: string[];
+    body: Ast;
+    pos: SrcPos;
+    end: number;
+}
+/** Result of parseBist */
+export interface BistParsed {
+    /** The script JSON (as the app reads it), null when the file can't be read */
+    json: Json | null;
+    /** Problems with line:column (empty = the file is fine; the JSON is then also checked by validate) */
+    issues: BistIssue[];
+    /** Helper functions of the file (toBist reuses them when writing the file back) */
+    helpers: BistHelper[];
+}
+/** Reads a .bist file (Dart subset) into the script JSON – no code is run. */
+export declare function parseBist(src: string): BistParsed;
+/** Position (line, column, offsets) in the .bist text of each unit / step of the last parse – for jumping from the tree to the code */
+export declare function bistPosition(o: object): {
+    line: number;
+    col: number;
+    from: number;
+    to: number;
+} | null;
+/**
+ * Reads the code of one item in BIST Editor: `pre: [ … ], steps: [ … ], after: [ … ]` ([sections] = the allowed names and
+ * whether they hold steps or units; [helpers] = the helper functions of the file). Missing sections are [].
+ */
+export declare function parseBistSections(src: string, sections: Record<string, 'steps' | 'units'>, helpers?: BistHelper[]): {
+    values: Record<string, Json[]> | null;
+    issues: BistIssue[];
+};
+/** A Dart string literal: raw r'…' for regular expressions / backslashes, $ escaped */
+export declare function dartString(s: string): string;
+/** Options of toBist */
+export interface ToBistOptions {
+    /** Helpers of the file the script was read from: runs of steps they make are written as calls again */
+    helpers?: BistHelper[];
+    /** Also make helpers for repeated runs of steps (default true) */
+    autoHelpers?: boolean;
+    /** Line ending (default '\n') */
+    eol?: string;
+}
+/**
+ * Writes a script JSON (schema 5; the old format is converted first) as a .bist file: one step per line, so a Git diff
+ * shows only the changed steps. Runs of steps made by the [options.helpers] of the original file, and runs repeated in the
+ * script, are written as helper calls. `parseBist(toBist(json)).json` equals the JSON.
+ */
+export declare function toBist(json: Json, options?: ToBistOptions): string;
+/** The steps of one list as .bist code (BIST Editor: the code of an item); [ind] = indentation of the line; runs made by [helpers] are written as their calls */
+export declare function stepsToBist(steps: Json[], ind?: string, col?: number, helpers?: BistHelper[]): string;
+/** Units of a list as .bist code (the script's pre / after in BIST Editor) */
+export declare function unitsToBist(units: Json[], ind?: string, col?: number, helpers?: BistHelper[]): string;
+/** One suggestion while typing */
+export interface BistCompletion {
+    /** Text inserted */
+    text: string;
+    /** What it is: command, unit, param, value, helper, section, id */
+    kind: string;
+    /** Short description (signature) */
+    detail?: string;
+}
+/** Short signature: `tap([text], {id, type, …})` */
+export declare function bistSignatureText(name: string): string;
+/**
+ * Suggestions at [offset] of a .bist text (or of the code of one item when [o.sections] is given): commands and helpers in a
+ * list of steps, test / suite / sequence in units, parameter names inside a call, constants (WidgetType.button), true /
+ * false, ids in runTest('…'). Returns the range the suggestion replaces.
+ */
+export declare function bistCompletions(src: string, offset: number, o?: {
+    helpers?: string[];
+    ids?: string[];
+    sections?: string[];
+}): {
+    from: number;
+    to: number;
+    items: BistCompletion[];
+} | null;
+/** The call the cursor is in, for the signature line: name, its parameters, the one being typed */
+export declare function bistSignatureAt(src: string, offset: number): {
+    name: string;
+    text: string;
+    param?: string;
+} | null;
+/** Type of a parameter for help texts: `int`, `WidgetType`… */
+export declare function bistParamType(key: string): string;
+/** Same JSON, key order aside (a script round trip JSON → .bist → JSON keeps every value) */
+export declare function jsonEquals(a: unknown, b: unknown): boolean;
 /** Error with a line number */
 export interface Diagnostic {
     line: number;
