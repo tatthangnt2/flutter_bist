@@ -304,7 +304,7 @@ void main() {
       expect(
         () => Bist.parseScripts(
           jsonEncode({
-            'schema': 5,
+            'bist': kBistFormat,
             'type': 'script',
             'id': 'h',
             'name': 'H',
@@ -1336,7 +1336,7 @@ void main() {
       expect(BistAction.fromJson({'cmd': 'tap', 'text': 'Save', 'onError': <Object?>[]}).onError, isEmpty);
       expect(tap(text: 'Save', onError: []).toJson().containsKey('onError'), isFalse);
       final json = {
-        'schema': kTestScriptSchema,
+        'schema': kOldScriptSchema,
         'type': 'suite',
         'id': 's',
         'name': 'S',
@@ -1480,7 +1480,7 @@ void main() {
       expect(back.locale, 'vi');
       expect(back.units.single.effectiveLocale, 'en-US');
       Map<String, Object?> root(Object? loc, [String value = 'vi']) => {
-        'schema': kTestScriptSchema,
+        'schema': kOldScriptSchema,
         'type': 'suite',
         'id': 'r',
         'name': 'R',

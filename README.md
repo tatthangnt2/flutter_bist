@@ -67,8 +67,6 @@ Save it as a `.bist` file, then **Save JSON for the app…** for the app's `asse
 
 ### Step 3. Run on the app
 
-Open the app and tap the round **BIST** button (drag it anywhere). The BIST box opens over the app:
-
 <p>
   <img src="docs/images/bist-board.png" alt="BIST box: Test data, Test script, Test result" width="200">
   <img src="docs/images/bist-sources.png" alt="Script sources in Settings" width="200">
@@ -76,23 +74,39 @@ Open the app and tap the round **BIST** button (drag it anywhere). The BIST box 
   <img src="docs/images/bist-run.png" alt="Run popup: what will run, the run settings (Sign in as), Screenshot on failure, Cancel / Run" width="200">
 </p>
 
-- **The title bar** shows the BIST version, the script source in use and the server. ‹ closes the box; a tap above or
-  below the box closes it too. Below it come three sections, each opens and closes with a tap on its title:
-- **Test data** – data and files that come with the scripts (coming soon); closed while it is empty.
-- **Test script** lists the loaded scripts as a tree, each script with the app version it is for and who published it.
-  To run, tap **▶** on a row (a script, a suite or a test), tap a test, long-press a row, or tap **▶** in the Test script
-  title to run everything. A popup always opens first: what will run, the script's **run settings** if it has some
-  (which account, which language…), screenshot on failure, skip tests that need a tester – the run starts only when you
-  tap **Run** (**Cancel** runs nothing). ☑ **Check scripts** lists steps whose element is not on the current screen –
-  useful on a new build.
-- **Test result** has one row per run with its result tree: passed, failed, skipped, "Needs a tester", the time and the error
-  of each test. Tap a test to see its folder and logs (one line per step, the error, the app's error logs, screenshots of
-  failed steps). When a step needs you – `confirm` or `ask` – a dialog asks you to answer.
-- **⚙ Settings** chooses where the scripts come from: **In the app (default)** – the scripts built into the app – or a
-  source you add. Tap **Add**, give it a name and paste a URL (`https://…/scripts.bist`) or the script JSON from the
-  editor, then **Save** ("Use it now" switches to it). **SET** switches between sources; long-press one you added to delete
-  it. The app remembers your sources, and a URL keeps working offline from its saved copy. Settings also shows the
-  app's **test toggles** – switches the developer added for features being tried.
+**Put the script in the app.** Skip this part when the script is already in the app's `assets/bist/`.
+
+1. In BIST Editor, click **JSON** at the top right, then **Copy**. When the JSON file is on the web, copy its URL instead.
+2. Open the app and tap the floating **BIST** button (drag it anywhere). The BIST box opens.
+3. Tap **⚙** (Settings) at the top right of the box.
+4. Tap the first row, **BIST v…**; the small text under it names the script source in use. The list of sources opens, at
+   first with only **In the app (default)**, the scripts built into the app.
+5. Tap **+ Add** at the bottom.
+6. Fill in **Name**, paste the JSON or the URL into **URL or script JSON**, leave **Use it now** ticked, then tap **Save**.
+   When the script has a mistake, it shows in red in the same popup and nothing is saved.
+7. A green ✓ marks the source in use. Tap **‹** twice to go back to the BIST box.
+
+To switch, tap **SET** on another source in that list; long-press a source you added to delete it. The app remembers your
+sources, and a URL keeps working offline from its saved copy.
+
+**Run and read the result.**
+
+1. Under **Test script**, tap **▶** on the row to run: a whole script, a suite or one test. The **▶** in the section title
+   runs everything.
+2. A popup shows what will run. Choose the script's run settings if it has some (which account, which language…), keep or
+   clear **Screenshot on failure**, then tap **Run**. **Cancel** runs nothing.
+3. The BIST box closes so that the steps run on the real screen. When a step needs your answer (`confirm` or `ask`), a
+   dialog opens.
+4. When it is done, tap **BIST** again. **Test result** has one row for the run: passed, failed, skipped and the time. Tap
+   it to see each test, and a test to see its steps, the error and the screenshots of failed steps.
+
+**The rest of the box:**
+
+- The title bar shows the `flutter_bist` version, the script source in use and the server. Tap **‹**, or above or
+  below the box, to close it.
+- ☑ **Check scripts** lists steps whose element is not on the current screen, useful on a new build.
+- **Test data** is for data and files that come with the scripts (coming soon).
+- Settings also has the switches the developer added for features being tried.
 
 The same run is also printed as `BIST|{...}` lines in the console and saved in a result folder on the device, so a
 developer or an AI agent can read it later ([Install, step 6](docs/install.md#6-run-from-the-command-line-or-an-agent)).
@@ -157,6 +171,12 @@ dialogs for an agent). It doesn't replace unit tests; it covers the end-to-end f
 | `skills/bist-mcp/` | Agent skill: testing an app through the bridge |
 | `docs/` | Documents (English); `docs/vi/` the same in Vietnamese; `docs/images/` screenshots |
 | `example/` | Demo app and script; `example/bist/` tests BIST Editor itself (`npm run test:ui` in `tools/editor`) |
+
+Branches: `main` holds the released code (apps take it with `ref: main`), `develop` the work for the next release.
+
+- Work: a branch from `develop`, a pull request into `develop`, **Squash and merge**.
+- Release: a pull request `develop` → `main`, **Create a merge commit**, then `main` → `develop` the same way.
+- Urgent fix: a branch `hotfix/*` from `main`, a pull request into `main`, **Create a merge commit**, then `main` → `develop`.
 
 ## License
 

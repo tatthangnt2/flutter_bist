@@ -114,6 +114,14 @@
   });
   win.listen('open-path', ({ payload }) => load(payload.path, payload.root));
 
+  // Links to the web open in the browser: the window itself has nowhere to show them
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest?.('a[href^="https://"]');
+    if (!a) return;
+    e.preventDefault();
+    invoke('open_url', { url: a.href }).catch((err) => fail("Couldn't open the link", err));
+  });
+
   // Light / dark as the system: the page follows the vscode-light / vscode-dark class of <body> in host mode
   const mq = matchMedia('(prefers-color-scheme: dark)');
   const theme = () => { if (!document.body) return; document.body.classList.toggle('vscode-dark', mq.matches); document.body.classList.toggle('vscode-light', !mq.matches); };

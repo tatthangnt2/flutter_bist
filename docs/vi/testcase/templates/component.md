@@ -16,15 +16,15 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 
 ## 1. <nhóm tình huống>
 
-- [<mã>. <tên ca>](../catalog/<khía cạnh>/<nhóm nhỏ>.md#<neo cụm>): <ghi chú áp dụng cho thành phần, bỏ nếu không có>
+- [<mã>. <tên ca>](../catalog/<khía cạnh>/<nhóm>.md#<neo cụm>): <ghi chú áp dụng cho thành phần, bỏ nếu không có>
 
 ## 2. <nhóm tình huống>
 
-- [<mã>. <tên ca>](../catalog/<khía cạnh>/<nhóm nhỏ>.md#<neo cụm>)
+- [<mã>. <tên ca>](../catalog/<khía cạnh>/<nhóm>.md#<neo cụm>)
 
 ## Ca riêng
 
-Chỉ ca đúng với riêng thành phần này. Ca dùng được cho thành phần khác thì thêm vào tệp nhóm nhỏ trong `catalog/` (cấp mã mới) rồi dẫn link ở trên.
+Chỉ ca đúng với riêng thành phần này. Ca dùng được cho thành phần khác thì thêm vào tệp nhóm trong `catalog/` (cấp mã mới) rồi dẫn link ở trên.
 
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
@@ -32,7 +32,7 @@ Chỉ ca đúng với riêng thành phần này. Ca dùng được cho thành ph
 
 ## Không áp dụng
 
-- <khía cạnh, nhóm nhỏ hoặc mã ca>: <lý do không chạy cho thành phần này>
+- <khía cạnh, nhóm hoặc mã ca>: <lý do không chạy cho thành phần này>
 
 ## Ghi chú cho biến thể
 

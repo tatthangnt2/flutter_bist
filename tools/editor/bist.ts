@@ -7,7 +7,7 @@
  *   `<id>.ts` → type check → standalone `<id>.mjs` (library embedded) → `node <id>.mjs` prints JSON → validate → `<id>.json` → app.
  *   The app only receives JSON (it never runs downloaded code). Needs the `typescript` package (installed here or globally).
  *
- * The JSON format (schema 5: the root is a BistScript) is identical to the Dart model (`lib/src/unit.dart`, `script.dart`, `action.dart`, exported by `package:flutter_bist/flutter_bist.dart`) – the in-app runner reads it with `BistScript.fromJson`.
+ * The JSON format (BIST format 1.0: the root is a BistScript) is identical to the Dart model (`lib/src/unit.dart`, `script.dart`, `action.dart`, exported by `package:flutter_bist/flutter_bist.dart`) – the in-app runner reads it with `BistScript.fromJson`.
  * The old format (schema 4, root BistSuite / BistSequence) is still read; `migrate(json)` converts it (the editor does it when opening a file).
  * When changing commands / validation rules here, change the Dart model too. After editing this file run `npm run build` to regenerate `bin/bist.mjs`, `bin/bist.d.ts`.
  *
@@ -31,7 +31,17 @@ declare const console: { log(...args: unknown[]): void; error(...args: unknown[]
 declare const process: any;
 declare const btoa: ((s: string) => string) | undefined;
 
-/** JSON format version – same as `kTestScriptSchema` in the Dart model */
+/** Where this package lives: the link of BIST Editor and of the help texts */
+export const REPO_URL = 'https://github.com/tatthangnt2/flutter_bist';
+
+/**
+ * Version of the BIST JSON format, at the root of a script file: `"bist": "1.0"` – same as `kBistFormat` in the Dart model.
+ * Not the version of flutter_bist, nor the one of BIST Editor. A new minor only adds things, a new major changes what is
+ * there: every 1.x is read (a newer minor with a warning), another major is refused.
+ */
+export const FORMAT = '1.0';
+
+/** `schema` of files written before `"bist"` (the same format as 1.0) – still read, never written */
 export const SCHEMA = 5;
 
 /** Schema of the old format (root BistSuite / BistSequence) – still read, converted by `migrate` */
@@ -425,7 +435,7 @@ function validateCase(raw: unknown, p: string, ids: Set<string>, e: string[], ro
     ids.add(String(c.id));
   } else if (root) e.push(`${where}: the root needs an id (same as the file name)`);
   validateCommon(c, where, e);
-  if (!old) for (const k of ['minVersion', 'maxVersion']) if (c[k] != null) e.push(`${where}: ${k} was removed (schema 5) – put the app version in the script appIds, a condition in a pre unit`);
+  if (!old) for (const k of ['minVersion', 'maxVersion']) if (c[k] != null) e.push(`${where}: ${k} was removed – put the app version in the script appIds, a condition in a pre unit`);
   const allowed = ['type', 'id', 'name', 'export', 'manual', 'writes', 'locale', 'tags', 'data', 'pre', 'after', ...(root ? ['schema'] : []), c.type === 'case' ? 'steps' : 'units'];
   for (const k of Object.keys(c)) if (!allowed.includes(k) && k !== 'minVersion' && k !== 'maxVersion') e.push(`${where}: unknown field "${k}"`);
   const actions = (k: string, required = false) => {
@@ -448,7 +458,7 @@ function validateCase(raw: unknown, p: string, ids: Set<string>, e: string[], ro
   }
 }
 
-const SCRIPT_KEYS = ['schema', 'type', 'id', 'name', 'export', 'appIds', 'publish', 'publishDate', 'createDate', 'lastModify', 'writes', 'locale', 'tags', 'data', 'settings', 'pre', 'after', 'units'];
+const SCRIPT_KEYS = ['bist', 'schema', 'type', 'id', 'name', 'export', 'appIds', 'publish', 'publishDate', 'createDate', 'lastModify', 'writes', 'locale', 'tags', 'data', 'settings', 'pre', 'after', 'units'];
 const isDate = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/.test(v);
 
 function validateSetting(raw: unknown, p: string, seen: Set<string>, e: string[]): void {
@@ -477,7 +487,7 @@ function validateScript(c: Json, ids: Set<string>, e: string[]): void {
   else if (typeof c.id !== 'string' || !/^[A-Za-z0-9._-]+$/.test(c.id)) e.push(`${where}: id may only contain letters, digits, . _ -`);
   else ids.add(c.id);
   for (const k of Object.keys(c)) {
-    if (k === 'minVersion' || k === 'maxVersion') e.push(`${where}: ${k} was removed (schema 5) – put the app version in appIds, a condition in a pre unit`);
+    if (k === 'minVersion' || k === 'maxVersion') e.push(`${where}: ${k} was removed – put the app version in appIds, a condition in a pre unit`);
     else if (!SCRIPT_KEYS.includes(k)) e.push(`${where}: unknown field "${k}"`);
   }
   validateCommon(c, where, e);
@@ -509,6 +519,27 @@ function validateScript(c: Json, ids: Set<string>, e: string[]): void {
   units('after', (i) => `after${i + 1}`);
 }
 
+/** [major, minor] of a format version like `1.0`; null when it is not one */
+function formatOf(v: unknown): [number, number] | null {
+  const m = typeof v === 'string' ? /^(\d+)\.(\d+)$/.exec(v) : null;
+  return m && [+m[1], +m[2]];
+}
+const OWN_FORMAT = formatOf(FORMAT)!;
+
+/** The version of a script file made for a newer flutter_bist / BIST Editor (`format 2.0`, `schema 6`), else null */
+export function newerFormat(json: Json): string | null {
+  if (json.bist != null) { const v = formatOf(json.bist); return v && v[0] > OWN_FORMAT[0] ? `format ${json.bist}` : null; }
+  return typeof json.schema === 'number' && json.schema > SCHEMA ? `schema ${json.schema}` : null;
+}
+
+/** What is wrong with the format version of a script file (root BistScript), null when it can be read */
+export function formatError(json: Json): string | null {
+  const newer = newerFormat(json);
+  if (newer) return `needs a newer flutter_bist: BIST ${newer}, this one reads ${OWN_FORMAT[0]}.x`;
+  if (json.bist == null) return json.schema === SCHEMA ? null : `"bist": "${FORMAT}" (the format version) is missing`;
+  return formatOf(json.bist)?.[0] === OWN_FORMAT[0] ? null : `"bist" must be the format version, e.g. "${FORMAT}"`;
+}
+
 /** Validates a script file's JSON (new or old format), returns the list of errors. [fileName]: check the root id matches the file name. [forApp]: it is the app's .json, which has no `export` field. Items with `export: false` are not checked. Not errors: formatWarnings, localeWarnings. */
 export function validate(json: Json, fileName?: string, forApp = false): string[] {
   const e: string[] = [];
@@ -522,8 +553,8 @@ export function validate(json: Json, fileName?: string, forApp = false): string[
     look(json, '');
   }
   const old = json.type === 'suite' || json.type === 'sequence';
-  if (old) { if (json.schema !== OLD_SCHEMA && json.schema !== SCHEMA) e.push(`schema must be ${SCHEMA}`); }
-  else if (json.type === 'script') { if (json.schema !== SCHEMA) e.push(`schema must be ${SCHEMA}`); }
+  if (old) { if (json.schema !== OLD_SCHEMA && json.schema !== SCHEMA) e.push(`schema must be ${OLD_SCHEMA} (the old format)`); }
+  else if (json.type === 'script') { const error = formatError(json); if (error) e.push(error); }
   else e.push('the root must be a BistScript ("type": "script")');
   if (fileName) {
     const base = fileName.replace(/^.*[\\/]/, '').replace(/\.(dart|m?[jt]s|json|bist)$/, '');
@@ -539,6 +570,8 @@ export function validate(json: Json, fileName?: string, forApp = false): string[
 export function formatWarnings(json: Json): string[] {
   const w: string[] = [];
   if (json.type !== 'script') w.push(`old format (root ${json.type === 'sequence' ? 'BistSequence' : 'BistSuite'}, schema ${json.schema}): convert it with \`dart run flutter_bist:migrate <file>\` or open it in BIST Editor and save`);
+  const format = formatOf(json.bist);
+  if (format && format[0] === OWN_FORMAT[0] && format[1] > OWN_FORMAT[1]) w.push(`BIST format ${json.bist} is newer than ${FORMAT}, the one this version knows: what it does not know is reported as an error`);
   const visit = (u: unknown, p: string) => {
     if (!u || typeof u !== 'object' || (p && isOff(u))) return;
     const c = u as Json;
@@ -556,13 +589,17 @@ export function formatWarnings(json: Json): string[] {
 }
 
 /**
- * A script file's JSON in the new format: unchanged when it is one; the old format (root BistSuite / BistSequence, schema 4)
+ * A script file's JSON in the new format, with `"bist": "1.0"` instead of `schema` at the root; the old format (root BistSuite / BistSequence, schema 4)
  * as a `"type": "script"` root with the same id and name, minVersion / maxVersion removed. A root with pre / after actions
  * (run around EACH child), manual, or a sequence becomes the one unit of the script (its tests are numbered 1.x – ids stay).
  * Same as `migrateScriptJson` of the Dart model.
  */
 export function migrate(json: Json): Json {
-  if (json.type === 'script') return { ...json };
+  if (json.type === 'script') {
+    if (formatError(json)) return { ...json };
+    const { bist: _bist, schema: _schema, ...rest } = json;
+    return { bist: FORMAT, ...rest };
+  }
   const strip = (v: unknown): unknown => {
     if (Array.isArray(v)) return v.map(strip);
     if (!v || typeof v !== 'object') return v;
@@ -577,7 +614,7 @@ export function migrate(json: Json): Json {
   const wrap = root.type === 'sequence' || (Array.isArray(root.pre) && root.pre.length > 0) || (Array.isArray(root.after) && root.after.length > 0) || root.manual != null;
   const inner: Json = {};
   for (const [k, v] of Object.entries(root)) if (k !== 'schema' && k !== 'id') inner[k] = v;
-  const out: Json = { schema: SCHEMA, type: 'script' };
+  const out: Json = { bist: FORMAT, type: 'script' };
   if (root.id != null) out.id = root.id;
   out.name = root.name;
   if (!wrap) {
@@ -906,8 +943,8 @@ export const BistSetting = {
   choice: (id: string, label: string, options: string[], value: string, o: { hint?: string } = {}): BistSettingNode => ({ id, label, type: 'choice', default: value, options, ...(o.hint != null && { hint: o.hint }) }),
 };
 
-/** Script file JSON (root with schema); an old root BistSuite is converted (`migrate`) */
-export const toRootJson = (root: BistScriptNode | BistSuiteNode): Json => migrate({ schema: root.type === 'script' ? SCHEMA : OLD_SCHEMA, ...root } as Json);
+/** Script file JSON (root with bist); an old root BistSuite is converted (`migrate`) */
+export const toRootJson = (root: BistScriptNode | BistSuiteNode): Json => migrate({ ...(root.type === 'script' ? { bist: FORMAT } : { schema: OLD_SCHEMA }), ...root } as Json);
 
 /** Prints the script file JSON – at the end of each `<id>.ts` file: `printJson(script)`. Throws on errors instead of printing. */
 export function printJson(root: BistScriptNode | BistSuiteNode): void {
@@ -1616,7 +1653,7 @@ class BistEval {
     const o: Json = {};
     if (sig.kind === 'step') o.cmd = name;
     else if (sig.kind === 'unit') o.type = name === 'test' ? 'case' : name;
-    else if (sig.kind === 'script') { o.schema = SCHEMA; o.type = 'script'; }
+    else if (sig.kind === 'script') { o.bist = FORMAT; o.type = 'script'; }
     else if (sig.kind === 'setting') vals.type = { 'BistSetting.text': 'text', 'BistSetting.toggle': 'bool', 'BistSetting.choice': 'choice' }[name];
     for (const k of sig.order) if (vals[k] !== undefined && vals[k] !== null && !(k in o)) o[k] = vals[k];
     if (name === 'test' && o.steps === undefined) o.steps = [];
@@ -2167,7 +2204,7 @@ export function splitBist(src: string, path: [string, number][], target: string,
   // The script of the new file: a plain suite becomes the script itself, anything else is its only unit
   const id = u.id ?? target.split('/').pop()!.replace(/\.bist$/i, '');
   const plain = u.type === 'suite' && !u.manual && !u.pre && !u.after;
-  const raws = new RawTexts(), js: Json = { schema: SCHEMA, type: 'script', id, name: u.name };
+  const raws = new RawTexts(), js: Json = { bist: FORMAT, type: 'script', id, name: u.name };
   if (r.json.appIds) js.appIds = r.json.appIds;
   const body = JSON.stringify(u), used = ((r.json.settings as Json[] | undefined) ?? []).filter((s) => body.includes(`{{data.${s.id}}}`) || body.includes(`{{data.${s.id}.`));
   if (plain) for (const k of ['export', 'writes', 'locale', 'tags', 'data']) if (u[k] !== undefined) js[k] = u[k];
@@ -2434,7 +2471,7 @@ export function exportBist(src: string, path: [string, number][], options: BistR
   const id = (u.id as string | undefined) ?? (identFrom(String(u.name ?? ''), 'test'));
   const s = m || viaOf.has(u) ? null : splitBist(src, path, `export~/${id}.bist`, options);
   if (s && !('error' in s)) { const t = s.files.get(`export~/${id}.bist`)!; if (alone(t)) return { text: t, expanded: false }; }
-  const js: Json = { schema: SCHEMA, type: 'script', id, name: u.name };
+  const js: Json = { bist: FORMAT, type: 'script', id, name: u.name };
   if (r.json.appIds) js.appIds = r.json.appIds;
   const body = JSON.stringify(u), used = ((r.json.settings as Json[] | undefined) ?? []).filter((x) => body.includes(`{{data.${x.id}}}`) || body.includes(`{{data.${x.id}.`));
   if (used.length) js.settings = used;
@@ -2981,7 +3018,7 @@ class BistWriter {
   script(j: Json): Doc {
     const args: { name?: string; v: Doc }[] = [{ v: valueDoc(j.name) }];
     for (const [k, v] of Object.entries(j)) {
-      if (k === 'schema' || k === 'type' || k === 'name' || v === undefined) continue;
+      if (k === 'bist' || k === 'schema' || k === 'type' || k === 'name' || v === undefined) continue;
       if (!SCRIPT_ARGS[k]) throw new Error(`Script: unknown field "${k}"`);
       if (k === 'pre' || k === 'after' || k === 'units') args.push({ name: k, v: { t: 'list', items: (v as Json[]).map((x, i) => this.unit(x, k === 'units' ? String(i + 1) : `${k}${i + 1}`)), force: true } });
       else if (k === 'settings') args.push({ name: k, v: { t: 'list', items: (v as Json[]).map((x, i) => this.setting(x, `settings[${i + 1}]`)), force: (v as Json[]).length > 1 } });
@@ -2992,13 +3029,14 @@ class BistWriter {
 }
 
 /**
- * Writes a script JSON (schema 5; the old format is converted first) as a .bist file: one step per line, so a Git diff
+ * Writes a script JSON (BIST format 1.0; the old format is converted first) as a .bist file: one step per line, so a Git diff
  * shows only the changed steps. Runs of steps made by the [options.helpers] of the original file, and runs repeated in the
  * script, are written as helper calls. `parseBist(toBist(json)).json` equals the JSON.
  */
 export function toBist(json: Json, options: ToBistOptions = {}): string {
   const root = migrate(json);
   if (root.type !== 'script') throw new Error('The root must be a BistScript');
+  if (newerFormat(root)) throw new Error(formatError(root)!);
   if (typeof root.name !== 'string') throw new Error('Script: name is missing');
   const known = helperTemplates((options.helpers ?? []).filter((h) => !h.file));
   const taken = new Set(known.map((t) => t.name));
@@ -3141,9 +3179,32 @@ export function bistSignatureText(name: string): string {
   if (!s) return '';
   const pos = s.pos.map(([k]) => k);
   if (s.text) pos.push('[text]');
-  const named = Object.keys(s.named).filter((k) => !s.pos.some(([p]) => p === k));
+  const named = Object.keys(s.named).filter((k) => !s.pos.some(([p]) => p === k) && !(s.text && k === 'text'));
   return `${name}(${[...pos, ...(named.length ? [`{${named.join(', ')}}`] : [])].join(', ')})`;
 }
+
+/** Names of the types in help texts, as TypeScript writes them (enums: the name of the constant group, e.g. `TextMatch`) */
+const TYPE_NAMES: Record<Exclude<ArgType, 'enum'>, string> = {
+  str: 'string', int: 'int', num: 'number', bool: 'bool', steps: 'step[]', step: 'step', units: 'unit[]', map: 'map', strMap: 'map<string>', strList: 'string[]',
+  settings: 'BistSetting[]', since: "'case' | 'run' | int", body: 'JSON', any: 'any',
+};
+const typeName = (t: ArgType | undefined, key: string): string => (t === 'enum' ? ENUM_OF[key] ?? 'string' : t ? TYPE_NAMES[t] : '');
+
+/** The parameters of a function with their types, for the help box: one line each. `optional`: may be left out (shown in [ ]) */
+export function bistSignatureLines(name: string): { name: string; type: string; optional?: boolean }[] {
+  const s = BIST_SIGNATURES[name];
+  if (!s) return [];
+  return [
+    ...s.pos.map(([k, t]) => ({ name: k, type: typeName(t, k) })),
+    ...(s.text ? [{ name: 'text', type: typeName('str', 'text'), optional: true }] : []),
+    ...Object.entries(s.named).filter(([k]) => !s.pos.some(([p]) => p === k) && !(s.text && k === 'text')).map(([k, t]) => ({ name: k, type: typeName(t, k) })),
+  ];
+}
+
+/** Anchor of a function in docs/commands.md (each has an `<a id="…">` there; a test checks it) */
+export const bistDocAnchor = (name: string): string => name.split('.')[0].toLowerCase();
+/** The page about a function on GitHub, at its row */
+export const bistDocUrl = (name: string): string => (BIST_SIGNATURES[name] ? `${REPO_URL}/blob/main/docs/commands.md#${bistDocAnchor(name)}` : '');
 
 /**
  * Suggestions at [offset] of a .bist text (or of the code of one item when [o.sections] is given): commands and helpers in a
@@ -3206,7 +3267,7 @@ export function bistCompletions(src: string, offset: number, o: { helpers?: stri
         const given = new Set(f.named);
         const slots = [...sig.pos, ...(sig.text ? [['text', 'str'] as [string, ArgType]] : [])];
         if (!f.named.length && f.argIndex < slots.length) out.push(...valuesOf(slots[f.argIndex][1], slots[f.argIndex][0]));
-        for (const k of Object.keys(sig.named)) if (!given.has(k) && !(sig.pos.findIndex(([p]) => p === k) >= 0 && sig.pos.findIndex(([p]) => p === k) < f.argIndex)) out.push({ text: `${k}: `, kind: 'param', detail: KEY_TYPES[k] ? `${KEY_TYPES[k] === 'enum' ? ENUM_OF[k] : KEY_TYPES[k]}` : '' });
+        for (const k of Object.keys(sig.named)) if (!given.has(k) && !(sig.pos.findIndex(([p]) => p === k) >= 0 && sig.pos.findIndex(([p]) => p === k) < f.argIndex)) out.push({ text: `${k}: `, kind: 'param', detail: typeName(sig.named[k], k) });
       } else if (f.callee && o.helpers?.includes(f.callee)) out.push(...valuesOf('str'));
       return done(out);
     }
@@ -3230,10 +3291,10 @@ export function bistSignatureAt(src: string, offset: number): { name: string; te
   return null;
 }
 
-/** Type of a parameter for help texts: `int`, `WidgetType`… */
-export function bistParamType(key: string): string {
-  const t = KEY_TYPES[key] ?? UNIT_ARGS[key] ?? SCRIPT_ARGS[key];
-  return t === 'enum' ? ENUM_OF[key] : t ?? '';
+/** Type of a parameter for help texts: `int`, `WidgetType`… ([of]: the function it belongs to, when known) */
+export function bistParamType(key: string, of?: string): string {
+  const sig = of ? BIST_SIGNATURES[of] : undefined;
+  return typeName(sig?.named[key] ?? sig?.pos.find(([p]) => p === key)?.[1] ?? KEY_TYPES[key] ?? UNIT_ARGS[key] ?? SCRIPT_ARGS[key], key);
 }
 
 

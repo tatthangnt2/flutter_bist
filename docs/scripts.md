@@ -69,6 +69,22 @@ In plain words, the steps say: type into the inputs that have these Keys, tap th
 shows. `tc('Admin', 'password')` takes the password from the app's own test data, so it is never written in the script.
 `dataValue('greeting')` means the same as `{{data.greeting}}`.
 
+<a id="versions"></a>**Three versions, each with its own number:**
+
+| Version | Where you see it | What it tells |
+|---|---|---|
+| `flutter_bist`, the library in the app | `pubspec.yaml`, title bar of the BIST box | what the app can run |
+| BIST Editor | next to its name, top left | which build of the editor you use |
+| BIST JSON format | `"bist": "1.0"` at the root of the JSON | how the file is written |
+
+The format only changes when the file itself is written differently, so a new library or editor usually keeps it. An app
+reads every `1.x`. When the file is of a newer `1.x`, it warns, and a field or command it does not know is an error, never
+skipped silently. A file of another major version (`2.0`) is refused with "needs a newer flutter_bist". BIST Editor does the
+same, and always writes `1.0`. A `.bist` file holds no format version: the editor adds it when it makes the JSON.
+
+**Update the app before the scripts:** a `flutter_bist` from before `"bist"` only knows `"schema": 5` and refuses a JSON
+file that BIST Editor now writes. Files with `"schema": 5` keep working in the new library, without a warning.
+
 **Files in the old format** (the root was a `BistSuite`, schema 4) still load, but show an "old format" warning, and
 their `minVersion` and `maxVersion` are ignored. Convert them once, in either of two ways:
 
@@ -158,7 +174,7 @@ not `{{data.coChu}}`. Test data that comes from `tc()` is shown as `••••
 
 ## 4. Three ways to write a script
 
-All three ways produce the same JSON (`schema: 5`), which the app loads.
+All three ways produce the same JSON (`"bist": "1.0"`), which the app loads.
 
 ### 4.1. BIST Editor (no installation)
 

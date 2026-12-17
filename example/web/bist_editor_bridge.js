@@ -63,6 +63,7 @@ main() => script('One', id: 'one', locale: 'en', units: [
   FILES['empty.bist'] = '';
   FILES['cut.json'] = '{"schema":5,"type":"script","id":"cut","na';
   FILES['list.json'] = '[1, 2, 3]';
+  FILES['next.json'] = '{"bist":"2.0","type":"script","id":"next","name":"Next","units":[]}';
   // Put on the disk when a test picks it: the panel at the right shows every file
   const LARGE = {
     'big.bist': () => `main() => script('Big', id: 'big', locale: 'en', units: [\n${Array.from({ length: 20 }, (_, g) => `  suite('Suite ${g + 1}', id: 'g${g + 1}', units: [\n${Array.from({ length: 50 }, (_, t) => `    test('Test ${g * 50 + t + 1}', id: 'b.${g * 50 + t + 1}', steps: [tap('Button ${g * 50 + t + 1}')]),\n`).join('')}  ]),\n`).join('')}]);\n`,
@@ -171,28 +172,30 @@ main() => script('One', id: 'one', locale: 'en', units: [
       else if (el.closest('#menu')) add(el, `menu:${el.children[1].textContent}`, 'button', { texts: [el.children[1].textContent], selected: el.getAttribute('aria-checked') === 'true' });
       else add(el, el.id || `button:${full || el.title}`, 'button', { texts });
     }
-    for (const el of top.querySelectorAll(INPUTS)) add(el, el.id, 'input', { value: el.value, hint: el.placeholder ?? '', focused: d.activeElement === el });
+    for (const el of top.querySelectorAll(INPUTS)) add(el, el.id, 'input', { value: el.value, hint: el.placeholder ?? '', obscured: el.type === 'password', focused: d.activeElement === el });
     const cm = d.querySelector('.CodeMirror');
     if (cm && top === d.body && cm.CodeMirror.getOption('readOnly') !== 'nocursor') {
       add(cm, 'code', 'code', { value: cm.CodeMirror.getValue(), enabled: !cm.CodeMirror.getOption('readOnly'), focused: cm.CodeMirror.hasFocus() || d.activeElement === cm.CodeMirror.getInputField() });
     }
     for (const id of TEXTS) {
       const el = top.querySelector('#' + id);
-      if (el && el.textContent && !(id === 'toast' && !el.classList.contains('on'))) add(el, id, 'text', { texts: [squash(el.textContent)] });
+      if (el && el.textContent && !(id === 'toast' && !el.classList.contains('on'))) add(el, id, /^(hintDoc|tip)$/.test(id) ? 'doc' : 'text', { texts: [squash(el.textContent)] });
     }
-    // Later = on top: the code is under everything, an open menu or the suggestions are over everything
-    const rank = (i) => (i.id === 'code' ? 0 : /^(menu|hint):/.test(i.id) ? 2 : 1);
+    // Later = on top: the code is under everything, an open menu or the suggestions are over everything, a button in a field is over the field
+    const rank = (i) => (i.id === 'code' ? 0 : i.kind === 'doc' || /^(menu|hint):/.test(i.id) ? 3 : i.el.matches('.trail button') ? 2 : 1);
     return out.sort((a, b) => rank(a) - rank(b));
   }
   /** What a screen reader would call it; '' = only "button" or "edit text" */
   const nameOf = (el) => (el.matches('.tw') ? el.closest('li').getAttribute('aria-expanded') /* the row says it */ : squash(el.getAttribute('aria-label') || [...(el.labels ?? [])].map((l) => l.textContent).join(' ') || el.ownerDocument.getElementById(el.getAttribute('aria-labelledby'))?.textContent || (el.matches('input, select, textarea') ? '' : el.textContent) || el.title));
+  /** Text selected in an open help box */
+  const docText = () => { const s = doc()?.getSelection(), n = s?.anchorNode; return (n?.nodeType === 1 ? n : n?.parentElement)?.closest('#tip, #hintDoc') ? squash(String(s)) : ''; };
   const focusOf = (el) => (!el || el.tagName === 'BODY' ? '' : el.closest('.CodeMirror') ? 'code' : el.id || el.tagName.toLowerCase());
   function snapshot() {
     const items = scan(), d = doc(), cm = d?.querySelector('.CodeMirror')?.CodeMirror, c = cm?.getCursor();
     return JSON.stringify({
       items: items.map(({ el, ...o }) => o),
       state: {
-        title: d?.title ?? '', theme: d?.documentElement?.dataset.theme ?? 'system', selection: cm?.getSelection() ?? '', cursor: c ? `${c.line + 1}:${c.ch + 1}` : '',
+        title: d?.title ?? '', theme: d?.documentElement?.dataset.theme ?? 'system', selection: cm?.getSelection() || docText(), link: [...(d?.querySelectorAll('#tip a, #hintDoc a') ?? [])].find((a) => a.offsetWidth)?.href ?? '', cursor: c ? `${c.line + 1}:${c.ch + 1}` : '',
         marks: String(d?.querySelectorAll('.cm-err-mark').length ?? 0), folded: String(cm?.getAllMarks().filter((m) => m.__isFold).length ?? 0), clipboard: clip,
         focus: focusOf(d?.activeElement), dialogs: String(dialogs), hacked: String(win()?.hacked ?? 'no'),
         unnamed: items.filter((i) => i.kind !== 'text' && i.kind !== 'code' && !nameOf(i.el)).map((i) => i.id).join(' ') || 'none',
@@ -256,9 +259,18 @@ main() => script('One', id: 'one', locale: 'en', units: [
     cm.focus(); cm.setCursor(cm.posFromIndex(i + text.length));
   }
 
+  /** The mouse over the first [text] in the code (its first letter), like a user looking for help */
+  function hover(text) {
+    const cm = doc().querySelector('.CodeMirror').CodeMirror, i = cm.getValue().indexOf(text);
+    if (i < 0) throw new Error(`"${text}" is not in the code`);
+    const pos = cm.posFromIndex(i); cm.scrollIntoView(pos, 60);
+    const c = cm.charCoords(pos, 'window'), x = c.left + 3, y = (c.top + c.bottom) / 2, hit = doc().elementFromPoint(x, y);
+    hit.dispatchEvent(new (win().MouseEvent)('mousemove', { bubbles: true, view: win(), clientX: x, clientY: y }));
+  }
+
   window.bistBridge = {
     attach: (el) => { box = el; },
-    reset, snapshot, act, key, type, cursor,
+    reset, snapshot, act, key, type, cursor, hover,
     pick: (p) => { if (LARGE[p]) disk.set(p, LARGE[p]()); if (p && p !== 'app' && !p.includes('/') && !disk.has(p)) throw new Error(`No file ${p} on the test disk`); queue.push(p); },
     left: () => { const n = queue.length; queue = []; return n; },
     /** What another program does meanwhile: `one.bist=text` writes, `delete one.bist`, `lock one.bist` (can't be written), `unlock one.bist` */

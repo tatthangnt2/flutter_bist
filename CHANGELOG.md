@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+## 0.2.0 – 2026-12-17
+
+With BIST Editor 0.4.0. It writes the new format `"bist": "1.0"`.
+
+**Updating an app from 0.1.0**, in this order:
+
+1. Update the library: `flutter pub upgrade flutter_bist`. Scripts with schema 4 and 5 already in the app still load.
+2. `minVersion` / `maxVersion`, `BistUnit.appliesTo` are gone and `Bist.instance.scripts` is a `List<BistScript>`: correct
+   the Dart code that uses them.
+3. Then convert the scripts: `dart run flutter_bist:migrate assets/bist`, or open and save them in BIST Editor. Do not do
+   this before step 1: 0.1.0 can not read the new files.
+
+- **Breaking for apps not updated yet – the BIST JSON format has a version of its own: `"bist": "1.0"`** at the root, instead
+  of `"schema": 5`. It is not the version of `flutter_bist`, nor the one of BIST Editor ([three versions](docs/scripts.md#versions)).
+  - This version still reads `"schema": 5` (no warning) and `"schema": 4` ("old format" warning).
+  - **An app with an older `flutter_bist` can not read JSON that BIST Editor, `bin/bist.mjs` or `toRootJson` write from now
+    on** ("schema must be 5"): update the library in the app first, then the scripts. Scripts already in the app keep working.
+  - A newer `1.x` is read with a warning, what is unknown in it is an error; another major version is refused ("needs a
+    newer flutter_bist"), by BIST Editor too, which used to open it and write it as its own.
+  - `dart run flutter_bist:migrate` also turns `schema: 5` into `bist`. New constant `kBistFormat`; `kTestScriptSchema` is
+    only for reading.
+- **BIST Editor, help on a command** (mouse over, and next to the suggestions): one parameter per line with its type, then
+  the description and a **See** link to the command in `docs/commands.md`. The text can be selected and copied, a long one
+  scrolls, Esc closes it. Suggestions show an icon for the kind (command, parameter, helper function, value) instead of a word.
+- **BIST Editor, left panel**: the version next to the name is the real one of the build (it always said v1.0.0); the name
+  opens the GitHub repository, in VS Code and the desktop app too.
+- **BIST Editor, AI source & mode**: a button shows / hides the API key; even padding, and the arrows of the lists sit at
+  the right edge.
+- README, step 3: each step from the **BIST** button to the result.
 - **Scripts made of several `.bist` files**: `import 'x.bist';` takes the helper functions of a file, `import 'x.bist' as
   x;` also its script (`x.main()` in `units:`). Problems are reported with the file, line and column. BIST Editor opens
   the whole folder, shows which file each item is in, writes a change into that file, goes to a declaration with Cmd /
@@ -43,7 +72,7 @@
 - **Script files in short Dart (`<id>.bist`)**: only command calls (main value first, then named options), text, raw
   text, numbers, lists, comments and one-line helpers `f(a, b) => …;`; no variables, loops or `if`. The root is
   `main() => script(...)`; a file without `main()` is a library of helpers only (read and checked, nothing exported). BIST Editor and `bin/bist.mjs` read it with their own reader (no `eval`), check every command,
-  option name and value type with `line:column`, and turn it into the same JSON (`schema: 5`) the app loads; the app
+  option name and value type with `line:column`, and turn it into the same JSON the app loads; the app
   still reads `.json` (`scriptAssets` skips `.bist` files that are code, old `.bist` files holding JSON still load).
   Example: `example/assets/bist/demo.bist` (exports exactly `demo.json`).
 - `bin/bist.mjs <folder> <out>` reads `.bist` (and `.ts` as before), writes pretty `<id>.json`, prints errors as

@@ -1,4 +1,4 @@
-// Writes the build into ../../bin: editor.html (with bist.ts embedded as JavaScript – opens with a double click), bist.mjs (command line),
+// Writes the build into ../../bin: editor.html (with bist.ts embedded as JavaScript and the version of vscode/package.json – opens with a double click), bist.mjs (command line),
 // bist.d.ts (types for VS Code). Run through `npm run build` (after tsc compiled bist.ts into out/).
 // `--check` builds into a temp folder and fails when bin/ differs from the sources (used by CI: someone forgot to build).
 import fs from 'node:fs';
@@ -39,11 +39,16 @@ function docs() {
   for (const [k, v] of [['test', 'BistCase'], ['suite', 'BistSuite'], ['sequence', 'BistSequence'], ['script', 'BistScript']]) if (out[v]) out[k] = out[v];
   return `window.bistDocs = ${JSON.stringify(out)};\n`;
 }
+// The version of BIST Editor has one source, vscode/package.json: the extension and the desktop app (tauri.conf.json) take it from there too
+const { version } = JSON.parse(fs.readFileSync(path.join(here, 'vscode', 'package.json'), 'utf8'));
+const versionSlot = '{{editorVersion}}';
+if (html.split(versionSlot).length !== 2) throw new Error(`editor.html must have ${versionSlot} once`);
+
 const lib = pageScript() + docs();
 if (/<\/script/i.test(lib)) throw new Error('bist.ts must not contain a closing script tag');
 
 const files = {
-  'editor.html': html.replace(slot, (_, a, b) => `${a}\n${lib}${b}`),
+  'editor.html': html.replace(versionSlot, version).replace(slot, (_, a, b) => `${a}\n${lib}${b}`),
   'bist.mjs': js,
   'bist.d.ts': fs.readFileSync(path.join(here, 'out', 'bist.d.ts'), 'utf8'),
 };

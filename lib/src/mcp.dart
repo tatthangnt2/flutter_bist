@@ -366,7 +366,7 @@ class BistMcpServer {
         final BistScript root;
         try {
           root = BistScript.fromJson({
-            'schema': kTestScriptSchema,
+            'bist': kBistFormat,
             'type': 'script',
             'id': 'mcp',
             'name': 'MCP',

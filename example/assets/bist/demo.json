@@ -1,5 +1,5 @@
 {
-  "schema": 5,
+  "bist": "1.0",
   "type": "script",
   "id": "demo",
   "name": "Demo app",
