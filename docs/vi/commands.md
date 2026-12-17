@@ -102,7 +102,7 @@ Nên tìm bằng `id` (Key) thay vì `text`, vì chữ thay đổi theo ngôn ng
 | `back()` | Đóng dialog hoặc màn hình trên cùng. |
 | `swipe(direction, find?)` | Vuốt theo hướng đã chọn: `up` để xem phần nội dung bên dưới, `down` để kéo nội dung xuống. Nếu có đưa widget, BIST vuốt trong vùng cuộn chứa widget đó; nếu không, vuốt trong vùng cuộn lớn nhất. |
 | `wait(ms)` | Chờ một khoảng thời gian cố định. Chỉ dùng khi không có gì để `expect` thay thế. |
-| `runTest(id)` | Chạy một node khác (ví dụ bài đăng nhập) ngay bên trong node hiện tại, lồng tối đa 5 cấp (ví dụ bài kiểm thử → mở trang cá nhân → đăng nhập → đăng xuất). `id` có thể chứa `{{data.…}}`: `runTest('login.{{data.account}}')` chạy bài đăng nhập ứng với cài đặt lần chạy đã chọn ([Kịch bản, mục 3](scripts.md#3-dữ-liệu-và-cài-đặt-lần-chạy)). |
+| `runTest(id)` | Chạy một node khác (ví dụ bài đăng nhập) ngay bên trong node hiện tại, lồng tối đa 5 cấp (ví dụ bài kiểm thử → mở trang cá nhân → đăng nhập → đăng xuất). `id` có thể chứa `{{data.…}}`: `runTest('login.{{data.account}}')` chạy bài đăng nhập ứng với cài đặt lần chạy đã chọn ([Kịch bản, mục 3](scripts.md#3-dữ-liệu-và-cài-đặt-lần-chạy)). `id` được tìm trong kịch bản đang chạy trước, rồi mới tới các kịch bản khác đã nạp. |
 | `nav(path)` | Mở thẳng một route. Nếu ứng dụng chuyển hướng route đó (`/m/12` → `/sounds/12`), bước vẫn đạt khi ứng dụng dừng ở một route khác route trước đó và không phải trang lỗi; log ghi `redirected to …`. |
 | `server(name)` | Chuyển sang máy chủ khác (thông qua provider). |
 | `locale(code)` | Chuyển ngôn ngữ của ứng dụng (`vi`, `en-US`) bằng `BistProvider.switchLocale` rồi chờ màn hình dựng lại. Khác với `locale` của bộ hoặc bài, lệnh này không tự chuyển lại sau khi chạy. |

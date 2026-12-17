@@ -190,8 +190,10 @@ main() => script('Đăng nhập', id: 'login', locale: 'vi',
 - Nhóm bước dùng nhiều lần thì viết thành hàm trợ giúp một dòng phía trên `main`, rồi gọi như một lệnh:
   `login(user, pass) => [input(user, id: 'u'), input(pass, id: 'p'), tap(id: 'ok')];`.
 - Tệp không có `main()` chỉ chứa hàm trợ giúp: vẫn được đọc và kiểm lỗi, nhưng không có kịch bản để xuất JSON
-  (`bin/bist.mjs` báo `No main() – a library of helper functions, nothing to export`). Dùng tệp đó từ tệp khác
-  (`import`) sẽ làm sau.
+  (`bin/bist.mjs` báo `No main() – a library of helper functions, nothing to export`). Tệp khác dùng lại bằng `import`
+  ([Kịch bản gồm nhiều tệp](#44-kịch-bản-gồm-nhiều-tệp)).
+- Cách xuống dòng giống Dart: có dấu phẩy sau phần tử cuối của danh sách hoặc tham số thì mỗi phần tử một dòng; không có
+  thì **Format** (Ctrl+Alt+L, hoặc `bin/bist.mjs --format <tệp hoặc thư mục>`) giữ trên một dòng khi còn vừa.
 
 Tải tệp [`bin/editor.html`](../../bin/editor.html) về rồi bấm đúp để mở bằng Chrome hoặc Edge. Không cần cài gì, nhưng
 máy cần có mạng, vì phần soạn mã được tải từ CDN (máy chủ thư viện công khai trên mạng).
@@ -208,15 +210,17 @@ với phiên bản flutter_bist trong ứng dụng đó.
 
 Những gì có trong editor:
 
-- **Ba khung.** Bên trái là cây: kịch bản và các bài kiểm thử. Ở giữa là mã: cả tệp `.bist` khi chọn kịch bản, hoặc
+- **Hai khung.** Bên trái là cây: kịch bản và các bài kiểm thử (**Tests**), các tệp (**Folder**), hoặc tìm và thay (**Search**). Ở giữa là mã: cả tệp `.bist` khi chọn kịch bản, hoặc
   chỉ mã của mục đang chọn (với bộ: `suite('Login', id: 'login', pre: [...], units: [ ... ])`, với bài kiểm thử: lời
   gọi `test(…)` của nó). Đó là đúng đoạn chữ của mục trong tệp, giữ chú thích, lời gọi hàm trợ giúp và cách xuống
-  dòng; sửa đoạn đó, hoặc sửa thuộc tính của mục, chỉ thay đúng đoạn đó trong tệp, phần còn lại giữ nguyên từng byte.
+  dòng; sửa đoạn đó chỉ thay đúng đoạn đó trong tệp, phần còn lại giữ nguyên từng byte.
   Mục do hàm trợ giúp sinh ra (`login(…)` trả về một `test(…)`) chỉ hiện lời gọi hàm, không sửa được ở đây: sửa ở chỗ
   định nghĩa hàm. Khi gõ, editor gợi ý lệnh, tên tuỳ chọn và giá trị (trong bộ: `test`, `suite`, `sequence`; trong bài
-  kiểm thử: các bước), hiện tham số của lệnh bên dưới mã, gạch đỏ chỗ sai kèm dòng và cột. Bên phải là thuộc tính của nút đang chọn. Với chính kịch bản,
-  đó là: tên, id, ứng dụng (`nền tảng:package = phiên bản`, mỗi dòng một ứng dụng), người và ngày xuất bản, data và
-  settings (dạng JSON).
+  kiểm thử: các bước), hiện tham số của lệnh bên dưới mã, gạch đỏ chỗ sai kèm dòng và cột. Tên, id và mọi
+  tuỳ chọn khác cũng nằm trong mã này: **Rename** trong menu ⋯ của một mục bôi chọn sẵn tên để gõ lại.
+- **Bản sao của một mục.** **Export to a file…** trong menu ⋯ ghi một bộ hoặc một bài ra tệp `.bist` riêng, kèm các hàm
+  trợ giúp mà nó dùng: để sao lưu trước khi xoá, hoặc để đem sang kịch bản khác. **Import from a file…** đưa tệp đó trở lại
+  (hàm hoặc id trùng thì được đặt tên mới).
 - **Các unit `pre` / `after` của kịch bản** (chạy một lần trước hoặc sau mọi unit) không nằm trong cây mà nằm trong mã
   của kịch bản (`pre: [test('Đăng nhập', steps: [...])]`). Muốn thêm một unit vào đó, chọn **Add pre unit** hoặc **Add
   after unit** trong menu ⋯ của kịch bản.
@@ -226,7 +230,15 @@ Những gì có trong editor:
   `<id>.json` cho ứng dụng nạp (JSON có xuống dòng, điền `createDate`, `lastModify`). **Publish…** hỏi tên bạn, điền
   `publish`, `publishDate` rồi lưu.
 - Câu hỏi và xác nhận mở ngay trong trang (không dùng hộp thoại của trình duyệt), nên dùng được cả trong VS Code.
-- Tìm và thay, tìm trong cả dự án, hoàn tác và làm lại.
+- **Nhiều tệp.** **Open folder…** trong menu (hoặc kéo thư mục thả vào trang) mở kịch bản cùng các tệp mà nó dùng:
+  [Kịch bản gồm nhiều tệp](#44-kịch-bản-gồm-nhiều-tệp).
+- **Search** (Ctrl/Cmd + Shift + F) tìm chữ trong mọi tệp `.bist` của thư mục: tên, id, bước, chú thích. `Cc` phân biệt chữ
+  hoa chữ thường, `W` tìm nguyên từ, `.*` nhận biểu thức chính quy. Bấm vào một kết quả (hoặc nhấn Enter trong ô tìm để sang
+  kết quả kế tiếp) để mở bài chứa nó. Gõ vào ô **Replace** để xem trước từng chỗ sẽ đổi, rồi thay một kết quả, một tệp hoặc
+  tất cả (**Replace All**); `×` bỏ một kết quả ra, **Replace All** sẽ giữ nguyên chỗ đó. Khi bật `.*`, `$1` trong chữ mới là
+  nhóm đầu tiên tìm được. Editor cảnh báo trước khi một thay đổi làm tệp không đọc được, ví dụ đổi tên hàm ở chỗ định
+  nghĩa mà chưa đổi ở chỗ gọi. Undo lấy lại thay đổi ở mọi tệp; các tệp chỉ được ghi khi bấm **Save**.
+- Tìm và thay trong đoạn mã đang mở (Ctrl/Cmd + F), hoàn tác và làm lại.
 - Trợ lý AI (không bắt buộc) viết hoặc sửa bước giúp bạn. Trợ lý dùng được Gemini, OpenRouter, Claude, ChatGPT,
   Ollama, máy chủ bất kỳ tương thích OpenAI, hoặc WebLLM chạy ngay trong trình duyệt.
 - **Menu** có **New project…**, **Open project…**, **Save**, **Save as…** và **Save JSON for the app…**. Đặt tệp JSON vào
@@ -236,18 +248,22 @@ Những gì có trong editor:
 
 <img src="../images/bist-editor-suite.png" alt="BIST Editor khi chọn bộ Login: khung giữa chỉ hiện mã của bộ đó, suite('Login', id: 'login', pre: [nav('/login')], units: [ … ])" width="800">
 
+<img src="../images/bist-editor-search.png" alt="BIST Editor ở kiểu xem Search: thay Username bằng Email, mỗi kết quả hiện chữ cũ và chữ mới, bài chứa kết quả đang chọn được mở và bôi chọn đúng chỗ" width="800">
+
 <img src="../images/bist-editor-errors.png" alt="BIST Editor: một bài kiểm thử có ba chỗ sai gạch đỏ, danh sách lỗi kèm dòng bên dưới, và danh sách gợi ý khi đang gõ tên lệnh" width="800">
 
 **Trong VS Code.** Chạy `npm run vsix` trong `tools/editor` để đóng gói editor thành extension VS Code
 (`tools/editor/out/bist-editor-vscode-<phiên bản>.vsix`; cài bằng **Extensions → ⋯ → Install from VSIX…**). Khi đó tệp
 `.bist` mở bằng BIST Editor (cây và mã cạnh nhau, sáng hoặc tối theo VS Code); **Reopen Editor With… → Text Editor**
 hiện chữ thuần, tô màu như Dart. Tệp JSON kịch bản trong thư mục `bist/` mở bằng BIST Editor qua **Open With… → BIST
-Editor (JSON script)**. Mọi sửa đổi đi vào tài liệu của VS Code, nên hoàn tác, lưu và git vẫn như bình thường.
+Editor (JSON script)**. Mọi sửa đổi đi vào tài liệu của VS Code, nên hoàn tác, lưu và git vẫn như bình thường. Các tệp
+mà kịch bản dùng được đọc từ thư mục của nó; mở một tệp trong số đó thì có thẻ riêng. Đổi tên
+hoặc chuyển tệp `.bist`, thư mục trong Explorer của VS Code thì các dòng `import` trỏ tới nó được sửa theo.
 
-<img src="../images/bist-vscode.png" alt="VS Code mở demo.bist bằng BIST Editor, giao diện tối: cây, mã và thuộc tính cạnh nhau" width="800">
+<img src="../images/bist-vscode.png" alt="VS Code mở demo.bist bằng BIST Editor, giao diện tối: cây và mã cạnh nhau" width="800">
 
 **App máy tính (Windows, macOS).** `tools/editor/desktop` là BIST Editor thành một app riêng (Tauri 2; cùng trang
-editor, không cần mạng). Mỗi tệp một cửa sổ: **File → Open…**, **Save**, **Save As…** và **Save JSON for the App…** dùng
+editor, không cần mạng). Mỗi kịch bản một cửa sổ (tệp mà nó dùng mở ngay trong cửa sổ đó, Save ghi cả các tệp ấy): **File → Open…**, **Open Folder…**, **Save**, **Save As…** và **Save JSON for the App…** dùng
 hộp thoại chọn tệp của hệ điều hành và ghi thẳng vào tệp; tiêu đề cửa sổ có dấu ● khi còn thay đổi chưa lưu, đóng cửa
 sổ hoặc thoát app sẽ hỏi trước. Bấm đúp tệp `.bist` là mở bằng app; mở tệp thứ hai thì vào app đang chạy (thêm một
 cửa sổ); từ dòng lệnh, chạy chương trình kèm đường dẫn tệp (Windows: `"<thư mục cài>\BIST Editor.exe" a.bist`; macOS:
@@ -288,10 +304,24 @@ node <flutter_bist>/bin/bist.mjs --to-bist <tệp hoặc thư mục JSON> [thư 
 
 Lệnh kiểm mỗi tệp `.bist` xuất lại đúng JSON cũ, và không ghi đè tệp `.bist` đã có nếu không thêm `--force`.
 
+Sắp lại cách xuống dòng của tệp `.bist` như `dart format` (quy tắc ở mục 4.1; chú thích và JSON xuất ra giữ nguyên):
+
+```bash
+node <flutter_bist>/bin/bist.mjs --format <tệp hoặc thư mục> [tệp khác…]
+```
+
 Tệp `.ts` cần package typescript (một lần: `cd <flutter_bist>/tools/editor && npm install`). Với tệp `.ts`, lệnh còn tạo
 `tsconfig.json` trỏ tới `bin/bist.d.ts`, nhờ đó VS Code gợi ý được lệnh khi bạn gõ. Ví dụ:
 [`example/assets/bist/demo.bist`](../../example/assets/bist/demo.bist),
 [`example/scripts/demo.ts`](../../example/scripts/demo.ts).
+
+Ví dụ lớn hơn, gồm nhiều tệp, là [`example/bist/`](../../example/bist/editor.bist): dùng BIST để kiểm chính BIST Editor.
+Ứng dụng [`example/lib/bist_editor.dart`](../../example/lib/bist_editor.dart) mở trình soạn thảo trong một trang web và đặt
+một widget trong suốt lên từng nút, từng dòng, từng ô nhập, nhờ đó kịch bản tìm được chúng theo id. Trong `tools/editor`:
+
+- `npm run example` chuẩn bị ví dụ; sau đó chạy `flutter run -d chrome -t lib/bist_editor.dart` trong `example`;
+- `npm run test:ui` chạy mọi ca kiểm thử bằng Chrome không hiện cửa sổ rồi liệt kê ca bị lỗi (`--only <các id>`: chỉ chạy
+  một số ca, `--shots <thư mục>`: lưu ảnh từng bước lỗi). Lệnh này cần Flutter, Chrome và mạng.
 
 ### 4.3. Dart trong ứng dụng
 
@@ -302,6 +332,56 @@ parameter, `tap(id: 'login-submit')`), cùng với `BistScript(...)` và `BistSe
 - `script.printJson()` in ra JSON.
 - `Bist.instance.add(script)` nạp kịch bản thẳng vào ứng dụng. Một `BistSuite` thông thường vẫn dùng được ở đây: nó
   trở thành gốc của một kịch bản.
+
+### 4.4. Kịch bản gồm nhiều tệp
+
+Kịch bản dài thì nên tách mỗi tính năng một tệp cho dễ theo dõi. Tệp `.bist` dùng tệp khác bằng `import`:
+
+```dart
+// main.bist
+import 'chung.bist';                // lấy các hàm trợ giúp: dangNhap(…)
+import 'don_hang.bist' as donHang;  // như trên nhưng có tên đứng trước: donHang.moTab(…), và cả kịch bản: donHang.main()
+
+main() => script('Toàn bộ ứng dụng', id: 'main', units: [
+  test('Đăng nhập', id: 'login', steps: [dangNhap('a')]),
+  donHang.main(),
+]);
+```
+
+- `donHang.main()` đưa kịch bản trong `don_hang.bist` vào cây thành một bộ cùng tên, cùng id; `don_hang.bist` vẫn chạy
+  riêng được. Cài đặt của nó gộp vào cài đặt chung; cùng một cài đặt mà hai tệp viết khác nhau thì báo lỗi.
+- Đường dẫn tính từ thư mục của chính tệp đó: `'login/otp.bist'`, `'../chung.bist'`. Hai hàm trùng tên, các tệp dùng
+  vòng lẫn nhau, hoặc thiếu tệp đều báo lỗi kèm tên tệp, dòng và cột.
+- Tệp con có `appIds` thì kịch bản chung cũng phải ghi `appIds`.
+- `runTest('login')` tìm trong kịch bản của chính nó trước, rồi mới tới các kịch bản khác đã nạp. Một id nằm ở hai kịch
+  bản rời nhau thì có cảnh báo, vì ứng dụng chạy cái nạp trước.
+- Khi bài trong `pre` của tệp con bị lỗi, các bài sau nó ghi là Skipped, không phải Blocked.
+
+**Trong BIST Editor**, hãy mở cả thư mục (**Open folder…**; VS Code và app máy tính tự đọc thư mục). Cây hiện đủ cả kịch
+bản; phần nằm ở tệp khác có chữ xám kèm tên tệp. Chọn phần đó để sửa ngay tại đây, thay đổi được ghi vào đúng tệp của
+nó, hoặc bấm **Open …** phía trên mã để sang tệp đó. Giữ Cmd / Ctrl rồi bấm vào tên hàm, dòng `import` hoặc id trong
+`runTest('…')` thì tới đúng chỗ viết ra nó. Trong menu ⋯ của một mục, **Move to its own file…** tách mục ra tệp riêng,
+**Merge into the file that uses it** gộp trở lại. **Save** ghi mọi tệp đã đổi. Firefox và Safari không ghi được vào thư
+mục nên sẽ tải các tệp về.
+
+Nút **Folder** phía trên cây chuyển sang xem theo tệp: mỗi tệp có mấy bài, tệp nào chỉ chứa hàm, tệp nào chưa lưu. Bấm
+vào tệp hoặc bài để mở; menu ⋯ của tệp, thư mục có tạo tệp mới, đổi tên, chuyển (kéo thả vào thư mục cũng được) và xoá.
+Dòng `import` trỏ tới tệp vừa chuyển được sửa theo, id của kịch bản cũng vậy nếu đang trùng tên tệp; trước khi xoá, editor
+báo tệp nào còn dùng nó. Chưa bấm **Save** thì trên đĩa chưa đổi gì và vẫn hoàn tác được; app máy tính chuyển tệp bị xoá
+vào thùng rác. Trong VS Code thì dùng Explorer sẵn có.
+
+<img src="../images/bist-editor-folder.png" alt="BIST Editor ở kiểu xem Folder: thư mục login có reset.bist (1 test) và shared.bist (functions), demo.bist kèm các bài của nó, và mã của bài Missing fields" width="800">
+
+Bằng dòng lệnh:
+
+```bash
+node <flutter_bist>/bin/bist.mjs <thư mục kịch bản> <app>/assets/bist --entry main.bist   # một JSON: main.json
+node <flutter_bist>/bin/bist.mjs <thư mục kịch bản> <app>/assets/bist                     # mỗi tệp có main() một JSON
+node <flutter_bist>/bin/bist.mjs --split main.bist login login.bist                       # mục `login` → tệp riêng
+node <flutter_bist>/bin/bist.mjs --merge main.bist login.bist                             # gộp lại
+```
+
+Trong ứng dụng chỉ nạp kịch bản chung hoặc các tệp con, không nạp cả hai, vì các bài có cùng id.
 
 ## 5. Thói quen tốt
 

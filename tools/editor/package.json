@@ -8,6 +8,8 @@
     "check": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.build.json && node build.mjs --check",
     "zip": "node package.mjs",
     "test": "node --test test/*.test.mjs",
+    "example": "node test-ui.mjs --prepare",
+    "test:ui": "node test-ui.mjs",
     "vsix": "node vscode/build.mjs"
   },
   "devDependencies": {

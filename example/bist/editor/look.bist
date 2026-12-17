@@ -1,0 +1,44 @@
+import '../shared.bist';
+
+main() => script('Panels', id: 'look', locale: 'en', units: [
+  test('Light and dark', id: 'look.theme', steps: [
+    nav('/editor'),
+    tap(id: 'btnTheme'),
+    expect(id: 'state:theme', text: r'^(dark|light)$', match: TextMatch.regex),
+    getText('first', id: 'state:theme'),
+    tap(id: 'btnTheme'),
+    notExpect(id: 'state:theme', text: '{{first}}'),
+  ]),
+  test('Analysis: collapse and expand', id: 'look.analysis', steps: [
+    openOne(),
+    expect('No problems.'),
+    tap(id: 'btnAna'),
+    notExpect('No problems.'),
+    valid(),
+    tap(id: 'btnAna'),
+    expect('No problems.'),
+  ]),
+  test('A problem leads to its item', id: 'look.problem', steps: [
+    openOne(),
+    input(
+      "main() => script('One', id: 'one', units: [test('A', id: 'a', steps: [expect('A')]), test('B', id: 'b', steps: [tap('B')])]);",
+      id: 'code',
+    ),
+    analysis('0 errors · 2 warnings'),
+    tap(id: 'problem:2'),
+    expect(id: 'row:B', selected: true),
+  ]),
+  test('AI assistant: panel and settings (nothing is sent)', id: 'look.agent', steps: [
+    openOne(),
+    tap(id: 'btnAgent'),
+    expect(id: 'aiOk'),
+    input('my-model', id: 'aiModel'),
+    tap(id: 'aiCancel'),
+    notExpect(id: 'aiOk'),
+    tap(id: 'aiChip'),
+    notExpect(id: 'aiModel', value: 'my-model'),
+    tap(id: 'aiDlgX'),
+    tap(id: 'btnAgent'),
+    notExpect(id: 'aiInput'),
+  ]),
+]);

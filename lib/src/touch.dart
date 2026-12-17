@@ -61,7 +61,7 @@ class BistTouch {
   static void _event(PointerEvent e) => GestureBinding.instance.handlePointerEvent(e);
 
   /// Taps the center of [element]. Fails when it isn't shown or is covered.
-  static Future<String?> tap(Element element, {Duration hold = tapHold, String? name}) async {
+  static Future<String?> tap(Element element, {Duration hold = tapHold, Duration after = settle, String? name}) async {
     final label = name ?? element.widget.runtimeType.toString();
     final rect = rectOf(element);
     if (rect == null) return '$label >>> Not displayed';
@@ -72,7 +72,7 @@ class BistTouch {
     _event(PointerDownEvent(pointer: pointer, position: rect.center, viewId: viewId, timeStamp: _timeStamp, kind: PointerDeviceKind.touch));
     await _wait(hold);
     _event(PointerUpEvent(pointer: pointer, position: rect.center, viewId: viewId, timeStamp: _timeStamp, kind: PointerDeviceKind.touch));
-    await _wait(settle);
+    await _wait(after);
     return null;
   }
 
@@ -111,6 +111,10 @@ class BistTouch {
     await _wait(settle);
     return null;
   }
+
+  /// Two taps on the center of [element], the second within `kDoubleTapTimeout` (300 ms) – not after the usual [settle]
+  static Future<String?> doubleTap(Element element, {String? name}) async =>
+      await tap(element, after: const Duration(milliseconds: 100), name: name) ?? await tap(element, name: name);
 
   /// Long press on the center of [element]
   static Future<String?> longPress(Element element, {String? name}) => tap(element, hold: longPressHold, name: name);

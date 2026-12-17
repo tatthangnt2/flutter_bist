@@ -590,9 +590,11 @@ class Bist extends ChangeNotifier {
     return count;
   }
 
-  /// Node with [idOrNumber] (an id, or a number like `2.1.3` – numbers of the n-th root start with n)
-  BistUnit? find(String idOrNumber) {
-    for (final g in _scripts) {
+  /// Node with [idOrNumber] (an id, or a number like `2.1.3` – numbers of the n-th root start with n). Two scripts may hold
+  /// the same id (a script of its own file, and the main script it is part of): the script of [near] is searched first.
+  BistUnit? find(String idOrNumber, {BistUnit? near}) {
+    final own = near?.script;
+    for (final g in [?own, ..._scripts]) {
       final rs = g.findId(idOrNumber);
       if (rs != null) return rs;
     }

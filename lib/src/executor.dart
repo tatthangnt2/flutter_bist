@@ -432,7 +432,7 @@ class _BistExecutor {
     } else {
       try {
         if (step.cmd == 'runTest') {
-          error = await _runTest(step, template, label, depth);
+          error = await _runTest(owner, step, template, label, depth);
         } else if (step.cmd == 'loop' || step.cmd == 'loopWhile') {
           error = await _loop(owner, step, label, depth);
         } else {
@@ -506,9 +506,10 @@ class _BistExecutor {
     return false;
   }
 
-  /// [step] with its placeholders replaced, [template] as written (`runTest('login.{{data.account}}')`)
-  Future<String?> _runTest(BistAction step, BistAction template, String label, int depth) async {
-    final c = bist.find(step.script!);
+  /// [step] with its placeholders replaced, [template] as written (`runTest('login.{{data.account}}')`). The script of
+  /// [owner] is searched first, then the other ones.
+  Future<String?> _runTest(BistUnit owner, BistAction step, BistAction template, String label, int depth) async {
+    final c = bist.find(step.script!, near: owner);
     if (c == null) {
       final from = template.script == step.script ? '' : ' (from "${template.script}")';
       final left = kTestValuePattern.hasMatch(step.script!) ? ' – a placeholder has no value (data / run settings)' : '';
@@ -534,12 +535,8 @@ class _BistExecutor {
         if (e == null) return err;
         await _hideKeyboardIfCovering(e);
         final name = q.describe();
-        var rs = step.cmd == 'tapLong' ? await BistTouch.longPress(e, name: name) : await BistTouch.tap(e, name: name);
-        if (step.cmd == 'tapDouble' && rs == null) {
-          await BistTouch.wait(const Duration(milliseconds: 100));
-          rs = await BistTouch.tap(e, name: name);
-        }
-        return rs;
+        if (step.cmd == 'tapLong') return BistTouch.longPress(e, name: name);
+        return step.cmd == 'tapDouble' ? BistTouch.doubleTap(e, name: name) : BistTouch.tap(e, name: name);
 
       case 'hover':
         final (e, err) = await _find(q, timeout, hittable: true);

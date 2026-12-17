@@ -58,7 +58,7 @@ main() => script('Login', id: 'login', locale: 'en', appIds: {'android:com.examp
 
 Lưu thành tệp `.bist`, rồi chọn **Save JSON for the app…** để có tệp cho `assets/bist/` của ứng dụng (hoặc `node bin/bist.mjs <thư mục> <app>/assets/bist`), hoặc dùng **View JSON for the app** để sao chép JSON rồi dán vào ứng dụng (Bước 3).
 
-<img src="docs/images/bist-editor.png" alt="BIST Editor: cây bộ kiểm thử bên trái, mã .bist ở giữa (cả kịch bản khi chọn kịch bản), thuộc tính bên phải và phần phân tích bên dưới" width="800">
+<img src="docs/images/bist-editor.png" alt="BIST Editor: cây bộ kiểm thử bên trái, mã .bist bên phải (cả kịch bản khi chọn kịch bản) và phần phân tích bên dưới" width="800">
 
 ### Bước 3. Chạy trên ứng dụng
 
@@ -152,7 +152,7 @@ giúp AI Agent). BIST không thay unit test; BIST lo các luồng đầu cuối 
 | `bin/bist_mcp.dart` | MCP Bridge cho AI Agent (stdio → MCP Server của ứng dụng), kèm các công cụ `device_*` |
 | `skills/bist-mcp/` | Skill cho AI Agent: kiểm thử ứng dụng qua cầu nối |
 | `docs/` | Tài liệu (tiếng Anh); `docs/vi/` bản tiếng Việt; `docs/images/` ảnh chụp |
-| `example/` | Ứng dụng và kịch bản demo |
+| `example/` | Ứng dụng và kịch bản demo; `example/bist/` kiểm chính BIST Editor (`npm run test:ui` trong `tools/editor`) |
 
 ## Giấy phép
 

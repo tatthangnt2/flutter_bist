@@ -111,6 +111,25 @@ void main() {
       expect(stepLog(r, '1.1'), contains('→ case|Hanoi|review|An|2'));
     });
 
+    testWidgets('the same id in two scripts: runTest takes the one of its own script, else the first that has it', (tester) async {
+      await screen(tester);
+      BistScript script(String name, {bool login = true}) => BistScript(
+        id: 's${gid++}',
+        name: name,
+        units: [
+          if (login) BistCase(id: 'same.login', name: 'Login', steps: [b.log('login of $name')]),
+          BistCase(name: 'Main', steps: [b.runTest('same.login')]),
+        ],
+      );
+      final scripts = [script('first'), script('second'), script('third', login: false)];
+      scripts.forEach(Bist.instance.add);
+      for (final (i, from) in const [(0, 'first'), (1, 'second'), (2, 'first')]) {
+        final r = await run(tester, scripts[i].units.last);
+        expect(r.status, BistStatus.passed, reason: r.cases.map((x) => x.error).join());
+        expect(stepLog(r, i == 2 ? '1' : '2'), contains('login of $from'));
+      }
+    });
+
     testWidgets('PR 14: runTest picks the case by a run setting (login.{{data.account}}); no case → the id after replacing', (tester) async {
       await screen(tester);
       final main = BistCase(

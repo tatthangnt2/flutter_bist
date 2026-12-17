@@ -440,7 +440,46 @@ export interface BistIssue {
     from: number;
     to: number;
     message: string;
+    /** The problem is in this imported file (missing: in the text itself) – line / col / from / to are positions in it */
+    file?: string;
+    /** With [file]: the import of the text itself that leads to that file */
+    at?: {
+        line: number;
+        col: number;
+        from: number;
+        to: number;
+    };
 }
+/** Reads another .bist file: its path (`/` separators, from the same folder as [BistReadOptions.file]) → text, null = no such file */
+export type BistRead = (path: string) => string | null | undefined;
+/** Where a .bist text is and how to read the files it imports (without [read], `import 'x.bist';` is an error) */
+export interface BistReadOptions {
+    file?: string;
+    read?: BistRead;
+}
+/** `import 'x.bist' as loi;` */
+export interface BistImport {
+    /** Path of the file imported, resolved */
+    file: string;
+    as?: string;
+    from: number;
+    to: number;
+}
+/** One .bist file read together with the others */
+export interface BistSource {
+    /** Path of the file */
+    file: string;
+    text: string;
+    /** Every function this file can call: its own ([BistHelper.file] = the file itself or missing), imported ones, `loi.name` */
+    helpers: BistHelper[];
+    imports: BistImport[];
+    /** No main() */
+    library: boolean;
+}
+/** Path [target] written in the file [from] (`../chung.bist` in `a/b.bist` → `chung.bist`) */
+export declare function bistResolve(from: string, target: string): string;
+/** What to write in an import of the file [from] to reach [target] */
+export declare function bistRelative(from: string, target: string): string;
 interface SrcPos {
     line: number;
     col: number;
@@ -489,6 +528,14 @@ export interface BistHelper {
     body: Ast;
     pos: SrcPos;
     end: number;
+    /** The imported file it is declared in (missing: the text itself) */
+    file?: string;
+    /** Its name there (`loi.dangNhap` → `dangNhap`) */
+    decl?: string;
+    /** The functions its body can call (those of its own file) */
+    scope?: Map<string, BistHelper>;
+    /** `loi.main()`: the whole script of the other file as one unit */
+    main?: boolean;
 }
 /** Result of parseBist */
 export interface BistParsed {
@@ -500,11 +547,15 @@ export interface BistParsed {
     helpers: BistHelper[];
     /** No main(): a library of helper functions only – read and checked, but there is no script JSON to export */
     library?: boolean;
+    /** The imported files (also those they import), by path */
+    files?: Map<string, BistSource>;
+    /** Not errors, but worth a look (several files) */
+    warnings?: BistIssue[];
 }
 /** What to say about a file without main() */
 export declare const BIST_LIBRARY_NOTE = "No main() \u2013 a library of helper functions, nothing to export (write main() => script(\u2026); to make a script)";
-/** Reads a .bist file (Dart subset) into the script JSON – no code is run. */
-export declare function parseBist(src: string): BistParsed;
+/** Reads a .bist file (Dart subset) and the files it imports into the script JSON – no code is run. */
+export declare function parseBist(src: string, options?: BistReadOptions): BistParsed;
 /** Reads the code of one test(…) / suite(…) / sequence(…) (BIST Editor: the code of the selected item) with the file's [helpers] */
 export declare function parseBistUnit(src: string, helpers?: BistHelper[]): {
     json: Json | null;
@@ -512,6 +563,8 @@ export declare function parseBistUnit(src: string, helpers?: BistHelper[]): {
 };
 /** Where a unit of a .bist text is: [path] = [list key, index] pairs from the script (e.g. [['units', 0], ['units', 1]]) */
 export interface BistUnitPlace {
+    /** The imported file it is written in (missing: the text itself); the offsets are in that file */
+    file?: string;
     /** Offsets of its call test(…) / suite(…) / sequence(…) in the text */
     from: number;
     to: number;
@@ -523,23 +576,127 @@ export interface BistUnitPlace {
         from: number;
         to: number;
         ind: string;
+        file?: string;
     } | null;
+    /** It is the whole script of another file (`loi.main()`): [from]…[to] is all of that file, [via] is the call */
+    main?: boolean;
 }
-export declare function bistUnitAt(src: string, path: [string, number][]): BistUnitPlace | null;
+/** [parseBist], read once while the text and the files it imports stay the same (do not change the result) */
+export declare function bistParsed(src: string, options?: BistReadOptions): BistParsed;
+/** The imported file a parsed unit is written in (`loi.main()`: that file); undefined = the text itself */
+/** The file a unit is the whole script of (`bai.main()`), else undefined */
+export declare const bistUnitMain: (o: object) => string | undefined;
+export declare const bistFileOf: (o: object) => string | undefined;
+export declare function bistUnitAt(src: string, path: [string, number][], options?: BistReadOptions): BistUnitPlace | null;
 /**
  * The .bist text [src] changed to hold [json]: only the items whose own fields changed are written again (their lists of
  * steps / units that did not change keep their text, comments and helper calls); the rest of the file stays as it is.
  * null when that is not possible (the file has errors, an item made by a helper changed…) – then write the file with toBist.
+ * With imported files use [patchBistFiles]: here a change in one of them gives null.
  */
 export declare function patchBist(src: string, json: Json, options?: {
     helpers?: BistHelper[];
-}): string | null;
+} & BistReadOptions): string | null;
+/** Like [patchBist], each item written in the file it is in: the new text of [src] and of every imported file that changed */
+export declare function patchBistFiles(src: string, json: Json, options?: {
+    helpers?: BistHelper[];
+} & BistReadOptions): {
+    text: string;
+    files: Map<string, string>;
+} | null;
+/** New texts of the files changed by [splitBist] / [mergeBist]; '' = the text given. [notes]: what to look at afterwards */
+export type BistRefactor = {
+    files: Map<string, string>;
+    notes: string[];
+} | {
+    error: string;
+};
+/**
+ * Moves the unit at [path] to the new file [target] (path like [options.file]): that file gets its own script(…) with the
+ * functions and imports the unit needs, and the unit becomes `<name>.main()` here. The script stays the same.
+ */
+export declare function splitBist(src: string, path: [string, number][], target: string, options?: BistReadOptions): BistRefactor;
+/** Writes the unit at [path], `<name>.main()` of another file, into the file that calls it. That other file is not deleted. */
+export declare function mergeBist(src: string, path: [string, number][], options?: BistReadOptions): BistRefactor;
+/** The files that import [target] ([files]: path → text) */
+export declare function bistImporters(files: Map<string, string>, target: string): string[];
+/**
+ * Renames / moves files ([moves]: old path → new path): the imports that lead to them and their own imports are corrected.
+ * A script whose id is its file name gets the new name as id (the app needs them to be the same), also in runTest('…').
+ * [files]: path → text of every file of the folder. Returns the texts that change, by new path.
+ */
+export declare function moveBist(files: Map<string, string>, moves: Map<string, string>): {
+    files: Map<string, string>;
+    notes: string[];
+} | {
+    error: string;
+};
+/** How to search: [case] = match case, [word] = whole words (of any language), [regex] = the query is a regular expression */
+export interface BistFindOptions {
+    case?: boolean;
+    word?: boolean;
+    regex?: boolean;
+    limit?: number;
+}
+/** A place found: [file], [line] and [col] (from 1), [from] / [to] in the text of the file, [text] = the whole line; [with]: what replaces it */
+export interface BistHit {
+    file: string;
+    line: number;
+    col: number;
+    from: number;
+    to: number;
+    text: string;
+    with?: string;
+}
+/**
+ * Finds [query] in the files ([files]: path → text), line by line. [replace]: every hit also says what would replace it
+ * (with [regex]: `$1`, `$&`, `$<name>` are the parts found). [more]: there are more than [limit] hits.
+ */
+export declare function findBist(files: Map<string, string>, query: string, options?: BistFindOptions, replace?: string): {
+    hits: BistHit[];
+    more: boolean;
+} | {
+    error: string;
+};
+/**
+ * Puts `with` of every hit in its place. [files]: the texts that change. [broken]: files that could be read before and can't
+ * be read after it, with their first problem (a quote in a text, a function that another file still calls by its old name…).
+ */
+export declare function replaceBist(files: Map<string, string>, hits: BistHit[]): {
+    files: Map<string, string>;
+    broken: {
+        file: string;
+        issue: BistIssue;
+    }[];
+};
+/**
+ * The unit at [path] as a .bist file of its own that needs no other file (a backup, or to use in another script). Functions
+ * of the same file go with it; what comes from other files is written out ([expanded]).
+ */
+export declare function exportBist(src: string, path: [string, number][], options?: BistReadOptions): {
+    text: string;
+    expanded: boolean;
+} | {
+    error: string;
+};
+/**
+ * Puts the script of the file [text] (.bist, or the JSON of the app) into the list `units` of the item at [parent], at [index].
+ * Its functions and settings come along. Ids that are already used get a number. [path]: where the new item is.
+ */
+export declare function importBist(src: string, parent: [string, number][], index: number, text: string, options?: BistReadOptions): {
+    files: Map<string, string>;
+    notes: string[];
+    path: [string, number][];
+} | {
+    error: string;
+};
 /** Position (line, column, offsets) in the .bist text of each unit / step of the last parse – for jumping from the tree to the code */
 export declare function bistPosition(o: object): {
     line: number;
     col: number;
     from: number;
     to: number;
+    file?: string;
 } | null;
 /**
  * Reads the code of one item in BIST Editor: `pre: [ … ], steps: [ … ], after: [ … ]` ([sections] = the allowed names and
@@ -549,6 +706,12 @@ export declare function parseBistSections(src: string, sections: Record<string, 
     values: Record<string, Json[]> | null;
     issues: BistIssue[];
 };
+/**
+ * Formats .bist code (a whole file or one item) and keeps its comments, imports and calls. As in Dart: a comma after the last
+ * parameter / item puts each one on its own line; without it they stay on one line while it fits in 110 columns.
+ * Text that can't be read (a string or bracket not closed) is returned as it is.
+ */
+export declare function formatBist(src: string): string;
 /** A Dart string literal: raw r'…' for regular expressions / backslashes, $ escaped */
 export declare function dartString(s: string): string;
 /** Options of toBist */

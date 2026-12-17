@@ -2,10 +2,38 @@
 
 ## Unreleased
 
+- **Scripts made of several `.bist` files**: `import 'x.bist';` takes the helper functions of a file, `import 'x.bist' as
+  x;` also its script (`x.main()` in `units:`). Problems are reported with the file, line and column. BIST Editor opens
+  the whole folder, shows which file each item is in, writes a change into that file, goes to a declaration with Cmd /
+  Ctrl + click, and splits / merges files; the same on the command line: `--entry`, `--split`, `--merge`. The VS Code
+  extension and the desktop app read the files of the folder.
+- **BIST Editor, Folder view**: the files of the open folder with their tests; new, rename, move (also by dragging), delete.
+  The imports that lead to a moved file are corrected, and Undo takes it back until Save. In VS Code, renaming a `.bist`
+  file in the Explorer corrects the imports. The desktop app has **Open Folder…**.
+- **BIST Editor, Search view** (Ctrl/Cmd + Shift + F, it replaces the search dialog): find and replace in every file of the
+  folder, with match case, whole words (Vietnamese letters too) and regular expressions; a preview of each change, a warning
+  when a file could no longer be read, and one Undo for all files.
+- **BIST Editor, export / import of one suite or test** to a `.bist` file of its own, with the functions it uses.
+- **Example: BIST tests BIST Editor** (`example/bist/`, several files; `npm run test:ui` in `tools/editor` runs it). Fixed
+  with it:
+  - moving an item out of / into a suite, duplicating it, or importing it under new ids lost its comments;
+  - leaving an item whose code had a mistake threw the typed code away: the editor asks first, and moving, duplicating or
+    adding waits until it is fixed;
+  - a click on the open item itself, or on its … button, threw away code with a mistake too;
+  - **Fold pre / steps / after** did nothing when `steps: [` is at the end of the line, as Format writes it; Esc closed the
+    find bar only from its text fields;
+  - Save wrote over a file another program had changed meanwhile: it asks first;
+  - Undo was greyed for a moment after a change, and ● stayed after Undo back to the saved text of a single file;
+  - a file that can't be read showed an extra "units needs at least 1 item"; Ctrl/Cmd + F did nothing with the focus in the
+    tree; Ctrl/Cmd + / put `//` at the start of the line instead of in front of the code.
+- **`tapDouble` really double-taps**: the second tap came after Flutter's limit (300 ms), so `onDoubleTap` was never called.
+- **BIST Editor: no Properties panel any more**; name, id and options are in the code. The AI assistant has its own button.
+- **Format** lays out `.bist` like `dart format`: a comma after the last item keeps one item per line, without it lines
+  are joined while they fit; comments stay. On the command line: `bin/bist.mjs --format <file or folder>`.
+- `runTest(id)` looks in the running script first, then in the other loaded scripts (it took the first script loaded).
 - **Script files in short Dart (`<id>.bist`)**: only command calls (main value first, then named options), text, raw
   text, numbers, lists, comments and one-line helpers `f(a, b) => …;`; no variables, loops or `if`. The root is
-  `main() => script(...)`; a file without `main()` is a library of helpers only (read and checked, nothing exported –
-  ready for `import` later). BIST Editor and `bin/bist.mjs` read it with their own reader (no `eval`), check every command,
+  `main() => script(...)`; a file without `main()` is a library of helpers only (read and checked, nothing exported). BIST Editor and `bin/bist.mjs` read it with their own reader (no `eval`), check every command,
   option name and value type with `line:column`, and turn it into the same JSON (`schema: 5`) the app loads; the app
   still reads `.json` (`scriptAssets` skips `.bist` files that are code, old `.bist` files holding JSON still load).
   Example: `example/assets/bist/demo.bist` (exports exactly `demo.json`).

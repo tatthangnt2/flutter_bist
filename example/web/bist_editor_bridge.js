@@ -1,0 +1,243 @@
+// Lets BIST drive BIST Editor (an HTML page) from a Flutter page: lib/bist_editor.dart.
+// The editor runs in an iframe. `snapshot()` lists what a user can see and reach in it (buttons, inputs, rows, texts, with their
+// place on the page); `act()` clicks or types there with real DOM events. Files are kept in memory: nothing is read from or
+// written to the computer.
+(() => {
+  // ── The disk the file dialogs of the editor show ──
+  const FILES = {
+    'app/main.bist': `import 'shared.bist';
+import 'login/login.bist' as login;
+
+// The whole app
+main() => script('Shop', id: 'main', locale: 'en', units: [
+  login.main(),
+  sequence('Orders', id: 'orders', units: [
+    test('Open orders', id: 'orders.open', steps: [signIn('alice'), tap('Orders')]),
+    test('Add an order', id: 'orders.add', steps: [
+      tap(icon: 'add'), // the round button
+      expect('Order 3'),
+    ]),
+  ]),
+  test('Sign out', id: 'out', steps: [tap('Sign out')]),
+]);
+`,
+    'app/shared.bist': `// Steps other scripts use
+signIn(user) => [
+  input(user, id: 'user'),
+  tap('Sign in'),
+];
+`,
+    'app/login/login.bist': `import '../shared.bist';
+
+main() => script('Login', id: 'login', locale: 'en', units: [
+  test('Right password', id: 'login.ok', steps: [signIn('alice'), expect('Orders')]),
+  test('Wrong password', id: 'login.bad', steps: [signIn('bob'), expect('Wrong password')]),
+]);
+`,
+    'one.bist': `// One file
+main() => script('One', id: 'one', locale: 'en', units: [
+  suite('Login', id: 'login', units: [
+    test('First', id: 'one.1', steps: [
+      tap('Save'), // keep me
+      expect('Saved'),
+    ]),
+    test('Second', id: 'one.2', steps: [tap('Cancel')]),
+  ]),
+  test('Third', id: 'one.3', steps: [tap('Close')]),
+]);
+`,
+    'windows.bist': "main() => script('Win', id: 'windows', locale: 'en', units: [\r\n  test('A', id: 'w.1', steps: [tap('A')]),\r\n]);\r\n",
+    'broken.bist': "main() => script('Broken', id: 'broken', locale: 'en', units: [\n  test('A', id: 'b.1', steps: [tapp('A')]),\n]);\n",
+    'functions.bist': "open() => [nav('/')];\n",
+    'old.json': '{"schema":5,"type":"script","id":"old","name":"Old","locale":"en","units":[{"type":"case","id":"old.1","name":"Old test","steps":[{"cmd":"tap","text":"Go"}]}]}',
+    'piece.bist': "main() => script('Piece', id: 'piece', locale: 'en', units: [\n  test('Imported', id: 'one.1', steps: [tap('Imported button')]),\n]);\n",
+  };
+  let disk = new Map(), queue = [], clip = '';
+
+  const err = (name) => new DOMException(name, name);
+  const fileHandle = (path) => ({
+    kind: 'file',
+    name: path.split('/').pop(),
+    getFile: async () => { if (!disk.has(path)) throw err('NotFoundError'); return new File([disk.get(path)], path.split('/').pop()); },
+    createWritable: async () => { let t = ''; return { write: async (x) => { t += x; }, close: async () => { disk.set(path, t); } }; },
+    requestPermission: async () => 'granted',
+    queryPermission: async () => 'granted',
+  });
+  const dirHandle = (dir) => {
+    const under = () => [...disk.keys()].filter((p) => p.startsWith(dir + '/')).map((p) => p.slice(dir.length + 1));
+    return {
+      kind: 'directory',
+      name: dir.split('/').pop(),
+      async *entries() {
+        for (const n of new Set(under().map((p) => p.split('/')[0]))) yield [n, disk.has(`${dir}/${n}`) ? fileHandle(`${dir}/${n}`) : dirHandle(`${dir}/${n}`)];
+      },
+      getFileHandle: async (n, o) => { if (!disk.has(`${dir}/${n}`)) { if (!o?.create) throw err('NotFoundError'); disk.set(`${dir}/${n}`, ''); } return fileHandle(`${dir}/${n}`); },
+      getDirectoryHandle: async (n, o) => { if (!o?.create && !under().some((p) => p.startsWith(n + '/'))) throw err('NotFoundError'); return dirHandle(`${dir}/${n}`); },
+      removeEntry: async (n) => {
+        if (disk.delete(`${dir}/${n}`)) return;
+        throw err(under().some((p) => p.startsWith(n + '/')) ? 'InvalidModificationError' : 'NotFoundError');
+      },
+    };
+  };
+  /** The file the next dialog picks (`pickFile` step); '' = the user pressed Cancel */
+  const picked = (otherwise) => { const f = queue.length ? queue.shift() : otherwise; if (!f) throw err('AbortError'); return f; };
+
+  // ── The page ──
+  let frame = null, box = null, focused = null; // focused: the last element of the editor that had the focus
+  const win = () => frame?.contentWindow, doc = () => frame?.contentDocument, editor = () => win()?.bistEditor;
+
+  function install(w) {
+    w.showDirectoryPicker = async () => dirHandle(picked('app'));
+    w.showOpenFilePicker = async () => [fileHandle(picked('one.bist'))];
+    w.showSaveFilePicker = async (o) => fileHandle(picked(`saved/${o.suggestedName}`));
+    // <input type="file">: the next file of the queue, or nothing
+    const click = w.HTMLInputElement.prototype.click;
+    w.HTMLInputElement.prototype.click = function () {
+      if (this.type !== 'file') return click.call(this);
+      const p = queue.shift();
+      if (!p) return;
+      const t = new w.DataTransfer(); t.items.add(new w.File([disk.get(p)], p.split('/').pop()));
+      this.files = t.files; this.dispatchEvent(new w.Event('change'));
+    };
+    Object.defineProperty(w.navigator, 'clipboard', { value: { writeText: async (t) => { clip = t; }, readText: async () => clip } });
+  }
+  /** Opens the editor as on a first visit */
+  async function reset() {
+    disk = new Map(Object.entries(FILES)); queue = []; clip = '';
+    for (const k of Object.keys(localStorage)) if (k.startsWith('bist-')) localStorage.removeItem(k);
+    frame?.remove();
+    frame = document.createElement('iframe');
+    frame.src = 'editor.html'; frame.style.cssText = 'border:0;width:100%;height:100%';
+    const ready = new Promise((ok) => { frame.onload = ok; });
+    box.append(frame); await ready;
+    for (let i = 0; i < 100 && !editor(); i++) await new Promise((r) => setTimeout(r, 50));
+    if (!editor()) throw new Error('The editor did not start: is web/editor.html there (npm run example)? Is there internet?');
+    install(win());
+    focused = null; doc().addEventListener('focusin', (e) => { focused = e.target; });
+    // Buttons shown under the mouse only: a script has no mouse
+    const css = doc().createElement('style'); css.textContent = '#sList .ibtn { display: inline-flex !important; }'; doc().head.append(css);
+  }
+
+  // ── What is on screen ──
+  const BUTTONS = 'button, a[id], #tree li, #sList li, #anaList li, .CodeMirror-hint, .tw.open, #tree .tw';
+  const INPUTS = 'input[type=text], input[type=password], #aiInput, select';
+  const TEXTS = ['projName', 'nodeName', 'sCount', 'anaSum', 'findCount', 'sig', 'noNode', 'sideEmpty', 'askMsg', 'jsonText', 'jsonSize', 'hintDoc', 'tip', 'toast', 'sCount', 'aiSrcTitle'];
+  const squash = (s) => (s ?? '').replace(/\s+/g, ' ').trim();
+
+  /** Every element with its name for scripts; the same list for [snapshot] and [act] */
+  function scan() {
+    const d = doc(), out = [];
+    if (!d?.body || !editor()) return out;
+    const top = [...d.querySelectorAll('dialog[open]')].pop() ?? d.body;
+    const seen = new Map();
+    const add = (el, id, kind, o = {}) => {
+      const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      if (r.width < 2 || r.height < 2) return;
+      // Covered or scrolled away: a user can't reach it. A text (toast) lets clicks through
+      const hit = d.elementFromPoint(x, y);
+      if (kind !== 'text' && !(hit && (el === hit || el.contains(hit) || hit.contains(el)))) return;
+      const n = seen.get(id) ?? 0; seen.set(id, n + 1);
+      out.push({ el, id: n ? `${id}~${n + 1}` : id, kind, x: r.left, y: r.top, w: r.width, h: r.height, enabled: !el.disabled, selected: el.classList.contains('on'), texts: [], ...o });
+    };
+    for (const el of top.querySelectorAll(BUTTONS)) {
+      const li = el.closest('li'), name = li && (li.querySelector('.nm')?.textContent ?? '');
+      const full = squash(el.textContent), texts = [...new Set([full, el.title].filter(Boolean))];
+      if (el.matches('#tree li, #sList li.sh')) add(el, `row:${name}`, 'button', { texts: [...new Set([name, ...texts])] });
+      else if (el.matches('#sList li.sr')) add(el, `hit:${el.hit.file.split('/').pop()}:${el.hit.line}`, 'button', { texts });
+      else if (el.matches('#anaList li')) add(el, `problem:${[...li.parentNode.children].indexOf(li) + 1}`, 'button', { texts: [...new Set([squash(li.lastElementChild.textContent), ...texts])] });
+      else if (el.matches('.CodeMirror-hint')) add(el, `hint:${el.children[1]?.textContent}`, 'button', { texts: [el.children[1]?.textContent, ...texts], selected: el.classList.contains('CodeMirror-hint-active') });
+      else if (el.matches('.tw')) { if (el.firstChild && el.closest('#tree')) add(el, `fold:${name}`, 'button', { texts: [], selected: el.classList.contains('open') }); }
+      else if (li && li.classList.contains('sr')) add(el, `${el.title === 'Replace' || el.title.startsWith('Delete') ? 'replace' : 'drop'}:${li.hit.file.split('/').pop()}:${li.hit.line}`, 'button', { texts });
+      else if (li && li.classList.contains('sh')) add(el, `${el.title.startsWith('Replace') ? 'replace' : 'drop'}:${name}`, 'button', { texts });
+      else if (li && el.matches('.more')) add(el, `more:${name}`, 'button', { texts });
+      else if (el.closest('#menu')) add(el, `menu:${el.children[1].textContent}`, 'button', { texts: [el.children[1].textContent] });
+      else add(el, el.id || `button:${full || el.title}`, 'button', { texts });
+    }
+    for (const el of top.querySelectorAll(INPUTS)) add(el, el.id, 'input', { value: el.value, hint: el.placeholder ?? '', focused: d.activeElement === el });
+    const cm = d.querySelector('.CodeMirror');
+    if (cm && top === d.body && cm.CodeMirror.getOption('readOnly') !== 'nocursor') {
+      add(cm, 'code', 'code', { value: cm.CodeMirror.getValue(), enabled: !cm.CodeMirror.getOption('readOnly'), focused: cm.CodeMirror.hasFocus() || d.activeElement === cm.CodeMirror.getInputField() });
+    }
+    for (const id of TEXTS) {
+      const el = top.querySelector('#' + id);
+      if (el && el.textContent && !(id === 'toast' && !el.classList.contains('on'))) add(el, id, 'text', { texts: [squash(el.textContent)] });
+    }
+    // Later = on top: the code is under everything, an open menu or the suggestions are over everything
+    const rank = (i) => (i.id === 'code' ? 0 : /^(menu|hint):/.test(i.id) ? 2 : 1);
+    return out.sort((a, b) => rank(a) - rank(b));
+  }
+  function snapshot() {
+    const d = doc(), cm = d?.querySelector('.CodeMirror')?.CodeMirror, c = cm?.getCursor();
+    return JSON.stringify({
+      items: scan().map(({ el, ...o }) => o),
+      state: {
+        title: d?.title ?? '', theme: d?.documentElement?.dataset.theme ?? 'system', selection: cm?.getSelection() ?? '', cursor: c ? `${c.line + 1}:${c.ch + 1}` : '',
+        marks: String(d?.querySelectorAll('.cm-err-mark').length ?? 0), folded: String(cm?.getAllMarks().filter((m) => m.__isFold).length ?? 0), clipboard: clip,
+      },
+      // ␍ shows a Windows line ending
+      disk: Object.fromEntries([...disk].sort().map(([p, t]) => [p, t.replace(/\r/g, '␍')])),
+    });
+  }
+
+  // ── Acting like a user ──
+  const isMac = /Mac/.test(navigator.platform);
+  let last = { id: '', at: 0 };
+  function act(id, kind, value) {
+    const it = scan().find((x) => x.id === id), d = doc(), w = win();
+    if (!it) return;
+    const { el } = it;
+    if (kind === 'set') {
+      if (id === 'code') { const cm = el.CodeMirror; cm.focus(); cm.setValue(value); return; }
+      el.focus(); el.value = value;
+      el.dispatchEvent(new w.Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
+      return;
+    }
+    const at = { bubbles: true, cancelable: true, view: w, clientX: it.x + it.w / 2, clientY: it.y + it.h / 2 };
+    // The innermost element at that point gets the event, as with a mouse
+    const hit = el.contains(d.elementFromPoint(at.clientX, at.clientY)) ? d.elementFromPoint(at.clientX, at.clientY) : el;
+    const send = (type, o = {}) => hit.dispatchEvent(new w.MouseEvent(type, { ...at, ...o }));
+    if (kind === 'menu') { send('mousedown', { button: 2 }); send('contextmenu', { button: 2 }); return; }
+    if (id === 'code') { el.CodeMirror.focus(); return; }
+    send('mousedown');
+    const f = el.closest('button, input, select, textarea, [tabindex]'); (f ?? d.body).focus?.();
+    send('mouseup'); send('click');
+    if (last.id === id && Date.now() - last.at < 300) send('dblclick');
+    last = { id, at: Date.now() };
+  }
+  /** `Ctrl+Shift+F` (⌘ on a Mac), `F2`, `Enter`… where the focus is */
+  function key(combo) {
+    const d = doc(), w = win(), parts = combo.split('+'), k = parts.pop(), ctrl = parts.includes('Ctrl');
+    const codes = { Enter: 13, Esc: 27, Delete: 46, Up: 38, Down: 40, Left: 37, Right: 39, Space: 32, Tab: 9, '/': 191 };
+    const names = { Esc: 'Escape', Up: 'ArrowUp', Down: 'ArrowDown', Left: 'ArrowLeft', Right: 'ArrowRight', Space: ' ' };
+    const keyCode = codes[k] ?? (/^F\d+$/.test(k) ? 111 + +k.slice(1) : k.charCodeAt(0));
+    const o = { key: names[k] ?? (k.length === 1 && !parts.includes('Shift') ? k.toLowerCase() : k), keyCode, which: keyCode, ctrlKey: ctrl && !isMac, metaKey: ctrl && isMac, shiftKey: parts.includes('Shift'), altKey: parts.includes('Alt'), bubbles: true, cancelable: true };
+    const at = d.activeElement && d.activeElement !== d.body ? d.activeElement : focused?.isConnected ? focused : d.body;
+    const go = at.dispatchEvent(new w.KeyboardEvent('keydown', o));
+    at.dispatchEvent(new w.KeyboardEvent('keyup', o));
+    // What the browser itself does with a key no one handled
+    if (go && k === 'Esc') { const dlg = d.querySelector('dialog[open]'); if (dlg) dlg.close(); }
+    if (go && k === 'Enter' && at.tagName === 'BUTTON') at.click();
+  }
+  /** Types [text] at the cursor, letter by letter (suggestions open as they do for a user) */
+  async function type(text) {
+    const d = doc(), at = focused?.isConnected ? focused : d.activeElement;
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    // The Flutter field has the focus: give it back, then let the code editor empty its hidden field (20 ms after a focus)
+    await wait(100); win().focus(); at?.focus?.(); await wait(100);
+    for (const c of text) { d.execCommand('insertText', false, c); await new Promise((r) => setTimeout(r, 25)); }
+  }
+  /** Puts the cursor after the first [text] in the code */
+  function cursor(text) {
+    const cm = doc().querySelector('.CodeMirror').CodeMirror, i = cm.getValue().indexOf(text);
+    if (i < 0) throw new Error(`"${text}" is not in the code`);
+    cm.focus(); cm.setCursor(cm.posFromIndex(i + text.length));
+  }
+
+  window.bistBridge = {
+    attach: (el) => { box = el; },
+    reset, snapshot, act, key, type, cursor,
+    pick: (p) => { if (p && p !== 'app' && !p.includes('/') && !disk.has(p)) throw new Error(`No file ${p} on the test disk`); queue.push(p); },
+    left: () => { const n = queue.length; queue = []; return n; },
+    write: (p, t) => disk.set(p, t),
+  };
+})();

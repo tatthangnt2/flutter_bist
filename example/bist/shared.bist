@@ -1,0 +1,16 @@
+// Steps every file uses. `id:` is the name lib/bist_editor.dart gives an element of the editor:
+// the id in the page (btnPlus), row:<name> / more:<name> / fold:<name> in the tree, menu:<label>, hit:<file>:<line>…
+
+// The editor as on a first visit, then a file or the folder `app` of the test disk
+openFile(url) => [nav('/editor'), pickFile(url), tap(id: 'wOpen')];
+openOne() => [nav('/editor'), tap(id: 'wOpen'), expect(id: 'projName', text: 'One')];
+openApp() => [nav('/editor'), tap(id: 'wFolder'), expect(id: 'projName', text: 'Shop')];
+
+code(words) => [expect(id: 'code', value: words, match: TextMatch.contains)];
+noCode(words) => [notExpect(id: 'code', value: words, match: TextMatch.contains)];
+message(words) => [expect(id: 'askMsg', text: words, match: TextMatch.contains)];
+toastSays(words) => [expect(id: 'toast', text: words, match: TextMatch.contains)];
+analysis(words) => [expect(id: 'anaSum', text: words, match: TextMatch.contains)];
+valid() => [expect(id: 'anaSum', text: 'Valid – ready for the app')];
+unsaved() => [expect(id: 'state:title', text: '●', match: TextMatch.contains)];
+saved() => [notExpect(id: 'state:title', text: '●', match: TextMatch.contains)];

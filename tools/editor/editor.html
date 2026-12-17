@@ -13,7 +13,7 @@
     BistSequence, schema 4; .bist holding JSON) are converted when opened (bist.ts `migrate`).
   - Left: project tree (name, id). Center: the code – the whole file when the script (root) is selected, else the text of
     the selected item's own call in the file (`suite('Login', …)`, comments and helper calls kept); editing it replaces only
-    that text. Right: properties (they rewrite only that item). Bottom: Analysis (errors, warnings).
+    that text. Right (browser only): the AI assistant. Bottom: Analysis (errors, warnings).
   - Inside VS Code (tools/editor/vscode) the page talks to the extension: it gets the file text, sends the edited text back.
   The bist.ts library is embedded below as JavaScript (source in tools/editor; run `npm run build` there after editing bist.ts or this file).
 -->
@@ -48,7 +48,7 @@
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   html, body { height: 100%; }
-  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); display: grid; grid-template-columns: var(--side-w, 300px) minmax(0, 1fr); overflow: hidden; }
+  body { margin: 0; padding: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); display: grid; grid-template-columns: var(--side-w, 300px) minmax(0, 1fr); overflow: hidden; }
   svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
   button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
   .ibtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 30px; min-width: 30px; padding: 0 8px; border-radius: 8px; color: var(--muted); }
@@ -66,7 +66,19 @@
   #brand .ibtn svg { width: 14px; height: 14px; }
   #brand { gap: 2px; }
   #brand .sp { flex: 1; }
+  #views { display: flex; gap: 2px; margin: 0 10px 4px; padding: 2px; border-radius: 9px; background: var(--hover); flex: none; }
+  #views button { flex: 1; height: 26px; border-radius: 7px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+  #views button.on { background: var(--bg); color: var(--text); box-shadow: 0 1px 2px rgb(0 0 0 / .12); }
+  #tree li.at { box-shadow: inset 0 0 0 1px var(--faint); }
+  #tree li.gone .nm { text-decoration: line-through; color: var(--faint); }
+  #tree li.file .nm, #tree li.dir .nm { font-weight: 500; }
+  #tree li .ic svg { width: 14px; height: 14px; color: var(--faint); display: block; }
+  #tree .note { flex: none; font-size: 11px; color: var(--faint); }
+  #tree .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; margin-left: 2px; }
+  #tree li.drop-in { background: color-mix(in srgb, var(--link) 18%, transparent); }
+  #dragTag { position: fixed; z-index: 99; pointer-events: none; padding: 3px 9px; border-radius: 7px; background: var(--text); color: var(--bg); font-size: 12.5px; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #tree { list-style: none; margin: 0; padding: 4px 8px 16px; overflow: auto; flex: 1; outline: none; }
+  #tree[hidden] { display: none; }
   #tree li { position: relative; display: flex; align-items: center; gap: 4px; height: 32px; padding-right: 4px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
   #tree li:hover { background: var(--hover); }
   #tree li.on { background: var(--sel); }
@@ -81,6 +93,9 @@
   #tree .fill { flex: 1; }
   #tree li.root .nm { font-weight: 700; }
   #tree li.grp .nm { font-weight: 500; }
+  #tree li.ext .nm, #tree li.ext .num { color: var(--muted); }
+  #tree .infile { flex: none; font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; }
+  #btnOpenIn { flex: none; white-space: nowrap; }
   /* Item with errors: whole row red; suite containing such an item: red dot */
   #tree li.err .nm, #tree li.err .num, #tree li.err .id, #tree li.err .badge { color: var(--err); }
   #tree .errdot { width: 6px; height: 6px; border-radius: 50%; background: var(--err); flex: none; margin-left: 2px; }
@@ -139,14 +154,10 @@
   .btn.primary { background: var(--text); border-color: var(--text); color: var(--bg); }
   .btn.primary:hover { opacity: .9; background: var(--text); }
 
-  /* Properties */
+  /* Right panel: the AI assistant (browser only) */
   #props { position: relative; border-left: 1px solid var(--line); overflow: auto; min-height: 0; }
   #props h3 { margin: 0; padding: 14px 16px 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
   #props { display: flex; flex-direction: column; }
-  .ptabs { display: flex; gap: 2px; padding: 8px 10px 0; border-bottom: 1px solid var(--line); flex: none; }
-  .ptabs button { padding: 6px 10px; border-radius: 8px 8px 0 0; font-size: 13px; font-weight: 600; color: var(--muted); border-bottom: 2px solid transparent; }
-  .ptabs button.on { color: var(--text); border-bottom-color: var(--accent); }
-  #propForm { overflow: auto; flex: 1; min-height: 0; }
   /* Agent */
   #agent { display: flex; flex-direction: column; flex: 1; min-height: 0; }
   #agent[hidden] { display: none !important; }
@@ -226,17 +237,6 @@
   .afile button svg { width: 11px; height: 11px; }
   .afile img { width: 18px; height: 18px; object-fit: cover; border-radius: 3px; }
   #aiMsgs li.user .afiles { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; white-space: normal; }
-  #propForm { padding: 4px 16px 16px; display: grid; gap: 12px; align-content: start; }
-  #propForm label { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); }
-  #propForm label.chk { display: flex; gap: 8px; align-items: center; color: var(--text); font-size: 13.5px; }
-  #propForm input[type=text], #propForm select, #propForm textarea { font: 13.5px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--input-bg); color: var(--text); width: 100%; }
-  #propForm textarea { resize: vertical; min-height: 54px; }
-  #propForm input:focus, #propForm select:focus, #propForm textarea:focus { outline: none; border-color: var(--faint); box-shadow: 0 0 0 3px color-mix(in srgb, var(--faint) 25%, transparent); }
-  #propForm ::placeholder { color: var(--faint); opacity: .8; }
-  #propForm .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  #propForm .bad-input { border-color: var(--err) !important; }
-  #propForm .field-err { color: var(--err); font-size: 11.5px; }
-  #propInfo { font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 10px; }
 
   /* Analysis */
   #analysis { position: relative; border-top: 1px solid var(--line); display: flex; flex-direction: column; height: var(--ana-h, 190px); min-height: 0; }
@@ -290,7 +290,7 @@
   dialog.ask .foot { display: flex; justify-content: flex-end; gap: 8px; padding: 16px 18px; }
   dialog.ask .btn { min-width: 84px; justify-content: center; }
   dialog.ask .btn.danger { background: var(--err); border-color: var(--err); color: #fff; }
-  body.host #btnTheme, body.host [data-ptab="agent"] { display: none; }
+  body.host #btnTheme, body.host #btnAgent { display: none; }
   .gutter-err { color: var(--err); font-size: 10px; padding-left: 4px; }
   /* VS Code style code folding: arrows in the gutter (shown on gutter hover), folded blocks show ⋯ */
   .CodeMirror-foldgutter { width: 16px; }
@@ -321,29 +321,37 @@
   .menu button.danger { color: var(--err); }
   .menu hr { border: 0; border-top: 1px solid var(--line); margin: 5px 4px; }
 
-  /* Find in project */
-  /* Taller; drag the bottom-right corner to resize (remembered in localStorage) */
-  dialog.search { width: var(--sdlg-w, min(820px, 92vw)); height: var(--sdlg-h, 78vh); min-width: 420px; min-height: 260px; max-width: 96vw; max-height: 94vh; resize: both; overflow: hidden; }
-  dialog.search[open] { display: flex; flex-direction: column; }
-  .srow { display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
-  .srow input { flex: 1; height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: 13px ui-monospace, Menlo, Consolas, monospace; }
-  .srow input:focus { outline: none; border-color: var(--faint); }
-  .srow input.bad { border-color: var(--err); }
-  .srow .tg, #findBar .tg { height: 26px; min-width: 28px; padding: 0 6px; border-radius: 6px; font: 600 11.5px ui-monospace, Menlo, Consolas, monospace; color: var(--muted); }
-  .srow .tg:hover { background: var(--hover); color: var(--text); }
+  /* Search view: find and replace in every file */
+  #search { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  #search[hidden] { display: none; }
+  .srow { display: flex; align-items: center; gap: 2px; margin: 4px 10px 0; padding-right: 3px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .srow:focus-within { border-color: var(--faint); box-shadow: 0 0 0 3px color-mix(in srgb, var(--faint) 25%, transparent); }
+  .srow.bad { border-color: var(--err); }
+  .srow input { flex: 1; min-width: 0; height: 30px; padding: 0 8px; border: 0; outline: none; background: none; color: var(--text); font: 12.5px ui-monospace, Menlo, Consolas, monospace; }
+  .srow .tg { height: 22px; min-width: 24px; padding: 0 4px; border-radius: 5px; font: 600 11px ui-monospace, Menlo, Consolas, monospace; color: var(--muted); }
+  .srow .tg:hover:not(:disabled) { background: var(--hover); color: var(--text); }
   .srow .tg.on { background: color-mix(in srgb, var(--link) 18%, transparent); color: var(--link); }
-  #sCount { margin-left: 10px; font-size: 12.5px; flex: 1; }
+  .srow .tg:disabled { opacity: .4; cursor: default; }
+  #sCount { padding: 8px 16px 4px; font-size: 12px; color: var(--muted); }
   #sCount.none { color: var(--err); }
-  #sList { list-style: none; margin: 0; padding: 6px; flex: 1; min-height: 0; overflow: auto; font-size: 13px; }
-  #sList .sh { display: flex; gap: 6px; align-items: baseline; padding: 8px 8px 3px; }
-  #sList .sh .num, #sList .sh .id { color: var(--faint); font-size: 12px; }
-  #sList .sh .id { font-family: ui-monospace, Menlo, Consolas, monospace; }
-  #sList .sh .c { margin-left: auto; color: var(--faint); font-size: 11.5px; }
-  #sList .sr { display: flex; gap: 10px; padding: 3px 8px 3px 22px; border-radius: 6px; cursor: pointer; font: 12.5px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: nowrap; overflow: hidden; }
-  #sList .sr:hover { background: var(--hover); }
-  #sList .ln { color: var(--faint); min-width: 44px; text-align: right; flex: none; }
-  #sList .tx { overflow: hidden; text-overflow: ellipsis; }
+  #sList { list-style: none; margin: 0; padding: 0 8px 16px; flex: 1; min-height: 0; overflow: auto; outline: none; }
+  #sList li { position: relative; display: flex; align-items: center; gap: 4px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+  #sList li:hover { background: var(--hover); }
+  #sList li.on { background: var(--sel); }
+  #sList .sh { height: 28px; padding: 0 4px; font-size: 13px; font-weight: 500; }
+  #sList .sh .tw { width: 16px; display: inline-flex; color: var(--faint); flex: none; }
+  #sList .sh .tw svg { width: 13px; height: 13px; }
+  #sList .sh .tw.open svg { transform: rotate(90deg); }
+  #sList .nm, #sList .tx { overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
+  #sList .c { color: var(--faint); font-size: 11.5px; flex: none; padding: 0 4px; }
+  #sList .sr { height: 24px; padding: 0 4px 0 24px; font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; }
+  #sList .ibtn { display: none; height: 20px; min-width: 20px; padding: 0 2px; flex: none; }
+  #sList .ibtn svg { width: 13px; height: 13px; }
+  #sList li:hover .ibtn, #sList li.on .ibtn { display: inline-flex; }
+  #sList li:hover .c, #sList li.on .c { display: none; }
   #sList mark { background: color-mix(in srgb, #f5c542 55%, transparent); color: inherit; border-radius: 2px; }
+  #sList del { background: color-mix(in srgb, var(--err) 18%, transparent); border-radius: 2px; }
+  #sList ins { background: color-mix(in srgb, #2da44e 25%, transparent); border-radius: 2px; text-decoration: none; }
   /* JSON */
   dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--text); width: min(920px, 92vw); padding: 0; box-shadow: var(--shadow); }
   dialog::backdrop { background: rgba(0,0,0,.3); }
@@ -370,6 +378,7 @@
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
   <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor"/></symbol>
   <symbol id="i-clip" viewBox="0 0 24 24"><path d="M20 11.5 12.5 19a5 5 0 0 1-7-7L13 4.5a3.3 3.3 0 0 1 4.7 4.7L10.2 16.7a1.7 1.7 0 0 1-2.4-2.4L14.5 7.6"/></symbol>
+  <symbol id="i-replace" viewBox="0 0 24 24"><path d="M4 7h11a4 4 0 0 1 0 8H8"/><path d="m11 11.5-3.5 3.5 3.5 3.5"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
   <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
   <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol>
@@ -402,6 +411,21 @@
     <button class="ibtn" id="btnRedo" disabled title="Redo project change (Ctrl+Shift+Z / Ctrl+Y outside the code)"><svg class="i"><use href="#i-redo"/></svg></button>
     <button class="ibtn" id="btnPlus" title="New suite, test, or project"><svg class="i"><use href="#i-plus"/></svg></button>
   </div>
+  <div id="views" hidden><button id="vTests" class="on" title="The tests in the order they run">Tests</button><button id="vFolder" title="The .bist files of the folder">Folder</button><button id="vSearch">Search</button></div>
+  <div id="search" hidden>
+    <div class="srow" id="sRow">
+      <input type="text" id="sInput" placeholder="Search" aria-label="Search" spellcheck="false">
+      <button class="tg" id="sCase" title="Match case">Cc</button>
+      <button class="tg" id="sWord" title="Words">W</button>
+      <button class="tg" id="sRegex" title="Regex">.*</button>
+    </div>
+    <div class="srow">
+      <input type="text" id="sReplace" placeholder="Replace" aria-label="Replace" spellcheck="false">
+      <button class="tg" id="sAll">Replace All</button>
+    </div>
+    <div id="sCount"></div>
+    <ul id="sList" tabindex="0"></ul>
+  </div>
   <ul id="tree" tabindex="0"></ul>
   <div class="split split-v" id="splitSide" title="Drag to resize"></div>
   <div id="sideEmpty">No project open. <a id="lnkOpen">Open a .bist file</a> or <a id="lnkNew">create one</a>.</div>
@@ -411,14 +435,14 @@
   <div id="top">
     <div id="crumb">
       <span id="projBtn"><span id="projName">No project</span></span>
-      <span class="sepc">›</span><span id="nodeName"></span><button class="ibtn" id="btnCloseNode" title="Close the code of this item" hidden><svg class="i"><use href="#i-x"/></svg></button><span id="dirty" title="Unsaved changes"></span>
+      <span class="sepc">›</span><span id="nodeName"></span><button class="ibtn" id="btnCloseNode" title="Close the code of this item" hidden><svg class="i"><use href="#i-x"/></svg></button><button class="btn" id="btnOpenIn" title="This item is written in another file" hidden></button><span id="dirty" title="Unsaved changes"></span>
     </div>
-    <button class="ibtn on" id="btnProps" title="Show / hide properties"><svg class="i"><use href="#i-panel"/></svg></button>
+    <button class="ibtn" id="btnAgent" title="AI assistant"><svg class="i"><use href="#i-panel"/></svg>Agent</button>
     <button class="ibtn" id="btnJson" title="View the JSON sent to the app" disabled><svg class="i"><use href="#i-code"/></svg>JSON</button>
     <button class="ibtn" id="btnTheme" title="Light / dark"><svg class="i"><use href="#i-moon"/></svg></button>
   </div>
 
-  <div id="work">
+  <div id="work" class="noprops">
     <section id="center">
       <div id="findBar" hidden>
         <button class="ibtn" id="findToggle" title="Show replace (Ctrl+R)"><svg class="i"><use href="#i-chev"/></svg></button>
@@ -449,18 +473,17 @@
             <div class="row">
               <button class="btn primary" id="wOpen"><svg class="i"><use href="#i-open"/></svg>Open .bist / .json…</button>
               <button class="btn" id="wReopen" hidden></button>
+              <button class="btn" id="wFolder"><svg class="i"><use href="#i-folder"/></svg>Open folder…</button>
               <button class="btn" id="wNew"><svg class="i"><use href="#i-plus"/></svg>New project</button>
             </div>
           </div>
         </div>
       </div>
-      <div id="sig">Type for suggestions (Ctrl+Space) · hover a command for docs · Ctrl+Alt+L to format · Ctrl+D duplicate line · Ctrl+Shift+F find in project · Ctrl+S to save</div>
+      <div id="sig">Type for suggestions (Ctrl+Space) · hover a command for docs · Ctrl+Alt+L to format · Ctrl+D duplicate line · Ctrl+Shift+F search all files · Ctrl+S to save</div>
     </section>
     <section id="props">
       <div class="split split-v" id="splitProps" title="Drag to resize"></div>
-      <div class="ptabs"><button class="on" data-ptab="props">Properties</button><button data-ptab="agent">✦ Agent</button></div>
-      <form id="propForm" autocomplete="off"><span class="muted">Nothing selected.</span></form>
-      <div id="agent" hidden>
+      <div id="agent">
         <div id="aiBar">
           <span class="muted">Chat</span><span class="sp"></span>
           <button class="ibtn" id="aiClear" title="New chat"><svg class="i"><use href="#i-edit"/></svg></button>
@@ -519,20 +542,6 @@
 <div id="hintDoc"></div>
 <div id="tip"></div>
 <div id="toast"></div>
-<dialog id="searchDlg" class="search">
-  <div class="dh">
-    <b>Find in Project</b><span id="sCount" class="muted"></span>
-    <button class="ibtn" id="sClose" title="Close (Esc)"><svg class="i"><use href="#i-x"/></svg></button>
-  </div>
-  <div class="srow">
-    <svg class="i"><use href="#i-search"/></svg>
-    <input type="text" id="sInput" placeholder="Text to find in names, ids and steps" spellcheck="false">
-    <button class="tg" id="sCase" title="Match case">Cc</button>
-    <button class="tg" id="sWord" title="Words">W</button>
-    <button class="tg" id="sRegex" title="Regex">.*</button>
-  </div>
-  <ul id="sList"></ul>
-</dialog>
 <dialog id="jsonDlg">
   <div class="dh"><b>JSON for the app</b><span class="muted" id="jsonSize"></span>
     <button class="ibtn" id="jsonPretty">Pretty</button><button class="ibtn" id="jsonCopy"><svg class="i"><use href="#i-copy"/></svg>Copy</button><button class="ibtn" id="jsonClose" title="Close (Esc)"><svg class="i"><use href="#i-x"/></svg></button></div>
@@ -544,7 +553,9 @@
   <input type="text" id="askInput" spellcheck="false" hidden>
   <div class="foot"><button class="btn" id="askCancel">Cancel</button><button class="btn primary" id="askOk">OK</button></div>
 </dialog>
+<input type="file" id="nodePick" accept=".bist,.json" hidden>
 <input type="file" id="filePick" accept=".bist,.json,application/json" hidden>
+<input type="file" id="dirPick" webkitdirectory hidden>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
@@ -575,6 +586,9 @@ const icon = (name, extra = '') => `<svg class="i" ${extra}><use href="#i-${name
 const host = typeof acquireVsCodeApi === 'function' ? acquireVsCodeApi() : null;
 
 // ===== State =====
+// A file opened on its own (no folder): what was opened or saved last, and the text on the disk then
+let savedKey = null, diskText = null;
+const contentKey = () => (isJsonFile() || fileText == null ? JSON.stringify(toJson()) : fileText);
 let root = null, sel = null, fileHandle = null, fileName = '', dirty = false;
 let bistLib = null, bistDocs = {}, bistNameSet = new Set();
 let stepError = '';        // error writing the code editor into the selected item
@@ -583,6 +597,35 @@ let editorDiags = [];      // problems of the code in the editor (line:column)
 let fileText = null, fileTextJson = '', fileHelpers = [], fileEol = '\n', fromJson = false;
 // The file could not be read (syntax error…): the script view shows its text until it is fixed
 let brokenText = null;
+// A file without main(): functions for other files. Its text is shown and edited, there is no tree
+let isLibrary = false;
+// The .bist files of the folder, the open one too: path from the folder (a/b.bist) → { text, saved (text on the disk, null = new), handle }.
+// null: one file was opened without its folder. filePath: the open file in it.
+let files = null, filePath = '', folderName = '', parsedFiles = new Map();
+/** How bist.ts reads the files the open one imports; [over]: texts tried instead of the current ones */
+const readOpts = (over = {}) => ({ file: filePath || fileName, ...(files ? { read: (f) => (f === filePath ? over[f] ?? fileText : over[f] ?? files.get(f)?.text) } : {}) });
+const textOfFile = (f) => (f && f !== filePath ? files?.get(f)?.text ?? '' : bistText());
+const helpersOf = (f) => (f && f !== filePath ? parsedFiles.get(f)?.helpers ?? [] : fileHelpers);
+const baseName = (p) => p.split('/').pop();
+const otherDirty = () => (files ? [...files].filter(([p, f]) => p !== filePath && f.text !== f.saved).map(([p]) => p) : []);
+// Files renamed, moved ([to]: where) or deleted here: they leave the disk with the next Save
+let removedFiles = new Map();
+const isDirty = () => dirty || (!!files && (otherDirty().length > 0 || removedFiles.size > 0));
+/** Text of a file of the folder now */
+const curText = (p) => (p === filePath ? brokenText ?? fileText ?? files?.get(p)?.text : files?.get(p)?.text);
+function putFile(p, text, eol) {
+  const f = files.get(p), old = removedFiles.get(p);
+  if (f) { f.text = text; return; }
+  removedFiles.delete(p);
+  files.set(p, { saved: null, handle: null, eol: eol ?? '\n', ...(old ?? {}), to: undefined, text });
+}
+function dropFile(p, to) {
+  const f = files.get(p); files.delete(p);
+  if (f && f.saved != null) removedFiles.set(p, { ...f, to });
+}
+/** Keeps the result of reading the open file */
+function setParsed(r) { fileHelpers = r.helpers; parsedFiles = r.files ?? new Map(); parseWarnings = r.warnings ?? []; }
+let parseWarnings = [];
 const collapsed = new WeakSet();
 const errNodes = new Map();
 const codeOf = new WeakMap();
@@ -610,7 +653,8 @@ const ui = {
       $('askOk').onclick = () => finish(input == null ? true : inp.value);
       $('askCancel').onclick = () => finish(null);
       inp.onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); finish(inp.value); } };
-      d.onclose = () => finish(null);
+      // The close event of the dialog before this one can come late (Safari): this one is open then
+      d.onclose = () => { if (!d.open) finish(null); };
       d.showModal();
       (input == null ? $('askOk') : inp).focus();
       if (input != null) inp.select();
@@ -641,17 +685,57 @@ const SECTION_NOTE = {
   steps: () => 'Test steps',
   after: (n) => (isScript(n) ? 'Units run once after all the units, always' : n.type === 'case' ? 'Cleanup – run after the steps' : n.type === 'sequence' ? 'Cleanup – run once after the whole sequence' : 'Cleanup – run after EACH child'),
 };
-/** The .bist text of the whole file (the script view) */
+/** The .bist text of the open file (the script view) */
 function bistText() {
   if (brokenText != null) return brokenText;
   const j = toJson(), key = JSON.stringify(j);
   if (fileText != null && key === fileTextJson) return fileText;
-  // Only the changed items are written again; the rest of the file keeps its text
-  let t = null;
-  if (fileText != null) { try { t = bistLib.patchBist(fileText, j, { helpers: fileHelpers }); } catch { t = null; } }
-  fileText = t ?? bistLib.toBist(j, { helpers: fileHelpers, autoHelpers: fromJson && !fileHelpers.length });
-  fileTextJson = key;
+  if (!syncText()) return fileText;
   return fileText;
+}
+/**
+ * Writes the changes of the tree into the text: only the changed items are written again, each in the file it is in.
+ * false: a change that can't be written without putting the files together (undone by changed()).
+ */
+function syncText() {
+  const j = toJson(), key = JSON.stringify(j);
+  if (fileText != null && key === fileTextJson) return true;
+  let r = null;
+  if (fileText != null) { try { r = bistLib.patchBistFiles(fileText, j, readOpts()); } catch { r = null; } }
+  if (!r && fileText != null && parsedFiles.size) return false;
+  if (r) for (const [f, t] of r.files) files.get(f).text = t;
+  fileText = r ? r.text : bistLib.toBist(j, { helpers: fileHelpers, autoHelpers: fromJson && !fileHelpers.length });
+  fileTextJson = key;
+  const p = bistLib.bistParsed(fileText, readOpts());
+  if (!p.issues.length) setParsed(p);
+  return true;
+}
+/** Reads the texts again: the tree is what they say. Keeps the selected item (by its number) */
+function reparse(keep = sel ? numberOf(sel) : null) {
+  const r = bistLib.parseBist(fileText, readOpts());
+  if (r.issues.length || !r.json) return false;
+  root = r.json; setParsed(r); fileTextJson = JSON.stringify(toJson());
+  sel = null;
+  if (keep != null) select(nodeByNumber(keep)); else renderTree();
+  return true;
+}
+/** The file each item of the tree is in, when it is not the open one */
+let nodeFiles = new Map();
+/** What an item is in the texts (file, place, name): the same item in the tree of another file has the same key */
+let nodeKeys = new Map();
+const unitKey = (x, p) => { const at = bistLib.bistPosition(x); return `${at?.file ?? p}:${at?.from}:${x.name}`; };
+function placeNodes() {
+  nodeFiles = new Map(); nodeKeys = new Map();
+  if (root) nodeKeys.set(root, `file:${filePath}`);
+  if (!root || brokenText != null || fileText == null || JSON.stringify(toJson()) !== fileTextJson) return;
+  const p = bistLib.bistParsed(fileText, readOpts());
+  const go = (n, x) => {
+    const f = bistLib.bistFileOf(x);
+    if (f) nodeFiles.set(n, f);
+    if (n !== root) nodeKeys.set(n, bistLib.bistUnitMain(x) ? `file:${f}` : unitKey(x, filePath));
+    for (const [k] of allLists(n)) (n[k] ?? []).forEach((c, i) => { const y = x[k]?.[i]; if (y) go(c, y); });
+  };
+  if (p.json && !p.issues.length) go(root, p.json);
 }
 /** Path of an item from the script: [['units', 0], ['units', 2]] */
 function pathOf(t) {
@@ -664,22 +748,29 @@ function pathOf(t) {
 }
 const dedent = (code, ind) => code.split('\n').map((l, i) => (i && l.startsWith(ind) ? l.slice(ind.length) : l)).join('\n');
 const reindent = (code, ind) => code.split('\n').map((l, i) => (i && l ? ind + l : l)).join('\n');
-/** Where the code of the selected item is in the file (set by nodeCode): { text, from, to, ind } or { readOnly } */
+/** Where the code of the selected item is (set by nodeCode): { file (missing: the open one), text, from, to, ind, main: the whole file } or { readOnly } */
 let nodeCtx = null;
 /** Code of an item: the whole file for the script, else the text of its own call in the file (dedented) */
 function nodeCode(n, keepCtx = false) {
   if (n === root) { if (!keepCtx) nodeCtx = null; return bistText(); }
-  const text = bistText(), path = pathOf(n), at = path && bistLib.bistUnitAt(text, path);
+  const text = bistText(), path = pathOf(n), at = path && bistLib.bistUnitAt(text, path, readOpts());
   let ctx, code;
   if (!at) { ctx = { readOnly: true }; code = '// The code of this item could not be found – open the script (root) to see the whole file'; }
-  else if (at.via) { ctx = { readOnly: true }; code = `// Made by the helper ${at.via.name}(…) – edit it where ${at.via.name} is defined (select the script)\n${dedent(text.slice(at.via.from, at.via.to), at.via.ind)}`; }
-  else { ctx = { text, from: at.from, to: at.to, ind: at.ind }; code = dedent(text.slice(at.from, at.to), at.ind); }
+  else if (at.via && !at.main) {
+    const def = helpersOf(at.via.file).find((h) => h.name === at.via.name)?.file ?? at.via.file;
+    ctx = { readOnly: true, file: at.via.file };
+    code = `// Made by the helper ${at.via.name}(…) – edit it where ${at.via.name} is defined (${def ? def : 'select the script'})\n${dedent(textOfFile(at.via.file).slice(at.via.from, at.via.to), at.via.ind)}`;
+  } else {
+    const t = textOfFile(at.file);
+    ctx = { file: at.file, main: !!at.main, text: t, from: at.from, to: at.to, ind: at.ind };
+    code = dedent(t.slice(at.from, at.to), at.ind);
+  }
   if (!keepCtx) nodeCtx = ctx;
   return code;
 }
 /** Reads the code of an item → { pre, steps, after } (throws with the first problem) */
 function evalNodeCode(code, n) {
-  const r = bistLib.parseBistSections(code, sectionKinds(n), fileHelpers);
+  const r = bistLib.parseBistSections(code, sectionKinds(n), helpersOf(nodeFiles.get(n)));
   if (r.issues.length) { const i = r.issues[0]; throw new Error(`line ${i.line}:${i.col}: ${i.message}`); }
   return JSON.parse(JSON.stringify(r.values));
 }
@@ -702,13 +793,20 @@ function renderTree() {
   const ul = $('tree');
   ul.innerHTML = '';
   $('sideEmpty').hidden = !!root;
+  const v = shownView();
+  $('views').hidden = !root; $('vFolder').hidden = !hasFolderView();
+  for (const [id, k] of [['vTests', 'tests'], ['vFolder', 'folder'], ['vSearch', 'search']]) $(id).classList.toggle('on', v === k);
+  $('search').hidden = !root || v !== 'search'; ul.hidden = v === 'search' && !!root;
   if (!root) return;
+  placeNodes();
+  if (v === 'search') { refreshSearch(); return; }
+  if (v === 'folder') { renderFolder(ul); return; }
   const hidden = new Set();
   walk(root, (n, num, parent, depth) => {
     if (parent && (hidden.has(parent) || collapsed.has(parent))) { hidden.add(n); return; }
     const li = document.createElement('li');
     const bad = hasError(n), inner = !bad && isSuite(n) && childHasError(n);
-    li.className = [n === sel ? 'on' : '', n === root ? 'root' : isSuite(n) ? 'grp' : '', bad ? 'err' : ''].join(' ');
+    li.className = [n === sel ? 'on' : '', n === root ? 'root' : isSuite(n) ? 'grp' : '', bad ? 'err' : '', nodeFiles.has(n) ? 'ext' : ''].join(' ');
     li.style.paddingLeft = depth * 16 + 4 + 'px';
     const hasKids = kidCount(n) > 0;
     li.innerHTML = `<span class="tw ${hasKids && !collapsed.has(n) ? 'open' : ''}">${hasKids ? icon('chev') : ''}</span>` +
@@ -718,16 +816,19 @@ function renderTree() {
     li.querySelector('.nm').textContent = (n.name || '(untitled)') + (n.type === 'sequence' ? ' ⇢' : '');
     li.querySelector('.id').textContent = n.id ? `#${n.id}` : '';
     li.querySelector('.badge').textContent = [n.writes ? '✎' : '', n.manual ? '✋' : '', bad ? '⚠' : ''].join(' ');
+    // Where another file starts: its name
+    const file = nodeFiles.get(n);
+    if (file && file !== nodeFiles.get(parent)) { const d = document.createElement('span'); d.className = 'infile'; d.textContent = file + (files?.get(file)?.text !== files?.get(file)?.saved ? ' ●' : ''); li.querySelector('.badge').after(d); }
     if (inner) { const d = document.createElement('span'); d.className = 'errdot'; d.title = 'Contains items with errors'; li.querySelector('.badge').after(d); }
-    li.title = [n.type === 'case' ? 'Test' : n.type === 'sequence' ? 'Sequence (runs in order)' : isScript(n) ? 'Script' : 'Suite', n.writes ? 'writes data' : '', n.manual ? 'manual: ' + n.manual : '', ...(errNodes.get(n) ?? [])].filter(Boolean).join('\n');
+    li.title = [n.type === 'case' ? 'Test' : n.type === 'sequence' ? 'Sequence (runs in order)' : isScript(n) ? 'Script' : 'Suite', n.writes ? 'writes data' : '', n.manual ? 'manual: ' + n.manual : '', n.type === 'case' ? plural((n.steps ?? []).length, 'step') : '', file ? `In ${file}` : '', ...(errNodes.get(n) ?? [])].filter(Boolean).join('\n');
     li.querySelector('.tw').onclick = (e) => { e.stopPropagation(); toggle(n); };
     li.querySelector('.more').onclick = (e) => {
       e.stopPropagation();
       // select() redraws the tree and replaces this … button → take the position first, or the menu lands top-left (a removed button's rect = 0)
       const r = e.currentTarget.getBoundingClientRect();
-      select(n); openNodeMenu({ getBoundingClientRect: () => r }, n);
+      if (select(n)) openNodeMenu({ getBoundingClientRect: () => r }, n);
     };
-    li.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); select(n); openMenu({ x: e.clientX, y: e.clientY }, nodeItems(n)); };
+    li.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); if (select(n)) openMenu({ x: e.clientX, y: e.clientY }, nodeItems(n)); };
     li.onclick = () => select(n);
     li.ondblclick = () => toggle(n);
     ul.appendChild(li);
@@ -743,20 +844,21 @@ function uniqueId(base) {
   return `${base}_${i}`;
 }
 function addNode(type, at = sel ?? root, list = 'units') {
-  if (!root) return;
-  commitEditor();
+  if (!root || !applied()) return;
   const n = type === 'case' ? { type: 'case', name: list === 'pre' ? 'Log in' : list === 'after' ? 'Clean up' : 'New test', steps: [] } : { type: 'suite', name: 'New suite', units: [] };
   // The script's pre / after units are written in its code: add one there and show it
   if (list !== 'units') { (root[list] ??= []).push(n); changed(); if (sel === root) loadEditor(); else select(root); return; }
   else if (isSuite(at)) { at.units.push(n); collapsed.delete(at); }
   else { const l = listOf(at); l.splice(l.indexOf(at) + 1, 0, n); }
   changed(); select(n);
-  setTimeout(() => { const f = $('p-name'); if (f) { if ($('work').classList.contains('noprops')) toggleProps(); f.focus(); f.select(); } }, 0);
+  selectField('name');
 }
+/** The code being written is in the file; with a mistake in it an action on the tree would lose it */
+const applied = () => { const ok = commitEditor(); if (!ok) toast('Fix the code first', true); return ok; };
 function canMove(n, d) { const l = n && listOf(n); if (!l) return false; const j = l.indexOf(n) + d; return j >= 0 && j < l.length; }
 function moveSel(d) {
   if (!canMove(sel, d)) return;
-  commitEditor();
+  if (!applied()) return;
   const l = listOf(sel), i = l.indexOf(sel);
   l.splice(i, 1); l.splice(i + d, 0, sel);
   changed(); refreshCrumb();
@@ -764,7 +866,7 @@ function moveSel(d) {
 const canOut = (n) => { const p = n && parentOf(n); return !!(p && parentOf(p)); };
 function outdentSel() {
   if (!canOut(sel)) return;
-  commitEditor();
+  if (!applied()) return;
   const l = listOf(sel), pl = listOf(parentOf(sel)), p = parentOf(sel);
   l.splice(l.indexOf(sel), 1); pl.splice(pl.indexOf(p) + 1, 0, sel);
   changed(); refreshCrumb();
@@ -772,14 +874,14 @@ function outdentSel() {
 const prevSuite = (n) => { const l = n && listOf(n); const prev = l && l[l.indexOf(n) - 1]; return isSuite(prev) ? prev : null; };
 function indentSel() {
   const prev = prevSuite(sel); if (!prev) return;
-  commitEditor();
+  if (!applied()) return;
   const l = listOf(sel);
   l.splice(l.indexOf(sel), 1); prev.units.push(sel); collapsed.delete(prev);
   changed(); refreshCrumb();
 }
 function duplicateSel() {
   const p = sel && parentOf(sel); if (!p) return;
-  commitEditor();
+  if (!applied()) return;
   const copy = JSON.parse(JSON.stringify(sel));
   walk(copy, (n) => { if (n.id) n.id = uniqueId(n.id); });
   copy.name = sel.name + ' (copy)';
@@ -835,6 +937,14 @@ function nodeItems(n) {
     '-',
     { icon: 'edit', label: isRoot ? 'Rename project' : 'Rename', run: () => focusName(n) },
     { icon: 'copy', label: 'Duplicate', disabled: isRoot, run: duplicateSel },
+    ...(isRoot || isJsonFile() ? [] : [
+      '-',
+      ...(nodeFiles.get(n) ? [{ icon: 'file', label: `Open ${nodeFiles.get(n)}`, run: () => openInFolder(nodeFiles.get(n)) }] : []),
+      ...(nodeCtx?.main ? [{ icon: 'in', label: 'Merge into the file that uses it', run: mergeSel }] : [{ icon: 'out', label: 'Move to its own file…', disabled: !nodeCtx || nodeCtx.readOnly, run: splitSel }]),
+    ]),
+    '-',
+    { icon: 'save', label: 'Export to a file…', run: exportSel },
+    { icon: 'open', label: isSuite(n) ? 'Import from a file, inside…' : 'Import from a file, below…', disabled: readOnly || isLibrary, run: () => importInto(n) },
     '-',
     { icon: 'up', label: 'Move up', key: 'Alt+↑', disabled: !canMove(n, -1), run: () => moveSel(-1) },
     { icon: 'dn', label: 'Move down', key: 'Alt+↓', disabled: !canMove(n, 1), run: () => moveSel(1) },
@@ -846,8 +956,19 @@ function nodeItems(n) {
 }
 function focusName(n) {
   select(n);
-  if ($('work').classList.contains('noprops')) toggleProps();
-  const f = $('p-name'); f.focus(); f.select();
+  if (nodeCtx?.readOnly) { toast('It is made by a function: change its name there', true); return; }
+  selectField('name');
+}
+/** Selects the text of the name / id / manual in the code of the selected item ([at], [len]: only this part of it) */
+function selectField(kind, at = 0, len = null) {
+  const code = cm.getValue(), whole = sel === root || nodeCtx?.main;
+  const m = (kind === 'name' ? (whole ? /^(?![ \t]*\/\/).*?\bscript\(\s*(?:\/\/[^\n]*\n\s*)*r?(['"])/m : /^\s*[\w.]+\(\s*(?:\/\/[^\n]*\n\s*)*r?(['"])/) : new RegExp(`\\b${kind}:\\s*r?(['"])`)).exec(code);
+  if (!m) { cm.focus(); return; }
+  const from = m.index + m[0].length;
+  let to = from;
+  while (to < code.length && code[to] !== m[1]) to += code[to] === '\\' ? 2 : 1;
+  const doc = cm.getDoc(), a = len == null ? from : Math.min(to, from + at), b = len == null ? to : Math.min(to, from + at + len);
+  cm.focus(); cm.setSelection(doc.posFromIndex(a), doc.posFromIndex(b)); cm.scrollIntoView(doc.posFromIndex(a), 80);
 }
 function openNodeMenu(anchor, n) { openMenu(anchor, nodeItems(n)); }
 // + button menu (also the right-click menu on empty space in the left panel): project, add item, save, JSON
@@ -857,36 +978,51 @@ function plusItems() {
   return [
     ...(host ? [] : [
       { icon: 'open', label: 'Open project…', key: isMac ? '⌘O' : 'Ctrl+O', run: openFile },
+      { icon: 'folder', label: 'Open folder… (scripts made of several files)', run: openFolder },
       ...reopen,
       { icon: 'plus', label: 'New project…', run: newFile },
       '-',
     ]),
-    { icon: 'folder', label: 'New suite', disabled: !root, run: () => addNode('suite') },
-    { icon: 'test', label: 'New test', disabled: !root, run: () => addNode('case') },
+    ...(host && hostTabs && files ? [{ icon: 'folder', label: 'Show in Explorer', run: () => host.postMessage({ type: 'reveal' }) }] : []),
+    ...(files && files.size > 1 ? [{ icon: 'file', label: `Files of ${folderName || 'the folder'}…`, run: openFilesMenu }, '-'] : []),
+    { icon: 'folder', label: 'New suite', disabled: !root || isLibrary, run: () => addNode('suite') },
+    { icon: 'test', label: 'New test', disabled: !root || isLibrary, run: () => addNode('case') },
     '-',
     { icon: 'save', label: 'Save', key: isMac ? '⌘S' : 'Ctrl+S', disabled: !root, run: () => save(false) },
     ...(host ? [] : [{ icon: 'save', label: 'Save as…', disabled: !root, run: () => save(true) }]),
-    { icon: 'save', label: 'Save JSON for the app…', disabled: !root, run: saveJson },
-    { icon: 'send', label: 'Publish…', disabled: !root, run: publish },
+    { icon: 'save', label: 'Save JSON for the app…', disabled: !root || isLibrary, run: saveJson },
+    { icon: 'send', label: 'Publish…', disabled: !root || isLibrary, run: publish },
     '-',
-    { icon: 'edit', label: 'Rename project', disabled: !root, run: () => focusName(root) },
-    { icon: 'code', label: 'View JSON for the app', disabled: !root, run: showJsonDlg },
+    { icon: 'edit', label: 'Rename project', disabled: !root || isLibrary, run: () => focusName(root) },
+    { icon: 'code', label: 'View JSON for the app', disabled: !root || isLibrary, run: showJsonDlg },
   ];
 }
 function openPlusMenu() { openMenu($('btnPlus'), plusItems()); }
 
 // ===== Select item =====
-function select(n) {
-  if (!n) return;
+/** Shows [n]; false: not now – the code being written has a mistake, the user is asked first ([lose]: its change is given up) */
+function select(n, lose = false) {
+  if (!n) return false;
+  // The open item again: what is being written in it stays, also with a mistake
+  if (sel === n) {
+    const whole = n === root;
+    if (!commitEditor()) { if (view === 'folder') revealSel(); renderTree(); return true; }
+    if (whole) n = root; // its code was applied: read again
+  }
   if (sel !== n && !$('findBar').hidden) setTimeout(() => findRefresh(false), 0);
   if (sel && sel !== n) {
     const num = numberOf(n);
-    commitEditor();
+    if (!commitEditor() && !lose) {
+      ui.confirm(`The code of "${sel.name ?? ''}" has errors, so this change is not in the file yet.\n\nGo on without it?`, { ok: 'Lose the change', cancel: 'Back to the code', danger: true }).then((ok) => { if (ok) select(n, true); else cm.focus(); });
+      return false;
+    }
     // The code of a suite was applied: its children are new objects – take the item with the same number
     if (n !== root && !numberOf(n) && num) n = nodeByNumber(num);
   }
   sel = n;
-  loadEditor(); renderProps(); renderTree(); renderAnalysis();
+  if (view === 'folder') revealSel();
+  loadEditor(); renderTree(); renderAnalysis();
+  return true;
 }
 function refreshCrumb() {
   $('projName').textContent = root ? root.name || root.id || 'Project' : 'No project';
@@ -894,8 +1030,11 @@ function refreshCrumb() {
   $('btnCloseNode').hidden = !sel;
   document.querySelector('#crumb .sepc').hidden = !sel;
   $('noNode').hidden = !root || !!sel;
-  $('dirty').className = dirty ? 'on' : '';
-  document.title = root ? `${dirty ? '● ' : ''}${fileName || root.name} · BIST Editor` : 'BIST Editor';
+  $('dirty').className = isDirty() ? 'on' : '';
+  const other = sel && nodeCtx?.file && files?.has(nodeCtx.file) ? nodeCtx.file : '';
+  $('btnOpenIn').hidden = !other; $('btnOpenIn').textContent = other ? `Open ${other}` : '';
+  $('btnOpenIn').onclick = () => openInFolder(other);
+  document.title = root ? `${isDirty() ? '● ' : ''}${fileName || root.name} · BIST Editor` : 'BIST Editor';
 }
 
 let loading = false, readOnly = false;
@@ -912,6 +1051,7 @@ function loadEditor(keepCursor = false) {
   const lines = code.split('\n');
   const at = sel === root ? Math.max(0, lines.findIndex((l) => /^main\(\)/.test(l))) : 0;
   cm.setCursor({ line: at, ch: lines[at].length });
+  cm.scrollTo(0, null); // a long line is read from its start
 }
 
 let commitTimer = 0;
@@ -922,27 +1062,39 @@ function commitEditor() {
   if (code === codeOf.get(sel)) { if (stepError) { stepError = ''; renderAnalysis(); renderTree(); } return true; }
   // The script view: the whole file – its tree is replaced, the item numbers stay
   if (sel === root) {
-    const r = bistLib.parseBist(code);
-    if (!r.json || r.issues.length) { const i = issuesOf(r)[0]; stepError = `Code not applied: line ${i.line}:${i.col}: ${i.message}`; renderAnalysis(); renderTree(); return false; }
+    const r = bistLib.parseBist(code, readOpts());
+    if (r.library && !r.issues.length) {
+      // Functions only: the text is the file
+      const was = !isLibrary;
+      if (was) { const id = baseName(fileName).replace(/\.[^.]*$/, ''); root = { schema: bistLib.SCHEMA, type: 'script', id, name: id, units: [] }; sel = root; }
+      isLibrary = true; brokenText = fileText = code; setParsed(r);
+      codeOf.set(root, code); stepError = '';
+      changed(true, true); if (was) { resetHistory(); $('btnJson').disabled = true; }
+      return true;
+    }
+    if (!r.json || r.issues.length) { stepError = `Code not applied: ${issueText(r.issues[0])}`; renderAnalysis(); renderTree(); return false; }
     const was = brokenText != null;
-    brokenText = null;
+    brokenText = null; isLibrary = false;
     root = r.json; sel = root;
-    fileText = code; fileHelpers = r.helpers; fileTextJson = JSON.stringify(toJson());
+    fileText = code; setParsed(r); fileTextJson = JSON.stringify(toJson());
     codeOf.set(root, code);
     stepError = '';
-    changed(true, true); renderProps();
+    changed(true, true);
     if (was) { resetHistory(); $('btnJson').disabled = false; }
     return true;
   }
   // An item: its text in the file is replaced, the file is read again
   const ctx = nodeCtx;
   if (!ctx || ctx.readOnly) return true;
-  const fail = (i, what) => { stepError = `Code not applied: ${what ? what + ' ' : ''}line ${i.line}:${i.col}: ${i.message}`; renderAnalysis(); renderTree(); return false; };
-  const u = bistLib.parseBistUnit(code, fileHelpers);
-  if (u.issues.length) return fail(u.issues[0]);
-  const text = ctx.text.slice(0, ctx.from) + reindent(code.replace(/\s*[,;]?\s*$/, ''), ctx.ind) + ctx.text.slice(ctx.to);
-  const r = bistLib.parseBist(text);
-  if (!r.json || r.issues.length) return fail(issuesOf(r)[0], 'in the file');
+  const fail = (i, what) => { stepError = `Code not applied: ${what ? what + ' ' : ''}${issueText(i)}`; renderAnalysis(); renderTree(); return false; };
+  if (!ctx.main) {
+    const u = bistLib.parseBistUnit(code, helpersOf(ctx.file));
+    if (u.issues.length) return fail(u.issues[0]);
+  }
+  const text = ctx.main ? code : ctx.text.slice(0, ctx.from) + reindent(code.replace(/\s*[,;]?\s*$/, ''), ctx.ind) + ctx.text.slice(ctx.to);
+  const main = ctx.file ? fileText : text;
+  const r = bistLib.parseBist(main, readOpts(ctx.file ? { [ctx.file]: text } : {}));
+  if (!r.json || r.issues.length) return fail(r.issues[0] ?? { line: 1, col: 1, message: bistLib.BIST_LIBRARY_NOTE }, 'in the file');
   const path = pathOf(sel);
   let nn = r.json;
   for (const [k, i] of path) nn = nn?.[k]?.[i];
@@ -950,112 +1102,24 @@ function commitEditor() {
   // The same object stays selected: its fields are replaced
   for (const k of Object.keys(sel)) delete sel[k];
   Object.assign(sel, nn);
-  fileText = text; fileHelpers = r.helpers; fileTextJson = JSON.stringify(toJson());
+  if (ctx.file) files.get(ctx.file).text = text; else fileText = text;
+  setParsed(r); fileTextJson = JSON.stringify(toJson());
   nodeCode(sel);
   codeOf.set(sel, code);
   stepError = '';
-  changed(true, true); renderProps();
+  changed(true, true);
   return true;
 }
 
-// ===== Properties =====
-function renderProps() {
-  const f = $('propForm');
-  if (!sel) { f.innerHTML = '<span class="muted">Nothing selected.</span>'; return; }
-  const n = sel, isRoot = n === root;
-  const typeOpts = n.type === 'case'
-    ? '<option value="case">Test (BistCase)</option>'
-    : isScript(n) ? '<option value="script">Script (BistScript) – the file</option>'
-    : '<option value="suite">Suite (BistSuite) – children run independently</option><option value="sequence">Sequence (BistSequence) – runs in order, stops on failure</option>';
-  const json = (id, label, ph, rows = 3) => `<label>${label}<textarea id="${id}" rows="${rows}" spellcheck="false" placeholder='${ph}' style="font-family:ui-monospace,monospace;font-size:12.5px"></textarea><span class="field-err" id="e-${id}"></span></label>`;
-  f.innerHTML = `
-    <label>Type<select id="p-type" ${n.type === 'case' || isScript(n) ? 'disabled' : ''}>${typeOpts}</select></label>
-    <label>${isRoot ? 'Script name' : 'Name'} *<input type="text" id="p-name"></label>
-    <label>Id${isRoot ? ' * (same as the file name)' : ''}<input type="text" id="p-id" placeholder="e.g. login.ql – for runTest('…') / BIST_RUN_IDS"><span class="field-err" id="e-id"></span></label>
-    ${isScript(n) ? `
-    <label>Apps – one per line: platform:package = version<textarea id="p-appIds" rows="2" spellcheck="false" placeholder="android:com.example.app = 1.107.0&#10;ios:com.example.app = 1.107.0" style="font-family:ui-monospace,monospace;font-size:12.5px"></textarea><span class="field-err" id="e-p-appIds"></span></label>
-    <div class="row2">
-      <label>Published by<input type="text" id="p-publish" placeholder="name"></label>
-      <label>Publish date<input type="text" id="p-publishDate" placeholder="2026-12-14"></label>
-    </div>
-    <div class="muted" id="p-dates"></div>
-    <label>Language (locale)<input type="text" id="p-locale" placeholder="vi, en-US"></label>` : `
-    <label class="chk"><input type="checkbox" id="p-writes"> Writes data (never runs on Production)</label>
-    <label>Manual – why it can't be automated<textarea id="p-manual" rows="2" placeholder="e.g. OS fingerprint / Face ID"></textarea></label>`}
-    ${json('p-data', 'Data – values for {{data.key}} (JSON; no passwords: use tc())', '{ "customer": "BIST shop" }')}
-    ${isScript(n) ? json('p-settings', 'Run settings – asked before a run from the BIST box (JSON list)', '[{ "id": "account", "label": "Account", "type": "choice", "options": ["test", "review"], "default": "test" }]', 4) : ''}
-    ${isScript(n) ? '<label class="chk"><input type="checkbox" id="p-writes"> Writes data (never runs on Production)</label>' : ''}
-    <div id="propInfo"></div>`;
-  $('p-type').value = n.type;
-  const fields = isScript(n) ? ['name', 'id', 'publish', 'publishDate', 'locale'] : ['name', 'id', 'manual'];
-  for (const k of fields) {
-    $(`p-${k}`).value = n[k] ?? '';
-    $(`p-${k}`).oninput = (e) => {
-      const v = e.target.value;
-      if (v.trim()) n[k] = k === 'name' || k === 'manual' ? v : v.trim(); else delete n[k];
-      changed(); checkProps(); refreshCrumb();
-    };
-  }
-  // JSON fields: applied when the text is valid JSON of the right shape
-  const jsonField = (id, key, want, fmt = (v) => JSON.stringify(v, null, 1).replace(/\n\s*/g, ' ')) => {
-    const el = $(id); if (!el) return;
-    el.value = n[key] == null ? '' : fmt(n[key]);
-    el.oninput = () => {
-      const t = el.value.trim();
-      let v, err = '';
-      if (!t) v = undefined;
-      else { try { v = JSON.parse(t); if (!want(v)) err = key === 'data' ? 'Must be an object { … }' : 'Must be a list [ … ]'; } catch (e) { err = 'Not JSON: ' + e.message; } }
-      $('e-' + id).textContent = err; el.classList.toggle('bad-input', !!err);
-      if (err) return;
-      if (v === undefined || (Array.isArray(v) ? !v.length : !Object.keys(v).length)) delete n[key]; else n[key] = v;
-      changed();
-    };
-  };
-  jsonField('p-data', 'data', (v) => v && typeof v === 'object' && !Array.isArray(v));
-  jsonField('p-settings', 'settings', Array.isArray, (v) => '[\n' + v.map((x) => '  ' + JSON.stringify(x)).join(',\n') + '\n]');
-  if ($('p-appIds')) {
-    const el = $('p-appIds');
-    el.value = Object.entries(n.appIds ?? {}).map(([k, v]) => (v ? `${k} = ${v}` : k)).join('\n');
-    el.oninput = () => {
-      const ids = {};
-      for (const line of el.value.split('\n')) {
-        const [k, v = ''] = line.split('=').map((x) => x.trim());
-        if (k) ids[k] = v;
-      }
-      if (Object.keys(ids).length) n.appIds = ids; else delete n.appIds;
-      changed();
-    };
-    const d = [n.createDate && `Created ${n.createDate.replace('T', ' ')}`, n.lastModify && `Last saved ${n.lastModify.replace('T', ' ')}`].filter(Boolean).join(' · ');
-    $('p-dates').textContent = d;
-  }
-  $('p-writes').checked = !!n.writes;
-  $('p-writes').onchange = (e) => { if (e.target.checked) n.writes = true; else delete n.writes; changed(); };
-  $('p-type').onchange = (e) => { commitEditor(); n.type = e.target.value; changed(); loadEditor(); };
-  for (const el of f.querySelectorAll('input, textarea, select')) el.disabled = readOnly || el.disabled;
-  checkProps();
-}
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-function checkProps() {
-  const n = sel; if (!n || !$('p-id')) return;
-  let idErr = '';
-  if (n.id && !ID_RE.test(n.id)) idErr = 'Only letters, digits, _ . -';
-  else if (n.id) { let c = 0; walkAll(root, (x) => x.id === n.id && c++); if (c > 1) idErr = 'Id already used by another item'; }
-  else if (n === root) idErr = 'The project (root) needs an id';
-  $('e-id').textContent = idErr;
-  $('p-id').classList.toggle('bad-input', !!idErr);
-  $('p-name').classList.toggle('bad-input', !n.name);
-  let units = 0, steps = 0;
-  walk(n, (x) => { if (x.type === 'case') { units++; steps += (x.steps ?? []).length; } });
-  $('propInfo').textContent = n.type === 'case'
-    ? plural((n.steps ?? []).length, 'step') + ((n.pre ?? []).length ? ' · ' + plural(n.pre.length, 'precondition') : '') + ((n.after ?? []).length ? ' · ' + plural(n.after.length, 'cleanup step') : '')
-    : plural(units, 'test') + ' · ' + plural(steps, 'step');
-}
-function toggleProps() {
-  const w = $('work'); w.classList.toggle('noprops');
-  const on = !w.classList.contains('noprops');
-  $('btnProps').classList.toggle('on', on);
-  try { localStorage.setItem('bist-props', on ? '1' : '0'); } catch { /* ignore */ }
+/** The AI assistant, on the right (browser only) */
+function toggleAgent(on = $('work').classList.contains('noprops')) {
+  if (host) on = false;
+  $('work').classList.toggle('noprops', !on);
+  $('btnAgent').classList.toggle('on', on);
+  try { localStorage.setItem('bist-agent', on ? '1' : '0'); } catch { /* ignore */ }
   cm.refresh(); placePropsSplit();
+  if (on) { aiRefreshBar(); if (!aiReady()) aiOpenSettings(); else $('aiInput').focus(); renderChat(); }
 }
 
 // ===== Analysis =====
@@ -1063,6 +1127,9 @@ function validateAll() {
   errNodes.clear();
   const list = [];
   if (!root) return list;
+  // A file that can't be read: its first mistakes are listed, the empty tree says nothing more
+  if (isLibrary || brokenText != null) return list;
+  for (const w of parseWarnings) list.push({ level: 'warn', message: issueText(w), node: root });
   const ids = new Set(); walkAll(root, (n) => n.id && ids.add(n.id));
   // pre1 / after1: units in the script's code → the script
   const byNum = new Map(); walk(root, (n, num) => byNum.set(num, n));
@@ -1086,7 +1153,11 @@ function validateAll() {
         // runTest('login.{{data.account}}'): every id it can become (choice / toggle settings, data values)
         const all = bistLib.runTestIds(s.script, root);
         if (all == null) list.push({ level: 'warn', message: `runTest('${s.script}') – not checked: the values of its {{…}} are not known (only {{data.<key>}} of a setting or of data)`, node: at });
-        else for (const id of all) if (!ids.has(id)) list.push({ level: 'warn', message: `runTest('${s.script}')${id === s.script ? '' : ` → '${id}'`} – id not in this file (must exist in another script loaded by the app)`, node: at });
+        else for (const id of all) if (!ids.has(id) && files && files.size > 1) {
+          const at2 = idOwners().get(id) ?? [], what = id === s.script ? '' : ` → '${id}'`;
+          if (!at2.length) list.push({ level: 'warn', message: `runTest('${s.script}')${what} – no item of the folder has this id`, node: at });
+          else if (at2.length > 1) list.push({ level: 'warn', message: `runTest('${s.script}')${what} – this id is in ${at2.join(' and ')}: the app runs the first one it loads`, node: at });
+        } else if (!ids.has(id)) list.push({ level: 'warn', message: `runTest('${s.script}')${id === s.script ? '' : ` → '${id}'`} – id not in this file (must exist in another script loaded by the app)`, node: at });
       }
       (s.onError ?? []).forEach(visit); (s.steps ?? []).forEach(visit); if (s.condition) visit(s.condition);
     };
@@ -1096,6 +1167,24 @@ function validateAll() {
   return list;
 }
 let validation = [];
+/** Every id of the other files of the folder → the files it is written in (read again only when a text changed) */
+let ownersOf = { texts: '', map: new Map() };
+function idOwners() {
+  const texts = JSON.stringify([...(files ?? [])].map(([p, f]) => [p, p === filePath ? fileText : f.text]));
+  if (ownersOf.texts === texts) return ownersOf.map;
+  const map = new Map();
+  for (const p of files?.keys() ?? []) {
+    const r = fileInfo(p).r;
+    if (!r.json || r.issues.length) continue;
+    // An item that comes from another file counts for that file
+    const go = (n) => { if (n.id && !bistLib.bistFileOf(n)) map.set(n.id, [...new Set([...(map.get(n.id) ?? []), p])]); for (const [k] of allLists(n)) (n[k] ?? []).forEach(go); };
+    go(r.json);
+  }
+  ownersOf = { texts, map };
+  return map;
+}
+/** A problem as text, with its file when it is in another one */
+const issueText = (i) => `${i.file ? `${i.file} ` : ''}line ${i.line}:${i.col}: ${i.message}`;
 function renderAnalysis() {
   const ul = $('anaList');
   ul.innerHTML = '';
@@ -1103,7 +1192,8 @@ function renderAnalysis() {
   const items = [];
   // The problems of the code are listed by line: the summary "not applied" only when there is none
   if (stepError && !editorDiags.length) items.push({ level: 'bad', where: sel ? (numberOf(sel) || 'root') : '', message: stepError, node: sel });
-  for (const d of editorDiags) items.push({ level: 'bad', where: `line ${d.line + 1}`, message: d.message, line: d.line, ch: d.ch });
+  for (const d of editorDiags) items.push({ level: 'bad', where: `line ${d.line + 1}`, message: d.message, line: d.line, ch: d.ch, file: d.file, off: d.off });
+  if (isLibrary) { ul.innerHTML = '<li class="ok"><span class="lv">ⓘ</span><span></span></li>'; ul.firstChild.children[1].textContent = bistLib.BIST_LIBRARY_NOTE; if (!items.length) { $('anaSum').textContent = ''; return; } }
   for (const e of validation) items.push({ level: e.level, where: numberOf(e.node) || 'root', message: e.message, node: e.node });
   const bad = items.filter((i) => i.level === 'bad').length, warn = items.length - bad;
   $('anaSum').innerHTML = bad || warn
@@ -1117,7 +1207,8 @@ function renderAnalysis() {
     li.children[1].textContent = it.where;
     li.children[2].textContent = it.message;
     li.onclick = () => {
-      if (it.line != null) { cm.focus(); cm.setCursor({ line: it.line, ch: it.ch }); }
+      if (it.file && files?.has(it.file)) openInFolder(it.file, it.off);
+      else if (it.line != null) { cm.focus(); cm.setCursor({ line: it.line, ch: it.ch }); }
       else if (it.node && it.node !== sel) select(it.node);
       else cm.focus();
     };
@@ -1136,12 +1227,18 @@ function toJson() {
 const toMini = () => JSON.stringify(toJson());
 /** Something changed. [fromCode]: the code editor made the change (else the script view shows the file written again) */
 function changed(redraw = true, fromCode = false) {
-  if (!host) dirty = true;
+  // A change of the tree goes into the texts at once; one that can't (an item made by a function of another file…) is undone
+  if (!fromCode && brokenText == null && root && fileText != null && !syncText()) {
+    reparse();
+    toast("This can't be changed here: it would put the files together. Open the file it is in, or change its code.", true);
+    return;
+  }
+  if (!host) dirty = files ? fileText == null || fileText !== files.get(filePath)?.saved : contentKey() !== savedKey;
   refreshCrumb();
   clearTimeout(changed.t); changed.t = setTimeout(revalidate, 250);
   scheduleRecord();
   if (redraw) renderTree();
-  if (!fromCode && sel && brokenText == null) loadEditor(true);
+  if (!fromCode && sel && brokenText == null && numberOf(sel) + (sel === root ? '0' : '')) loadEditor(true);
   hostEdit();
 }
 // ===== Text of the file: .bist (Dart subset) or .json (pretty), with the file's own line ending =====
@@ -1154,32 +1251,78 @@ function readFileText(text, name) {
   fileEol = /\r\n/.test(text) ? '\r\n' : '\n';
   const t = text.replace(/\r\n/g, '\n');
   if (/\.json$/i.test(name) || /^\s*\{/.test(t)) return { json: JSON.parse(t), helpers: [], text: null, isJson: true };
-  const r = bistLib.parseBist(t);
-  return { json: r.issues.length ? null : r.json, helpers: r.helpers, text: t, issues: issuesOf(r), isJson: false };
+  const r = bistLib.parseBist(t, readOpts());
+  return { json: r.issues.length ? null : r.json, helpers: r.helpers, parsed: r, library: !!r.library && !r.issues.length, text: t, issues: issuesOf(r), isJson: false };
 }
 /** Problems of a parse; a file without main() (a library of helpers) has nothing to show as a script */
-const issuesOf = (r) => (r.library ? [{ line: 1, col: 1, from: 0, to: 0, message: bistLib.BIST_LIBRARY_NOTE }] : r.issues);
+const issuesOf = (r) => (r.library && !r.issues.length ? [{ line: 1, col: 1, from: 0, to: 0, message: bistLib.BIST_LIBRARY_NOTE }] : r.issues);
 // ===== VS Code: the extension sends the file text (load), the page sends back the edited text (edit) =====
 let hostSent = null, hostTimer = 0;
-function hostEdit() {
-  if (!host || readOnly || brokenText != null || !root) return;
+// VS Code opens another file in its own tab; the desktop app shows it in this window
+let hostTabs = true;
+/** The files whose text differs from what the host has: { path: text } */
+const hostFiles = () => Object.fromEntries(otherDirty().map((p) => [p, files.get(p).eol === '\r\n' ? files.get(p).text.replace(/\n/g, '\r\n') : files.get(p).text]));
+/** Files to take off the disk with the next save */
+const hostRemoved = () => [...removedFiles].map(([file, f]) => ({ file, moved: !!f.to }));
+function postEdit() {
   clearTimeout(hostTimer);
-  hostTimer = setTimeout(() => { const text = fileContent(); if (text !== hostSent) { hostSent = text; host.postMessage({ type: 'edit', text }); } }, 300);
+  const text = fileContent(), others = hostFiles(), removed = hostRemoved(), key = JSON.stringify([text, others, filePath, removed]);
+  if (key === hostSent) return;
+  hostSent = key;
+  host.postMessage({ type: 'edit', text, file: filePath, files: others, removed });
+  // The host has them now (its documents are the source of truth, it asks before losing them)
+  if (hostTabs) for (const p of Object.keys(others)) files.get(p).saved = files.get(p).text;
 }
+function hostEdit() {
+  if (!host || readOnly || (brokenText != null && !isLibrary) || !root) return;
+  clearTimeout(hostTimer);
+  hostTimer = setTimeout(postEdit, 300);
+}
+const lf = (t) => t.replace(/\r\n/g, '\n');
 function hostLoad(m) {
   readOnly = !!m.readOnly;
-  if (m.text === hostSent && root) return; // our own edit coming back
-  hostSent = m.text;
+  hostTabs = m.tabs !== false;
+  if (m.files) { folderName = m.folder ?? ''; newFolder(); files = new Map(Object.entries(m.files).map(([p, t]) => [p, { text: lf(t), saved: lf(t), eol: /\r\n/.test(t) ? '\r\n' : '\n' }])); if (!files.has(m.file)) files.set(m.file, { text: lf(m.text), saved: lf(m.text) }); }
+  else if (!root || fileName !== m.fileName) files = null;
+  const path = m.file ?? m.fileName;
+  if (root && path === filePath && m.text === fileContent()) { hostSent = JSON.stringify([m.text, hostFiles(), filePath, hostRemoved()]); if (m.files) filesChanged(); return; } // our own edit coming back
   const keep = sel ? (sel === root ? '' : numberOf(sel)) : '';
-  const same = root && fileName === m.fileName;
+  const same = root && filePath === path;
+  filePath = path;
   try { openText(m.text, m.fileName, null, true); }
   catch (e) { toast(`Couldn't read ${m.fileName}: ${e.message}`, true); return; }
+  hostSent = JSON.stringify([fileContent(), hostFiles(), filePath, hostRemoved()]);
   // Keep the selected item (by its number) when the file changes outside the page (undo in VS Code, Git…)
   if (same && keep) { const n = nodeByNumber(keep); if (n && n !== sel) select(n); }
+  if (m.at != null) goToOffset(m.at);
+}
+/** Other files of the folder changed outside the page: { path: text, or null when deleted } */
+function hostFilesChanged(changes) {
+  if (!files) return;
+  let any = false;
+  for (const [p, t] of Object.entries(changes)) {
+    if (p === filePath) continue;
+    if (t == null) removedFiles.delete(p);
+    const f = files.get(p);
+    if (t == null) { if (f) { files.delete(p); any = true; } continue; }
+    const text = lf(t);
+    if (f) { if (f.text === text) { f.saved = text; continue; } f.text = f.saved = text; } else files.set(p, { text, saved: text });
+    for (const h of history) if (h.texts) h.texts.set(p, text);
+    any = true;
+  }
+  if (any) filesChanged();
+}
+/** The texts of other files are new: read the open one again */
+function filesChanged() {
+  if (!root || fileText == null) return;
+  if (sel && cm.getValue() !== codeOf.get(sel) && !commitEditor()) { refreshDiagnostics(); return; }
+  if (brokenText == null && reparse()) { revalidate(); return; }
+  const text = fileText, keep = dirty, eol = fileEol;
+  openText(text, fileName, fileHandle, true); dirty = keep; fileEol = eol; refreshCrumb();
 }
 if (host) {
   document.body.classList.add('host');
-  addEventListener('message', (e) => { const m = e.data; if (m && m.type === 'load') hostLoad(m); });
+  addEventListener('message', (e) => { const m = e.data; if (m && m.type === 'load') hostLoad(m); else if (m && m.type === 'files') hostFilesChanged(m.files); else if (m && m.type === 'saved') markSaved(); else if (m && m.type === 'goto') goToOffset(m.at); });
   // Light / dark as VS Code
   const syncTheme = () => { const c = document.body.classList; applyTheme(c.contains('vscode-light') || c.contains('vscode-high-contrast-light') ? 'light' : 'dark'); };
   new MutationObserver(syncTheme).observe(document.body, { attributes: true, attributeFilter: ['class'] });
@@ -1188,14 +1331,16 @@ if (host) {
 
 // ===== Project history (Undo / Redo): JSON snapshot after each change (changes within 0.6 seconds are merged) =====
 let history = [], hIndex = -1, restoring = false, recordTimer = 0;
-const snapshot = () => ({ json: JSON.stringify(toJson()), sel: sel ? numberOf(sel) : '' });
+// The texts of every file: undo brings back comments and the files a change was made in
+const snapshot = () => { const text = bistText(); return { file: filePath, json: JSON.stringify(toJson()), text, texts: files ? new Map([...files].filter(([p]) => p !== filePath).map(([p, f]) => [p, f.text])) : null, sel: sel ? numberOf(sel) : '' }; };
+const sameTexts = (a, b) => a.file === b.file && a.text === b.text && (a.texts?.size ?? 0) === (b.texts?.size ?? 0) && [...(a.texts ?? [])].every(([p, t]) => b.texts.get(p) === t);
 function resetHistory() { clearTimeout(recordTimer); history = [snapshot()]; hIndex = 0; updateUndoButtons(); }
-function scheduleRecord() { if (restoring) return; clearTimeout(recordTimer); recordTimer = setTimeout(record, 600); }
+function scheduleRecord() { if (restoring) return; clearTimeout(recordTimer); recordTimer = setTimeout(record, 600); $('btnUndo').disabled = !root; }
 function record() {
   clearTimeout(recordTimer);
   if (!root || restoring) return;
   const s = snapshot();
-  if (history[hIndex] && history[hIndex].json === s.json) { history[hIndex].sel = s.sel; return; }
+  if (history[hIndex] && history[hIndex].json === s.json && sameTexts(history[hIndex], s)) { history[hIndex].sel = s.sel; updateUndoButtons(); return; }
   history = history.slice(0, hIndex + 1);
   history.push(s);
   if (history.length > 200) history.shift();
@@ -1214,13 +1359,31 @@ function goHistory(d) {
   const j = hIndex + d;
   if (j < 0 || j >= history.length) return;
   const keep = sel ? numberOf(sel) : '';
+  // Only what differs between the two steps is put back
+  const was = history[hIndex], now = history[j];
+  if (files && now.texts) {
+    const all = (h) => new Map([...h.texts, [h.file, h.text]]), a = all(was), b = all(now);
+    if (now.file !== filePath) { const me = files.get(filePath); if (me) me.text = curText(filePath); filePath = now.file; fileName = baseName(filePath); }
+    const gone = [...a.keys()].filter((p) => !b.has(p)), back = [...b].filter(([p, t]) => a.get(p) !== t);
+    for (const p of gone) { if (host && hostTabs) { if (files.get(p)?.saved == null) files.delete(p); } else dropFile(p, back.find(([q]) => !a.has(q))?.[0]); }
+    for (const [p, t] of back) putFile(p, t, files.get(was.file)?.eol);
+    fileHandle = files.get(filePath)?.handle ?? null;
+  }
   hIndex = j;
   restoring = true;
-  root = JSON.parse(history[j].json);
+  fileText = now.text;
+  {
+    const r = bistLib.parseBist(now.text, readOpts()), ok = r.json && !r.issues.length;
+    isLibrary = !!r.library && !r.issues.length;
+    root = ok ? r.json : JSON.parse(now.json); setParsed(r);
+    brokenText = ok ? null : now.text;
+    if (ok) fileTextJson = JSON.stringify(toJson());
+    $('btnJson').disabled = !ok;
+  }
   sel = null;
   select(nodeByNumber(d < 0 ? history[j + 1].sel || keep : history[j].sel || keep));
   restoring = false;
-  dirty = true; refreshCrumb(); revalidate(); updateUndoButtons();
+  dirty = !host && (files ? curText(filePath) !== files.get(filePath)?.saved : contentKey() !== savedKey); refreshCrumb(); revalidate(); updateUndoButtons(); hostEdit();
   toast(d < 0 ? 'Undone' : 'Redone');
 }
 const undo = () => goHistory(-1), redo = () => goHistory(1);
@@ -1239,17 +1402,25 @@ function openRoot(json, name, handle, keepState = false) {
 }
 /** Opens the text of a file (.bist in Dart, .json, or an old .bist holding JSON) */
 function openText(text, name, handle, fromHost = false) {
+  readText(text, name, handle, fromHost);
+  // Read again (the files it uses changed): what is saved stays the same
+  if (!fromHost && !files) { savedKey = contentKey(); diskText = lf(text); }
+}
+function readText(text, name, handle, fromHost) {
+  // Opened on its own: without the files of its folder
+  if (!files?.has(filePath) || baseName(filePath) !== name) { if (!fromHost) files = null; filePath = files ? filePath : name; }
   const r = readFileText(text, name);
   fromJson = r.isJson;
-  fileHelpers = r.helpers; fileText = r.text; fileTextJson = '';
-  brokenText = null;
+  fileText = r.text; fileTextJson = '';
+  if (r.parsed) setParsed(r.parsed); else setParsed({ helpers: [] });
+  brokenText = null; isLibrary = !!r.library;
   if (!r.json) {
     // Can't be read: show its text in the script view with the problems, the tree fills in once it is fixed
     brokenText = r.text;
     const id = name.replace(/\.[^.]*$/, '');
     openRoot({ schema: bistLib.SCHEMA, type: 'script', id, name: id, units: [] }, name, handle, fromHost && !!root);
     $('btnJson').disabled = true;
-    toast(`${name}: ${r.issues.length} problem(s) – fix them in the code`, true);
+    if (!isLibrary) toast(`${name}: ${r.issues.length} problem(s) – fix them in the code`, true);
     return;
   }
   if (r.text != null) fileTextJson = JSON.stringify(bistLib.migrate(r.json));
@@ -1257,6 +1428,454 @@ function openText(text, name, handle, fromHost = false) {
   if (r.text != null) fileTextJson = JSON.stringify(toJson());
   if (r.isJson && /\.bist$/i.test(name)) setTimeout(() => toast(`${name} holds JSON (old format) – Save writes it as .bist code; the app reads the JSON from "Save JSON for the app"`, true), 0);
 }
+// ===== Several files: the folder that holds them =====
+const MAX_FILES = 500;
+const skipDir = (n) => n.startsWith('.') || n === 'node_modules' || n === 'build';
+/** Takes [list] = [{ path, text, handle }] as the open folder and shows one of them */
+async function openFiles(list, name) {
+  if (!list.length) { await ui.alert('No .bist files in this folder.'); return; }
+  files = new Map(list.sort((a, b) => a.path.localeCompare(b.path)).map((f) => [f.path, { text: lf(f.text), saved: lf(f.text), handle: f.handle ?? null, eol: /\r\n/.test(f.text) ? '\r\n' : '\n' }]));
+  folderName = name; newFolder();
+  const first = list.find((f) => baseName(f.path) === 'main.bist') ?? list.find((f) => /^\s*main\(\)/m.test(f.text)) ?? list[0];
+  filePath = first.path; dirty = false; root = null; sel = null;
+  openText(first.text, baseName(first.path), first.handle ?? null);
+  toast(`Opened ${first.path} · ${files.size} file(s) in ${name}`);
+}
+async function readDir(dir, at = '', out = []) {
+  for await (const [name, h] of dir.entries()) {
+    if (out.length >= MAX_FILES) break;
+    if (h.kind === 'directory') { if (!skipDir(name)) await readDir(h, `${at}${name}/`, out); }
+    else if (/\.bist$/i.test(name)) out.push({ path: at + name, text: await (await h.getFile()).text(), handle: h });
+  }
+  return out;
+}
+let dirHandle = null;
+async function openFolder() {
+  if (host || !(await confirmDiscard())) return;
+  if (!window.showDirectoryPicker) { $('dirPick').click(); return; }
+  let d;
+  try { d = await window.showDirectoryPicker({ id: 'bist-dir', mode: 'readwrite' }); } catch { return; }
+  try { const list = await readDir(d); dirHandle = d; await openFiles(list, d.name); } catch (e) { await ui.alert(`Couldn't read ${d.name}: ${e.message}`); }
+}
+$('dirPick').onchange = async (e) => {
+  const list = [...e.target.files].filter((f) => /\.bist$/i.test(f.name) && !f.webkitRelativePath.split('/').slice(1, -1).some(skipDir)).slice(0, MAX_FILES);
+  const name = e.target.files[0]?.webkitRelativePath.split('/')[0] ?? 'folder';
+  const read = await Promise.all(list.map(async (f) => ({ path: f.webkitRelativePath.split('/').slice(1).join('/'), text: await f.text() })));
+  e.target.value = ''; dirHandle = null;
+  await openFiles(read, name);
+};
+// Drop .bist files or their folder on the page
+document.addEventListener('dragover', (e) => { if (!host && e.dataTransfer?.types.includes('Files') && !e.target.closest('#aiComposer')) e.preventDefault(); }, true);
+document.addEventListener('drop', async (e) => {
+  if (host || e.target.closest('#aiComposer') || !e.dataTransfer?.types.includes('Files')) return;
+  e.preventDefault(); e.stopPropagation();
+  const items = [...e.dataTransfer.items].filter((i) => i.kind === 'file'), plain = [...e.dataTransfer.files];
+  const handles = items[0]?.getAsFileSystemHandle ? await Promise.all(items.map((i) => i.getAsFileSystemHandle())) : null;
+  if (!(await confirmDiscard())) return;
+  if (handles?.length === 1 && handles[0]?.kind === 'directory') { dirHandle = handles[0]; await openFiles(await readDir(handles[0]), handles[0].name); return; }
+  const list = handles ? await Promise.all(handles.filter((h) => h?.kind === 'file').map(async (h) => ({ path: h.name, text: await (await h.getFile()).text(), handle: h }))) : await Promise.all(plain.map(async (f) => ({ path: f.name, text: await f.text() })));
+  const bist = list.filter((f) => /\.bist$/i.test(f.path));
+  dirHandle = null;
+  if (bist.length > 1) await openFiles(bist, 'the files dropped');
+  else if (list[0] && /\.(bist|json)$/i.test(list[0].path)) { files = null; try { openText(list[0].text, list[0].path, list[0].handle ?? null); } catch (er) { await ui.alert(`Couldn't open ${list[0].path}: ${er.message}`); } }
+}, true);
+// ===== Folder view: the files of the folder, with the tests each one holds =====
+let view = 'tests';
+try { if (localStorage.getItem('bist-view') === 'folder') view = 'folder'; } catch { /* ignore */ }
+/** VS Code has its own Explorer */
+const hasFolderView = () => !!files && !(host && hostTabs);
+/** The view on screen: Folder needs an open folder */
+const shownView = () => (view === 'folder' && !hasFolderView() ? 'tests' : view);
+/** Files can be written: the desktop app, or a folder opened by a browser that can write */
+const canEditFiles = () => !!files && (host ? !hostTabs : !!dirHandle);
+const NO_WRITE = "This browser only reads the folder: use Chrome, Edge or the BIST Editor app to change its files";
+function setView(v) {
+  view = v;
+  if (v !== 'search') try { localStorage.setItem('bist-view', v); } catch { /* ignore */ }
+  if (v === 'folder') revealSel();
+  renderTree();
+}
+const dirOf = (p) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '');
+// Folders made here that hold no file yet; what is folded; the row the keyboard is on
+let emptyDirs = new Set(), folderAt = '';
+const closedDirs = new Set(), openedFiles = new Set(), closedKeys = new Set();
+/** Another folder is open: nothing of the last one stays */
+function newFolder() { removedFiles = new Map(); emptyDirs = new Set(); infoCache.clear(); folderAt = ''; }
+/** What a file holds, read again only when its text or the text of a file it imports changed */
+const infoCache = new Map();
+function fileInfo(p) {
+  const text = curText(p) ?? '', had = infoCache.get(p);
+  if (had && had.text === text && [...had.deps].every(([f, t]) => curText(f) === t)) return had;
+  const r = bistLib.parseBist(text, { file: p, read: (f) => curText(f) });
+  const own = (n) => n.type === 'case' ? (bistLib.bistUnitMain(n) ? 0 : 1) : bistLib.bistUnitMain(n) ? 0 : (n.units ?? []).reduce((a, x) => a + own(x), 0);
+  const joined = new Set();
+  const go = (n) => { const f = bistLib.bistUnitMain(n); if (f) { joined.add(f); return; } (n.units ?? []).forEach(go); };
+  if (r.json) go(r.json);
+  const deps = new Map([...(r.files ?? [])].map(([f, x]) => [f, x.text]));
+  const info = { text, deps, r, bad: r.issues.length > 0, library: !!r.library && !r.issues.length, tests: r.json ? own(r.json) : 0, joined: joined.size };
+  // A file with problems may depend on one that could not be read: read it each time
+  if (!info.bad) infoCache.set(p, info); else infoCache.delete(p);
+  return info;
+}
+const fileDirty = (p) => { const f = files.get(p); return !!f && ((p === filePath && dirty) || curText(p) !== f.saved); };
+/** Opens the folders, the file and the suites that hold the selected item */
+function revealSel() {
+  if (!sel || !hasFolderView()) return;
+  placeNodes();
+  const key = nodeKeys.get(sel), p = key?.startsWith('file:') ? key.slice(5) : nodeFiles.get(sel) ?? filePath;
+  for (let d = dirOf(p); d; d = dirOf(d)) closedDirs.delete(d);
+  folderAt = key ?? `file:${p}`;
+  if (key?.startsWith('file:') || !key) return;
+  openedFiles.add(p);
+  for (let n = parentOf(sel); n && n !== root; n = parentOf(n)) closedKeys.delete(nodeKeys.get(n));
+}
+let folderRows = [];
+function renderFolder(ul) {
+  folderRows = [];
+  const keyOfSel = sel ? nodeKeys.get(sel) : null, byKey = new Map([...nodeKeys].map(([n, k]) => [k, n]));
+  const dirs = new Map([['', { dirs: new Set(), files: [] }]]);
+  const dirAt = (d) => { if (!dirs.has(d)) { dirs.set(d, { dirs: new Set(), files: [] }); dirAt(dirOf(d)).dirs.add(d); } return dirs.get(d); };
+  for (const p of files.keys()) dirAt(dirOf(p)).files.push(p);
+  for (const [p, f] of removedFiles) if (!f.to) dirAt(dirOf(p)).files.push(p);
+  for (const d of emptyDirs) dirAt(d);
+  const bad = new Map(), dirt = new Map();
+  for (const p of files.keys()) { bad.set(p, fileInfo(p).bad || (p === filePath && (errNodes.size > 0 || !!stepError))); dirt.set(p, fileDirty(p)); }
+  const under = (d, m) => [...m].some(([p, v]) => v && (!d || p.startsWith(d + '/')));
+  const row = (it, depth, { tw = null, ic = '', name, note = '', err = false, errIn = false, unsaved = false, cls = '', title = '' }) => {
+    const li = document.createElement('li');
+    li.className = [cls, err ? 'err' : '', it.key === keyOfSel ? 'on' : '', it.key === folderAt ? 'at' : ''].join(' ');
+    li.style.paddingLeft = depth * 16 + 4 + 'px';
+    li.innerHTML = `<span class="tw ${tw ? 'open' : ''}">${tw == null ? '' : icon('chev')}</span>${ic ? `<span class="ic">${icon(ic)}</span>` : ''}<span class="nm"></span><span class="note"></span>` +
+      `${errIn ? '<span class="errdot" title="Has errors"></span>' : ''}${unsaved ? '<span class="dot" title="Not saved yet"></span>' : ''}<span class="fill"></span><button class="ibtn more" title="Actions">${icon('more')}</button>`;
+    li.querySelector('.nm').textContent = name; li.querySelector('.note').textContent = note; li.title = title;
+    it.fold = tw == null ? null : () => { it.toggle(); renderTree(); };
+    it.isOpen = !!tw;
+    li.querySelector('.tw').onclick = (e) => { e.stopPropagation(); it.fold?.(); };
+    li.querySelector('.more').onclick = (e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); openItemMenu({ getBoundingClientRect: () => r }, it); };
+    li.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); openItemMenu({ x: e.clientX, y: e.clientY }, it); };
+    li.onclick = () => { folderAt = it.key; openItem(it); };
+    li.ondblclick = () => it.fold?.();
+    if (canEditFiles() && (it.kind === 'file' || (it.kind === 'dir' && it.path))) dragRow(li, it);
+    li.item = it;
+    ul.appendChild(li); folderRows.push(it);
+    if (it.key === (keyOfSel ?? folderAt)) requestAnimationFrame(() => li.scrollIntoView({ block: 'nearest' }));
+  };
+  const unitRows = (u, p, depth) => {
+    const f = bistLib.bistUnitMain(u), key = f ? `file:${f}` : unitKey(u, p), n = byKey.get(key);
+    const kids = !f && isSuite(u) && (u.units ?? []).length, open = kids ? !closedKeys.has(key) : null;
+    const err = !!n && !f && hasError(n);
+    row({ kind: f ? 'file' : 'node', key: f ? `in:${p}:${f}` : key, path: f ?? p, link: !!f, toggle: () => (closedKeys.has(key) ? closedKeys.delete(key) : closedKeys.add(key)) }, depth,
+      { tw: open, name: (u.name || '(untitled)') + (u.type === 'sequence' ? ' ⇢' : ''), note: f ? `→ ${f}` : '', err, cls: [isSuite(u) ? 'grp' : '', f ? 'ext' : ''].join(' '), title: f ? `Written in ${f}` : u.id ? `#${u.id}` : '' });
+    if (open) u.units.forEach((x) => unitRows(x, p, depth + 1));
+  };
+  const go = (d, depth) => {
+    const at = dirs.get(d), sort = (a, b) => a.localeCompare(b);
+    row({ kind: 'dir', key: `dir:${d}`, path: d, toggle: () => (closedDirs.has(d) ? closedDirs.delete(d) : closedDirs.add(d)) }, depth,
+      { tw: !closedDirs.has(d), ic: 'folder', name: d ? baseName(d) : folderName || 'Folder', note: at.dirs.size || at.files.length ? '' : 'empty', errIn: closedDirs.has(d) && under(d, bad), unsaved: closedDirs.has(d) && under(d, dirt), cls: d ? 'dir' : 'dir root', title: d });
+    if (closedDirs.has(d)) return;
+    for (const x of [...at.dirs].sort(sort)) go(x, depth + 1);
+    for (const p of at.files.sort(sort)) {
+      if (!files.has(p)) { row({ kind: 'gone', key: `gone:${p}`, path: p }, depth + 1, { ic: 'file', name: baseName(p), note: 'deleted with the next Save', cls: 'file gone', unsaved: true, title: p }); continue; }
+      const i = fileInfo(p), units = i.r.json?.units ?? [], open = units.length ? openedFiles.has(p) : null;
+      const note = i.library ? 'functions' : i.bad ? '' : [i.tests || !i.joined ? plural(i.tests, 'test') : '', i.joined ? `joins ${plural(i.joined, 'file')}` : ''].filter(Boolean).join(' · ');
+      row({ kind: 'file', key: `file:${p}`, path: p, toggle: () => (openedFiles.has(p) ? openedFiles.delete(p) : openedFiles.add(p)) }, depth + 1,
+        { tw: open, ic: 'file', name: baseName(p), note, err: i.bad, errIn: !i.bad && bad.get(p), unsaved: dirt.get(p), cls: 'file', title: [p, i.r.json?.name, i.bad ? issueText(i.r.issues[0]) : ''].filter(Boolean).join('\n') });
+      if (open) units.forEach((u) => unitRows(u, p, depth + 2));
+    }
+  };
+  go('', 0);
+}
+const nodeOfKey = (key) => [...nodeKeys].find(([, k]) => k === key)?.[0];
+/** A click: an item of the open script is selected there, else its file is opened */
+function openItem(it) {
+  if (it.kind === 'dir' || it.kind === 'gone') { if (it.fold && it.path) it.fold(); else renderTree(); return true; }
+  const key = it.kind === 'node' ? it.key : `file:${it.path}`;
+  let n = nodeOfKey(key);
+  if (!n) {
+    openInFolder(it.path);
+    if (filePath !== it.path) { renderTree(); return false; }
+    placeNodes(); n = nodeOfKey(key);
+  }
+  if (n && n !== sel) select(n); else renderTree();
+  return true;
+}
+function openItemMenu(anchor, it) {
+  folderAt = it.key;
+  if (it.kind === 'node') { if (openItem(it) && sel) openMenu(anchor, nodeItems(sel)); return; }
+  renderTree(); openMenu(anchor, folderMenu(it));
+}
+function folderMenu(it) {
+  const off = !canEditFiles(), dir = it.kind === 'dir' ? it.path : dirOf(it.path), isRoot = it.kind === 'dir' && !it.path;
+  if (it.kind === 'gone') return [{ icon: 'undo', label: 'Restore', run: () => restoreFile(it.path) }];
+  return [
+    ...(it.kind === 'file' ? [{ icon: 'open', label: 'Open', disabled: it.path === filePath, run: () => openInFolder(it.path) }, '-'] : []),
+    { icon: 'test', label: 'New script file…', disabled: off, run: () => newFileIn(dir) },
+    { icon: 'code', label: 'New file of shared functions…', disabled: off, run: () => newFileIn(dir, true) },
+    { icon: 'folder', label: 'New folder…', disabled: off, run: () => newDirIn(dir) },
+    '-',
+    { icon: 'edit', label: 'Rename / move…', key: 'F2', disabled: off || isRoot, run: () => renameEntry(it) },
+    { icon: 'trash', label: 'Delete', key: 'Delete', danger: true, disabled: off || isRoot, run: () => deleteFiles(it) },
+    ...(off ? ['-', { label: host ? 'The folder is read only' : 'Needs a browser that writes files', disabled: true, run() {} }] : []),
+  ];
+}
+function folderKey(e) {
+  const i = folderRows.findIndex((x) => x.key === folderAt), it = folderRows[i];
+  const go = (j) => { const x = folderRows[Math.max(0, Math.min(folderRows.length - 1, j))]; if (x) { folderAt = x.key; renderTree(); $('tree').children[folderRows.findIndex((y) => y.key === x.key)]?.scrollIntoView({ block: 'nearest' }); } };
+  if (e.key === 'ArrowUp') go(i - 1);
+  else if (e.key === 'ArrowDown') go(i + 1);
+  else if (!it) return;
+  else if ((e.key === 'ArrowLeft' && it.isOpen) || (e.key === 'ArrowRight' && !it.isOpen)) it.fold?.();
+  else if (e.key === 'Enter') openItem(it);
+  else if (e.key === 'F2' && it.kind !== 'node' && it.kind !== 'gone' && it.path) canEditFiles() ? renameEntry(it) : toast(NO_WRITE, true);
+  else if (e.key === 'Delete' && it.kind === 'node') { if (nodeOfKey(it.key) === sel) deleteSel(); }
+  else if (e.key === 'Delete' && it.kind !== 'gone' && it.path) canEditFiles() ? deleteFiles(it) : toast(NO_WRITE, true);
+  else return;
+  e.preventDefault(); $('tree').focus();
+}
+/** A path typed by the user, from the open folder; null (with a message) when it can't be used */
+async function goodPath(name, isDir = false) {
+  name = name.trim().replace(/\/+$/, '');
+  if (!name) return null;
+  if (/^\/|^\w:|[\\<>:"|?*\u0000-\u001f]|(^|\/)\.|\/\/|[. ](\/|$)/.test(name)) { await ui.alert('Write a path inside the open folder, such as name.bist or sub-folder/name.bist. Names can\'t start with a dot or hold \\ : * ? " < > |'); return null; }
+  return isDir || /\.bist$/i.test(name) ? name : `${name}.bist`;
+}
+const hasFile = (p) => [...files.keys()].some((x) => x.toLowerCase() === p.toLowerCase());
+/** The open file is read again from [fileText] (its imports, its name or the files it uses changed); the history stays */
+function reopen() {
+  const eol = files?.get(filePath)?.eol ?? fileEol;
+  if (brokenText != null || !reparse()) openText(brokenText ?? fileText, fileName, fileHandle, true);
+  fileEol = eol;
+  if (!host && files) dirty = curText(filePath) !== files.get(filePath)?.saved;
+  changed(true, true); revalidate();
+}
+async function newFileIn(dir, library = false) {
+  const p = await goodPath((await ui.prompt(library ? 'New file of functions other scripts can use:' : 'New script file:', `${dir ? dir + '/' : ''}${library ? 'shared' : 'new_script'}.bist`)) ?? '');
+  if (!p) return;
+  if (hasFile(p)) { await ui.alert(`${p} already exists.`); return; }
+  if (!commitEditor()) { toast('Fix the code first', true); return; }
+  const id = baseName(p).replace(/\.bist$/i, ''), q = bistLib.dartString;
+  if (!library && !ID_RE.test(id)) { await ui.alert(`"${id}" can't be the id of a script: use letters without accents, digits, _ . - only.`); return; }
+  putFile(p, library ? "// Functions for the other scripts: import 'this file' there, then call them\nopenHome() => [nav('/')];\n"
+    : `main() => script(${q(id)}, id: ${q(id)}, units: [\n  test('First test', id: ${q(`${id}.1`)}, steps: [\n    expect('Hello'),\n  ]),\n]);\n`);
+  for (let d = dirOf(p); d; d = dirOf(d)) { closedDirs.delete(d); emptyDirs.delete(d); }
+  openInFolder(p); revealSel(); renderTree();
+  toast(`${p} is written with the next Save`);
+}
+async function newDirIn(dir) {
+  const p = await goodPath((await ui.prompt('New folder:', `${dir ? dir + '/' : ''}new_folder`)) ?? '', true);
+  if (!p) return;
+  emptyDirs.add(p); closedDirs.delete(dir); folderAt = `dir:${p}`; renderTree();
+  toast('The folder is made when a file is saved in it');
+}
+const filesUnder = (d) => [...files.keys()].filter((p) => p.startsWith(d + '/'));
+async function renameEntry(it) {
+  const isDir = it.kind === 'dir', p = await goodPath((await ui.prompt(isDir ? 'New path of the folder:' : 'New name or path of the file:', it.path)) ?? '', isDir);
+  if (p) await moveEntry(it, p);
+}
+async function moveEntry(it, to) {
+  if (to === it.path) return;
+  if (it.kind !== 'dir') { await moveFiles(new Map([[it.path, to]])); return; }
+  if (to.startsWith(it.path + '/')) { await ui.alert('A folder can\'t go into itself.'); return; }
+  const list = filesUnder(it.path);
+  if (list.length && !(await moveFiles(new Map(list.map((p) => [p, to + p.slice(it.path.length)]))))) return;
+  for (const d of [...emptyDirs]) if (d === it.path || d.startsWith(it.path + '/')) { emptyDirs.delete(d); emptyDirs.add(to + d.slice(it.path.length)); }
+  folderAt = `dir:${to}`; renderTree();
+}
+/** Renames / moves files: the imports follow. Everything is written with the next Save; Undo takes it back */
+async function moveFiles(moves) {
+  if (!canEditFiles()) { toast(NO_WRITE, true); return false; }
+  if (!commitEditor()) { toast('Fix the code first', true); return false; }
+  const texts = new Map([...files.keys()].map((p) => [p, curText(p)]));
+  const r = bistLib.moveBist(texts, moves);
+  if (r.error) { await ui.alert(r.error); return false; }
+  const news = new Set(moves.values()), also = [...r.files.keys()].filter((p) => !news.has(p));
+  if (also.length || r.notes.length) {
+    const what = moves.size === 1 ? [...moves].map(([a, b]) => `${a} → ${b}`)[0] : plural(moves.size, 'file');
+    const ask = [`Move ${what}?`, also.length ? `Also changed, because they use it: ${also.join(', ')}` : '', ...r.notes].filter(Boolean).join('\n\n');
+    if (!(await ui.confirm(ask, { ok: 'Move' }))) return false;
+  }
+  record();
+  const eols = new Map([...moves.keys()].map((p) => [p, files.get(p).eol]));
+  for (const [p, q] of moves) dropFile(p, q);
+  for (const [p, q] of moves) putFile(q, r.files.get(q) ?? texts.get(p), eols.get(p));
+  for (const p of also) files.get(p).text = r.files.get(p);
+  files = new Map([...files].sort(([a], [b]) => a.localeCompare(b)));
+  for (const [p, q] of moves) if (openedFiles.delete(p)) openedFiles.add(q);
+  const here = moves.get(filePath);
+  if (here) { filePath = here; fileName = baseName(here); fileHandle = files.get(here).handle ?? null; }
+  for (const q of news) for (let d = dirOf(q); d; d = dirOf(d)) { closedDirs.delete(d); emptyDirs.delete(d); }
+  const text = files.get(filePath).text;
+  if (here || also.includes(filePath)) { if (brokenText != null) brokenText = text; fileText = text; }
+  reopen(); record();
+  folderAt = `file:${[...news][0]}`; renderTree();
+  toast(`Moved ${moves.size === 1 ? `to ${[...news][0]}` : plural(moves.size, 'file')} – Save writes it`);
+  return true;
+}
+async function deleteFiles(it) {
+  const list = it.kind === 'dir' ? filesUnder(it.path) : [it.path];
+  const dropDirs = () => { for (const d of [...emptyDirs]) if (d === it.path || d.startsWith(it.path + '/')) emptyDirs.delete(d); };
+  if (!list.length) { dropDirs(); renderTree(); return; }
+  if (!commitEditor()) { toast('Fix the code first', true); return; }
+  const left = [...files.keys()].filter((p) => !list.includes(p));
+  if (!left.length) { await ui.alert('These are the last files of the folder: keep at least one.'); return; }
+  const texts = new Map([...files.keys()].map((p) => [p, curText(p)]));
+  const users = [...new Set(list.flatMap((p) => bistLib.bistImporters(texts, p)))].filter((p) => !list.includes(p));
+  const ask = [`Delete ${it.kind === 'dir' ? `the folder ${it.path} and its ${plural(list.length, 'file')}` : it.path}? It leaves the disk with the next Save.`, users.length ? `Still used by ${users.join(', ')}: they can't be read until their import is removed.` : ''].filter(Boolean).join('\n\n');
+  if (!(await ui.confirm(ask, { ok: 'Delete', danger: true }))) return;
+  if (list.includes(filePath)) {
+    openInFolder(left.find((p) => /^\s*main\(\)/m.test(texts.get(p))) ?? left[0]);
+    if (list.includes(filePath)) return;
+  }
+  record();
+  for (const p of list) dropFile(p);
+  dropDirs();
+  reopen(); record();
+  folderAt = `gone:${list[0]}`; renderTree();
+  toast(`${it.path} is deleted with the next Save`);
+}
+function restoreFile(p) {
+  const f = removedFiles.get(p);
+  if (!f) return;
+  if (hasFile(p)) { toast(`${p} exists again`, true); return; }
+  record(); putFile(p, f.text);
+  reopen(); record();
+  folderAt = `file:${p}`; renderTree();
+}
+/** Drags a file or folder of the Folder view onto a folder (pointer events: the desktop app keeps the system's drag and drop) */
+function dragRow(li, it) {
+  li.addEventListener('pointerdown', (e) => {
+    if (e.button || e.target.closest('button, .tw')) return;
+    const x0 = e.clientX, y0 = e.clientY;
+    let tag = null, to = null, over = null;
+    const dirUnder = (ev) => {
+      const r = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('#tree li')?.item;
+      if (!r || r.kind === 'node' || r.link) return null;
+      const d = r.kind === 'dir' ? r.path : dirOf(r.path);
+      return d === dirOf(it.path) || (it.kind === 'dir' && (d === it.path || d.startsWith(it.path + '/'))) ? null : d;
+    };
+    const move = (ev) => {
+      if (!tag) {
+        if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
+        tag = document.createElement('div'); tag.id = 'dragTag'; document.body.appendChild(tag); document.body.style.userSelect = 'none';
+      }
+      ev.preventDefault();
+      to = dirUnder(ev);
+      tag.textContent = `${baseName(it.path)}${to == null ? '' : ` → ${to || folderName}`}`;
+      tag.style.left = ev.clientX + 12 + 'px'; tag.style.top = ev.clientY + 10 + 'px';
+      over?.classList.remove('drop-in');
+      over = to == null ? null : [...$('tree').children].find((x) => x.item?.key === `dir:${to}`);
+      over?.classList.add('drop-in');
+    };
+    const end = (ev) => {
+      removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); removeEventListener('keydown', esc, true);
+      if (!tag) return;
+      tag.remove(); document.body.style.userSelect = ''; over?.classList.remove('drop-in');
+      // The click that follows is not a click on the row
+      const stop = (c) => { c.stopPropagation(); c.preventDefault(); };
+      addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => removeEventListener('click', stop, true), 0);
+      if (ev.type === 'pointerup' && to != null) moveEntry(it, (to ? to + '/' : '') + baseName(it.path));
+    };
+    const esc = (k) => { if (k.key === 'Escape') { k.stopPropagation(); end(k); } };
+    addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end); addEventListener('keydown', esc, true);
+  });
+}
+
+// ===== One item to / from a file (a backup before deleting it, or to use it in another script) =====
+async function saveText(text, name) {
+  if (host) { host.postMessage({ type: 'saveJson', text, fileName: name }); return true; }
+  let h = null;
+  if (window.showSaveFilePicker) {
+    try { h = await window.showSaveFilePicker({ id: 'bist-item', suggestedName: name, types: [{ description: 'BIST script', accept: { 'text/plain': ['.bist'] } }] }); } catch { return false; }
+  }
+  try { await writeFile(h, h ? h.name : name, text); toast(`Saved ${h ? h.name : name}`); return true; }
+  catch (e) { toast(`Couldn't write ${name}: ${e.message}`, true); return false; }
+}
+async function exportSel() {
+  if (!sel || !commitEditor() || brokenText != null) { toast('Fix the code first', true); return; }
+  const r = bistLib.exportBist(bistText(), pathOf(sel), readOpts());
+  if (r.error) { await ui.alert(r.error); return; }
+  const name = String(sel.id ?? sel.name ?? 'item').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'd').replace(/[^A-Za-z0-9_.-]+/g, '_').replace(/^[_.]+|[_.]+$/g, '') || 'item';
+  if (r.expanded && !(await ui.confirm('This item uses functions of other files. In the exported file they are written out as plain steps, so it works on its own.', { ok: 'Export' }))) return;
+  await saveText(r.text, `${name}.bist`);
+}
+let importAt = null;
+function importInto(n) {
+  if (!commitEditor() || brokenText != null || isLibrary) { toast('Fix the code first', true); return; }
+  importAt = numberOf(n); $('nodePick').click();
+}
+$('nodePick').onchange = async (e) => {
+  const f = e.target.files[0], n = importAt == null ? null : nodeByNumber(importAt);
+  importAt = null;
+  if (!f || !n) return;
+  const text = await f.text(); e.target.value = '';
+  const p = pathOf(n), inside = isSuite(n), last = p.at(-1);
+  const r = bistLib.importBist(bistText(), inside ? p : p.slice(0, -1), inside ? (n.units ?? []).length : last[1] + 1, text, readOpts());
+  await applyRefactor(r, `Imported ${f.name}`);
+  if (r.error) return;
+  let x = root;
+  for (const [k, i] of r.path) x = x?.[k]?.[i];
+  if (x) select(x);
+};
+
+/** Shows another file of the folder ([at]: go to this place in it). Unsaved changes of both stay */
+function openInFolder(p, at = null) {
+  if (!files?.has(p)) { toast(`${p} is not in the open folder`, true); return; }
+  if (p === filePath) { if (at != null) goToOffset(at); return; }
+  if (!commitEditor()) { toast('Fix the code first', true); return; }
+  if (host && hostTabs) { postEdit(); host.postMessage({ type: 'openFile', file: p, at }); return; }
+  const me = files.get(filePath);
+  if (me) { me.text = brokenText ?? bistText(); me.handle = fileHandle ?? me.handle; me.eol = fileEol; }
+  const f = files.get(p);
+  filePath = p; root = null; sel = null;
+  openText(f.text, baseName(p), f.handle);
+  fileEol = f.eol ?? '\n';
+  dirty = f.text !== f.saved; refreshCrumb();
+  if (host) { hostSent = null; postEdit(); }
+  if (at != null) goToOffset(at);
+}
+/** The script view with the cursor at [off] of the open file */
+function goToOffset(off) {
+  if (!root) return;
+  if (sel !== root && !select(root)) return;
+  const pos = cm.getDoc().posFromIndex(off);
+  cm.focus(); cm.setCursor(pos); cm.scrollIntoView(pos, 120);
+}
+function openFilesMenu() {
+  const unsaved = new Set(otherDirty());
+  openMenu($('btnPlus'), [...files.keys()].map((p) => ({ icon: p === filePath ? 'test' : 'file', label: p + (p === filePath ? (dirty ? ' ●' : '') + ' – open' : unsaved.has(p) ? ' ●' : ''), disabled: p === filePath, run: () => openInFolder(p) })));
+}
+/** Puts the new texts of a split / merge in the files and shows the item again */
+async function applyRefactor(r, done) {
+  if (r.error) { await ui.alert(r.error); return; }
+  const keep = numberOf(sel);
+  record();
+  for (const [p, t] of r.files) {
+    if (!p) fileText = t;
+    else if (files.has(p)) files.get(p).text = t;
+    else files.set(p, { text: t, saved: null, handle: null });
+  }
+  if (!reparse(keep)) { undo(); return; }
+  changed(true, true);
+  toast(done);
+  if (r.notes.length) await ui.alert(r.notes.join('\n\n'));
+}
+async function splitSel() {
+  if (!sel || sel === root || !commitEditor()) return;
+  if (!files) { await ui.alert(host ? 'Save this script first: the new file goes next to it.' : 'Open the folder that holds this file first (＋ → Open folder…): the new file goes next to it.'); return; }
+  const from = nodeCtx?.file ?? filePath, dir = from.includes('/') ? from.slice(0, from.lastIndexOf('/') + 1) : '';
+  const slug = (sel.id ?? sel.name ?? 'test').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'test';
+  const path = pathOf(sel), name = ((await ui.prompt('New file for this item (the script stays the same):', `${dir}${slug}.bist`)) ?? '').trim();
+  if (!name) return;
+  if (/^\/|^\w:|\\|(^|\/)\.\.(\/|$)/.test(name)) { await ui.alert('The file must be inside the open folder: name.bist or sub-folder/name.bist'); return; }
+  const target = /\.bist$/i.test(name) ? name : `${name}.bist`;
+  await applyRefactor(bistLib.splitBist(bistText(), path, target, readOpts()), `Moved to ${target} – Save writes both files`);
+}
+async function mergeSel() {
+  if (!sel || !nodeCtx?.main || !commitEditor()) return;
+  const file = nodeCtx.file;
+  await applyRefactor(bistLib.mergeBist(bistText(), pathOf(sel), readOpts()), `Merged ${file}`);
+}
+
 let lastHandle = null;
 async function openFile() {
   if (host || !(await confirmDiscard())) return;
@@ -1264,6 +1883,7 @@ async function openFile() {
     let h;
     try { [h] = await window.showOpenFilePicker({ id: 'bist', types: [{ description: 'BIST script', accept: { 'text/plain': ['.bist', '.json'] } }] }); } catch { return; }
     const file = await h.getFile();
+    files = null;
     try { openText(await file.text(), file.name, h); lastHandle = h; await idb.set('file', h); toast(`Opened ${file.name}`); }
     catch (e) { await ui.alert(`Couldn't open ${file.name}: ${e.message}`); }
     return;
@@ -1272,6 +1892,7 @@ async function openFile() {
 }
 $('filePick').onchange = async (e) => {
   const file = e.target.files[0]; if (!file) return;
+  files = null;
   try { openText(await file.text(), file.name, null); toast(`Opened ${file.name} – this browser can't overwrite files, Save will download a copy`); }
   catch (er) { await ui.alert(`Couldn't open ${file.name}: ${er.message}`); }
   e.target.value = '';
@@ -1279,7 +1900,7 @@ $('filePick').onchange = async (e) => {
 async function reopenFile(h) {
   if (!(await confirmDiscard())) return;
   try { if ((await h.requestPermission({ mode: 'readwrite' })) !== 'granted') return; } catch { return openFile(); }
-  try { const file = await h.getFile(); openText(await file.text(), file.name, h); toast(`Opened ${file.name}`); }
+  try { const file = await h.getFile(); files = null; openText(await file.text(), file.name, h); toast(`Opened ${file.name}`); }
   catch (e) { await ui.alert(`Couldn't reopen: ${e.message}`); }
 }
 async function newFile() {
@@ -1287,9 +1908,9 @@ async function newFile() {
   const name = ((await ui.prompt('Project name (e.g. My App):', '')) ?? '').trim();
   if (!name) return;
   const id = name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'project';
-  fileText = null; fileTextJson = ''; fileHelpers = []; fileEol = '\n'; fromJson = false; brokenText = null;
+  fileText = null; fileTextJson = ''; setParsed({ helpers: [] }); fileEol = '\n'; fromJson = false; brokenText = null; isLibrary = false; files = null; filePath = `${id}.bist`;
   openRoot({ schema: bistLib.SCHEMA, type: 'script', id, name, createDate: today(), units: [{ type: 'case', id: `${id}.1`, name: 'Test 1', steps: [{ cmd: 'expect', text: 'Hello' }] }] }, `${id}.bist`, null);
-  dirty = true; refreshCrumb();
+  savedKey = null; dirty = true; refreshCrumb();
 }
 let saving = false;
 async function save(as = false) {
@@ -1304,29 +1925,89 @@ async function writeFile(handle, name, text) {
   a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
   a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
+/** The file still is as it was read ([was]), or the user agrees to write [text] over what another program wrote */
+async function mayWrite(handle, name, was, text) {
+  if (!handle || was == null) return true;
+  let now;
+  try { now = lf(await (await handle.getFile()).text()); } catch { return true; /* gone: written again */ }
+  return now === was || now === lf(text) || ui.confirm(`${name} was changed by another program meanwhile. Write over it?`, { ok: 'Write over it', danger: true });
+}
 async function saveNow(as) {
   if (!commitEditor() && !(await ui.confirm('The code has errors – save with the previous code of that item?', { ok: 'Save anyway' }))) return;
-  if (brokenText != null) { await ui.alert('The file has errors that stop it from being read – fix them first (see Analysis).'); return; }
+  if (brokenText != null && !isLibrary) { await ui.alert('The file has errors that stop it from being read – fix them first (see Analysis).'); return; }
   const bad = validateAll().filter((e) => e.level === 'bad').length;
   if (bad && !(await ui.confirm(`The script has ${bad} error(s) – the app will skip this file. Save anyway?`, { ok: 'Save anyway' }))) return;
-  if (host) { hostEdit(); clearTimeout(hostTimer); const text = fileContent(); hostSent = text; host.postMessage({ type: 'edit', text }); host.postMessage({ type: 'save', as: !!as }); return; }
+  if (host) { hostEdit(); clearTimeout(hostTimer); const also = otherDirty(); postEdit(); host.postMessage({ type: 'save', as: !!as, files: also }); return; }
   // Metadata of a .json: when it was made (kept) and last saved. A .bist keeps what is written in it (no diff noise)
   const before = { createDate: root.createDate, lastModify: root.lastModify };
   if (isJsonFile()) { root.createDate ??= nowIso(); root.lastModify = nowIso(); }
   const suggested = fileName || `${root.id}.bist`;
+  if (files && !as) { await saveFolder(bad); return; }
+  if (as && files) {
+    // A copy; the open folder stays
+    let h = null;
+    if (window.showSaveFilePicker) { try { h = await window.showSaveFilePicker({ id: 'bist', suggestedName: suggested, types: [{ description: 'BIST script', accept: { 'text/plain': ['.bist', '.json'] } }] }); } catch { return; } }
+    try { await writeFile(h, suggested, fileContent()); toast('Saved a copy'); } catch (e) { toast(`Couldn't write it: ${e.message}`, true); }
+    return;
+  }
   if ((as || !fileHandle) && window.showSaveFilePicker) {
     try {
       fileHandle = await window.showSaveFilePicker({ id: 'bist', suggestedName: suggested, types: [{ description: 'BIST script', accept: { 'text/plain': ['.bist', '.json'] } }] });
       fileName = fileHandle.name; lastHandle = fileHandle; await idb.set('file', fileHandle);
     } catch { Object.assign(root, before); if (!before.createDate) delete root.createDate; if (!before.lastModify) delete root.lastModify; return; }
   }
-  if (sel === root) renderProps();
-  const text = fileContent();
+  const text = fileContent(), meta = JSON.stringify(before);
+  if (!as && !(await mayWrite(fileHandle, fileName, diskText, text))) { if (isJsonFile()) { delete root.createDate; delete root.lastModify; Object.assign(root, JSON.parse(meta)); } return; }
   try { await writeFile(fileHandle, fileName || suggested, text); }
   catch (e) { toast(`Couldn't write ${fileName}: ${e.message}`, true); return; }
-  dirty = false; refreshCrumb();
+  dirty = false; savedKey = contentKey(); diskText = fileHandle ? lf(text) : null; refreshCrumb();
   toast(`Saved ${fileName || suggested} · ${(new Blob([text]).size / 1024).toFixed(1)} KB${bad ? ` · ${bad} error(s)` : ''}`, !!bad);
 }
+/** Saves every changed file of the open folder (a download each when the browser can't write files) */
+async function saveFolder(bad) {
+  const me = files.get(filePath);
+  me.text = bistText(); me.eol = fileEol;
+  const list = [...files].filter(([p, f]) => f.text !== f.saved || (p === filePath && dirty)), done = [];
+  const lower = new Set([...files.keys()].map((p) => p.toLowerCase()));
+  const remove = async (first) => {
+    for (const [p, f] of [...removedFiles]) {
+      // Only upper / lower case differs: one file on most disks, the old name goes first
+      if (first !== lower.has(p.toLowerCase())) continue;
+      let d = dirHandle; const parts = p.split('/'), dirs = [];
+      try {
+        for (const x of parts.slice(0, -1)) { dirs.push([d, x]); d = await d.getDirectoryHandle(x); }
+        await d.removeEntry(parts.at(-1));
+        // Folders left empty by a move
+        if (f.to) for (const [up, x] of dirs.reverse()) await up.removeEntry(x);
+      } catch (e) { if (e.name !== 'NotFoundError' && e.name !== 'InvalidModificationError') throw e; }
+      removedFiles.delete(p); if (!f.to) gone.push(p);
+    }
+  };
+  const gone = [];
+  let at = '';
+  try {
+    if (dirHandle) await remove(true);
+    for (const [p, f] of list) {
+      at = p;
+      if (!f.handle && dirHandle) {
+        let d = dirHandle; const parts = p.split('/');
+        for (const x of parts.slice(0, -1)) d = await d.getDirectoryHandle(x, { create: true });
+        let there = null; try { there = await (await (await d.getFileHandle(parts.at(-1))).getFile()).text(); } catch { /* a new file */ }
+        if (there != null && lf(there) !== f.text && !(await ui.confirm(`${p} was made by another program meanwhile. Write over it?`, { ok: 'Write over it', danger: true }))) { refreshCrumb(); return; }
+        f.handle = await d.getFileHandle(parts.at(-1), { create: true });
+      }
+      if (!(await mayWrite(f.handle, p, f.saved, f.text))) { refreshCrumb(); renderTree(); return; }
+      await writeFile(f.handle, baseName(p), f.eol === '\r\n' ? f.text.replace(/\n/g, '\r\n') : f.text);
+      f.saved = f.text; done.push(p);
+      if (p === filePath) { dirty = false; fileHandle = f.handle; }
+    }
+    if (dirHandle) await remove(false);
+  } catch (e) { toast(`Couldn't write ${at}: ${e.message}`, true); refreshCrumb(); return; }
+  refreshCrumb(); renderTree();
+  toast(done.length || gone.length ? `${[done.length ? `Saved ${done.join(', ')}` : '', gone.length ? `deleted ${gone.join(', ')}` : ''].filter(Boolean).join(' · ')}${bad ? ` · ${bad} error(s)` : ''}` : 'Nothing to save', !!bad);
+}
+/** The host wrote every changed file */
+function markSaved() { const me = files?.get(filePath); if (me && root) me.text = curText(filePath); removedFiles.clear(); for (const f of files?.values() ?? []) f.saved = f.text; refreshCrumb(); renderTree(); }
 // The JSON the app reads (assets/bist/<id>.json), pretty with a line break at the end
 async function saveJson() {
   if (!root || !commitEditor() || brokenText != null) return;
@@ -1349,11 +2030,11 @@ async function publish() {
   try { localStorage.setItem('bist-publisher', name); } catch { /* ignore */ }
   commitEditor();
   root.publish = name; root.publishDate = today();
-  changed(); if (sel === root) renderProps();
+  changed();
   await save(false);
 }
-async function confirmDiscard() { commitEditor(); return !dirty || ui.confirm('The open project has unsaved changes – discard them?', { ok: 'Discard', danger: true }); }
-window.addEventListener('beforeunload', (e) => { commitEditor(); if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+async function confirmDiscard() { commitEditor(); return !isDirty() || ui.confirm('The open project has unsaved changes – discard them?', { ok: 'Discard', danger: true }); }
+window.addEventListener('beforeunload', (e) => { commitEditor(); if (isDirty() && !host) { e.preventDefault(); e.returnValue = ''; } });
 const idb = {
   open: () => new Promise((ok, no) => { const r = indexedDB.open('bist-editor', 2); r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains('kv')) r.result.createObjectStore('kv'); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }),
   async get(k) { try { const db = await this.open(); return await new Promise((ok) => { const r = db.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => ok(r.result); r.onerror = () => ok(undefined); }); } catch { return undefined; } },
@@ -1375,10 +2056,9 @@ const cm = CodeMirror.fromTextArea($('editor'), {
     'Ctrl-R': () => openFind(true), 'Cmd-R': () => openFind(true), 'Ctrl-H': () => openFind(true), 'Cmd-Alt-F': () => openFind(true),
     F3: () => findMove(1), 'Shift-F3': () => findMove(-1), 'Cmd-G': () => findMove(1), 'Shift-Cmd-G': () => findMove(-1),
     Esc: () => { if ($('findBar').hidden) return CodeMirror.Pass; closeFind(); },
-    'Ctrl-/': 'toggleComment', 'Cmd-/': 'toggleComment',
+    'Ctrl-/': comment, 'Cmd-/': comment,
     'Shift-Alt-F': () => formatEditor(), 'Ctrl-Alt-L': () => formatEditor(), 'Cmd-Alt-L': () => formatEditor(),
     'Ctrl-D': (c) => duplicateLine(c), 'Cmd-D': (c) => duplicateLine(c),
-    'Shift-Ctrl-F': () => openSearch(), 'Shift-Cmd-F': () => openSearch(),
     Tab: (c) => (c.somethingSelected() ? c.indentSelection('add') : c.replaceSelection('  ')),
     'Shift-Tab': (c) => c.indentSelection('subtract'),
   },
@@ -1403,7 +2083,7 @@ async function closeNode() {
   marks.forEach((m) => m.clear()); marks = []; cm.clearGutter('gutter-err');
   closeFind();
   $('sig').textContent = SIG_HELP;
-  renderProps(); renderTree(); renderAnalysis(); refreshCrumb();
+  renderTree(); renderAnalysis(); refreshCrumb();
 }
 
 // Ctrl+D: duplicate the line at the cursor, or the selection (like Android Studio)
@@ -1428,101 +2108,170 @@ function duplicateLine(c) {
   });
 }
 
-// ===== Search the whole project (Ctrl+Shift+F, like Android Studio's "Find in Files") =====
+// ===== Search view (Ctrl+Shift+F): find and replace in every file of the folder =====
 const sOpt = { case: false, word: false, regex: false };
-function makeRegex(q, opt, input) {
-  if (!q) return null;
-  let src = opt.regex ? q : q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  if (opt.word) src = `\\b(?:${src})\\b`;
-  try { input?.classList.remove('bad'); return new RegExp(src, 'g' + (opt.case ? '' : 'i')); }
-  catch { input?.classList.add('bad'); return null; }
+// hits: what is on screen; of: the texts and the words it was made for; at: the row the keyboard is on; off: rows taken out (file → places)
+let search = { hits: [], more: false, of: null, at: null, off: new Map(), closed: new Set() };
+/** The texts now, by path (one file opened on its own: only it) */
+const searchTexts = () => new Map((files ? [...files.keys()] : [filePath]).map((p) => [p, (p === filePath ? bistText() : curText(p)) ?? '']));
+const hitKey = (h) => `${h.file}:${h.from}`;
+/** Searches again when the words or a text changed */
+function refreshSearch(now = false) {
+  clearTimeout(refreshSearch.t);
+  if (!now) { refreshSearch.t = setTimeout(() => refreshSearch(true), 150); return; }
+  if (!root || shownView() !== 'search') return;
+  const texts = searchTexts(), q = $('sInput').value, rep = $('sReplace').value, key = JSON.stringify([q, sOpt, rep, readOnly]), was = search.of;
+  const same = (p) => was && was.texts.get(p) === texts.get(p);
+  if (was && was.key === key && was.texts.size === texts.size && [...texts.keys()].every(same)) return;
+  // Rows taken out stay out while the words and the text of their file are the same
+  if (was?.q !== q || was?.opt !== JSON.stringify(sOpt)) search.off.clear(); else for (const p of [...search.off.keys()]) if (!same(p)) search.off.delete(p);
+  const r = bistLib.findBist(texts, q, sOpt, rep);
+  search.of = { key, q, opt: JSON.stringify(sOpt), texts };
+  $('sRow').classList.toggle('bad', !!r.error); $('sInput').title = r.error ?? '';
+  search.hits = (r.hits ?? []).filter((h) => !search.off.get(h.file)?.has(h.from)); search.more = !!r.more;
+  renderSearch(r.error);
 }
-let searchResults = [];
-function runSearch() {
-  const q = $('sInput').value;
-  const re = makeRegex(q, sOpt, $('sInput'));
-  const ul = $('sList');
+const searchCount = (n) => `${n}${search.more ? '+' : ''} result${n === 1 ? '' : 's'}`;
+function renderSearch(error = '') {
+  const ul = $('sList'), top = ul.scrollTop, { hits } = search, q = $('sInput').value, rep = $('sReplace').value;
   ul.innerHTML = '';
-  searchResults = [];
-  if (!re || !root) { $('sCount').textContent = ''; return; }
-  commitEditor();
-  let groups = 0;
-  walk(root, (n, num) => {
-    const hits = [];
-    for (const [label, v] of [['name', n.name], ['id', n.id], ['manual', n.manual]]) {
-      if (typeof v === 'string') { re.lastIndex = 0; const m = re.exec(v); if (m && m[0]) hits.push({ kind: label, text: v, ch: m.index, len: m[0].length }); }
+  const by = new Map();
+  for (const h of hits) { if (!by.has(h.file)) by.set(h.file, []); by.get(h.file).push(h); }
+  $('sCount').className = q && !hits.length ? 'none' : '';
+  $('sCount').textContent = error ? `Wrong regex: ${error}` : !q ? (files ? `Searches the ${plural(files.size, 'file')} of the folder` : 'Searches this file') : !hits.length ? 'No results' : `${searchCount(hits.length)}${files ? ` in ${plural(by.size, 'file')}` : ''}`;
+  $('sAll').disabled = !hits.length || readOnly;
+  $('sAll').title = `Replace every result below${rep ? '' : ' with nothing (deletes it)'} (Ctrl+Alt+Enter)`;
+  const btn = (li, ic, title, run) => {
+    const b = document.createElement('button'); b.className = 'ibtn'; b.title = title; b.innerHTML = icon(ic); b.tabIndex = -1;
+    b.onclick = (e) => { e.stopPropagation(); run(); }; li.append(b);
+  };
+  const span = (li, cls, text, tag = 'span') => { const x = document.createElement(tag); x.className = cls; x.textContent = text; li.append(x); return x; };
+  for (const [file, list] of by) {
+    const open = !search.closed.has(file), li = document.createElement('li');
+    li.className = 'sh'; li.title = file;
+    span(li, `tw ${open ? 'open' : ''}`, '').innerHTML = icon('chev');
+    span(li, 'nm', file || fileName); span(li, 'c', list.length);
+    if (!readOnly) btn(li, 'replace', 'Replace all in this file', () => replaceHits(list));
+    btn(li, 'x', 'Take out of the results', () => dropHits(list));
+    li.onclick = () => { if (open) search.closed.add(file); else search.closed.delete(file); renderSearch(); };
+    ul.append(li);
+    if (!open) continue;
+    for (const h of list) {
+      const row = document.createElement('li'), len = h.to - h.from, a = h.col - 1;
+      row.className = `sr ${hitKey(h) === search.at ? 'on' : ''}`; row.title = `Line ${h.line}: ${h.text.trim()}`; row.hit = h;
+      const tx = span(row, 'tx', ''), lead = h.text.slice(0, a).trimStart();
+      tx.append(lead.length > 16 ? '…' + lead.slice(-14) : lead);
+      span(tx, '', h.text.slice(a, a + len), rep ? 'del' : 'mark');
+      if (rep) span(tx, '', h.with, 'ins');
+      tx.append(h.text.slice(a + len, a + len + 80));
+      span(row, 'c', h.line);
+      if (!readOnly) btn(row, 'replace', rep ? 'Replace' : 'Delete this text', () => replaceHits([h]));
+      btn(row, 'x', 'Take out of the results', () => dropHits([h]));
+      row.onclick = () => { openHit(h); };
+      ul.append(row);
     }
-    const code = n === root || n.type !== 'case' ? '' : n === sel ? cm.getValue() : nodeCode(n, true);
-    code.split('\n').forEach((l, i) => {
-      re.lastIndex = 0;
-      let m;
-      while ((m = re.exec(l)) && hits.length < 500) {
-        if (!m[0]) { re.lastIndex++; continue; }
-        hits.push({ kind: 'code', line: i, ch: m.index, len: m[0].length, text: l });
-      }
-    });
-    if (!hits.length) return;
-    groups++;
-    const head = document.createElement('li');
-    head.className = 'sh';
-    head.innerHTML = '<span class="num"></span><b></b><span class="id"></span><span class="c"></span>';
-    head.children[0].textContent = num ? num + '.' : '';
-    head.children[1].textContent = n.name || '(untitled)';
-    head.children[2].textContent = n.id ? '#' + n.id : '';
-    head.children[3].textContent = hits.length;
-    ul.appendChild(head);
-    for (const h of hits) {
-      const li = document.createElement('li');
-      li.className = 'sr';
-      li.innerHTML = '<span class="ln"></span><span class="tx"></span>';
-      li.children[0].textContent = h.kind === 'code' ? h.line + 1 : h.kind;
-      const tx = li.children[1];
-      const start = Math.max(0, h.ch - 40);
-      tx.append((start ? '…' : '') + h.text.slice(start, h.ch).trimStart());
-      const mk = document.createElement('mark'); mk.textContent = h.text.slice(h.ch, h.ch + h.len); tx.append(mk);
-      tx.append(h.text.slice(h.ch + h.len, h.ch + h.len + 80));
-      const r = { n, ...h };
-      searchResults.push(r);
-      li.onclick = () => openResult(r);
-      ul.appendChild(li);
-    }
-  });
-  $('sCount').textContent = searchResults.length ? `${searchResults.length} match${searchResults.length === 1 ? '' : 'es'} in ${groups} item${groups === 1 ? '' : 's'}` : 'No matches';
-  $('sCount').className = searchResults.length ? 'muted' : 'none';
+  }
+  ul.scrollTop = top;
 }
-function openResult(r) {
-  $('searchDlg').close();
-  select(r.n);
-  if (r.kind !== 'code') { if ($('work').classList.contains('noprops')) toggleProps(); const f = $(`p-${r.kind}`); if (f) { f.focus(); f.setSelectionRange(r.ch, r.ch + r.len); } return; }
-  // Open the find bar with the same query and jump to the match
-  $('findInput').value = $('sInput').value;
-  for (const [id, k] of [['fCase', 'case'], ['fWord', 'word'], ['fRegex', 'regex']]) { find.opt[k] = sOpt[k]; $(id).classList.toggle('on', sOpt[k]); }
-  const from = CodeMirror.Pos(r.line, r.ch), to = CodeMirror.Pos(r.line, r.ch + r.len);
-  cm.setSelection(from, to);
-  $('findBar').hidden = false;
-  findRefresh(true);
-  cm.scrollIntoView({ from, to }, 80);
-  cm.focus();
+/** Takes rows out: Replace All leaves them as they are */
+function dropHits(list) {
+  for (const h of list) { if (!search.off.has(h.file)) search.off.set(h.file, new Set()); search.off.get(h.file).add(h.from); }
+  search.hits = search.hits.filter((h) => !list.includes(h));
+  renderSearch();
+}
+/** Shows a result: the test it is in with the words selected, or the script view */
+function openHit(h, focus = true) {
+  search.at = hitKey(h);
+  for (const li of $('sList').children) { const on = li.hit === h; li.classList.toggle('on', on); if (on) li.scrollIntoView({ block: 'nearest' }); }
+  const back = focus ? null : document.activeElement;
+  // VS Code opens the file in a tab of its own, at this place
+  if (h.file !== filePath) { openInFolder(h.file, host && hostTabs ? h.from : null); if (h.file !== filePath) return; }
+  if (!commitEditor()) { toast('Fix the code first', true); return; }
+  let n = root, at = null;
+  if (brokenText == null && !isLibrary) walk(root, (x) => {
+    if (x === root) return;
+    const p = bistLib.bistUnitAt(fileText, pathOf(x), readOpts());
+    if (p && !p.file && !p.via && p.from <= h.from && h.to <= p.to) { n = x; at = p; }
+  });
+  if (sel !== n && !select(n)) return;
+  // The code of an item starts at its call, without the indentation of the file
+  const before = (at ? fileText.slice(at.from, h.from) : fileText.slice(0, h.from)).split('\n'), line = before.length - 1;
+  const ch = before[line].length - (at && line ? at.ind.length : 0), doc = cm.getDoc();
+  const from = CodeMirror.Pos(line, Math.max(0, ch)), to = CodeMirror.Pos(line, Math.max(0, ch) + h.to - h.from);
+  doc.setSelection(from, to); cm.scrollIntoView({ from, to }, 80);
+  if (focus) cm.focus(); else if (back && document.activeElement !== back) back.focus();
+}
+/** The next ([d] = 1) or previous result */
+function stepHit(d, focus = false) {
+  const list = search.hits.filter((h) => !search.closed.has(h.file));
+  if (!list.length) return;
+  const i = list.findIndex((h) => hitKey(h) === search.at);
+  openHit(list[i < 0 ? (d > 0 ? 0 : list.length - 1) : (i + d + list.length) % list.length], focus);
+}
+async function replaceHits(list) {
+  if (readOnly || !list.length) return;
+  if (!commitEditor()) { toast('Fix the code first', true); return; }
+  // Typed since the list was made: the places moved
+  const shown = search.hits; refreshSearch(true);
+  if (shown !== search.hits) { toast('The results have changed – check them and replace again'); return; }
+  const texts = searchTexts(), r = bistLib.replaceBist(texts, list), n = plural(r.files.size, 'file');
+  if (!r.files.size) { toast('Nothing to change'); return; }
+  const bad = r.broken.map((b) => `${b.file || fileName}: ${issueText({ ...b.issue, file: b.issue.file === b.file ? '' : b.issue.file })}`);
+  if (bad.length) {
+    if (!(await ui.confirm(`After this, ${plural(bad.length, 'file')} can't be read:\n\n${bad.slice(0, 5).join('\n')}${bad.length > 5 ? '\n…' : ''}\n\nUndo takes it back.`, { ok: 'Replace anyway', danger: true }))) return;
+  } else if (r.files.size > 1 && !(await ui.confirm(`Replace ${searchCount(list.length)} in ${n}?`, { ok: 'Replace' }))) return;
+  record();
+  // The rows taken out move with the text
+  for (const p of r.files.keys()) {
+    const off = search.off.get(p);
+    if (off) search.off.set(p, new Set([...off].map((at) => at + list.filter((h) => h.file === p && h.from < at).reduce((a, h) => a + h.with.length - (h.to - h.from), 0))));
+    search.of.texts.set(p, r.files.get(p));
+  }
+  search.of.key = '';
+  const next = list.length === 1 ? search.hits[search.hits.indexOf(list[0]) + 1] : null;
+  for (const [p, t] of r.files) {
+    if (p === filePath) { if (brokenText != null) brokenText = t; fileText = t; } else files.get(p).text = t;
+  }
+  reopen(); record();
+  if (next) search.at = `${next.file}:${next.from + (next.file === list[0].file ? list[0].with.length - (list[0].to - list[0].from) : 0)}`;
+  refreshSearch(true);
+  toast(`Replaced ${searchCount(list.length).replace('+', '')}${r.files.size > 1 ? ` in ${n}` : ''}`);
 }
 function openSearch() {
   if (!root) return;
-  const s0 = sel ? cm.getSelection() : '';
+  const s0 = cm.hasFocus() && sel ? cm.getSelection() : '';
   if (s0 && !s0.includes('\n')) $('sInput').value = s0;
-  if (!$('searchDlg').open) $('searchDlg').showModal();
+  if (view !== 'search') setView('search');
   $('sInput').focus(); $('sInput').select();
-  runSearch();
+  refreshSearch(true);
 }
-let sTimer = 0;
-$('sInput').addEventListener('input', () => { clearTimeout(sTimer); sTimer = setTimeout(runSearch, 150); });
-$('sInput').addEventListener('keydown', (e) => { if (e.key === 'Enter' && searchResults[0]) { e.preventDefault(); openResult(searchResults[0]); } });
+// Before the code editor and VS Code see it (VS Code would open its own search as well)
+document.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey) || !e.shiftKey || e.altKey || e.key.toLowerCase() !== 'f' || !root || document.querySelector('dialog[open]')) return;
+  e.preventDefault(); e.stopPropagation(); openSearch();
+}, true);
+for (const id of ['sInput', 'sReplace']) {
+  $(id).addEventListener('input', () => refreshSearch());
+  $(id).addEventListener('keydown', (e) => {
+    if (e.isComposing) return;
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.altKey) { e.preventDefault(); refreshSearch(true); replaceHits(search.hits); }
+    else if (e.key === 'Enter') { e.preventDefault(); refreshSearch(true); stepHit(e.shiftKey ? -1 : 1); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); refreshSearch(true); $('sList').focus(); stepHit(1); }
+  });
+}
+$('sList').addEventListener('keydown', (e) => {
+  const h = search.hits.find((x) => hitKey(x) === search.at);
+  if (e.key === 'ArrowDown') stepHit(1);
+  else if (e.key === 'ArrowUp') stepHit(-1);
+  else if (e.key === 'Enter' && h) openHit(h);
+  else if (e.key === 'Delete' && h) { const i = search.hits.indexOf(h); search.at = search.hits[i + 1] ? hitKey(search.hits[i + 1]) : null; dropHits([h]); }
+  else return;
+  e.preventDefault();
+});
 for (const [id, k] of [['sCase', 'case'], ['sWord', 'word'], ['sRegex', 'regex']]) {
-  $(id).onclick = () => { sOpt[k] = !sOpt[k]; $(id).classList.toggle('on', sOpt[k]); runSearch(); $('sInput').focus(); };
+  $(id).onclick = () => { sOpt[k] = !sOpt[k]; $(id).classList.toggle('on', sOpt[k]); refreshSearch(true); $('sInput').focus(); };
 }
-$('sClose').onclick = () => $('searchDlg').close();
-// Remember the search dialog size after resizing
-try { const z = JSON.parse(localStorage.getItem('bist-sdlg') || 'null'); if (z) { document.documentElement.style.setProperty('--sdlg-w', z.w + 'px'); document.documentElement.style.setProperty('--sdlg-h', z.h + 'px'); } } catch { /* ignore */ }
-new ResizeObserver(() => { const d = $('searchDlg'); if (!d.open) return; try { localStorage.setItem('bist-sdlg', JSON.stringify({ w: d.offsetWidth, h: d.offsetHeight })); } catch { /* ignore */ } }).observe($('searchDlg'));
-$('searchDlg').addEventListener('click', (e) => { if (e.target === $('searchDlg')) $('searchDlg').close(); });
+$('sAll').onclick = () => { refreshSearch(true); replaceHits(search.hits); };
 
 // ===== Find / replace in the code editor (Android Studio style) =====
 const find = { matches: [], cur: -1, marks: [], opt: { case: false, word: false, regex: false } };
@@ -1599,6 +2348,8 @@ function replaceAll() {
   findRefresh(true);
   toast(`Replaced ${n} occurrence${n === 1 ? '' : 's'}`);
 }
+// `//` in front of the code, not at the start of the line
+function comment(c) { c.toggleComment({ indent: true }); }
 function openFind(withReplace) {
   if (!sel) return;
   const bar = $('findBar');
@@ -1622,15 +2373,18 @@ function closeFind() {
 $('findInput').addEventListener('input', () => findRefresh(true));
 $('findInput').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') { e.preventDefault(); findMove(e.shiftKey ? -1 : 1); }
-  else if (e.key === 'Escape') { e.preventDefault(); closeFind(); }
   else if (e.key === 'F3') { e.preventDefault(); findMove(e.shiftKey ? -1 : 1); }
   else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'r') { e.preventDefault(); $('findBar').classList.add('repl'); $('replInput').focus(); }
 });
 $('replInput').addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.altKey) { e.preventDefault(); replaceAll(); }
   else if (e.key === 'Enter') { e.preventDefault(); replaceOne(); }
-  else if (e.key === 'Escape') { e.preventDefault(); closeFind(); }
 });
+// Also after a click on one of its buttons, or in the code; an open menu, dialog or list of suggestions closes first
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || $('findBar').hidden || cm.state.completionActive || $('menu')?.classList.contains('on') || document.querySelector('dialog[open]')) return;
+  e.preventDefault(); closeFind();
+}, true);
 for (const [id, k] of [['fCase', 'case'], ['fWord', 'word'], ['fRegex', 'regex']]) {
   $(id).onclick = () => { find.opt[k] = !find.opt[k]; $(id).classList.toggle('on', find.opt[k]); findRefresh(true); $('findInput').focus(); };
 }
@@ -1659,7 +2413,7 @@ function foldAllAt(level) {
   cm.operation(() => {
     for (let l = cm.firstLine(); l <= cm.lastLine(); l++) {
       if (level === 0) cm.foldCode(CodeMirror.Pos(l, 0), null, 'unfold');
-      else if (/^(pre|steps|after):\s*\[\s*$|^\s{4}(test|suite|sequence)\(/.test(cm.getLine(l))) cm.foldCode(CodeMirror.Pos(l, 0), null, 'fold');
+      else if (/(^|[\s(,])(pre|steps|after):\s*\[\s*(\/\/.*)?$|^\s{4}(test|suite|sequence)\(/.test(cm.getLine(l))) cm.foldCode(CodeMirror.Pos(l, 0), null, 'fold');
     }
   });
 }
@@ -1672,12 +2426,12 @@ cm.getWrapperElement().addEventListener('contextmenu', (e) => {
   cm.focus();
   openMenu({ x: e.clientX, y: e.clientY }, [
     { icon: 'search', label: 'Find…', key: mod('F'), run: () => openFind(false) },
-    { label: 'Find in project…', key: isMac ? '⇧⌘F' : 'Ctrl+Shift+F', run: () => openSearch() },
+    { label: 'Search in all files…', key: isMac ? '⇧⌘F' : 'Ctrl+Shift+F', run: () => openSearch() },
     { label: 'Replace…', key: mod('R'), run: () => openFind(true) },
     '-',
     { icon: 'fmt', label: 'Format code', key: isMac ? '⌥⌘L' : 'Ctrl+Alt+L', run: formatEditor },
     { label: 'Duplicate line', key: mod('D'), run: () => duplicateLine(cm) },
-    { icon: 'code', label: 'Toggle comment', key: mod('/'), run: () => cm.execCommand('toggleComment') },
+    { icon: 'code', label: 'Toggle comment', key: mod('/'), run: () => comment(cm) },
     '-',
     { label: 'Undo', key: mod('Z'), disabled: !cm.historySize().undo, run: () => cm.undo() },
     { label: 'Redo', key: isMac ? '⇧⌘Z' : 'Ctrl+Y', disabled: !cm.historySize().redo, run: () => cm.redo() },
@@ -1703,19 +2457,18 @@ async function paste() {
 }
 function formatEditor() {
   if (!sel || readOnly || !commitEditor()) return;
-  const cur = cm.getCursor();
-  if (sel === root) { fileText = null; fileTextJson = ''; loading = true; cm.setValue(nodeCode(sel)); loading = false; codeOf.set(sel, cm.getValue()); }
-  else if (!nodeCtx?.readOnly) { cm.setValue(bistLib.unitToBist(JSON.parse(JSON.stringify(sel)), fileHelpers)); commitEditor(); }
+  const cur = cm.getCursor(), code = cm.getValue(), out = nodeCtx?.readOnly ? code : bistLib.formatBist(code);
+  if (out !== code) { cm.setValue(out); commitEditor(); }
   cm.setCursor(cur); refreshDiagnostics(); toast('Formatted');
-  if (sel === root) hostEdit();
 }
 
 // ===== Problems, suggestions, signature, docs: bist.ts reads the code (parseBist / parseBistSections / bistCompletions) =====
-const helperNames = () => fileHelpers.map((h) => h.name);
+const helperNames = () => helpersOf(nodeCtx?.file).map((h) => h.name);
 /** Problems of the code in the editor (line / column from 1) */
 function codeIssues(code) {
-  if (sel === root) { const r = bistLib.parseBist(code); if (!r.issues.length) fileHelpersLive = r.helpers; return issuesOf(r); }
-  return nodeCtx?.readOnly ? [] : bistLib.parseBistUnit(code, fileHelpers).issues;
+  if (sel === root) { const r = bistLib.parseBist(code, readOpts()); if (!r.issues.length) fileHelpersLive = r.helpers; return r.issues; }
+  if (nodeCtx?.main) return bistLib.parseBist(code, { ...readOpts(), file: nodeCtx.file }).issues;
+  return nodeCtx?.readOnly ? [] : bistLib.parseBistUnit(code, helpersOf(nodeCtx?.file)).issues;
 }
 // Helpers of the file being typed in the script view (suggestions)
 let fileHelpersLive = [];
@@ -1728,10 +2481,12 @@ function refreshDiagnostics() {
   editorDiags = [];
   const doc = cm.getDoc();
   for (const d of codeIssues(cm.getValue())) {
-    const from = doc.posFromIndex(d.from), to = doc.posFromIndex(Math.max(d.to, d.from + 1));
-    editorDiags.push({ line: from.line, ch: from.ch, message: d.message });
-    marks.push(cm.markText(from, to, { className: 'cm-err-mark', attributes: { 'data-err': d.message } }));
-    const g = document.createElement('span'); g.className = 'gutter-err'; g.textContent = '●'; g.title = d.message;
+    // A problem in an imported file: shown on the import that leads to it
+    const p = d.file ? d.at ?? { from: 0, to: 1 } : d, message = d.file ? issueText(d) : d.message;
+    const from = doc.posFromIndex(p.from), to = doc.posFromIndex(Math.max(p.to, p.from + 1));
+    editorDiags.push({ line: from.line, ch: from.ch, message, file: d.file, off: d.from });
+    marks.push(cm.markText(from, to, { className: 'cm-err-mark', attributes: { 'data-err': message } }));
+    const g = document.createElement('span'); g.className = 'gutter-err'; g.textContent = '●'; g.title = message;
     cm.setGutterMarker(from.line, 'gutter-err', g);
   }
   renderAnalysis();
@@ -1747,8 +2502,9 @@ function showHint(manual) {
 function bistHint(editor) {
   const doc = editor.getDoc(), src = editor.getValue(), off = doc.indexFromPos(editor.getCursor());
   const ids = []; walkAll(root, (n) => n.id && ids.push(n.id));
+  if (files) for (const id of idOwners().keys()) if (!ids.includes(id)) ids.push(id);
   const names = [...new Set([...helperNames(), ...(sel === root ? fileHelpersLive.map((h) => h.name) : [])])];
-  const r = bistLib.bistCompletions(src, off, { helpers: names, ids, top: sel === root ? undefined : 'units' });
+  const r = bistLib.bistCompletions(src, off, { helpers: names, ids, top: sel === root || nodeCtx?.main ? undefined : 'units' });
   if (!r || !r.items.length) return null;
   const list = r.items.slice(0, 150).map((it) => ({
     text: it.text, item: it,
@@ -1786,7 +2542,7 @@ cm.on('inputRead', (editor, change) => {
 });
 
 let sigTimer = 0;
-const SIG_HELP = 'Type for suggestions (Ctrl+Space) · hover a command for docs · Ctrl+Alt+L to format · Ctrl+D duplicate line · Ctrl+Shift+F find in project · Ctrl+S to save';
+const SIG_HELP = 'Type for suggestions (Ctrl+Space) · hover a command for docs · Ctrl+Alt+L to format · Ctrl+D duplicate line · Ctrl+Shift+F search all files · Ctrl+S to save';
 function scheduleSignature(delay = 120) { clearTimeout(sigTimer); sigTimer = setTimeout(showSignature, delay); }
 function showSignature() {
   if (!bistLib || !sel) return;
@@ -1802,6 +2558,34 @@ function showSignature() {
   const d = docOf(s.name).split(/(?<=[.:])\s|\n/)[0];
   if (t || d) add('  — ' + [s.param && t ? `${s.param}: ${t}` : '', d].filter(Boolean).join(' · '), 'muted');
 }
+
+// Cmd / Ctrl + click: a function → where it is written, an import → that file, runTest('id') → the test
+cm.getWrapperElement().addEventListener('mousedown', (ev) => {
+  if (!(isMac ? ev.metaKey : ev.ctrlKey) || ev.button || !sel) return;
+  const pos = cm.coordsChar({ left: ev.clientX, top: ev.clientY }, 'window');
+  if (goToDeclaration(pos)) { ev.preventDefault(); ev.stopPropagation(); }
+}, true);
+function goToDeclaration(pos) {
+  const line = cm.getLine(pos.line) ?? '', me = nodeCtx?.file ?? filePath;
+  const str = [...line.matchAll(/'([^']*)'|"([^"]*)"/g)].find((m) => m.index <= pos.ch && pos.ch <= m.index + m[0].length);
+  if (str) {
+    const v = str[1] ?? str[2];
+    if (/^\s*import\b/.test(line)) { openInFolder(bistLib.bistResolve(me, v)); return true; }
+    if (!/runTest\(\s*$/.test(line.slice(0, str.index))) return false;
+    let n = null; walk(root, (x) => { if (!n && x.id === v) n = x; });
+    if (n) { select(n); return true; }
+    const at = files && idOwners().get(v)?.[0];
+    if (at) openInFolder(at, Math.max(0, (at === filePath ? fileText : files.get(at).text).search(new RegExp(`id:\\s*['"]${v.replace(/[.\-]/g, '\\$&')}['"]`))));
+    return !!at;
+  }
+  const word = [...line.matchAll(/[A-Za-z_]\w*(\.[A-Za-z_]\w*)?/g)].find((m) => m.index <= pos.ch && pos.ch <= m.index + m[0].length)?.[0];
+  const h = word && helpersOf(nodeCtx?.file).find((x) => x.name === word);
+  if (!h) return false;
+  openInFolder2(h.file ?? me, h.pos.off);
+  return true;
+}
+/** Like openInFolder, also for the only file open without a folder */
+function openInFolder2(p, at) { if (p === filePath || !files) goToOffset(at); else openInFolder(p, at); }
 
 let tipTimer = 0;
 cm.getWrapperElement().addEventListener('mousemove', (ev) => {
@@ -1843,16 +2627,21 @@ function showJsonDlg() {
 $('btnPlus').onclick = openPlusMenu;
 $('btnUndo').onclick = undo;
 $('btnRedo').onclick = redo;
-$('side').addEventListener('contextmenu', (e) => { if (e.target.closest('#tree li')) return; e.preventDefault(); openMenu({ x: e.clientX, y: e.clientY }, plusItems()); });
-$('btnProps').onclick = toggleProps;
+$('side').addEventListener('contextmenu', (e) => { if (e.target.closest('#tree li, #search')) return; e.preventDefault(); openMenu({ x: e.clientX, y: e.clientY }, shownView() === 'folder' ? folderMenu({ kind: 'dir', path: '' }) : plusItems()); });
+$('btnAgent').onclick = () => toggleAgent();
+$('vTests').onclick = () => setView('tests');
+$('vFolder').onclick = () => setView('folder');
+$('vSearch').onclick = () => openSearch();
 $('btnJson').onclick = showJsonDlg;
 $('wOpen').onclick = $('lnkOpen').onclick = openFile;
 $('wNew').onclick = $('lnkNew').onclick = newFile;
+$('wFolder').onclick = openFolder;
 $('jsonPretty').onclick = () => { jsonPretty = !jsonPretty; showJsonDlg(); };
 $('jsonCopy').onclick = async () => { try { await navigator.clipboard.writeText($('jsonText').textContent); toast('JSON copied'); } catch { toast("Couldn't copy – select the text and press Ctrl+C", true); } };
 $('jsonClose').onclick = () => $('jsonDlg').close();
 $('btnAna').onclick = () => { $('analysis').classList.toggle('min'); $('btnAna').firstElementChild.style.transform = $('analysis').classList.contains('min') ? 'rotate(180deg)' : ''; cm.refresh(); };
 $('tree').addEventListener('keydown', (e) => {
+  if (root && shownView() === 'folder') { folderKey(e); return; }
   if (!root || !sel) return;
   const order = [], hidden = new Set();
   walk(root, (n, _num, p) => { if (p && (hidden.has(p) || collapsed.has(p))) { hidden.add(n); return; } order.push(n); });
@@ -1880,16 +2669,17 @@ $('btnTheme').onclick = () => {
   applyTheme(next);
   try { localStorage.setItem('bist-theme', next); } catch { /* ignore */ }
 };
-try { applyTheme(localStorage.getItem('bist-theme')); if (localStorage.getItem('bist-props') === '0') toggleProps(); } catch { applyTheme(); }
+try { applyTheme(localStorage.getItem('bist-theme')); } catch { applyTheme(); }
 document.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if ((e.ctrlKey || e.metaKey) && !e.altKey && k === 's') { e.preventDefault(); save(e.shiftKey); return; }
-  if ((e.ctrlKey || e.metaKey) && e.shiftKey && k === 'f' && !e.target.closest?.('.CodeMirror')) { e.preventDefault(); openSearch(); return; }
   // Ctrl+Z / Ctrl+Y outside the code editor and inputs: project undo / redo
   const inText = e.target.closest?.('.CodeMirror, input, textarea, select');
   if (!inText && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
   if (!inText && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
   if ((e.ctrlKey || e.metaKey) && e.key === 'o') { e.preventDefault(); openFile(); }
+  // Also with the focus in the tree (in the code the code editor has it)
+  if (!inText && root && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && k === 'f' && !document.querySelector('dialog[open]')) { e.preventDefault(); openFind(false); }
 });
 
 // ===== Agent: the user picks the AI source, its settings and the automation level =====
@@ -1924,15 +2714,6 @@ const aiSaveCfg = () => { try { localStorage.setItem('bist-ai', JSON.stringify(a
 const aiReady = () => { const d = AI_PROVIDERS[ai.provider]; return !d.key || d.keyOptional || !!aiCfg().key; };
 let chat = [];          // { role: 'user' | 'ai' | 'err', text }
 let aiAbort = null;
-
-function selectPTab(name) {
-  document.querySelectorAll('.ptabs button').forEach((b) => b.classList.toggle('on', b.dataset.ptab === name));
-  $('propForm').hidden = name !== 'props';
-  $('agent').hidden = name !== 'agent';
-  if (name === 'agent') { if ($('work').classList.contains('noprops')) toggleProps(); aiRefreshBar(); if (!aiReady()) aiOpenSettings(); else $('aiInput').focus(); renderChat(); }
-  try { localStorage.setItem('bist-ptab', name); } catch { /* ignore */ }
-}
-document.querySelectorAll('.ptabs button').forEach((b) => (b.onclick = () => selectPTab(b.dataset.ptab)));
 
 function aiRefreshBar() {
   const d = AI_PROVIDERS[ai.provider];
@@ -2401,7 +3182,7 @@ $('aiComposer').addEventListener('drop', (e) => { e.preventDefault(); addFiles([
 $('aiInput').addEventListener('input', () => { const t = $('aiInput'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, innerHeight * 0.4) + 'px'; });
 setSendIcon(false);
 $('aiInput').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); aiSend(); } });
-try { if (localStorage.getItem('bist-ptab') === 'agent') setTimeout(() => selectPTab('agent'), 0); } catch { /* ignore */ }
+try { if (!host && localStorage.getItem('bist-agent') === '1') setTimeout(() => toggleAgent(true), 0); } catch { /* ignore */ }
 
 // ===== Resize handles (remembered in localStorage) =====
 const SIZES = { 'side-w': [200, 600], 'props-w': [220, 640], 'ana-h': [80, 600] };
@@ -2460,9 +3241,8 @@ async function init() {
     const b = $('wReopen'); b.innerHTML = icon('file') + '<span></span>'; b.children[1].textContent = `Reopen “${h.name}”`; b.hidden = false; b.onclick = () => reopenFile(h);
   }
 }
-$('propForm').addEventListener('submit', (e) => e.preventDefault());
 // Debugging / automated testing: bistEditor.openRoot(json, 'x.bist')
-window.bistEditor = { addFiles, save, get aiPending() { return aiPending; }, get ai() { return ai; }, aiStream, autoApply, aiSystemPrompt, applyAction, renderChat, get chat() { return chat; }, set chat(v) { chat = v; }, selectPTab, openSearch, runSearch, duplicateLine, closeNode, openFind, closeFind, findMove, replaceOne, replaceAll, undo, redo, openRoot, select, commitEditor, toJson, toMini, nodeCode, evalNodeCode, openText, bistText, jsonText, saveJson, ui, cm, bistHint, showSignature, validateAll, addNode, moveSel, indentSel, outdentSel, duplicateSel, deleteSel, formatEditor, toggleProps, openNodeMenu, openPlusMenu, get root() { return root; }, get sel() { return sel; } };
+window.bistEditor = { openFiles, openInFolder, splitSel, mergeSel, goToDeclaration, idOwners, nodeItems, get files() { return files; }, get filePath() { return filePath; }, get validation() { return validation; }, get diags() { return editorDiags; }, addFiles, save, get aiPending() { return aiPending; }, get ai() { return ai; }, aiStream, autoApply, aiSystemPrompt, applyAction, renderChat, get chat() { return chat; }, set chat(v) { chat = v; }, toggleAgent, openSearch, refreshSearch, replaceHits, get search() { return search; }, duplicateLine, closeNode, openFind, closeFind, findMove, replaceOne, replaceAll, undo, redo, openRoot, select, commitEditor, toJson, toMini, nodeCode, evalNodeCode, openText, bistText, jsonText, saveJson, ui, cm, bistHint, showSignature, validateAll, addNode, moveSel, indentSel, outdentSel, duplicateSel, deleteSel, formatEditor, setView, folderMenu, moveFiles, renameEntry, deleteFiles, newFileIn, exportSel, importInto, selectField, get removedFiles() { return removedFiles; }, get view() { return view; }, get history() { return history; }, openNodeMenu, openPlusMenu, get root() { return root; }, get sel() { return sel; } };
 init();
 })();
 </script>

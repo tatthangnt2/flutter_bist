@@ -14,3 +14,4 @@ tools/editor/desktop/node_modules/
 tools/editor/desktop/dist/
 tools/editor/desktop/src-tauri/target/
 tools/editor/desktop/src-tauri/gen/
+example/web/editor.html
