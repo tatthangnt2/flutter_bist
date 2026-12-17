@@ -1,6 +1,7 @@
 // BIST tests BIST Editor (example/bist, example/lib/bist_editor.dart) in a Chrome without a window.
 //   npm run example    puts the editor of bin/ and the exported script into example/ – then `flutter run -d chrome -t lib/bist_editor.dart`
 //   npm run test:ui    the same, builds the page, runs every test, prints the failed ones; exit code 1 when one fails
+//                      or the page throws an error nothing catches
 // Options of test:ui: --only <regex of test ids>, --no-build (the page was built before), --shots <folder> (a picture of each failed test).
 // Needs Flutter, Chrome (CHROME_EXECUTABLE when it is not in the usual place) and internet (CodeMirror comes from a CDN).
 import fs from 'node:fs';
@@ -42,7 +43,7 @@ const chrome = chromes.find((c) => c && fs.existsSync(c));
 if (!chrome) { console.error('Chrome not found: set CHROME_EXECUTABLE'); process.exit(1); }
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'bist-ui-'));
 const ch = spawn(chrome, ['--headless=new', '--remote-debugging-pipe', `--user-data-dir=${profile}`, '--no-first-run', '--window-size=1600,1000', 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
-let code = 1, lastLine = '', steps = [], shotName = '';
+let code = 1, lastLine = '', steps = [], shotName = '', pageErrors = 0;
 try {
   // The DevTools protocol over a pipe: JSON messages ended by a NUL
   let n = 0, page, onEvent = () => {}; const waiting = new Map(), [, , , toChrome, fromChrome] = ch.stdio;
@@ -60,7 +61,7 @@ try {
     let last = Date.now();
     const quiet = setInterval(async () => { if (Date.now() - last > 60000) { clearInterval(quiet); console.error('Nothing happened for 60 s'); await shoot('stuck'); done(1); } }, 1000);
     onEvent = async (m) => {
-      if (m.method === 'Runtime.exceptionThrown') { const x = m.params.exceptionDetails; console.log(`  page error: ${(x.exception?.description ?? x.text).split('\n').slice(0, 3).join(' | ')}`); return; }
+      if (m.method === 'Runtime.exceptionThrown') { pageErrors++; const x = m.params.exceptionDetails; console.log(`  page error: ${(x.exception?.description ?? x.text).split('\n').slice(0, 3).join(' | ')}`); return; }
       if (m.method !== 'Runtime.consoleAPICalled') return;
       last = Date.now();
       const text = m.params.args.map((x) => x.value ?? x.description ?? '').join(' ');
@@ -92,6 +93,7 @@ function report(line) {
   if (r.done) {
     for (const w of r.warnings ?? []) console.log(`⚠ ${w}`);
     console.log(`${r.passed ?? 0} passed, ${(r.failed ?? 0) + (r.preFailed ?? 0) + (r.blocked ?? 0)} failed in ${Math.round(r.ms / 1000)} s`);
-    return r.status === 'passed' ? 0 : 1;
+    if (pageErrors) console.log(`${pageErrors} uncaught error(s) in the page`);
+    return r.status === 'passed' && !pageErrors ? 0 : 1;
   }
 }

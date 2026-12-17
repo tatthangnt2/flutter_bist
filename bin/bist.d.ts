@@ -124,6 +124,11 @@ export interface UnitProps {
     name: string;
     /** For calling it again (`runTest(id)`) and running it alone (`BIST_RUN_IDS=<id>`); unique across all files */
     id?: string;
+    /**
+     * `false`: stays in the .bist file but is left out of the app's .json, with everything in it (a test being written, a
+     * backup). Missing = exported. The .json never has this field.
+     */
+    export?: boolean;
     /** Values the steps use as `{{data.<key>}}`, merged script → suite → case (the nearest wins). No passwords / codes: use tc() */
     data?: Record<string, unknown>;
     /** Case that can't be automated (the reason) – result is "Needs tester" */
@@ -165,6 +170,8 @@ export interface ScriptProps {
     name: string;
     /** Same as the file name */
     id: string;
+    /** `false`: this file gives no .json, and is left out where another script uses its main() */
+    export?: boolean;
     /** Apps it is written for: `{ 'android:com.example.app': '1.107.0' }` – `<platform>:<package>` → version name ('' = any). Another app: "Not applicable"; another version: a warning. */
     appIds?: Record<string, string>;
     /** Who published it, when (`2026-12-14`); when it was made / last saved (filled by BIST Editor) */
@@ -197,8 +204,15 @@ type Json = Record<string, unknown>;
 export declare const DATA_KEY: RegExp;
 /** Language code of `locale`: `vi`, `en`, `en-US`, `zh-Hant-TW` (`_` is accepted for `-`) */
 export declare const LOCALE: RegExp;
-/** Validates a script file's JSON (new or old format), returns the list of errors. [fileName]: check the root id matches the file name. Not errors: formatWarnings, localeWarnings. */
-export declare function validate(json: Json, fileName?: string): string[];
+/** Left out of the app's .json, with everything in it (`export: false`) */
+export declare const isOff: (u: unknown) => boolean;
+/**
+ * The script as it goes into the app's .json: without the items that have `export: false`, the suites that hold nothing else,
+ * and the field itself. null: nothing is left to export.
+ */
+export declare function bistForApp(json: Json): Json | null;
+/** Validates a script file's JSON (new or old format), returns the list of errors. [fileName]: check the root id matches the file name. [forApp]: it is the app's .json, which has no `export` field. Items with `export: false` are not checked. Not errors: formatWarnings, localeWarnings. */
+export declare function validate(json: Json, fileName?: string, forApp?: boolean): string[];
 /** Warnings that do not stop a script (besides localeWarnings): old format, minVersion / maxVersion ignored, data keys that look secret */
 export declare function formatWarnings(json: Json): string[];
 /**

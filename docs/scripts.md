@@ -37,7 +37,9 @@ Every node can also have:
 - `locale`: the language its texts are written in;
 - `writes`: marks that it changes data, so it is refused on a production server;
 - `manual`: marks a step that a tester must do by hand;
-- `tags`.
+- `tags`;
+- `export: false` (only in a `.bist` file, also for a whole script): the node stays in the file but is left out of the
+  app's JSON, with everything inside it. Use it for a test that is not ready yet.
 
 Nodes no longer have a version range. When a test needs a condition, such as a particular server, account or
 language, check that condition at the start (in `pre`) and fix it there (see section 5).
@@ -219,6 +221,10 @@ What you find in the editor:
 - **A copy of one item.** **Export to a file…** in the ⋯ menu writes a suite or a test to a `.bist` file of its own, with
   the helper functions it uses – a backup before you delete it, or a piece for another script. **Import from a file…**
   puts such a file back (a function or an id that is already taken gets a new name).
+- **Leaving an item out of the app.** Untick **Include in the app's JSON** in the ⋯ menu: the item gets `export: false`, its
+  row says "not exported", and **Save JSON for the app…** and `bin/bist.mjs` leave it out. A suite takes everything inside
+  it along. The item can still be edited and exported to a file of its own. A `runTest` that leads to it is a mistake, and
+  a script with nothing left to export writes no JSON.
 - **The script's own `pre` / `after` units** (which run once before or after all the units) are not in the tree. They
   are in the script's code (`pre: [test('Log in', steps: [...])]`). To add one, use **Add pre unit** or **Add after
   unit** in the script's ⋯ menu.

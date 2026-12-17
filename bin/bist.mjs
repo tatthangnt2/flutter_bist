@@ -249,6 +249,8 @@ function validateData(data, where, e) {
 }
 /** Fields every node has (the root script too) */
 function validateCommon(c, where, e) {
+    if (c.export != null && typeof c.export !== 'boolean')
+        e.push(`${where}: export must be true | false`);
     if (c.manual != null && typeof c.manual !== 'string')
         e.push(`${where}: manual must be a string (the reason)`);
     if (c.writes != null && typeof c.writes !== 'boolean')
@@ -259,6 +261,39 @@ function validateCommon(c, where, e) {
         e.push(`${where}: tags must be a list of words without spaces or commas`);
     }
     validateData(c.data, where, e);
+}
+/** Left out of the app's .json, with everything in it (`export: false`) */
+export const isOff = (u) => !!u && typeof u === 'object' && u.export === false;
+/**
+ * The script as it goes into the app's .json: without the items that have `export: false`, the suites that hold nothing else,
+ * and the field itself. null: nothing is left to export.
+ */
+export function bistForApp(json) {
+    const unit = (u) => {
+        if (!u || typeof u !== 'object' || Array.isArray(u))
+            return u;
+        if (isOff(u))
+            return null;
+        const { export: _on, ...o } = u;
+        const lists = o.type === 'script' ? ['pre', 'units', 'after'] : ['units'];
+        for (const k of lists) {
+            const l = o[k];
+            if (!Array.isArray(l) || !l.length)
+                continue;
+            const kept = l.map(unit).filter((x) => x !== null);
+            if (k === 'units' && !kept.length)
+                return null;
+            // `x.main()` with pre units: without its tests there is nothing to log in for
+            if (k === 'units' && mainOf.get(u)?.shape === 'sequence' && o.type === 'sequence' && mainOf.has(l[l.length - 1]) && unit(l[l.length - 1]) === null)
+                return null;
+            if (kept.length)
+                o[k] = kept;
+            else
+                delete o[k];
+        }
+        return o;
+    };
+    return unit(json);
 }
 /** [old]: the old format (schema 4) – minVersion / maxVersion allowed there (ignored, a warning) */
 function validateCase(raw, p, ids, e, root = false, old = false) {
@@ -286,7 +321,7 @@ function validateCase(raw, p, ids, e, root = false, old = false) {
         for (const k of ['minVersion', 'maxVersion'])
             if (c[k] != null)
                 e.push(`${where}: ${k} was removed (schema 5) – put the app version in the script appIds, a condition in a pre unit`);
-    const allowed = ['type', 'id', 'name', 'manual', 'writes', 'locale', 'tags', 'data', 'pre', 'after', ...(root ? ['schema'] : []), c.type === 'case' ? 'steps' : 'units'];
+    const allowed = ['type', 'id', 'name', 'export', 'manual', 'writes', 'locale', 'tags', 'data', 'pre', 'after', ...(root ? ['schema'] : []), c.type === 'case' ? 'steps' : 'units'];
     for (const k of Object.keys(c))
         if (!allowed.includes(k) && k !== 'minVersion' && k !== 'maxVersion')
             e.push(`${where}: unknown field "${k}"`);
@@ -312,10 +347,10 @@ function validateCase(raw, p, ids, e, root = false, old = false) {
         if (!Array.isArray(units) || !units.length)
             e.push(`${where}: units needs at least 1 item`);
         else
-            units.forEach((x, i) => validateCase(x, `${p}.${i + 1}`.replace('Root.', ''), ids, e, false, old));
+            units.forEach((x, i) => isOff(x) || validateCase(x, `${p}.${i + 1}`.replace('Root.', ''), ids, e, false, old));
     }
 }
-const SCRIPT_KEYS = ['schema', 'type', 'id', 'name', 'appIds', 'publish', 'publishDate', 'createDate', 'lastModify', 'writes', 'locale', 'tags', 'data', 'settings', 'pre', 'after', 'units'];
+const SCRIPT_KEYS = ['schema', 'type', 'id', 'name', 'export', 'appIds', 'publish', 'publishDate', 'createDate', 'lastModify', 'writes', 'locale', 'tags', 'data', 'settings', 'pre', 'after', 'units'];
 const isDate = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/.test(v);
 function validateSetting(raw, p, seen, e) {
     if (raw === null || typeof raw !== 'object' || Array.isArray(raw))
@@ -402,6 +437,8 @@ function validateScript(c, ids, e) {
         if (!Array.isArray(list) || (required && !list.length))
             return void e.push(required ? `${where}: units needs at least 1 item` : `${where}: ${key} must be a list of units (BistCase / BistSuite / BistSequence)`);
         list.forEach((u, i) => {
+            if (isOff(u))
+                return;
             if (u && typeof u === 'object' && u.cmd != null)
                 return void e.push(`${where}: ${key}[${i + 1}] is an action – the pre / after of a script are units, e.g. a BistCase with steps`);
             validateCase(u, num(i), ids, e);
@@ -411,9 +448,22 @@ function validateScript(c, ids, e) {
     units('units', (i) => `${i + 1}`, true);
     units('after', (i) => `after${i + 1}`);
 }
-/** Validates a script file's JSON (new or old format), returns the list of errors. [fileName]: check the root id matches the file name. Not errors: formatWarnings, localeWarnings. */
-export function validate(json, fileName) {
+/** Validates a script file's JSON (new or old format), returns the list of errors. [fileName]: check the root id matches the file name. [forApp]: it is the app's .json, which has no `export` field. Items with `export: false` are not checked. Not errors: formatWarnings, localeWarnings. */
+export function validate(json, fileName, forApp = false) {
     const e = [];
+    if (forApp) {
+        const look = (u, p) => {
+            if (!u || typeof u !== 'object')
+                return;
+            const c = u;
+            if (c.export !== undefined)
+                e.push(`${p || 'Script'}${typeof c.name === 'string' ? ` "${c.name}"` : ''}: unknown field "export"`);
+            for (const k of c.type === 'script' ? ['pre', 'units', 'after'] : ['units'])
+                if (Array.isArray(c[k]))
+                    c[k].forEach((x, i) => look(x, k === 'units' ? (p ? `${p}.${i + 1}` : `${i + 1}`) : `${k}${i + 1}`));
+        };
+        look(json, '');
+    }
     const old = json.type === 'suite' || json.type === 'sequence';
     if (old) {
         if (json.schema !== OLD_SCHEMA && json.schema !== SCHEMA)
@@ -444,7 +494,7 @@ export function formatWarnings(json) {
     if (json.type !== 'script')
         w.push(`old format (root ${json.type === 'sequence' ? 'BistSequence' : 'BistSuite'}, schema ${json.schema}): convert it with \`dart run flutter_bist:migrate <file>\` or open it in BIST Editor and save`);
     const visit = (u, p) => {
-        if (!u || typeof u !== 'object')
+        if (!u || typeof u !== 'object' || (p && isOff(u)))
             return;
         const c = u;
         const where = [p, typeof c.name === 'string' ? `"${c.name}"` : ''].filter(Boolean).join(' ');
@@ -540,6 +590,8 @@ export function localeWarnings(json) {
         });
     };
     const visit = (u, p, hasLocale) => {
+        if (p && isOff(u))
+            return;
         const has = hasLocale || typeof u.locale === 'string';
         const where = [p, typeof u.name === 'string' ? `"${u.name}"` : ''].filter(Boolean).join(' ');
         const script = u.type === 'script';
@@ -768,6 +820,7 @@ function node(type, p, body) {
         type,
         ...(p.id != null && { id: p.id }),
         name: p.name,
+        ...(p.export === false && { export: false }),
         ...(p.manual != null && { manual: p.manual }),
         ...(p.writes && { writes: true }),
         ...(p.locale != null && { locale: p.locale }),
@@ -792,6 +845,7 @@ export const BistScript = (p) => ({
     type: 'script',
     ...(p.id != null && { id: p.id }),
     name: p.name,
+    ...(p.export === false && { export: false }),
     ...(p.appIds && Object.keys(p.appIds).length && { appIds: p.appIds }),
     ...(p.publish != null && { publish: p.publish }),
     ...(p.publishDate != null && { publishDate: p.publishDate }),
@@ -875,9 +929,9 @@ const KEY_TYPES = {
     on: 'bool', since: 'since', api: 'str', status: 'int', body: 'body', delay: 'int', times: 'int', method: 'enum', keep: 'bool',
     mode: 'enum', budgetMs: 'num', maxSlowPercent: 'num', maxP90Ms: 'num',
 };
-const UNIT_ARGS = { id: 'str', manual: 'str', writes: 'bool', locale: 'str', tags: 'strList', data: 'map', pre: 'steps', after: 'steps' };
+const UNIT_ARGS = { id: 'str', export: 'bool', manual: 'str', writes: 'bool', locale: 'str', tags: 'strList', data: 'map', pre: 'steps', after: 'steps' };
 const SCRIPT_ARGS = {
-    id: 'str', appIds: 'strMap', publish: 'str', publishDate: 'str', createDate: 'str', lastModify: 'str', writes: 'bool', locale: 'str',
+    id: 'str', export: 'bool', appIds: 'strMap', publish: 'str', publishDate: 'str', createDate: 'str', lastModify: 'str', writes: 'bool', locale: 'str',
     tags: 'strList', data: 'map', settings: 'settings', pre: 'units', after: 'units', units: 'units',
 };
 function commandSig(cmd) {
@@ -898,7 +952,7 @@ export const BIST_SIGNATURES = (() => {
     const s = {};
     for (const c of COMMANDS)
         s[c] = commandSig(c);
-    const unitOrder = ['type', 'id', 'name', 'manual', 'writes', 'locale', 'tags', 'data', 'pre', 'after'];
+    const unitOrder = ['type', 'id', 'name', 'export', 'manual', 'writes', 'locale', 'tags', 'data', 'pre', 'after'];
     s.test = { pos: [['name', 'str']], named: { ...UNIT_ARGS, steps: 'steps' }, kind: 'unit', order: [...unitOrder, 'steps'] };
     s.suite = { pos: [['name', 'str']], named: { ...UNIT_ARGS, units: 'units' }, kind: 'unit', order: [...unitOrder, 'units'] };
     s.sequence = { ...s.suite };
@@ -1367,11 +1421,13 @@ class BistEval {
                 for (const [k, v] of Object.entries(u))
                     if (k !== 'type')
                         o[k] = v;
+                if (s.export !== undefined)
+                    o.export = s.export;
                 mainOf.set(o, { file, script: s, shape: 'unit' });
                 return o;
             }
             o.type = 'suite';
-            for (const k of ['id', 'name', ...own])
+            for (const k of ['id', 'name', 'export', ...own])
                 if (s[k] !== undefined)
                     o[k] = s[k];
             o.units = units;
@@ -1379,11 +1435,13 @@ class BistEval {
             return o;
         }
         o.type = 'sequence';
-        for (const k of ['id', 'name', ...own])
+        for (const k of ['id', 'name', 'export', ...own])
             if (s[k] !== undefined)
                 o[k] = s[k];
         const steps = [];
         for (const u of after) {
+            if (isOff(u))
+                continue;
             const p = posOf.get(u) ?? posOf.get(s);
             if (u.type !== 'case' || u.manual || u.locale || u.data)
                 this.bad('An after unit of a script used with main() must be a plain test(…) – no suite, manual, locale or data', p);
@@ -1913,19 +1971,25 @@ class RawTexts {
 function unitScript(old, now) {
     const m = mainOf.get(old), s = m.script;
     const out = {};
+    // In the usual order, as toBist writes it
+    const sorted = () => Object.fromEntries(SCRIPT_KEYS.filter((k) => k in out).map((k) => [k, out[k]]));
     for (const [k, v] of Object.entries(s))
-        if (!['id', 'name', 'writes', 'locale', 'tags', 'data', 'units', 'pre'].includes(k))
+        if (!['id', 'name', 'export', 'writes', 'locale', 'tags', 'data', 'units', 'pre'].includes(k))
             out[k] = v;
     if (now.id !== undefined)
         out.id = now.id;
     out.name = now.name;
+    // Written on the script, or on its one test when it is there already
+    const inUnit = m.shape === 'unit' && s.export === undefined && s.units[0].export !== undefined;
+    if (now.export !== undefined && !inUnit)
+        out.export = now.export;
     if (m.shape === 'unit') {
         const u = {};
         for (const [k, v] of Object.entries(now))
-            if (k !== 'id')
+            if (k !== 'id' && (k !== 'export' || inUnit))
                 u[k] = v;
         out.units = [u];
-        return out;
+        return sorted();
     }
     for (const k of ['writes', 'locale', 'tags', 'data'])
         if (now[k] !== undefined)
@@ -1934,7 +1998,7 @@ function unitScript(old, now) {
         return null;
     if (m.shape === 'suite') {
         out.units = now.units;
-        return out;
+        return sorted();
     }
     const units = now.units, last = units[units.length - 1];
     if (!last || last.type !== 'suite' || last.name !== MAIN_UNITS || Object.keys(last).some((k) => !['type', 'name', 'units'].includes(k)))
@@ -1944,7 +2008,7 @@ function unitScript(old, now) {
     if (units.length > 1)
         out.pre = units.slice(0, -1);
     out.units = last.units;
-    return out;
+    return sorted();
 }
 /**
  * The .bist text [src] changed to hold [json]: only the items whose own fields changed are written again (their lists of
@@ -2215,7 +2279,7 @@ export function splitBist(src, path, target, options = {}) {
         js.appIds = r.json.appIds;
     const body = JSON.stringify(u), used = (r.json.settings ?? []).filter((s) => body.includes(`{{data.${s.id}}}`) || body.includes(`{{data.${s.id}.`));
     if (plain)
-        for (const k of ['writes', 'locale', 'tags', 'data'])
+        for (const k of ['export', 'writes', 'locale', 'tags', 'data'])
             if (u[k] !== undefined)
                 js[k] = u[k];
     if (used.length)
@@ -3680,6 +3744,7 @@ ${code}
 //       are never deleted (a warning lists the .json files this run did not write).
 //       The folder is read with its sub-folders. Every file with main() gives <id>.json (a file that uses others with
 //       import holds them all); --entry <main.bist>: only that one. Files without main() (functions only) give nothing.
+//       Items with `export: false` are left out, with everything in them.
 //   node bin/bist.mjs --split <file.bist> <id> <new.bist>      moves a suite / test to its own file
 //   node bin/bist.mjs --merge <file.bist> <other.bist>         and back (the other file is not deleted)
 //   node bin/bist.mjs --format <file.bist | folder>…           formats the code (a comma after the last item = one per line)
@@ -3833,14 +3898,36 @@ async function main(argv) {
     const from = new Map();
     /** Files each file takes in with main(), through others too: their ids are the same tests */
     const parts = new Map();
+    /** Ids of items with export: false → their file */
+    const off = new Map();
     const add = (f, json) => {
         const e = validate(json, f), id = json.id;
+        const out = e.length ? null : bistForApp(migrate(json));
+        const leftOut = [];
+        const look = (u) => { if (isOff(u)) {
+            if (u.id)
+                leftOut.push(u.id);
+        } for (const k of ['pre', 'units', 'after'])
+            if (Array.isArray(u[k]))
+                for (const c of u[k])
+                    if (c?.type)
+                        look(isOff(u) ? { ...c, export: false } : c); };
+        look(json);
+        for (const x of leftOut)
+            off.set(x, f);
+        if (!e.length && !out) {
+            if (single)
+                errors.push(`${f}: nothing to export – ${isOff(json) ? 'the script has' : 'all its items have'} export: false`);
+            else
+                console.log(`${f}: not exported (${isOff(json) ? 'the script has' : 'all its items have'} export: false)`);
+            return;
+        }
         if (e.length)
             errors.push(`${f}:\n  ${e.join('\n  ')}`);
         else if (roots.has(id))
             errors.push(`${f} and ${from.get(id)} would both be written to ${id}.json – rename one of them`);
         else {
-            roots.set(id, migrate(json));
+            roots.set(id, out);
             from.set(id, f);
         }
         for (const w of [...formatWarnings(json), ...localeWarnings(json)])
@@ -3974,6 +4061,10 @@ async function main(argv) {
                     if (own.get(script).has(x))
                         continue;
                     const others = (owner.get(x) ?? []).map((o) => from.get(o)), what = x === id ? 'this id' : `the id "${x}"`;
+                    if (!others.length && off.has(x)) {
+                        errors.push(`${file}: runTest("${id}") – ${what} is left out of the .json (export: false in ${off.get(x)})`);
+                        continue;
+                    }
                     if (!others.length) {
                         if (!single)
                             errors.push(`${file}: runTest("${id}") – no item has ${what}`);

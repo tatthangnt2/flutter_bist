@@ -18,25 +18,31 @@ main() => script('Code', id: 'code', locale: 'en', units: [
     code("      tap('Save'), // keep me\n      expect('Saved'),"),
     code('// One file\n'),
   ]),
-  test('Mistakes: underlined, listed, not applied', id: 'code.error', steps: [
-    openOne(),
-    tap(id: 'row:Second'),
-    input("test('Lost', id: 'one.2', steps: [tapp('Back'), tap('x', tpe: WidgetType.button)])", id: 'code'),
-    analysis('2 errors'),
-    expect(id: 'state:marks', text: '2'),
-    expect(id: 'problem:2', text: 'did you mean type?', match: TextMatch.contains),
-    expect(id: 'row:Second'),
-    notExpect(id: 'row:Lost'),
-    tap(id: 'problem:2'),
-    expect(id: 'state:cursor', text: '1:58'),
-    tap(id: 'key:Ctrl+S'),
-    message('The code has errors'),
-    tap(id: 'askCancel'),
-    expect(id: 'disk:one.bist', text: "tap('Cancel')", match: TextMatch.contains),
-  ]),
+  test(
+    'Mistakes: underlined, listed, not applied',
+    id: 'code.error',
+    tags: ['DVL-0302', 'DVL-0304', 'DVL-0305', 'FUP-0203'],
+    steps: [
+      openOne(),
+      tap(id: 'row:Second'),
+      input("test('Lost', id: 'one.2', steps: [tapp('Back'), tap('x', tpe: WidgetType.button)])", id: 'code'),
+      analysis('2 errors'),
+      expect(id: 'state:marks', text: '2'),
+      expect(id: 'problem:2', text: 'did you mean type?', match: TextMatch.contains),
+      expect(id: 'row:Second'),
+      notExpect(id: 'row:Lost'),
+      tap(id: 'problem:2'),
+      expect(id: 'state:cursor', text: '1:58'),
+      tap(id: 'key:Ctrl+S'),
+      message('The code has errors'),
+      tap(id: 'askCancel'),
+      expect(id: 'disk:one.bist', text: "tap('Cancel')", match: TextMatch.contains),
+    ],
+  ),
   test(
     'Going to another item with a mistake does not lose the code silently',
     id: 'code.error.leave',
+    tags: ['FUP-0202'],
     steps: [
       broken(),
       tap(id: 'row:Third'),
@@ -65,13 +71,13 @@ main() => script('Code', id: 'code', locale: 'en', units: [
     tap(id: 'askCancel'),
     notExpect(id: 'menu:Duplicate'),
   ]),
-  test('Two tests with one id', id: 'code.ids', steps: [
+  test('Two tests with one id', id: 'code.ids', tags: ['DVL-0206', 'DDU-0101'], steps: [
     openOne(),
     tap(id: 'row:Second'),
     input("test('Second', id: 'one.1', steps: [tap('Back')])", id: 'code'),
     expect(id: 'problem:1', text: 'one.1', match: TextMatch.contains),
   ]),
-  test('Suggestions while typing', id: 'code.hint', steps: [
+  test('Suggestions while typing', id: 'code.hint', tags: ['IIP-0101'], steps: [
     openOne(),
     tap(id: 'row:Second'),
     input("tap('Cancel')", id: 'cursor-after'),
@@ -110,7 +116,7 @@ main() => script('Code', id: 'code', locale: 'en', units: [
     code("// expect('Saved'),"),
     valid(),
   ]),
-  test('Undo in the code', id: 'code.undo', steps: [
+  test('Undo in the code', id: 'code.undo', tags: ['IIP-0102'], steps: [
     openOne(),
     tap(id: 'row:Second'),
     input("tap('Cancel", id: 'cursor-after'),

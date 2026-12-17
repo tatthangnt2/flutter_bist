@@ -3,7 +3,7 @@ import '../shared.bist';
 searchFor(words) => [tap(id: 'vSearch'), input(words, id: 'sInput')];
 
 main() => script('Search', id: 'search', locale: 'en', units: [
-  test('Find in every file, go to a result', id: 'search.find', steps: [
+  test('Find in every file, go to a result', id: 'search.find', tags: ['FSE-0101'], steps: [
     openApp(),
     searchFor('signIn'),
     expect(id: 'sCount', text: '4 results in 3 files'),
@@ -27,7 +27,7 @@ main() => script('Search', id: 'search', locale: 'en', units: [
     expect(id: 'hit:login.bist:4', selected: true),
     code("signIn('alice')"),
   ]),
-  test('Case, words, regex', id: 'search.options', steps: [
+  test('Case, words, regex', id: 'search.options', tags: ['DNL-0303', 'FSE-0203'], steps: [
     openOne(),
     searchFor('SAVE'),
     expect(id: 'sCount', text: '2 results'),
@@ -43,26 +43,37 @@ main() => script('Search', id: 'search', locale: 'en', units: [
     expect(id: 'sAll', enabled: false),
     input(r'one\.\d', id: 'sInput'),
     expect(id: 'sCount', text: '3 results'),
-  ]),
-  test('Replace one, then all in three files; Undo', id: 'search.replace', steps: [
-    openApp(),
-    searchFor('signIn'),
-    input('logIn', id: 'sReplace'),
-    expect(id: 'hit:main.bist:8', text: 'signInlogIn', match: TextMatch.contains),
-    tap(id: 'key:Ctrl+Alt+Enter'),
-    message('4 results in 3 files'),
-    tap(id: 'askOk'),
+    // Without the regex these are only characters
+    tap(id: 'sRegex'),
+    input('.*', id: 'sInput'),
     expect(id: 'sCount', text: 'No results'),
-    valid(),
-    expect(id: 'disk:app/shared.bist', text: 'signIn(user)', match: TextMatch.contains),
-    tap(id: 'btnUndo'),
-    expect(id: 'sCount', text: '4 results in 3 files'),
-    saved(),
-    tap(id: 'btnRedo'),
-    tap(id: 'key:Ctrl+S'),
-    expect(id: 'disk:app/shared.bist', text: 'logIn(user)', match: TextMatch.contains),
-    expect(id: 'disk:app/login/login.bist', text: "logIn('bob')", match: TextMatch.contains),
+    input("('Save')", id: 'sInput'),
+    expect(id: 'sCount', text: '1 result'),
   ]),
+  test(
+    'Replace one, then all in three files; Undo',
+    id: 'search.replace',
+    tags: ['DIT-0102', 'UFB-0201'],
+    steps: [
+      openApp(),
+      searchFor('signIn'),
+      input('logIn', id: 'sReplace'),
+      expect(id: 'hit:main.bist:8', text: 'signInlogIn', match: TextMatch.contains),
+      tap(id: 'key:Ctrl+Alt+Enter'),
+      message('4 results in 3 files'),
+      tap(id: 'askOk'),
+      expect(id: 'sCount', text: 'No results'),
+      valid(),
+      expect(id: 'disk:app/shared.bist', text: 'signIn(user)', match: TextMatch.contains),
+      tap(id: 'btnUndo'),
+      expect(id: 'sCount', text: '4 results in 3 files'),
+      saved(),
+      tap(id: 'btnRedo'),
+      tap(id: 'key:Ctrl+S'),
+      expect(id: 'disk:app/shared.bist', text: 'logIn(user)', match: TextMatch.contains),
+      expect(id: 'disk:app/login/login.bist', text: "logIn('bob')", match: TextMatch.contains),
+    ],
+  ),
   test('A replacement that breaks a file is announced', id: 'search.broken', steps: [
     openApp(),
     searchFor('signIn'),
@@ -73,7 +84,7 @@ main() => script('Search', id: 'search', locale: 'en', units: [
     expect(id: 'sCount', text: '4 results in 3 files'),
     saved(),
   ]),
-  test('Take a result out', id: 'search.drop', steps: [
+  test('Take a result out', id: 'search.drop', tags: ['DIT-0102'], steps: [
     openOne(),
     searchFor('tap'),
     input('tapLong', id: 'sReplace'),
@@ -107,7 +118,7 @@ main() => script('Search', id: 'search', locale: 'en', units: [
     expect(id: 'sInput', value: 'Third'),
     expect(id: 'sCount', text: '1 result'),
   ]),
-  test('Text typed a moment ago is found', id: 'search.fresh', steps: [
+  test('Text typed a moment ago is found', id: 'search.fresh', tags: ['FSE-0101'], steps: [
     openOne(),
     tap(id: 'row:Third'),
     input("test('Third', id: 'one.3', steps: [tap('Brand new')])", id: 'code'),

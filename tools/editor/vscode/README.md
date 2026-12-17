@@ -11,6 +11,7 @@ left, the code of the selected item in the middle, problems while you type (red 
 - **Search** above the tree (Ctrl / Cmd + Shift + F inside the editor): find and replace in every `.bist` file of the folder.
 - Renaming or moving a `.bist` file or its folder in the Explorer corrects the `import` lines that lead to it.
 - An item's `⋯` menu > **Export to a file…** / **Import from a file…**: one suite or test as a `.bist` file of its own.
+- The same menu > **Include in the app's JSON**: untick it to keep a suite or test in the `.bist` file but out of the app.
 - `+` menu > **Save JSON for the app…** writes the `.json` the app reads (or run `node bin/bist.mjs <folder> assets/bist`).
 
 The editor works offline: nothing is loaded from the internet. Build: `npm run vsix` in `tools/editor`.

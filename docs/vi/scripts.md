@@ -38,7 +38,9 @@ Nút nào cũng có thể có thêm:
 - `locale`: ngôn ngữ của chữ dùng trong các bước;
 - `writes`: đánh dấu nút có tạo hoặc sửa dữ liệu, nên sẽ bị từ chối khi chạy trên máy chủ Production;
 - `manual`: đánh dấu bước kiểm thử viên phải tự làm bằng tay;
-- `tags`.
+- `tags`;
+- `export: false` (chỉ có trong tệp `.bist`, dùng được cho cả kịch bản): nút vẫn nằm trong tệp nhưng không có trong JSON
+  của ứng dụng, kể cả mọi thứ bên trong nó. Dùng cho bài chưa viết xong.
 
 Nút không còn khoảng phiên bản (`minVersion` / `maxVersion`) nữa. Bài nào cần điều kiện riêng, như máy chủ, tài khoản
 hay ngôn ngữ, thì kiểm ngay từ đầu (trong `pre`) và sửa ở đó (xem mục 5).
@@ -221,6 +223,10 @@ Những gì có trong editor:
 - **Bản sao của một mục.** **Export to a file…** trong menu ⋯ ghi một bộ hoặc một bài ra tệp `.bist` riêng, kèm các hàm
   trợ giúp mà nó dùng: để sao lưu trước khi xoá, hoặc để đem sang kịch bản khác. **Import from a file…** đưa tệp đó trở lại
   (hàm hoặc id trùng thì được đặt tên mới).
+- **Không đưa một mục vào ứng dụng.** Bỏ dấu chọn **Include in the app's JSON** trong menu ⋯: mục đó có thêm
+  `export: false`, dòng của nó hiện chữ "not exported", còn **Save JSON for the app…** và `bin/bist.mjs` bỏ qua nó. Tắt một
+  nhóm là tắt mọi bài bên trong. Mục đã tắt vẫn sửa được và vẫn xuất ra tệp riêng được. `runTest` gọi tới mục đã tắt thì
+  bị báo lỗi; kịch bản không còn mục nào để xuất thì không ghi tệp JSON.
 - **Các unit `pre` / `after` của kịch bản** (chạy một lần trước hoặc sau mọi unit) không nằm trong cây mà nằm trong mã
   của kịch bản (`pre: [test('Đăng nhập', steps: [...])]`). Muốn thêm một unit vào đó, chọn **Add pre unit** hoặc **Add
   after unit** trong menu ⋯ của kịch bản.

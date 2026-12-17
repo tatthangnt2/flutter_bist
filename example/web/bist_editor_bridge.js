@@ -52,14 +52,29 @@ main() => script('One', id: 'one', locale: 'en', units: [
     'old.json': '{"schema":5,"type":"script","id":"old","name":"Old","locale":"en","units":[{"type":"case","id":"old.1","name":"Old test","steps":[{"cmd":"tap","text":"Go"}]}]}',
     'piece.bist': "main() => script('Piece', id: 'piece', locale: 'en', units: [\n  test('Imported', id: 'one.1', steps: [tap('Imported button')]),\n]);\n",
   };
-  let disk = new Map(), queue = [], clip = '';
+  // Names a careless page would run as HTML, Vietnamese letters, an emoji made of several characters
+  FILES['names.bist'] = `main() => script('Đặt hàng & <b>thử</b>', id: 'names', locale: 'vi', units: [
+  suite('Giỏ hàng 👨‍👩‍👧‍👦', id: 'cart', units: [
+    test('<img src=x onerror="hacked=1">', id: 'n.1', steps: [tap('Thêm vào giỏ')]),
+  ]),
+  test("' OR 1=1 --", id: 'n.2', steps: [tap('Xoá')]),
+]);
+`;
+  FILES['empty.bist'] = '';
+  FILES['cut.json'] = '{"schema":5,"type":"script","id":"cut","na';
+  FILES['list.json'] = '[1, 2, 3]';
+  // Put on the disk when a test picks it: the panel at the right shows every file
+  const LARGE = {
+    'big.bist': () => `main() => script('Big', id: 'big', locale: 'en', units: [\n${Array.from({ length: 20 }, (_, g) => `  suite('Suite ${g + 1}', id: 'g${g + 1}', units: [\n${Array.from({ length: 50 }, (_, t) => `    test('Test ${g * 50 + t + 1}', id: 'b.${g * 50 + t + 1}', steps: [tap('Button ${g * 50 + t + 1}')]),\n`).join('')}  ]),\n`).join('')}]);\n`,
+  };
+  let disk = new Map(), queue = [], clip = '', locked = new Set(), dialogs = 0;
 
   const err = (name) => new DOMException(name, name);
   const fileHandle = (path) => ({
     kind: 'file',
     name: path.split('/').pop(),
     getFile: async () => { if (!disk.has(path)) throw err('NotFoundError'); return new File([disk.get(path)], path.split('/').pop()); },
-    createWritable: async () => { let t = ''; return { write: async (x) => { t += x; }, close: async () => { disk.set(path, t); } }; },
+    createWritable: async () => { if (locked.has(path)) throw err('NoModificationAllowedError'); let t = ''; return { write: async (x) => { t += x; }, close: async () => { disk.set(path, t); } }; },
     requestPermission: async () => 'granted',
     queryPermission: async () => 'granted',
   });
@@ -80,7 +95,7 @@ main() => script('One', id: 'one', locale: 'en', units: [
     };
   };
   /** The file the next dialog picks (`pickFile` step); '' = the user pressed Cancel */
-  const picked = (otherwise) => { const f = queue.length ? queue.shift() : otherwise; if (!f) throw err('AbortError'); return f; };
+  const picked = (otherwise) => { dialogs++; const f = queue.length ? queue.shift() : otherwise; if (!f) throw err('AbortError'); return f; };
 
   // ── The page ──
   let frame = null, box = null, focused = null; // focused: the last element of the editor that had the focus
@@ -101,10 +116,13 @@ main() => script('One', id: 'one', locale: 'en', units: [
     };
     Object.defineProperty(w.navigator, 'clipboard', { value: { writeText: async (t) => { clip = t; }, readText: async () => clip } });
   }
-  /** Opens the editor as on a first visit */
-  async function reset() {
-    disk = new Map(Object.entries(FILES)); queue = []; clip = '';
-    for (const k of Object.keys(localStorage)) if (k.startsWith('bist-')) localStorage.removeItem(k);
+  /** Opens the editor as on a first visit; [again]: the page is loaded again, the files and the settings stay */
+  async function reset(again = false) {
+    queue = []; dialogs = 0;
+    if (!again) {
+      disk = new Map(Object.entries(FILES)); clip = ''; locked = new Set();
+      for (const k of Object.keys(localStorage)) if (k.startsWith('bist-')) localStorage.removeItem(k);
+    }
     frame?.remove();
     frame = document.createElement('iframe');
     frame.src = 'editor.html'; frame.style.cssText = 'border:0;width:100%;height:100%';
@@ -150,7 +168,7 @@ main() => script('One', id: 'one', locale: 'en', units: [
       else if (li && li.classList.contains('sr')) add(el, `${el.title === 'Replace' || el.title.startsWith('Delete') ? 'replace' : 'drop'}:${li.hit.file.split('/').pop()}:${li.hit.line}`, 'button', { texts });
       else if (li && li.classList.contains('sh')) add(el, `${el.title.startsWith('Replace') ? 'replace' : 'drop'}:${name}`, 'button', { texts });
       else if (li && el.matches('.more')) add(el, `more:${name}`, 'button', { texts });
-      else if (el.closest('#menu')) add(el, `menu:${el.children[1].textContent}`, 'button', { texts: [el.children[1].textContent] });
+      else if (el.closest('#menu')) add(el, `menu:${el.children[1].textContent}`, 'button', { texts: [el.children[1].textContent], selected: el.getAttribute('aria-checked') === 'true' });
       else add(el, el.id || `button:${full || el.title}`, 'button', { texts });
     }
     for (const el of top.querySelectorAll(INPUTS)) add(el, el.id, 'input', { value: el.value, hint: el.placeholder ?? '', focused: d.activeElement === el });
@@ -166,13 +184,18 @@ main() => script('One', id: 'one', locale: 'en', units: [
     const rank = (i) => (i.id === 'code' ? 0 : /^(menu|hint):/.test(i.id) ? 2 : 1);
     return out.sort((a, b) => rank(a) - rank(b));
   }
+  /** What a screen reader would call it; '' = only "button" or "edit text" */
+  const nameOf = (el) => (el.matches('.tw') ? el.closest('li').getAttribute('aria-expanded') /* the row says it */ : squash(el.getAttribute('aria-label') || [...(el.labels ?? [])].map((l) => l.textContent).join(' ') || el.ownerDocument.getElementById(el.getAttribute('aria-labelledby'))?.textContent || (el.matches('input, select, textarea') ? '' : el.textContent) || el.title));
+  const focusOf = (el) => (!el || el.tagName === 'BODY' ? '' : el.closest('.CodeMirror') ? 'code' : el.id || el.tagName.toLowerCase());
   function snapshot() {
-    const d = doc(), cm = d?.querySelector('.CodeMirror')?.CodeMirror, c = cm?.getCursor();
+    const items = scan(), d = doc(), cm = d?.querySelector('.CodeMirror')?.CodeMirror, c = cm?.getCursor();
     return JSON.stringify({
-      items: scan().map(({ el, ...o }) => o),
+      items: items.map(({ el, ...o }) => o),
       state: {
         title: d?.title ?? '', theme: d?.documentElement?.dataset.theme ?? 'system', selection: cm?.getSelection() ?? '', cursor: c ? `${c.line + 1}:${c.ch + 1}` : '',
         marks: String(d?.querySelectorAll('.cm-err-mark').length ?? 0), folded: String(cm?.getAllMarks().filter((m) => m.__isFold).length ?? 0), clipboard: clip,
+        focus: focusOf(d?.activeElement), dialogs: String(dialogs), hacked: String(win()?.hacked ?? 'no'),
+        unnamed: items.filter((i) => i.kind !== 'text' && i.kind !== 'code' && !nameOf(i.el)).map((i) => i.id).join(' ') || 'none',
       },
       // ␍ shows a Windows line ending
       disk: Object.fromEntries([...disk].sort().map(([p, t]) => [p, t.replace(/\r/g, '␍')])),
@@ -236,8 +259,13 @@ main() => script('One', id: 'one', locale: 'en', units: [
   window.bistBridge = {
     attach: (el) => { box = el; },
     reset, snapshot, act, key, type, cursor,
-    pick: (p) => { if (p && p !== 'app' && !p.includes('/') && !disk.has(p)) throw new Error(`No file ${p} on the test disk`); queue.push(p); },
+    pick: (p) => { if (LARGE[p]) disk.set(p, LARGE[p]()); if (p && p !== 'app' && !p.includes('/') && !disk.has(p)) throw new Error(`No file ${p} on the test disk`); queue.push(p); },
     left: () => { const n = queue.length; queue = []; return n; },
-    write: (p, t) => disk.set(p, t),
+    /** What another program does meanwhile: `one.bist=text` writes, `delete one.bist`, `lock one.bist` (can't be written), `unlock one.bist` */
+    other: (what) => {
+      const [, verb, file] = /^(delete|lock|unlock) (.+)$/.exec(what) ?? [];
+      if (verb === 'delete') disk.delete(file); else if (verb === 'lock') locked.add(file); else if (verb === 'unlock') locked.delete(file);
+      else disk.set(what.slice(0, what.indexOf('=')), what.slice(what.indexOf('=') + 1));
+    },
   };
 })();

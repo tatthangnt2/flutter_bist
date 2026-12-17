@@ -121,6 +121,11 @@ export interface UnitProps {
   name: string;
   /** For calling it again (`runTest(id)`) and running it alone (`BIST_RUN_IDS=<id>`); unique across all files */
   id?: string;
+  /**
+   * `false`: stays in the .bist file but is left out of the app's .json, with everything in it (a test being written, a
+   * backup). Missing = exported. The .json never has this field.
+   */
+  export?: boolean;
   /** Values the steps use as `{{data.<key>}}`, merged script → suite → case (the nearest wins). No passwords / codes: use tc() */
   data?: Record<string, unknown>;
   /** Case that can't be automated (the reason) – result is "Needs tester" */
@@ -167,6 +172,8 @@ export interface ScriptProps {
   name: string;
   /** Same as the file name */
   id: string;
+  /** `false`: this file gives no .json, and is left out where another script uses its main() */
+  export?: boolean;
   /** Apps it is written for: `{ 'android:com.example.app': '1.107.0' }` – `<platform>:<package>` → version name ('' = any). Another app: "Not applicable"; another version: a warning. */
   appIds?: Record<string, string>;
   /** Who published it, when (`2026-12-14`); when it was made / last saved (filled by BIST Editor) */
@@ -365,6 +372,7 @@ function validateData(data: unknown, where: string, e: string[]): void {
 
 /** Fields every node has (the root script too) */
 function validateCommon(c: Json, where: string, e: string[]): void {
+  if (c.export != null && typeof c.export !== 'boolean') e.push(`${where}: export must be true | false`);
   if (c.manual != null && typeof c.manual !== 'string') e.push(`${where}: manual must be a string (the reason)`);
   if (c.writes != null && typeof c.writes !== 'boolean') e.push(`${where}: writes must be true | false`);
   if (c.locale != null && (typeof c.locale !== 'string' || !LOCALE.test(c.locale))) e.push(`${where}: locale must be a language code like vi, en or en-US`);
@@ -372,6 +380,33 @@ function validateCommon(c: Json, where: string, e: string[]): void {
     e.push(`${where}: tags must be a list of words without spaces or commas`);
   }
   validateData(c.data, where, e);
+}
+
+/** Left out of the app's .json, with everything in it (`export: false`) */
+export const isOff = (u: unknown): boolean => !!u && typeof u === 'object' && (u as Json).export === false;
+
+/**
+ * The script as it goes into the app's .json: without the items that have `export: false`, the suites that hold nothing else,
+ * and the field itself. null: nothing is left to export.
+ */
+export function bistForApp(json: Json): Json | null {
+  const unit = (u: unknown): unknown => {
+    if (!u || typeof u !== 'object' || Array.isArray(u)) return u;
+    if (isOff(u)) return null;
+    const { export: _on, ...o } = u as Json;
+    const lists = o.type === 'script' ? ['pre', 'units', 'after'] : ['units'];
+    for (const k of lists) {
+      const l = o[k];
+      if (!Array.isArray(l) || !l.length) continue;
+      const kept = l.map(unit).filter((x) => x !== null);
+      if (k === 'units' && !kept.length) return null;
+      // `x.main()` with pre units: without its tests there is nothing to log in for
+      if (k === 'units' && mainOf.get(u)?.shape === 'sequence' && o.type === 'sequence' && mainOf.has(l[l.length - 1] as object) && unit(l[l.length - 1]) === null) return null;
+      if (kept.length) o[k] = kept; else delete o[k];
+    }
+    return o;
+  };
+  return unit(json) as Json | null;
 }
 
 /** [old]: the old format (schema 4) – minVersion / maxVersion allowed there (ignored, a warning) */
@@ -391,7 +426,7 @@ function validateCase(raw: unknown, p: string, ids: Set<string>, e: string[], ro
   } else if (root) e.push(`${where}: the root needs an id (same as the file name)`);
   validateCommon(c, where, e);
   if (!old) for (const k of ['minVersion', 'maxVersion']) if (c[k] != null) e.push(`${where}: ${k} was removed (schema 5) – put the app version in the script appIds, a condition in a pre unit`);
-  const allowed = ['type', 'id', 'name', 'manual', 'writes', 'locale', 'tags', 'data', 'pre', 'after', ...(root ? ['schema'] : []), c.type === 'case' ? 'steps' : 'units'];
+  const allowed = ['type', 'id', 'name', 'export', 'manual', 'writes', 'locale', 'tags', 'data', 'pre', 'after', ...(root ? ['schema'] : []), c.type === 'case' ? 'steps' : 'units'];
   for (const k of Object.keys(c)) if (!allowed.includes(k) && k !== 'minVersion' && k !== 'maxVersion') e.push(`${where}: unknown field "${k}"`);
   const actions = (k: string, required = false) => {
     const list = c[k];
@@ -409,11 +444,11 @@ function validateCase(raw: unknown, p: string, ids: Set<string>, e: string[], ro
   else if (c.type === 'suite' || c.type === 'sequence') {
     const units = c.units;
     if (!Array.isArray(units) || !units.length) e.push(`${where}: units needs at least 1 item`);
-    else units.forEach((x, i) => validateCase(x, `${p}.${i + 1}`.replace('Root.', ''), ids, e, false, old));
+    else units.forEach((x, i) => isOff(x) || validateCase(x, `${p}.${i + 1}`.replace('Root.', ''), ids, e, false, old));
   }
 }
 
-const SCRIPT_KEYS = ['schema', 'type', 'id', 'name', 'appIds', 'publish', 'publishDate', 'createDate', 'lastModify', 'writes', 'locale', 'tags', 'data', 'settings', 'pre', 'after', 'units'];
+const SCRIPT_KEYS = ['schema', 'type', 'id', 'name', 'export', 'appIds', 'publish', 'publishDate', 'createDate', 'lastModify', 'writes', 'locale', 'tags', 'data', 'settings', 'pre', 'after', 'units'];
 const isDate = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/.test(v);
 
 function validateSetting(raw: unknown, p: string, seen: Set<string>, e: string[]): void {
@@ -464,6 +499,7 @@ function validateScript(c: Json, ids: Set<string>, e: string[]): void {
     if (list == null) return void (required && e.push(`${where}: units needs at least 1 item`));
     if (!Array.isArray(list) || (required && !list.length)) return void e.push(required ? `${where}: units needs at least 1 item` : `${where}: ${key} must be a list of units (BistCase / BistSuite / BistSequence)`);
     list.forEach((u, i) => {
+      if (isOff(u)) return;
       if (u && typeof u === 'object' && (u as Json).cmd != null) return void e.push(`${where}: ${key}[${i + 1}] is an action – the pre / after of a script are units, e.g. a BistCase with steps`);
       validateCase(u, num(i), ids, e);
     });
@@ -473,9 +509,18 @@ function validateScript(c: Json, ids: Set<string>, e: string[]): void {
   units('after', (i) => `after${i + 1}`);
 }
 
-/** Validates a script file's JSON (new or old format), returns the list of errors. [fileName]: check the root id matches the file name. Not errors: formatWarnings, localeWarnings. */
-export function validate(json: Json, fileName?: string): string[] {
+/** Validates a script file's JSON (new or old format), returns the list of errors. [fileName]: check the root id matches the file name. [forApp]: it is the app's .json, which has no `export` field. Items with `export: false` are not checked. Not errors: formatWarnings, localeWarnings. */
+export function validate(json: Json, fileName?: string, forApp = false): string[] {
   const e: string[] = [];
+  if (forApp) {
+    const look = (u: unknown, p: string) => {
+      if (!u || typeof u !== 'object') return;
+      const c = u as Json;
+      if (c.export !== undefined) e.push(`${p || 'Script'}${typeof c.name === 'string' ? ` "${c.name}"` : ''}: unknown field "export"`);
+      for (const k of c.type === 'script' ? ['pre', 'units', 'after'] : ['units']) if (Array.isArray(c[k])) (c[k] as unknown[]).forEach((x, i) => look(x, k === 'units' ? (p ? `${p}.${i + 1}` : `${i + 1}`) : `${k}${i + 1}`));
+    };
+    look(json, '');
+  }
   const old = json.type === 'suite' || json.type === 'sequence';
   if (old) { if (json.schema !== OLD_SCHEMA && json.schema !== SCHEMA) e.push(`schema must be ${SCHEMA}`); }
   else if (json.type === 'script') { if (json.schema !== SCHEMA) e.push(`schema must be ${SCHEMA}`); }
@@ -495,7 +540,7 @@ export function formatWarnings(json: Json): string[] {
   const w: string[] = [];
   if (json.type !== 'script') w.push(`old format (root ${json.type === 'sequence' ? 'BistSequence' : 'BistSuite'}, schema ${json.schema}): convert it with \`dart run flutter_bist:migrate <file>\` or open it in BIST Editor and save`);
   const visit = (u: unknown, p: string) => {
-    if (!u || typeof u !== 'object') return;
+    if (!u || typeof u !== 'object' || (p && isOff(u))) return;
     const c = u as Json;
     const where = [p, typeof c.name === 'string' ? `"${c.name}"` : ''].filter(Boolean).join(' ');
     for (const k of ['minVersion', 'maxVersion']) if (c[k] != null) w.push(`${where}: ${k} ignored (removed) – put the app version in appIds, a condition in a pre unit`);
@@ -570,6 +615,7 @@ export function localeWarnings(json: Json): string[] {
     });
   };
   const visit = (u: Json, p: string, hasLocale: boolean) => {
+    if (p && isOff(u)) return;
     const has = hasLocale || typeof u.locale === 'string';
     const where = [p, typeof u.name === 'string' ? `"${u.name}"` : ''].filter(Boolean).join(' ');
     const script = u.type === 'script';
@@ -807,6 +853,7 @@ function node<T extends BistUnitNode>(type: T['type'], p: UnitProps, body: Recor
     type,
     ...(p.id != null && { id: p.id }),
     name: p.name,
+    ...(p.export === false && { export: false }),
     ...(p.manual != null && { manual: p.manual }),
     ...(p.writes && { writes: true }),
     ...(p.locale != null && { locale: p.locale }),
@@ -836,6 +883,7 @@ export const BistScript = (p: ScriptProps): BistScriptNode =>
     type: 'script',
     ...(p.id != null && { id: p.id }),
     name: p.name,
+    ...(p.export === false && { export: false }),
     ...(p.appIds && Object.keys(p.appIds).length && { appIds: p.appIds }),
     ...(p.publish != null && { publish: p.publish }),
     ...(p.publishDate != null && { publishDate: p.publishDate }),
@@ -995,9 +1043,9 @@ const KEY_TYPES: Record<string, ArgType> = {
   mode: 'enum', budgetMs: 'num', maxSlowPercent: 'num', maxP90Ms: 'num',
 };
 
-const UNIT_ARGS: Record<string, ArgType> = { id: 'str', manual: 'str', writes: 'bool', locale: 'str', tags: 'strList', data: 'map', pre: 'steps', after: 'steps' };
+const UNIT_ARGS: Record<string, ArgType> = { id: 'str', export: 'bool', manual: 'str', writes: 'bool', locale: 'str', tags: 'strList', data: 'map', pre: 'steps', after: 'steps' };
 const SCRIPT_ARGS: Record<string, ArgType> = {
-  id: 'str', appIds: 'strMap', publish: 'str', publishDate: 'str', createDate: 'str', lastModify: 'str', writes: 'bool', locale: 'str',
+  id: 'str', export: 'bool', appIds: 'strMap', publish: 'str', publishDate: 'str', createDate: 'str', lastModify: 'str', writes: 'bool', locale: 'str',
   tags: 'strList', data: 'map', settings: 'settings', pre: 'units', after: 'units', units: 'units',
 };
 
@@ -1031,7 +1079,7 @@ function commandSig(cmd: string): BistSignature {
 export const BIST_SIGNATURES: Record<string, BistSignature> = (() => {
   const s: Record<string, BistSignature> = {};
   for (const c of COMMANDS) s[c] = commandSig(c);
-  const unitOrder = ['type', 'id', 'name', 'manual', 'writes', 'locale', 'tags', 'data', 'pre', 'after'];
+  const unitOrder = ['type', 'id', 'name', 'export', 'manual', 'writes', 'locale', 'tags', 'data', 'pre', 'after'];
   s.test = { pos: [['name', 'str']], named: { ...UNIT_ARGS, steps: 'steps' }, kind: 'unit', order: [...unitOrder, 'steps'] };
   s.suite = { pos: [['name', 'str']], named: { ...UNIT_ARGS, units: 'units' }, kind: 'unit', order: [...unitOrder, 'units'] };
   s.sequence = { ...s.suite };
@@ -1416,19 +1464,21 @@ class BistEval {
         o.type = u.type;
         if (s.id !== undefined) o.id = s.id;
         for (const [k, v] of Object.entries(u)) if (k !== 'type') o[k] = v;
+        if (s.export !== undefined) o.export = s.export;
         mainOf.set(o, { file, script: s, shape: 'unit' });
         return o;
       }
       o.type = 'suite';
-      for (const k of ['id', 'name', ...own]) if (s[k] !== undefined) o[k] = s[k];
+      for (const k of ['id', 'name', 'export', ...own]) if (s[k] !== undefined) o[k] = s[k];
       o.units = units;
       mainOf.set(o, { file, script: s, shape: 'suite' });
       return o;
     }
     o.type = 'sequence';
-    for (const k of ['id', 'name', ...own]) if (s[k] !== undefined) o[k] = s[k];
+    for (const k of ['id', 'name', 'export', ...own]) if (s[k] !== undefined) o[k] = s[k];
     const steps: Json[] = [];
     for (const u of after) {
+      if (isOff(u)) continue;
       const p = posOf.get(u) ?? posOf.get(s)!;
       if (u.type !== 'case' || u.manual || u.locale || u.data) this.bad('An after unit of a script used with main() must be a plain test(…) – no suite, manual, locale or data', p);
       else steps.push(...[u.pre, u.steps, u.after].flatMap((x) => (x as Json[] | undefined) ?? []));
@@ -1875,24 +1925,29 @@ class RawTexts {
 function unitScript(old: Json, now: Json): Json | null {
   const m = mainOf.get(old)!, s = m.script;
   const out: Json = {};
-  for (const [k, v] of Object.entries(s)) if (!['id', 'name', 'writes', 'locale', 'tags', 'data', 'units', 'pre'].includes(k)) out[k] = v;
+  // In the usual order, as toBist writes it
+  const sorted = () => Object.fromEntries(SCRIPT_KEYS.filter((k) => k in out).map((k) => [k, out[k]])) as Json;
+  for (const [k, v] of Object.entries(s)) if (!['id', 'name', 'export', 'writes', 'locale', 'tags', 'data', 'units', 'pre'].includes(k)) out[k] = v;
   if (now.id !== undefined) out.id = now.id;
   out.name = now.name;
+  // Written on the script, or on its one test when it is there already
+  const inUnit = m.shape === 'unit' && s.export === undefined && (s.units as Json[])[0].export !== undefined;
+  if (now.export !== undefined && !inUnit) out.export = now.export;
   if (m.shape === 'unit') {
     const u: Json = {};
-    for (const [k, v] of Object.entries(now)) if (k !== 'id') u[k] = v;
+    for (const [k, v] of Object.entries(now)) if (k !== 'id' && (k !== 'export' || inUnit)) u[k] = v;
     out.units = [u];
-    return out;
+    return sorted();
   }
   for (const k of ['writes', 'locale', 'tags', 'data']) if (now[k] !== undefined) out[k] = now[k];
   if (now.type !== m.shape || now.manual !== undefined || now.pre !== undefined || !Array.isArray(now.units)) return null;
-  if (m.shape === 'suite') { out.units = now.units; return out; }
+  if (m.shape === 'suite') { out.units = now.units; return sorted(); }
   const units = now.units as Json[], last = units[units.length - 1];
   if (!last || last.type !== 'suite' || last.name !== MAIN_UNITS || Object.keys(last).some((k) => !['type', 'name', 'units'].includes(k))) return null;
   if (!jsonEquals(old.after, now.after)) return null;
   if (units.length > 1) out.pre = units.slice(0, -1);
   out.units = last.units;
-  return out;
+  return sorted();
 }
 
 /**
@@ -2115,7 +2170,7 @@ export function splitBist(src: string, path: [string, number][], target: string,
   const raws = new RawTexts(), js: Json = { schema: SCHEMA, type: 'script', id, name: u.name };
   if (r.json.appIds) js.appIds = r.json.appIds;
   const body = JSON.stringify(u), used = ((r.json.settings as Json[] | undefined) ?? []).filter((s) => body.includes(`{{data.${s.id}}}`) || body.includes(`{{data.${s.id}.`));
-  if (plain) for (const k of ['writes', 'locale', 'tags', 'data']) if (u[k] !== undefined) js[k] = u[k];
+  if (plain) for (const k of ['export', 'writes', 'locale', 'tags', 'data']) if (u[k] !== undefined) js[k] = u[k];
   if (used.length) js.settings = used;
   const { id: _id, ...inner } = u;
   js.units = plain ? u.units : [inner];
@@ -3308,6 +3363,7 @@ ${code}
 //       are never deleted (a warning lists the .json files this run did not write).
 //       The folder is read with its sub-folders. Every file with main() gives <id>.json (a file that uses others with
 //       import holds them all); --entry <main.bist>: only that one. Files without main() (functions only) give nothing.
+//       Items with `export: false` are left out, with everything in them.
 //   node bin/bist.mjs --split <file.bist> <id> <new.bist>      moves a suite / test to its own file
 //   node bin/bist.mjs --merge <file.bist> <other.bist>         and back (the other file is not deleted)
 //   node bin/bist.mjs --format <file.bist | folder>…           formats the code (a comma after the last item = one per line)
@@ -3431,11 +3487,23 @@ async function main(argv: string[]): Promise<number> {
   const from = new Map<string, string>();
   /** Files each file takes in with main(), through others too: their ids are the same tests */
   const parts = new Map<string, Set<string>>();
+  /** Ids of items with export: false → their file */
+  const off = new Map<string, string>();
   const add = (f: string, json: Json) => {
     const e = validate(json, f), id = json.id as string;
+    const out = e.length ? null : bistForApp(migrate(json));
+    const leftOut: string[] = [];
+    const look = (u: Json) => { if (isOff(u)) { if (u.id) leftOut.push(u.id as string); } for (const k of ['pre', 'units', 'after']) if (Array.isArray(u[k])) for (const c of u[k] as Json[]) if (c?.type) look(isOff(u) ? { ...c, export: false } : c); };
+    look(json);
+    for (const x of leftOut) off.set(x, f);
+    if (!e.length && !out) {
+      if (single) errors.push(`${f}: nothing to export – ${isOff(json) ? 'the script has' : 'all its items have'} export: false`);
+      else console.log(`${f}: not exported (${isOff(json) ? 'the script has' : 'all its items have'} export: false)`);
+      return;
+    }
     if (e.length) errors.push(`${f}:\n  ${e.join('\n  ')}`);
     else if (roots.has(id)) errors.push(`${f} and ${from.get(id)} would both be written to ${id}.json – rename one of them`);
-    else { roots.set(id, migrate(json) as unknown as BistScriptNode); from.set(id, f); }
+    else { roots.set(id, out as unknown as BistScriptNode); from.set(id, f); }
     for (const w of [...formatWarnings(json), ...localeWarnings(json)]) console.warn(`${f}: warning: ${w}`);
   };
 
@@ -3542,6 +3610,7 @@ async function main(argv: string[]): Promise<number> {
       for (const x of ids) {
         if (own.get(script)!.has(x)) continue;
         const others = (owner.get(x) ?? []).map((o) => from.get(o)!), what = x === id ? 'this id' : `the id "${x}"`;
+        if (!others.length && off.has(x)) { errors.push(`${file}: runTest("${id}") – ${what} is left out of the .json (export: false in ${off.get(x)})`); continue; }
         if (!others.length) {
           if (!single) errors.push(`${file}: runTest("${id}") – no item has ${what}`);
           else if (entry) console.warn(`${file}: warning: runTest("${id}") – no item of this script has ${what}`);

@@ -1,7 +1,7 @@
 import '../shared.bist';
 
 main() => script('Tree', id: 'tree', locale: 'en', units: [
-  test('Select: only the code of that item', id: 'tree.select', steps: [
+  test('Select: only the code of that item', id: 'tree.select', tags: ['UST-0302'], steps: [
     openOne(),
     tap(id: 'row:First'),
     expect(id: 'row:First', selected: true),
@@ -9,12 +9,14 @@ main() => script('Tree', id: 'tree', locale: 'en', units: [
     code("test('First'"),
     noCode("test('Second'"),
     tap(id: 'row:Login'),
+    expect(id: 'row:Login', selected: true),
+    notExpect(id: 'row:First', selected: true),
     code("suite('Login'"),
     noCode("test('Third'"),
     tap(id: 'btnCloseNode'),
     expect(id: 'noNode'),
   ]),
-  test('Fold and unfold', id: 'tree.fold', steps: [
+  test('Fold and unfold', id: 'tree.fold', tags: ['IDB-0101'], steps: [
     openOne(),
     tap(id: 'fold:Login'),
     notExpect(id: 'row:First'),
@@ -23,7 +25,7 @@ main() => script('Tree', id: 'tree', locale: 'en', units: [
     tapDouble(id: 'row:Login'),
     notExpect(id: 'row:First'),
   ]),
-  test('Add a suite and a test', id: 'tree.add', steps: [
+  test('Add a suite and a test', id: 'tree.add', tags: ['FCR-0103'], steps: [
     openOne(),
     tap(id: 'row:Login'),
     tap(id: 'more:Login'),
@@ -48,7 +50,7 @@ main() => script('Tree', id: 'tree', locale: 'en', units: [
     code('after: ['),
     code('// keep me'),
   ]),
-  test('Rename selects the name in the code', id: 'tree.rename', steps: [
+  test('Rename selects the name in the code', id: 'tree.rename', tags: ['DIT-0101'], steps: [
     openOne(),
     tap(id: 'row:Second'),
     tap(id: 'more:Second'),
@@ -71,7 +73,7 @@ main() => script('Tree', id: 'tree', locale: 'en', units: [
     tap(id: 'row:One'),
     expect(id: 'code', value: r"id: 'one\.1'[\s\S]*id: 'one\.(?!1'|2'|3')", match: TextMatch.regex),
   ]),
-  test('Move up, down, out and in', id: 'tree.move', steps: [
+  test('Move up, down, out and in', id: 'tree.move', tags: ['IHW-0305'], steps: [
     openOne(),
     tap(id: 'row:First'),
     tap(id: 'more:First'),
@@ -94,7 +96,7 @@ main() => script('Tree', id: 'tree', locale: 'en', units: [
     expect(id: 'code', value: r"'First'[\s\S]*'Second'", match: TextMatch.regex),
     code('// keep me'),
   ]),
-  test('Delete asks, Cancel keeps', id: 'tree.delete', steps: [
+  test('Delete asks, Cancel keeps', id: 'tree.delete', tags: ['FDL-0101', 'FDL-0102', 'DIT-0201'], steps: [
     openOne(),
     tap(id: 'row:Login'),
     tap(id: 'key:Delete'),
@@ -104,6 +106,7 @@ main() => script('Tree', id: 'tree', locale: 'en', units: [
     tap(id: 'more:Login'),
     tap(id: 'menu:Delete'),
     tap(id: 'askOk'),
+    toastSays('Deleted “Login”'),
     notExpect(id: 'row:Login'),
     notExpect(id: 'row:First'),
     expect(id: 'row:Third', selected: true),
@@ -128,7 +131,7 @@ main() => script('Tree', id: 'tree', locale: 'en', units: [
     tap(id: 'row:One'),
     code('// One file'),
   ]),
-  test('Arrow keys', id: 'tree.keys', steps: [
+  test('Arrow keys', id: 'tree.keys', tags: ['IHW-0304'], steps: [
     openOne(),
     tap(id: 'row:Login'),
     tap(id: 'key:Down'),
@@ -142,15 +145,21 @@ main() => script('Tree', id: 'tree', locale: 'en', units: [
     tap(id: 'key:Right'),
     expect(id: 'row:First'),
   ]),
-  test('Right click opens the same menu, Esc closes it', id: 'tree.menu', steps: [
-    openOne(),
-    tapLong(id: 'row:Third'),
-    expect(id: 'menu:Duplicate'),
-    expect(id: 'row:Third', selected: true),
-    tap(id: 'key:Esc'),
-    notExpect(id: 'menu:Duplicate'),
-  ]),
-  test('Undo and redo', id: 'tree.undo', steps: [
+  test(
+    'Right click opens the same menu, Esc closes it',
+    id: 'tree.menu',
+    tags: ['UMN-0104', 'UMN-0105', 'IFC-0303'],
+    steps: [
+      openOne(),
+      tapLong(id: 'row:Third'),
+      expect(id: 'menu:Duplicate'),
+      expect(id: 'row:Third', selected: true),
+      tap(id: 'key:Esc'),
+      notExpect(id: 'menu:Duplicate'),
+      saved(),
+    ],
+  ),
+  test('Undo and redo', id: 'tree.undo', tags: ['UFB-0201'], steps: [
     openOne(),
     tap(id: 'row:Third'),
     tap(id: 'key:Delete'),
