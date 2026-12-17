@@ -114,7 +114,7 @@ class BistProvider {
   /// App version `1.2.0+15` (`null` = unknown): a script written for another version (its `appIds`) gets a warning
   String? get appVersion => null;
 
-  /// Package name / bundle id of the app (`vn.butta.app`; on the web any name, the same as in the scripts' `appIds`).
+  /// Package name / bundle id of the app (`com.example.app`; on the web any name, the same as in the scripts' `appIds`).
   /// With it a script whose `appIds` list other apps only is "Not applicable"; `null` (default): every script runs.
   /// With package_info_plus: `String? get appPackage => _info.packageName;`
   String? get appPackage => null;

@@ -167,7 +167,7 @@ export interface ScriptProps {
   name: string;
   /** Same as the file name */
   id: string;
-  /** Apps it is written for: `{ 'android:vn.butta.app': '1.107.0' }` – `<platform>:<package>` → version name ('' = any). Another app: "Not applicable"; another version: a warning. */
+  /** Apps it is written for: `{ 'android:com.example.app': '1.107.0' }` – `<platform>:<package>` → version name ('' = any). Another app: "Not applicable"; another version: a warning. */
   appIds?: Record<string, string>;
   /** Who published it, when (`2026-12-14`); when it was made / last saved (filled by BIST Editor) */
   publish?: string;
