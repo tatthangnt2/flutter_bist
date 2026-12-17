@@ -14,6 +14,9 @@
   folder, with match case, whole words (Vietnamese letters too) and regular expressions; a preview of each change, a warning
   when a file could no longer be read, and one Undo for all files.
 - **BIST Editor, export / import of one suite or test** to a `.bist` file of its own, with the functions it uses.
+- **Leave a suite, a test or a whole script out of the app's JSON**: `export: false` in a `.bist` file, or **Include in the
+  app's JSON** in the ⋯ menu of BIST Editor. It stays in the file, with a "not exported" mark; a suite takes all its tests
+  along. `bin/bist.mjs` names what it left out, and a `runTest` that leads to such an item is a mistake.
 - **Example: BIST tests BIST Editor** (`example/bist/`, several files; `npm run test:ui` in `tools/editor` runs it). Fixed
   with it:
   - moving an item out of / into a suite, duplicating it, or importing it under new ids lost its comments;
@@ -25,7 +28,13 @@
   - Save wrote over a file another program had changed meanwhile: it asks first;
   - Undo was greyed for a moment after a change, and ● stayed after Undo back to the saved text of a single file;
   - a file that can't be read showed an extra "units needs at least 1 item"; Ctrl/Cmd + F did nothing with the focus in the
-    tree; Ctrl/Cmd + / put `//` at the start of the line instead of in front of the code.
+    tree; Ctrl/Cmd + / put `//` at the start of the line instead of in front of the code;
+  - a file that could not be opened (cut off JSON, not a script) left the open project half replaced: nothing changes now;
+  - Save wrote a file another program had deleted again without a word: it asks first;
+  - Delete says what it deleted; OK waits until something is typed;
+  - a long menu scrolls in a low window, a narrow window no longer cuts the right side off, and grey text is darker in the
+    light theme;
+  - the tree, the search fields and the questions have names and roles for screen readers.
 - **`tapDouble` really double-taps**: the second tap came after Flutter's limit (300 ms), so `onDoubleTap` was never called.
 - **BIST Editor: no Properties panel any more**; name, id and options are in the code. The AI assistant has its own button.
 - **Format** lays out `.bist` like `dart format`: a comma after the last item keeps one item per line, without it lines

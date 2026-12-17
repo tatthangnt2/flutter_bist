@@ -7,6 +7,7 @@ import 'editor/files.bist' as files;
 import 'editor/search.bist' as search;
 import 'editor/save.bist' as save;
 import 'editor/look.bist' as look;
+import 'editor/export.bist' as included;
 
 main() => script('BIST Editor', id: 'editor', locale: 'en', appIds: {'web:bist_editor': '1.0.0'}, units: [
   open.main(),
@@ -16,4 +17,5 @@ main() => script('BIST Editor', id: 'editor', locale: 'en', appIds: {'web:bist_e
   search.main(),
   save.main(),
   look.main(),
+  included.main(),
 ]);

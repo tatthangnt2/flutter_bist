@@ -49,7 +49,7 @@ external _Bridge get _bridge;
 
 extension type _Bridge(JSObject _) implements JSObject {
   external void attach(JSObject element);
-  external JSPromise<JSAny?> reset();
+  external JSPromise<JSAny?> reset([bool again]);
   external String snapshot();
   external void act(String id, String kind, String? value);
   external void key(String combo);
@@ -57,7 +57,7 @@ extension type _Bridge(JSObject _) implements JSObject {
   external void cursor(String text);
   external void pick(String file);
   external int left();
-  external void write(String file, String text);
+  external void other(String what);
 }
 
 // ── What BIST sees ──
@@ -77,11 +77,12 @@ class _EditorProvider extends BistProvider {
   @override
   String? get currentRoute => _route;
 
-  /// `nav('/editor')`: the editor as on a first visit, with the test files on the disk
+  /// `nav('/editor')`: the editor as on a first visit, with the test files on the disk; `nav('/editor/again')`: loaded again,
+  /// what was saved stays
   @override
   Future<void> go(String path) async {
-    if (path != '/editor') return;
-    await _bridge.reset().toDart;
+    if (path != '/editor' && path != '/editor/again') return;
+    await _bridge.reset(path != '/editor').toDart;
     _route = path;
   }
 
@@ -313,7 +314,7 @@ class _PageState extends State<_Page> {
             children: [
               _Send('cursor-after', 'Cursor after…', (v) => _bridge.cursor(v)),
               _Send('type', 'Type at the cursor…', (v) => _bridge.type(v)),
-              _Send('other-program', 'Another program writes file=text', (v) => _bridge.write(v.substring(0, v.indexOf('=')), v.substring(v.indexOf('=') + 1))),
+              _Send('other-program', 'Another program: file=text, delete / lock / unlock file', (v) => _bridge.other(v)),
             ],
           ),
         ),
