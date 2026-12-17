@@ -973,7 +973,7 @@ function renderProps() {
     <label>${isRoot ? 'Script name' : 'Name'} *<input type="text" id="p-name"></label>
     <label>Id${isRoot ? ' * (same as the file name)' : ''}<input type="text" id="p-id" placeholder="e.g. login.ql – for runTest('…') / BIST_RUN_IDS"><span class="field-err" id="e-id"></span></label>
     ${isScript(n) ? `
-    <label>Apps – one per line: platform:package = version<textarea id="p-appIds" rows="2" spellcheck="false" placeholder="android:vn.butta.app = 1.107.0&#10;ios:vn.butta.app = 1.107.0" style="font-family:ui-monospace,monospace;font-size:12.5px"></textarea><span class="field-err" id="e-p-appIds"></span></label>
+    <label>Apps – one per line: platform:package = version<textarea id="p-appIds" rows="2" spellcheck="false" placeholder="android:com.example.app = 1.107.0&#10;ios:com.example.app = 1.107.0" style="font-family:ui-monospace,monospace;font-size:12.5px"></textarea><span class="field-err" id="e-p-appIds"></span></label>
     <div class="row2">
       <label>Published by<input type="text" id="p-publish" placeholder="name"></label>
       <label>Publish date<input type="text" id="p-publishDate" placeholder="2026-12-14"></label>

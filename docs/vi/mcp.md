@@ -300,9 +300,9 @@ Ví dụ:
 
 | Công cụ | Ví dụ | Ghi chú |
 |---|---|---|
-| `device_permission` | `{"app":"vn.butta.app","permission":"photos"}` | iOS dùng `simctl privacy`; Android dùng `pm grant`, và một tên có thể ứng với nhiều quyền (ví dụ `location` gồm vị trí chính xác và vị trí gần đúng). `action` là `grant` (mặc định), `revoke` hoặc `reset`. Trên iOS, hệ thống có thể khởi động lại ứng dụng, nên hãy cấp quyền trước khi ứng dụng chạy. iOS Simulator không đặt được `camera` hoặc `notifications` theo cách này; công cụ sẽ báo rõ, và bạn chạm vào hộp thoại hoặc kiểm thử thủ công. |
-| `device_open_url` | `{"url":"butta://post/12"}` | Mở deep link, universal link hoặc trang web. |
-| `device_push` | `{"app":"vn.butta.app","payload":{"aps":{"alert":{"title":"Hi","body":"New post"}}}}` | Chỉ chạy trên iOS Simulator. Thông báo đẩy trên Android cần máy chủ FCM của ứng dụng. |
+| `device_permission` | `{"app":"com.example.app","permission":"photos"}` | iOS dùng `simctl privacy`; Android dùng `pm grant`, và một tên có thể ứng với nhiều quyền (ví dụ `location` gồm vị trí chính xác và vị trí gần đúng). `action` là `grant` (mặc định), `revoke` hoặc `reset`. Trên iOS, hệ thống có thể khởi động lại ứng dụng, nên hãy cấp quyền trước khi ứng dụng chạy. iOS Simulator không đặt được `camera` hoặc `notifications` theo cách này; công cụ sẽ báo rõ, và bạn chạm vào hộp thoại hoặc kiểm thử thủ công. |
+| `device_open_url` | `{"url":"example://post/12"}` | Mở deep link, universal link hoặc trang web. |
+| `device_push` | `{"app":"com.example.app","payload":{"aps":{"alert":{"title":"Hi","body":"New post"}}}}` | Chỉ chạy trên iOS Simulator. Thông báo đẩy trên Android cần máy chủ FCM của ứng dụng. |
 | `device_ocr` | `{"find":"Allow"}` | Mỗi văn bản một dòng kèm toạ độ tâm tính bằng pixel, ví dụ `Not Now @382,1533`. Dùng cho hộp thoại hệ thống, cảnh 3D, video, bản đồ. Chỉ chạy trên macOS. Lần gọi đầu tiên biên dịch một công cụ nhỏ bằng `swiftc` và nạp mô hình, mất khoảng một phút; các lần sau dưới một giây. |
 
 Tên quyền gồm `photos`, `photos-add`, `camera`, `microphone`, `location`, `location-always`, `contacts`, `calendar`,

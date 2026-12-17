@@ -172,7 +172,7 @@ viện); ứng dụng dùng thư viện đó kế thừa tiếp (vd. thêm Dio a
 | `dialogContext` | `Navigator` được nhận diện bởi `Bist.navigatorObserver` | Khi các dialog `confirm` / `ask` cần sử dụng một Navigator khác. |
 | `isReady` | Root element và một Navigator đã tồn tại | Khi `runFromEnvironment` (`BIST_RUN_IDS`) cần chờ ứng dụng hoàn tất đăng nhập / màn hình khởi động (splash). |
 | `appVersion` | `null` (không kiểm phiên bản) | Trả về `'1.2.0+15'`: kịch bản có `appIds` ghi phiên bản khác vẫn chạy, kèm cảnh báo. |
-| `appPackage` | `null` (mọi kịch bản đều được áp dụng) | Trả về package / bundle id (`vn.butta.app`; `packageName` của package_info_plus; trên web là tên kịch bản dùng): kịch bản có `appIds` chỉ gồm ứng dụng khác là "Not applicable". |
+| `appPackage` | `null` (mọi kịch bản đều được áp dụng) | Trả về package / bundle id (`com.example.app`; `packageName` của package_info_plus; trên web là tên kịch bản dùng): kịch bản có `appIds` chỉ gồm ứng dụng khác là "Not applicable". |
 | `platform` | `android`, `ios`, `web`… của ứng dụng đang chạy | Phần nền tảng trong khoá `appIds` khác. |
 | `env(key)` | `null` | Khi sử dụng `getEnv` / `{{env:key}}`, ví dụ: `user.name`, `app.version`, … Các khóa có dấu hiệu chứa thông tin nhạy cảm sẽ không được truyền đến phương thức này. |
 | `toast(message)` | `SnackBar` | Khi ứng dụng có cơ chế hiển thị toast riêng. |

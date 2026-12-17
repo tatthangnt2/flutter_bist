@@ -40,7 +40,7 @@
   (`export default { pre: [BistCase({...})], after: [...] }`), the JSON is the same. `BistCase` / `BistSuite` /
   `BistSequence` are available in the code.
 - **Breaking – script schema 5: the root of every script file is a `BistScript`** (`"type": "script"`) with `name`,
-  `id`, `appIds` (`{"android:vn.butta.app": "1.107.0", "ios:…": …, "web:<name>": …}` – the apps and the version name it
+  `id`, `appIds` (`{"android:com.example.app": "1.107.0", "ios:…": …, "web:<name>": …}` – the apps and the version name it
   is written for), `publish` / `publishDate` / `createDate` / `lastModify`, `data`, `settings`, `pre` / `after` (lists of
   **units**, run once before / after all `units`; `after` always runs) and `units`.
   - Not for this app (`BistProvider.appPackage` + `platform` not in `appIds`) → the whole script is "Not applicable"; a
