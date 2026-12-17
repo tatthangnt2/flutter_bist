@@ -21,7 +21,7 @@ class _Provider extends BistGoRouterDioProvider {
 class _Orders extends StatefulWidget {
   final Dio dio;
 
-  /// `validateStatus: (_) => true`: every status is an answer (BUTTA's ApiClient)
+  /// `validateStatus: (_) => true`: every status is an answer (as some API clients set it)
   final Dio dioAny;
   const _Orders(this.dio, this.dioAny);
 

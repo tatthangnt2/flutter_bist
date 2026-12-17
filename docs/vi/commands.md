@@ -43,7 +43,7 @@ Mọi lệnh cần tìm widget đều nhận các thuộc tính dưới đây. W
 |---|---|
 | `text` | Chữ hiển thị trên màn hình, nhãn hoặc gợi ý của ô nhập, tooltip, hoặc nhãn Semantics (kể cả nội dung mà `BistProvider.textsOf` trả về). |
 | `match` | Cách so `text` và `value`: `exact` (mặc định), `contains` hoặc `regex`. Khi lệnh kiểm (`expect` / `notExpect`) chỉ có `route`, `match` quyết định cách so route. Khi có `id` mà không có `text`, `match` quyết định cách so Key, tiện cho các Key có chứa mã dữ liệu: `id: "lab-job-", match: "contains"` hoặc `id: "^lab-job-\\d+$", match: "regex"` (cách tìm này không tự cuộn). |
-| `id` | `ValueKey` của widget. Khi đi cùng `text`, lệnh tìm chữ nằm ở bất kỳ đâu bên trong phần tử mang Key đó, hoặc nhãn đã gộp như trên dòng snapshot của phần tử (`id: "me-card", text: "Butta Review", match: "contains"`). |
+| `id` | `ValueKey` của widget. Khi đi cùng `text`, lệnh tìm chữ nằm ở bất kỳ đâu bên trong phần tử mang Key đó, hoặc nhãn đã gộp như trên dòng snapshot của phần tử (`id: "me-card", text: "Demo Review", match: "contains"`). |
 | `type` | Loại widget: `button`, `input`, `text`, `image`, `checkbox` (tính cả switch), `radio` hoặc `dropdown`. |
 | `icon` | Biểu tượng của nút không có chữ. Dùng tên Material icon (`add`, `close`, `delete`, `edit`, `logout`, `menu`, `more_vert`, `search`, `send`, `settings`, …) hoặc tên tệp ảnh / SVG của icon, bỏ thư mục, phần đuôi tệp và tiền tố `ic_`: `assets/icons/ic_save.svg` thành `save`. Icon SVG chỉ tìm được khi provider của ứng dụng hỗ trợ qua `BistProvider.iconOf`. |
 | `route` | Chỉ tìm trong màn hình có route này. |

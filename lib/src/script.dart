@@ -98,7 +98,7 @@ const kBistPlatforms = ['android', 'ios', 'web', 'macos', 'windows', 'linux'];
 /// Root of every script file:
 /// - [name], [id] (same as the file name; `runTest` / `BIST_RUN_IDS` use it)
 /// - [appIds]: the apps it is written for, `{"android:com.example.app": "1.107.0", "ios:com.example.app": "1.107.0"}` – key
-///   `<platform>:<package or bundle id>` (web: any name the app gives, `web:butta`), value the version name the script
+///   `<platform>:<package or bundle id>` (web: any name the app gives, `web:example`), value the version name the script
 ///   was written for. An app not in the list: the whole script is "Not applicable"; another version: only a warning.
 ///   Empty: every app.
 /// - [publish], [publishDate], [createDate], [lastModify]: who published it and when, when it was made / last saved

@@ -1237,12 +1237,12 @@ void main() {
         padding: EdgeInsets.all(8),
         child: Row(
           children: [
-            CircleAvatar(child: Text('BR')),
+            CircleAvatar(child: Text('DR')),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Padding(padding: EdgeInsets.only(bottom: 2), child: Text('Butta Review')),
+                  Padding(padding: EdgeInsets.only(bottom: 2), child: Text('Demo Review')),
                   Text('Admin'),
                   Text('View profile'),
                 ],
@@ -1254,18 +1254,18 @@ void main() {
     );
 
     testWidgets('1: id + text finds a text deep inside the keyed card, or its joined label; inside a Key = its subtree', (tester) async {
-      await setUpScreen(tester, Column(children: [card(), const Text('Butta Review · elsewhere')]));
+      await setUpScreen(tester, Column(children: [card(), const Text('Demo Review · elsewhere')]));
       final r = await runSteps(tester, [
-        b.expect(id: 'me-card', text: 'Butta Review', match: TextMatch.contains, timeout: 500),
-        b.expect(id: 'me-card', text: 'Butta Review', timeout: 500),
-        b.expect(id: 'me-card', text: 'Butta Review · Admin', match: TextMatch.contains, timeout: 500),
-        b.expect(text: 'Butta Review', inside: 'me-card', timeout: 500),
+        b.expect(id: 'me-card', text: 'Demo Review', match: TextMatch.contains, timeout: 500),
+        b.expect(id: 'me-card', text: 'Demo Review', timeout: 500),
+        b.expect(id: 'me-card', text: 'Demo Review · Admin', match: TextMatch.contains, timeout: 500),
+        b.expect(text: 'Demo Review', inside: 'me-card', timeout: 500),
         b.tap(id: 'me-card', text: 'Admin'),
       ]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
       final bad = await runSteps(tester, [b.expect(id: 'me-card', text: 'elsewhere', match: TextMatch.contains, timeout: 300)]);
       expect(firstError(bad), contains('Not found'), reason: 'a text outside the keyed card does not count');
-      final outside = await runSteps(tester, [b.expect(text: 'Butta Review · elsewhere', inside: 'me-card', timeout: 300)]);
+      final outside = await runSteps(tester, [b.expect(text: 'Demo Review · elsewhere', inside: 'me-card', timeout: 300)]);
       expect(outside.status, BistStatus.failed);
     });
 

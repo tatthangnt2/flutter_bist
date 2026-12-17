@@ -1,4 +1,4 @@
-// Adapters of flutter_bist for apps on go_router + dio (BUTTA). Proposed as `package:flutter_bist/go_router.dart` and
+// Adapters of flutter_bist for apps on go_router + dio. Proposed as `package:flutter_bist/go_router.dart` and
 // `package:flutter_bist/dio.dart` (or copied into the app); kept in test/ so the package itself does not depend on them.
 import 'dart:convert';
 

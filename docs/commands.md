@@ -43,7 +43,7 @@ Every command that looks for a widget accepts the properties below. The widget m
 |---|---|
 | `text` | The visible text, an input's label or hint, a tooltip, or a Semantics label (including whatever `BistProvider.textsOf` returns). |
 | `match` | How `text` and `value` are compared: `exact` (the default), `contains` or `regex`. When a check (`expect` / `notExpect`) gives only `route`, it says how the route is compared. When there is an `id` but no `text`, it says how the Key is compared, which helps with Keys that carry a data id: `id: "lab-job-", match: "contains"` or `id: "^lab-job-\\d+$", match: "regex"` (these do not scroll). |
-| `id` | The `ValueKey` of the widget. Together with `text`, it finds a text anywhere inside the element that has this Key, or the joined label shown on that element's snapshot line (`id: "me-card", text: "Butta Review", match: "contains"`). |
+| `id` | The `ValueKey` of the widget. Together with `text`, it finds a text anywhere inside the element that has this Key, or the joined label shown on that element's snapshot line (`id: "me-card", text: "Demo Review", match: "contains"`). |
 | `type` | The kind of widget: `button`, `input`, `text`, `image`, `checkbox` (switches count too), `radio` or `dropdown`. |
 | `icon` | The icon of a button that has no text. Use a Material icon name (`add`, `close`, `delete`, `edit`, `logout`, `menu`, `more_vert`, `search`, `send`, `settings`, …) or the file name of an image or SVG icon without its folder, its extension and the `ic_` prefix: `assets/icons/ic_save.svg` becomes `save`. SVG icons only work if the app's provider supports them through `BistProvider.iconOf`. |
 | `route` | Only look inside the screen with this route. |
