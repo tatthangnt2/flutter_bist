@@ -154,6 +154,12 @@ giúp AI Agent). BIST không thay unit test; BIST lo các luồng đầu cuối 
 | `docs/` | Tài liệu (tiếng Anh); `docs/vi/` bản tiếng Việt; `docs/images/` ảnh chụp |
 | `example/` | Ứng dụng và kịch bản demo; `example/bist/` kiểm chính BIST Editor (`npm run test:ui` trong `tools/editor`) |
 
+Các nhánh: `main` là mã đã phát hành (ứng dụng lấy bằng `ref: main`), `develop` là phần đang làm cho bản sau.
+
+- Việc mới: tách nhánh từ `develop`, mở pull request vào `develop`, chọn **Squash and merge**.
+- Phát hành: mở pull request `develop` → `main`, chọn **Create a merge commit**, rồi đưa `main` về `develop` cũng bằng cách đó.
+- Sửa gấp: tách nhánh `hotfix/*` từ `main`, mở pull request vào `main`, chọn **Create a merge commit**, rồi đưa `main` về `develop`.
+
 ## Giấy phép
 
 MIT – xem [LICENSE](LICENSE).

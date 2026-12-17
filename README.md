@@ -158,6 +158,12 @@ dialogs for an agent). It doesn't replace unit tests; it covers the end-to-end f
 | `docs/` | Documents (English); `docs/vi/` the same in Vietnamese; `docs/images/` screenshots |
 | `example/` | Demo app and script; `example/bist/` tests BIST Editor itself (`npm run test:ui` in `tools/editor`) |
 
+Branches: `main` holds the released code (apps take it with `ref: main`), `develop` the work for the next release.
+
+- Work: a branch from `develop`, a pull request into `develop`, **Squash and merge**.
+- Release: a pull request `develop` → `main`, **Create a merge commit**, then `main` → `develop` the same way.
+- Urgent fix: a branch `hotfix/*` from `main`, a pull request into `main`, **Create a merge commit**, then `main` → `develop`.
+
 ## License
 
 MIT – see [LICENSE](LICENSE).
