@@ -17,7 +17,7 @@ Các trường gồm:
 | Trường | Là gì |
 |---|---|
 | `name`, `id` | `name` là tên kiểm thử viên nhìn thấy. `id` trùng với tên tệp: tệp `login.ts` có `id: 'login'` |
-| `appIds` | Các ứng dụng mà kịch bản được viết cho, ví dụ `{ 'android:vn.butta.app': '1.107.0', 'ios:vn.butta.app': '1.107.0' }`. Mỗi mục ghi theo dạng `<nền tảng>:<package hoặc bundle id>` (với bản web là tên ứng dụng tự đặt), kèm số phiên bản. Mở trên ứng dụng khác thì cả kịch bản hiện "Not applicable" (không dành cho ứng dụng này). Cùng ứng dụng nhưng khác phiên bản thì kịch bản vẫn chạy, kèm cảnh báo |
+| `appIds` | Các ứng dụng mà kịch bản được viết cho, ví dụ `{ 'android:com.example.app': '1.107.0', 'ios:com.example.app': '1.107.0' }`. Mỗi mục ghi theo dạng `<nền tảng>:<package hoặc bundle id>` (với bản web là tên ứng dụng tự đặt), kèm số phiên bản. Mở trên ứng dụng khác thì cả kịch bản hiện "Not applicable" (không dành cho ứng dụng này). Cùng ứng dụng nhưng khác phiên bản thì kịch bản vẫn chạy, kèm cảnh báo |
 | `publish`, `publishDate` | Ai xuất bản bản kịch bản này và vào ngày nào. `createDate`, `lastModify` là ngày tạo và ngày lưu gần nhất. BIST Editor tự điền các trường này; bảng BIST hiện chúng dưới tên kịch bản để kiểm thử viên biết mình đang chạy bản nào |
 | `data` | Các giá trị dùng trong bước, viết là `{{data.<khoá>}}`: tên khách hàng, sản phẩm, số tiền. Xem mục 3 |
 | `settings` | Các lựa chọn hỏi kiểm thử viên trong hộp thoại trước khi chạy từ bảng BIST, như dùng tài khoản nào, ngôn ngữ nào. Xem mục 3 |

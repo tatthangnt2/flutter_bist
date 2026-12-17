@@ -16,7 +16,7 @@ One script file holds one **`BistScript`**. It says which app the script is for 
 | Field | What it is |
 |---|---|
 | `name`, `id` | `name` is the name testers see. `id` is the same as the file name: the file `login.ts` has `id: 'login'` |
-| `appIds` | The apps the script is written for, for example `{ 'android:vn.butta.app': '1.107.0', 'ios:vn.butta.app': '1.107.0' }`. Each entry is written `<platform>:<package or bundle id>` (for web, the name the app gives itself) and maps to the version name. On a different app, the whole script shows as "Not applicable". On a different version of the same app it still runs, with a warning |
+| `appIds` | The apps the script is written for, for example `{ 'android:com.example.app': '1.107.0', 'ios:com.example.app': '1.107.0' }`. Each entry is written `<platform>:<package or bundle id>` (for web, the name the app gives itself) and maps to the version name. On a different app, the whole script shows as "Not applicable". On a different version of the same app it still runs, with a warning |
 | `publish`, `publishDate` | Who published this copy of the script, and when. `createDate` and `lastModify` say when it was created and last saved. BIST Editor fills these in, and the BIST box shows them under the script name, so a tester knows which copy is running |
 | `data` | Values that the steps use, written `{{data.<key>}}` in a step: a customer name, a product, an amount. See section 3 |
 | `settings` | Choices the tester is asked in a popup before a run started from the BIST box, such as which account or which language. See section 3 |

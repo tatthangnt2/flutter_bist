@@ -68,7 +68,7 @@
   (`export default { pre: [BistCase({...})], after: [...] }`), the JSON is the same. `BistCase` / `BistSuite` /
   `BistSequence` are available in the code.
 - **Breaking – script schema 5: the root of every script file is a `BistScript`** (`"type": "script"`) with `name`,
-  `id`, `appIds` (`{"android:vn.butta.app": "1.107.0", "ios:…": …, "web:<name>": …}` – the apps and the version name it
+  `id`, `appIds` (`{"android:com.example.app": "1.107.0", "ios:…": …, "web:<name>": …}` – the apps and the version name it
   is written for), `publish` / `publishDate` / `createDate` / `lastModify`, `data`, `settings`, `pre` / `after` (lists of
   **units**, run once before / after all `units`; `after` always runs) and `units`.
   - Not for this app (`BistProvider.appPackage` + `platform` not in `appIds`) → the whole script is "Not applicable"; a
@@ -309,6 +309,9 @@
 - Breaking: `autoRun()` renamed `runFromEnvironment()`, `autoRunIds` renamed `BIST_RUN_IDS` (same name as the define), and the define is now
   `--dart-define=BIST_RUN_IDS=<id or number>[,...]` (was `BIST_RUN`). `runFromEnvironment()` runs only on its first call,
   so calling it again after `init` does not run scripts twice.
+- **Test case library** (`docs/vi/testcase`, in Vietnamese): 1,413 general test cases for web, iOS and Android in 8 areas
+  (interaction, UI, data, reliability, function, compatibility, security, performance), checklists for 15 UI components,
+  templates, and scripts that check the codes and compare the library with your BIST scripts (case codes in `tags`).
 
 ## 0.1.0
 

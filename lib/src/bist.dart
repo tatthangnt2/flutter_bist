@@ -331,7 +331,7 @@ class Bist extends ChangeNotifier {
   /// another app version, steps that find by text without `locale`
   List<String> scriptWarnings(BistScript s) => [...s.warnings, ?appWarning(s), ...localeWarnings(s.toRootJson())];
 
-  /// `<platform>:<package>` of the app (`android:vn.butta.app`), `null` when [BistProvider.appPackage] is not given
+  /// `<platform>:<package>` of the app (`android:com.example.app`), `null` when [BistProvider.appPackage] is not given
   String? get appId {
     final p = provider.appPackage;
     return p == null || p.isEmpty ? null : '${provider.platform}:$p';

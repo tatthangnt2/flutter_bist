@@ -302,9 +302,9 @@ Examples:
 
 | Tool | Example | Notes |
 |---|---|---|
-| `device_permission` | `{"app":"vn.butta.app","permission":"photos"}` | iOS uses `simctl privacy`; Android uses `pm grant`, and one name may cover several permissions (e.g. `location` = fine + coarse). `action` is `grant` (the default), `revoke` or `reset`. On iOS the system may restart the app, so grant before it starts. The iOS simulator cannot set `camera` or `notifications` this way; the tool says so, and you tap the dialog or test by hand. |
-| `device_open_url` | `{"url":"butta://post/12"}` | Opens a deep link, universal link or web page. |
-| `device_push` | `{"app":"vn.butta.app","payload":{"aps":{"alert":{"title":"Hi","body":"New post"}}}}` | Works on the iOS simulator only. A push on Android needs the app's FCM server. |
+| `device_permission` | `{"app":"com.example.app","permission":"photos"}` | iOS uses `simctl privacy`; Android uses `pm grant`, and one name may cover several permissions (e.g. `location` = fine + coarse). `action` is `grant` (the default), `revoke` or `reset`. On iOS the system may restart the app, so grant before it starts. The iOS simulator cannot set `camera` or `notifications` this way; the tool says so, and you tap the dialog or test by hand. |
+| `device_open_url` | `{"url":"example://post/12"}` | Opens a deep link, universal link or web page. |
+| `device_push` | `{"app":"com.example.app","payload":{"aps":{"alert":{"title":"Hi","body":"New post"}}}}` | Works on the iOS simulator only. A push on Android needs the app's FCM server. |
 | `device_ocr` | `{"find":"Allow"}` | Gives one line per text with its centre in pixels, such as `Not Now @382,1533`. Use it for system dialogs, 3D scenes, video and maps. macOS only. The first call builds a small helper with `swiftc` and loads the model, which takes about a minute; later calls take under a second. |
 
 Permission names are `photos`, `photos-add`, `camera`, `microphone`, `location`, `location-always`, `contacts`,

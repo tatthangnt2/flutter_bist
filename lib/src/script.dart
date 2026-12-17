@@ -97,8 +97,8 @@ const kBistPlatforms = ['android', 'ios', 'web', 'macos', 'windows', 'linux'];
 
 /// Root of every script file:
 /// - [name], [id] (same as the file name; `runTest` / `BIST_RUN_IDS` use it)
-/// - [appIds]: the apps it is written for, `{"android:vn.butta.app": "1.107.0", "ios:vn.butta.app": "1.107.0"}` – key
-///   `<platform>:<package or bundle id>` (web: any name the app gives, `web:butta`), value the version name the script
+/// - [appIds]: the apps it is written for, `{"android:com.example.app": "1.107.0", "ios:com.example.app": "1.107.0"}` – key
+///   `<platform>:<package or bundle id>` (web: any name the app gives, `web:example`), value the version name the script
 ///   was written for. An app not in the list: the whole script is "Not applicable"; another version: only a warning.
 ///   Empty: every app.
 /// - [publish], [publishDate], [createDate], [lastModify]: who published it and when, when it was made / last saved
@@ -181,7 +181,7 @@ class BistScript extends BistSuite {
   /// Values of the settings when nobody chose one
   Map<String, Object?> get settingDefaults => {for (final s in settings) s.id: s.defaultValue};
 
-  /// Whether the script is for [appId] (`android:vn.butta.app`): no [appIds] = every app; `null` (the app does not
+  /// Whether the script is for [appId] (`android:com.example.app`): no [appIds] = every app; `null` (the app does not
   /// tell, [BistProvider.appPackage]) = yes
   bool isFor(String? appId) => appIds.isEmpty || appId == null || appIds.containsKey(appId);
 

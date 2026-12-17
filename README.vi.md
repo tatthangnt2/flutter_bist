@@ -20,6 +20,7 @@ thật, môi trường Debug/Profile/Release. Thao tác và kiểm tra nội dun
 | [Tập lệnh](docs/vi/commands.md) | Người viết kịch bản | Mọi lệnh và tùy chọn (`tap`, `input`, `expect`, `snapshot`, `toggle`, `mockApi`…) |
 | [Cài đặt](docs/vi/install.md) | Lập trình viên | Tích hợp và cấu hình BIST trong ứng dụng: nút BIST cho kiểm thử viên, nguồn kịch bản, `BistProvider` |
 | [MCP](docs/vi/mcp.md) | Lập trình viên, AI Agent | MCP Server trong ứng dụng, MCP Bridge trên máy tính, danh sách công cụ |
+| [Kho ca kiểm thử](docs/vi/testcase/README.md) | Kiểm thử viên, lập trình viên | 1.413 ca tổng quát cho web và ứng dụng theo 8 khía cạnh, bộ kiểm cho 15 thành phần giao diện; ghi mã ca vào `tags` của kịch bản |
 
 ## Bắt đầu nhanh
 

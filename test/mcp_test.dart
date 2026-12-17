@@ -425,7 +425,7 @@ void main() {
     });
 
     testWidgets('long card labels (13/12, 2): cut with "…", the #id stays – also a Key inside the card – with the state', (tester) async {
-      const bio = 'Phật tử ở Huế, thích đọc kinh, đi chùa mỗi tuần, hay viết về thiền và trà';
+      const bio = 'Người dùng ở Huế, thích đọc sách, chạy bộ mỗi tuần, hay viết về cây và trà';
       await tester.pumpWidget(
         MaterialApp(
           navigatorObservers: [Bist.navigatorObserver],
@@ -436,7 +436,7 @@ void main() {
                   onTap: () {},
                   child: const Column(
                     children: [
-                      KeyedSubtree(key: ValueKey('person-181875335608197'), child: Text('Test Butta')),
+                      KeyedSubtree(key: ValueKey('person-100000000000001'), child: Text('Test User')),
                       Text(bio),
                     ],
                   ),
@@ -460,16 +460,16 @@ void main() {
         ),
       );
       final snap = _textOf(await _call(tester, 'snapshot'));
-      expect(snap, matches(RegExp(r'button "Test Butta · Phật tử[^"]*…" #person-181875335608197 @\d+,\d+')));
+      expect(snap, matches(RegExp(r'button "Test User · Người dùng[^"]*…" #person-100000000000001 @\d+,\d+')));
       expect(snap, matches(RegExp(r'button "Nút tắt · [^"]*…" #long-off disabled @\d+,\d+')));
       expect(snap, contains('button "Đếm · không có id" @'), reason: 'a number Key inside is no id');
       final file = ((await _call(tester, 'snapshot', {'_save': true}))['bistSave']! as Map)['text'] as String;
-      expect(file, matches(RegExp(r'\nbutton "Test Butta[^"\n]*…" #person-181875335608197\n')));
+      expect(file, matches(RegExp(r'\nbutton "Test User[^"\n]*…" #person-100000000000001\n')));
       // the id shown finds the card, with a text of its label too
       final r = await _call(tester, 'run_steps', {
         'steps': [
-          {'cmd': 'expect', 'id': 'person-181875335608197', 'text': 'Phật tử ở Huế', 'match': 'contains', 'timeout': 500},
-          {'cmd': 'tap', 'id': 'person-181875335608197'},
+          {'cmd': 'expect', 'id': 'person-100000000000001', 'text': 'Người dùng ở Huế', 'match': 'contains', 'timeout': 500},
+          {'cmd': 'tap', 'id': 'person-100000000000001'},
         ],
       });
       expect(jsonDecode(_textOf(r)), containsPair('status', 'passed'));

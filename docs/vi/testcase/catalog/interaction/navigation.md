@@ -1,0 +1,68 @@
+# Điều hướng (Navigation)
+
+Khía cạnh: Tương tác (I) · Mã: INV · Liên quan: IHW (nút Back cứng), ISG (cử chỉ hệ thống), IRP (mở màn lặp), FPU (mở từ thông báo), RRS (khôi phục trạng thái), SAZ (quyền)
+Kiểm di chuyển giữa các màn: Back, chuyển tab, mở / đóng màn, deep link, link chia sẻ, điều hướng trên web (URL, nút lùi / tiến của trình duyệt).
+
+Cột "Ưu tiên": P0 (chặn phát hành), P1 (quan trọng), P2 (nên có), P3 (hiếm gặp).
+Cột "Nền tảng": Mọi, Android, iOS, Web, hoặc kèm phiên bản.
+Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuyên gia.
+
+## Cụm
+
+| Cụm | Tình huống |
+|---|---|
+| 01 | Back |
+| 02 | Chuyển tab |
+| 03 | Mở, đóng màn |
+| 04 | Deep link, thông báo, link chia sẻ |
+| 05 | Điều hướng trên web |
+
+## 01. Back
+
+| Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
+|---|---|---|---|---|---|---|---|---|
+| INV-0101 | Nút quay lại trên màn về màn trước | Đang ở màn con | 1. Bấm nút quay lại trên màn | Về đúng màn trước, đúng trạng thái | P0 | Mọi | Tay, BIST | |
+| INV-0102 | Back hệ thống về màn trước | Đang ở màn con | 1. Nút / cử chỉ Back của Android 2. Vuốt cạnh trái của iOS | Về đúng màn trước, đúng trạng thái; không thoát app khi chưa ở màn gốc | P0 | Android, iOS | Tay | Android Core app quality; liên quan ISG |
+| INV-0103 | Back ở màn gốc | Đang ở màn chính | 1. Nhấn Back (Android) | Thoát app / về màn chính của máy / hỏi thoát, đúng thiết kế; không về màn đăng nhập | P1 | Android | Tay | |
+| INV-0104 | Back đóng lớp trên cùng trước | Dialog / sheet / menu / bàn phím đang mở | 1. Nhấn Back | Chỉ đóng lớp trên cùng (chi tiết UDG-0203, IKB-0201) | P1 | Android, Web | Tay | |
+| INV-0105 | Back khi có thay đổi chưa lưu | Đang sửa dở | 1. Nhấn Back | Hỏi bỏ / lưu nháp / tiếp tục, đúng thiết kế | P1 | Mọi | Tay | Liên quan IKB-0306 |
+| INV-0106 | Back sau khi đăng xuất / hoàn tất luồng | Vừa đăng xuất / vừa đặt hàng xong | 1. Nhấn Back | Không quay về màn cần đăng nhập / màn đã gửi xong | P1 | Mọi | Tay | Liên quan SSS |
+| INV-0107 | Nút Back hoạt động ở mọi màn | Duyệt các màn | 1. Bấm nút quay lại ở từng màn | Không màn nào nút quay lại không có tác dụng hoặc bị che | P1 | Mọi | Tay | |
+| INV-0108 | Back dự đoán xem trước đúng màn | Android 14+, bật Back dự đoán | 1. Vuốt Back chậm, chưa thả | Xem trước đúng màn sẽ về; huỷ được | P3 | Android 14+ | Tay-máy thật | |
+
+## 02. Chuyển tab
+
+| Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
+|---|---|---|---|---|---|---|---|---|
+| INV-0201 | Chuyển tab đúng màn | Thanh tab dưới / trên | 1. Chạm từng tab | Mở đúng màn, tab sáng đúng | P0 | Mọi | Tay, BIST | |
+| INV-0202 | Mỗi tab giữ trạng thái riêng | Đã đi sâu trong tab A | 1. Sang tab B 2. Về tab A | Tab A ở đúng màn, đúng vị trí cũ (đúng thiết kế) | P2 | Mọi | Tay | Liên quan ISC-0402 |
+| INV-0203 | Chạm lại tab đang chọn | Đang ở màn con / đã cuộn trong tab | 1. Chạm lại tab đó | Về màn gốc của tab / cuộn về đầu, đúng thiết kế | P3 | Mọi | Tay | Liên quan ISC-0403 |
+| INV-0204 | Back sau khi chuyển tab | Đã chuyển từ tab A sang B | 1. Nhấn Back (Android) | Đúng thiết kế: về tab A hoặc thoát | P2 | Android | Tay | |
+
+## 03. Mở, đóng màn
+
+| Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
+|---|---|---|---|---|---|---|---|---|
+| INV-0301 | Mở màn từ mọi lối vào | Màn có nhiều lối vào (menu, nút, danh sách) | 1. Mở từ từng lối | Tới đúng màn, đúng dữ liệu; Back về đúng chỗ đã mở | P1 | Mọi | Tay | Liên quan FIN |
+| INV-0303 | Đóng màn sau khi lưu | Màn sửa | 1. Lưu | Về màn trước, dữ liệu trên màn trước cập nhật | P1 | Mọi | Tay | Liên quan FUP |
+| INV-0304 | Chồng nhiều màn sâu | Mở liên tiếp nhiều màn (hồ sơ → bài → hồ sơ → …) | 1. Đi sâu 10 màn 2. Back về hết | Back đúng thứ tự, không lỗi, không chậm dần | P2 | Mọi | Tay | Liên quan PME |
+| INV-0305 | Màn không có quyền | Mở màn cần quyền khi không có quyền | 1. Mở | Chặn / mời đăng nhập, đúng thiết kế | P1 | Mọi | Tay | Liên quan SAZ |
+
+## 04. Deep link, thông báo, link chia sẻ
+
+| Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
+|---|---|---|---|---|---|---|---|---|
+| INV-0401 | Deep link khi app đang tắt | App tắt hẳn | 1. Mở link | App mở thẳng tới đúng màn; Back về màn chính hợp lý | P1 | Mọi | Tay-máy thật | Liên quan RIN |
+| INV-0402 | Deep link khi app ở nền | App ở nền | 1. Mở link | Tới đúng màn | P1 | Mọi | Tay-máy thật | |
+| INV-0403 | Deep link khi chưa đăng nhập | Chưa đăng nhập | 1. Mở link màn cần đăng nhập | Đăng nhập xong thì tới đúng màn của link | P2 | Mọi | Tay | |
+| INV-0404 | Link tới nội dung không còn | Link tới bản ghi đã xoá / không có quyền | 1. Mở link | Thông báo rõ, không màn trắng | P2 | Mọi | Tay | Liên quan FDT |
+| INV-0405 | Link khi chưa cài app | Máy chưa cài app | 1. Mở link | Mở web / store, đúng thiết kế | P3 | Android, iOS | Tay-máy thật | Liên quan FSH |
+
+## 05. Điều hướng trên web
+
+| Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
+|---|---|---|---|---|---|---|---|---|
+| INV-0501 | URL đúng màn | Web | 1. Chuyển qua các màn | URL đổi theo màn; mở URL đó ở tab mới tới đúng màn | P1 | Web | Tay | |
+| INV-0502 | Nút lùi / tiến của trình duyệt | Web, đã qua vài màn | 1. Bấm lùi 2. Bấm tiến | Đi đúng thứ tự như Back của app | P1 | Web | Tay | |
+| INV-0503 | Tải lại trang giữ màn | Web, đang ở màn con | 1. Tải lại trang | Ở lại đúng màn (theo URL), không về màn chính | P2 | Web | Tay | Liên quan RRS |
+| INV-0504 | Mở link trong tab mới | Web | 1. Nhấp chuột giữa / Ctrl+nhấp vào link | Mở tab mới đúng màn (đúng thiết kế) | P3 | Web | Tay | Liên quan IPT |

@@ -191,7 +191,7 @@ void main() {
       expect(text(await call(1, 'device_permission', {'app': 'vn.a', 'permission': 'photos'})), 'xcrun simctl privacy booted grant photos vn.a');
       final cam = await call(2, 'device_permission', {'app': 'vn.a', 'permission': 'camera'});
       expect((cam['result']! as Map)['isError'], isTrue);
-      expect(text(await call(3, 'device_open_url', {'url': 'butta://post/1'})), 'xcrun simctl openurl booted butta://post/1');
+      expect(text(await call(3, 'device_open_url', {'url': 'example://post/1'})), 'xcrun simctl openurl booted example://post/1');
       expect(
         text(await call(4, 'device_open_url', {'url': 'https://x.vn', 'platform': 'android'})),
         contains('am start -a android.intent.action.VIEW -d https://x.vn'),

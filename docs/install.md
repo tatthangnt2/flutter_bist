@@ -173,7 +173,7 @@ library extends it further (e.g. to add a Dio adapter). The groups of methods:
 | `dialogContext` | the `Navigator` seen by `Bist.navigatorObserver` | `confirm` / `ask` dialogs need another Navigator |
 | `isReady` | root element and a Navigator exist | `runFromEnvironment` (`BIST_RUN_IDS`) must wait for login / splash |
 | `appVersion` | `null` (no version check) | Return `'1.2.0+15'`: a script whose `appIds` give another version runs with a warning |
-| `appPackage` | `null` (every script applies) | Return the package name / bundle id (`vn.butta.app`; package_info_plus `packageName`; on the web the name the scripts use): scripts whose `appIds` list other apps only are "Not applicable" |
+| `appPackage` | `null` (every script applies) | Return the package name / bundle id (`com.example.app`; package_info_plus `packageName`; on the web the name the scripts use): scripts whose `appIds` list other apps only are "Not applicable" |
 | `platform` | `android`, `ios`, `web`… of the running app | The platform part of the `appIds` keys differs |
 | `env(key)` | `null` | `getEnv` / `{{env:key}}`: `user.name`, `app.version`… (secret-looking keys never reach you) |
 | `toast(message)` | `SnackBar` | You have your own toast |
