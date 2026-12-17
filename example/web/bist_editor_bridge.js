@@ -63,6 +63,7 @@ main() => script('One', id: 'one', locale: 'en', units: [
   FILES['empty.bist'] = '';
   FILES['cut.json'] = '{"schema":5,"type":"script","id":"cut","na';
   FILES['list.json'] = '[1, 2, 3]';
+  FILES['next.json'] = '{"bist":"2.0","type":"script","id":"next","name":"Next","units":[]}';
   // Put on the disk when a test picks it: the panel at the right shows every file
   const LARGE = {
     'big.bist': () => `main() => script('Big', id: 'big', locale: 'en', units: [\n${Array.from({ length: 20 }, (_, g) => `  suite('Suite ${g + 1}', id: 'g${g + 1}', units: [\n${Array.from({ length: 50 }, (_, t) => `    test('Test ${g * 50 + t + 1}', id: 'b.${g * 50 + t + 1}', steps: [tap('Button ${g * 50 + t + 1}')]),\n`).join('')}  ]),\n`).join('')}]);\n`,

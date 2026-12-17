@@ -212,7 +212,7 @@ class BistScript extends BistSuite {
   };
 
   @override
-  Map<String, Object?> toRootJson() => {'schema': kTestScriptSchema, ...toJson()};
+  Map<String, Object?> toRootJson() => {'bist': kBistFormat, ...toJson()};
 
   /// [root] as a script: itself when it is one; a plain suite (the old format) becomes the root of a new script with
   /// the same name and id – its units move into the script, or (a root with `pre` / `after` actions, `manual`, or a
@@ -239,12 +239,11 @@ class BistScript extends BistSuite {
 
   static bool _needsWrap(bool sequence, bool actions, bool manual) => sequence || actions || manual;
 
-  /// Reads a script file's JSON: the new format (`"type": "script"`, schema 5) or the old one (root `BistSuite` /
+  /// Reads a script file's JSON: the new format (`"type": "script"`, [kBistFormat] or schema 5) or the old one (root `BistSuite` /
   /// `BistSequence`, schema 4 – converted like [migrateScriptJson], [oldFormat], [warnings]). Invalid → [FormatException];
-  /// `schema` above [kTestScriptSchema] → [UnsupportedError].
+  /// made for a newer major format → [UnsupportedError].
   factory BistScript.fromJson(Map<String, Object?> json) {
-    final schema = json['schema'];
-    if (schema is int && schema > kTestScriptSchema) throw UnsupportedError('Needs a newer app (schema $schema)');
+    if (_newerFormat(json) != null) throw UnsupportedError('${json['id'] ?? json['name']}: ${_formatError(json)}');
     final errors = validate(json);
     if (errors.isNotEmpty) throw FormatException('${json['id'] ?? json['name']}:\n${errors.join('\n')}');
     final warnings = formatWarnings(json);
@@ -281,9 +280,10 @@ class BistScript extends BistSuite {
     final type = json['type'];
     final old = type == 'suite' || type == 'sequence';
     if (old) {
-      if (json['schema'] != kOldScriptSchema && json['schema'] != kTestScriptSchema) e.add('schema must be $kTestScriptSchema');
+      if (json['schema'] != kOldScriptSchema && json['schema'] != kTestScriptSchema) e.add('schema must be $kOldScriptSchema (the old format)');
     } else if (type == 'script') {
-      if (json['schema'] != kTestScriptSchema) e.add('schema must be $kTestScriptSchema');
+      final error = _formatError(json);
+      if (error != null) e.add(error);
     } else {
       e.add('the root must be a BistScript ("type": "script")');
     }
@@ -314,6 +314,7 @@ class BistScript extends BistSuite {
       ids.add(id);
     }
     const allowed = {
+      'bist',
       'schema',
       'type',
       'id',
@@ -334,7 +335,7 @@ class BistScript extends BistSuite {
     };
     for (final k in json.keys) {
       if (k == 'minVersion' || k == 'maxVersion') {
-        e.add('$where: $k was removed (schema 5) – put the app version in appIds, a condition in a pre unit');
+        e.add('$where: $k was removed – put the app version in appIds, a condition in a pre unit');
       } else if (!allowed.contains(k)) {
         e.add('$where: unknown field "$k"');
       }
@@ -440,6 +441,10 @@ List<String> formatWarnings(Map json) {
       'old format (root ${json['type'] == 'sequence' ? 'BistSequence' : 'BistSuite'}, schema ${json['schema']}): convert it with `dart run flutter_bist:migrate <file>` or open it in BIST Editor and save',
     );
   }
+  final format = _formatOf(json['bist']);
+  if (format != null && format.$1 == _ownFormat.$1 && format.$2 > _ownFormat.$2) {
+    w.add('BIST format ${json['bist']} is newer than $kBistFormat, the one this version knows: what it does not know is reported as an error');
+  }
   void visit(Object? u, String p) {
     if (u is! Map) return;
     final where = [if (p.isNotEmpty) p, if (u['name'] is String) '"${u['name']}"'].join(' ');
@@ -466,12 +471,19 @@ List<String> formatWarnings(Map json) {
   return w;
 }
 
-/// [json] of a script file in the new format: the new format unchanged; the old one (root `BistSuite` / `BistSequence`,
+/// [json] of a script file in the new format, with `"bist": "1.0"` instead of `schema` at the root; the old one (root `BistSuite` / `BistSequence`,
 /// schema 4) as a `"type": "script"` root with the same id and name, `minVersion` / `maxVersion` removed. A root
 /// suite with `pre` / `after` actions (run around **each** child), `manual`, or a sequence becomes the one unit of the
 /// script (its tests are then numbered `1.x` – ids stay); else its units are the script's.
 Map<String, Object?> migrateScriptJson(Map json) {
-  if (json['type'] == 'script') return Map<String, Object?>.from(json);
+  if (json['type'] == 'script') {
+    if (_formatError(json) != null) return Map<String, Object?>.from(json);
+    return {
+      'bist': kBistFormat,
+      for (final e in json.entries)
+        if (e.key != 'bist' && e.key != 'schema') e.key as String: e.value,
+    };
+  }
   Object? strip(Object? v) {
     if (v is List) return [for (final x in v) strip(x)];
     if (v is! Map) return v;
@@ -495,7 +507,7 @@ Map<String, Object?> migrateScriptJson(Map json) {
       if (e.key != 'schema' && e.key != 'id') e.key: e.value,
   };
   return {
-    'schema': kTestScriptSchema,
+    'bist': kBistFormat,
     'type': 'script',
     'id': ?root['id'],
     'name': root['name'],

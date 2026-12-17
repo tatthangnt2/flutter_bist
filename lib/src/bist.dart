@@ -154,7 +154,7 @@ class Bist extends ChangeNotifier {
   /// The default [download]: GET with `dart:io` `HttpClient` (or `fetch` on the web), 20 s; throws on a status other than 200
   static Future<String> httpGet(Uri url) => platformHttpGet(url);
 
-  /// Scripts in [text]: one script file (`{"schema":5,"type":"script",…}`; the old format with a root suite too) or a
+  /// Scripts in [text]: one script file (`{"bist":"1.0","type":"script",…}`; the old format with a root suite too) or a
   /// list of them. Checked like the script assets; throws [FormatException] with the errors.
   static List<BistScript> parseScripts(String text) {
     final Object? json;
@@ -167,7 +167,7 @@ class Bist extends ChangeNotifier {
     if (list.isEmpty) throw const FormatException('No scripts: an empty list');
     final out = <BistScript>[];
     for (final (i, r) in list.indexed) {
-      if (r is! Map) throw FormatException('Script ${i + 1}: an object like {"schema":$kTestScriptSchema,"type":"script",…}, not ${r.runtimeType}');
+      if (r is! Map) throw FormatException('Script ${i + 1}: an object like {"bist":"$kBistFormat","type":"script",…}, not ${r.runtimeType}');
       try {
         out.add(BistScript.fromJson(Map<String, Object?>.from(r)));
       } on UnsupportedError catch (e) {

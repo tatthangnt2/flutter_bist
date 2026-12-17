@@ -7,7 +7,7 @@
 <!--
   BIST Editor. Double-click to open in Chrome / Edge (file://),
   no web server, no Node needed. Needs network access to load CodeMirror from cdnjs (the zip from `npm run zip` works offline).
-  - A .bist file = one BistScript (schema 5) written in a small subset of Dart: `main() => script('Name', id: 'x', units: [ … ]);` (a file without main() is a library of helpers, nothing to export).
+  - A .bist file = one BistScript (BIST format 1.0) written in a small subset of Dart: `main() => script('Name', id: 'x', units: [ … ]);` (a file without main() is a library of helpers, nothing to export).
     It is read by bist.ts `parseBist` (no code is run). The app reads the .json exported from it (`node bin/bist.mjs`,
     or "Save JSON for the app"). A .json script opens too, and is saved as pretty JSON. Old files (root BistSuite /
     BistSequence, schema 4; .bist holding JSON) are converted when opened (bist.ts `migrate`).
@@ -1140,7 +1140,7 @@ function commitEditor() {
     if (r.library && !r.issues.length) {
       // Functions only: the text is the file
       const was = !isLibrary;
-      if (was) { const id = baseName(fileName).replace(/\.[^.]*$/, ''); root = { schema: bistLib.SCHEMA, type: 'script', id, name: id, units: [] }; sel = root; }
+      if (was) { const id = baseName(fileName).replace(/\.[^.]*$/, ''); root = { bist: bistLib.FORMAT, type: 'script', id, name: id, units: [] }; sel = root; }
       isLibrary = true; brokenText = fileText = code; setParsed(r);
       codeOf.set(root, code); stepError = '';
       changed(true, true); if (was) { resetHistory(); $('btnJson').disabled = true; }
@@ -1298,8 +1298,8 @@ function revalidate() { validation = validateAll(); renderTree(); renderAnalysis
 
 // ===== File .bist =====
 function toJson() {
-  const { schema, ...rest } = root;
-  const j = JSON.parse(JSON.stringify({ schema: schema ?? bistLib.SCHEMA, ...rest }));
+  const { bist, schema, ...rest } = root;
+  const j = JSON.parse(JSON.stringify({ bist: bistLib.FORMAT, ...rest }));
   for (const k of ['pre', 'after']) if (Array.isArray(j[k]) && !j[k].length) delete j[k];
   return j;
 }
@@ -1477,9 +1477,8 @@ function openRoot(json, name, handle, keepState = false) {
   if (!isScriptJson(json)) throw new Error(NO_SCRIPT);
   // Old format (root BistSuite, schema 4): converted to a BistScript – Save writes the new format
   const old = json.type !== 'script';
-  if (old) json = bistLib.migrate(json);
-  else if (json.schema != null && json.schema !== bistLib.SCHEMA) toast(`File uses schema ${json.schema}, editor uses schema ${bistLib.SCHEMA} – review before saving.`, true);
-  root = json; root.schema = bistLib.SCHEMA;
+  // A file without a (right) version: the version is the only thing to add
+  root = old || !bistLib.formatError(json) ? bistLib.migrate(json) : bistLib.migrate({ ...json, bist: bistLib.FORMAT });
   if (old) setTimeout(() => toast('Old format (root BistSuite) converted to a BistScript – Save to keep it', true), 0);
   fileHandle = handle ?? null; fileName = name; dirty = false;
   $('welcome').hidden = true; $('btnJson').disabled = false;
@@ -1490,7 +1489,10 @@ const isScriptJson = (j) => !!j && typeof j === 'object' && ['script', 'suite', 
 const NO_SCRIPT = 'Not a BIST script (root must be a BistScript, or an old root BistSuite / BistSequence)';
 /** Throws when [text] can't be opened at all (JSON that is cut off or holds something else), before anything of the open project changes */
 function checkText(text, name) {
-  if ((/\.json$/i.test(name) || /^\s*\{/.test(text)) && !isScriptJson(JSON.parse(text))) throw new Error(NO_SCRIPT);
+  if (!/\.json$/i.test(name) && !/^\s*\{/.test(text)) return;
+  const json = JSON.parse(text), newer = isScriptJson(json) && bistLib.newerFormat(json);
+  if (!isScriptJson(json)) throw new Error(NO_SCRIPT);
+  if (newer) throw new Error(`Needs a newer BIST Editor: the file is in BIST ${newer}, this one reads ${bistLib.FORMAT}`);
 }
 /** Opens a file on its own, without a folder */
 function openAlone(text, name, handle) { checkText(text, name); files = null; openText(text, name, handle); }
@@ -1512,7 +1514,7 @@ function readText(text, name, handle, fromHost) {
     // Can't be read: show its text in the script view with the problems, the tree fills in once it is fixed
     brokenText = r.text;
     const id = name.replace(/\.[^.]*$/, '');
-    openRoot({ schema: bistLib.SCHEMA, type: 'script', id, name: id, units: [] }, name, handle, fromHost && !!root);
+    openRoot({ bist: bistLib.FORMAT, type: 'script', id, name: id, units: [] }, name, handle, fromHost && !!root);
     $('btnJson').disabled = true;
     if (!isLibrary) toast(`${name}: ${r.issues.length} problem(s) – fix them in the code`, true);
     return;
@@ -2004,7 +2006,7 @@ async function newFile() {
   if (!name) return;
   const id = name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'project';
   fileText = null; fileTextJson = ''; setParsed({ helpers: [] }); fileEol = '\n'; fromJson = false; brokenText = null; isLibrary = false; files = null; filePath = `${id}.bist`;
-  openRoot({ schema: bistLib.SCHEMA, type: 'script', id, name, createDate: today(), units: [{ type: 'case', id: `${id}.1`, name: 'Test 1', steps: [{ cmd: 'expect', text: 'Hello' }] }] }, `${id}.bist`, null);
+  openRoot({ bist: bistLib.FORMAT, type: 'script', id, name, createDate: today(), units: [{ type: 'case', id: `${id}.1`, name: 'Test 1', steps: [{ cmd: 'expect', text: 'Hello' }] }] }, `${id}.bist`, null);
   savedKey = null; dirty = true; refreshCrumb();
 }
 let saving = false;
@@ -3324,7 +3326,7 @@ function applyAction(kind, target, body) {
   if (!isSuite(target)) throw new Error('parent must be a suite');
   let node;
   try { node = JSON.parse(body); } catch (e) { throw new Error('invalid JSON: ' + e.message); }
-  const errs = bistLib.validate({ schema: bistLib.SCHEMA, type: 'script', id: '__check', name: 'check', units: [node] }).filter((m) => !/^(Root|Script)/.test(m));
+  const errs = bistLib.validate({ bist: bistLib.FORMAT, type: 'script', id: '__check', name: 'check', units: [node] }).filter((m) => !/^(Root|Script)/.test(m));
   if (errs.length) throw new Error(errs[0]);
   const ids = new Set(); walkAll(root, (n) => n.id && ids.add(n.id));
   let dup = null; walk(node, (n) => { if (n.id && ids.has(n.id)) dup = n.id; });
@@ -3427,7 +3429,7 @@ async function init() {
   if (!bistLib) { toast('bist.ts is not embedded – run npm run build in tools/editor', true); return; }
   bistNameSet = new Set(Object.keys(bistLib.BIST_SIGNATURES));
   $('repo').href = bistLib.REPO_URL;
-    $('repo').title = `BIST Editor ${EDITOR_VERSION} · writes BIST JSON schema ${bistLib.SCHEMA}\nOpen flutter_bist on GitHub`;
+    $('repo').title = `BIST Editor ${EDITOR_VERSION} · writes BIST format ${bistLib.FORMAT}\nOpen flutter_bist on GitHub`;
   if (host) { host.postMessage({ type: 'ready' }); $('welcome').hidden = true; return; }
   const h = await idb.get('file');
   if (h && h.requestPermission) {

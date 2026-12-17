@@ -44,12 +44,46 @@ import 'dart:math' as math;
 part 'action.dart';
 part 'script.dart';
 
-/// JSON format version. The runner skips scripts with a higher number ("needs a newer app"). 5: the root is a
-/// [BistScript]; 4 (old format: the root is a `BistSuite` / `BistSequence`) is still read, see [BistScript.fromJson].
+/// Version of the BIST JSON format, written at the root of a script file: `"bist": "1.0"`. Not the version of this
+/// library ([kBistVersion]), nor the one of BIST Editor. `<major>.<minor>`: a new minor only adds things, a new major
+/// changes what is there. Read: every `1.x` (a newer minor with a warning); another major → "needs a newer flutter_bist".
+/// Files from before this field are read too: `"schema": 5` ([kTestScriptSchema]) is the same format,
+/// `"schema": 4` the old one ([kOldScriptSchema]).
+const kBistFormat = '1.0';
+
+/// `schema` of files written before [kBistFormat] (the same format as 1.0) – still read, never written
 const kTestScriptSchema = 5;
 
 /// Schema of the old format (root `BistSuite`), still read and converted ([BistScript.fromJson], `flutter_bist:migrate`)
 const kOldScriptSchema = 4;
+
+final _formatPattern = RegExp(r'^(\d+)\.(\d+)$');
+
+/// (major, minor) of a format version like `1.0`; null when [v] is not one
+(int, int)? _formatOf(Object? v) {
+  final m = v is String ? _formatPattern.firstMatch(v) : null;
+  return m == null ? null : (int.parse(m[1]!), int.parse(m[2]!));
+}
+
+final _ownFormat = _formatOf(kBistFormat)!;
+
+/// The version of a script file made for a newer flutter_bist (`format 2.0`, `schema 6`), else null
+String? _newerFormat(Map json) {
+  if (json['bist'] != null) {
+    final v = _formatOf(json['bist']);
+    return v != null && v.$1 > _ownFormat.$1 ? 'format ${json['bist']}' : null;
+  }
+  final schema = json['schema'];
+  return schema is int && schema > kTestScriptSchema ? 'schema $schema' : null;
+}
+
+/// What is wrong with the format version of a script file (root [BistScript]), null when this library reads it
+String? _formatError(Map json) {
+  final newer = _newerFormat(json);
+  if (newer != null) return 'needs a newer flutter_bist: BIST $newer, this one reads ${_ownFormat.$1}.x';
+  if (json['bist'] == null) return json['schema'] == kTestScriptSchema ? null : '"bist": "$kBistFormat" (the format version) is missing';
+  return _formatOf(json['bist'])?.$1 == _ownFormat.$1 ? null : '"bist" must be the format version, e.g. "$kBistFormat"';
+}
 
 /// Kind of widget for the `type` property
 /// Kind of widget for `type:` ([BistProvider.widgetOf] decides which widgets are which).
@@ -132,7 +166,7 @@ const _fields = <String, ({List<String> main, List<String> extra, bool find})>{
   'resetApi': (main: [], extra: [], find: false),
 };
 
-/// Commands of the current `schema`
+/// Commands of the current format
 final List<String> kTestCommands = List.unmodifiable(_fields.keys);
 
 /// Commands that find a widget (`text`, `id`, `type`…)
@@ -500,7 +534,7 @@ class BistSuite extends BistUnit {
   @override
   Map<String, Object?> toJson() => {...super.toJson(), 'units': units.map((e) => e.toJson()).toList()};
 
-  /// JSON of the script file (root, with `schema`): this suite as the root of a script ([migrateScriptJson])
+  /// JSON of the script file (root, with `bist`): this suite as the root of a script ([migrateScriptJson])
   Map<String, Object?> toRootJson() => migrateScriptJson({'schema': kOldScriptSchema, ...toJson()});
 
   String encode() => const JsonEncoder.withIndent('  ').convert(toRootJson());
@@ -597,7 +631,7 @@ void _validateCase(Object? raw, String p, Set<String> ids, List<String> e, {bool
   _validateCommon(raw, where, e);
   if (!old) {
     for (final k in const ['minVersion', 'maxVersion']) {
-      if (raw[k] != null) e.add('$where: $k was removed (schema 5) – put the app version in the script appIds, a condition in a pre unit');
+      if (raw[k] != null) e.add('$where: $k was removed – put the app version in the script appIds, a condition in a pre unit');
     }
   }
   final allowed = {

@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Breaking for apps not updated yet – the BIST JSON format has a version of its own: `"bist": "1.0"`** at the root, instead
+  of `"schema": 5`. It is not the version of `flutter_bist`, nor the one of BIST Editor ([three versions](docs/scripts.md#versions)).
+  - This version still reads `"schema": 5` (no warning) and `"schema": 4` ("old format" warning).
+  - **An app with an older `flutter_bist` can not read JSON that BIST Editor, `bin/bist.mjs` or `toRootJson` write from now
+    on** ("schema must be 5"): update the library in the app first, then the scripts. Scripts already in the app keep working.
+  - A newer `1.x` is read with a warning, what is unknown in it is an error; another major version is refused ("needs a
+    newer flutter_bist"), by BIST Editor too, which used to open it and write it as its own.
+  - `dart run flutter_bist:migrate` also turns `schema: 5` into `bist`. New constant `kBistFormat`; `kTestScriptSchema` is
+    only for reading.
 - **BIST Editor, help on a command** (mouse over, and next to the suggestions): one parameter per line with its type, then
   the description and a **See** link to the command in `docs/commands.md`. The text can be selected and copied, a long one
   scrolls, Esc closes it. Suggestions show an icon for the kind (command, parameter, helper function, value) instead of a word.
@@ -51,7 +60,7 @@
 - **Script files in short Dart (`<id>.bist`)**: only command calls (main value first, then named options), text, raw
   text, numbers, lists, comments and one-line helpers `f(a, b) => …;`; no variables, loops or `if`. The root is
   `main() => script(...)`; a file without `main()` is a library of helpers only (read and checked, nothing exported). BIST Editor and `bin/bist.mjs` read it with their own reader (no `eval`), check every command,
-  option name and value type with `line:column`, and turn it into the same JSON (`schema: 5`) the app loads; the app
+  option name and value type with `line:column`, and turn it into the same JSON the app loads; the app
   still reads `.json` (`scriptAssets` skips `.bist` files that are code, old `.bist` files holding JSON still load).
   Example: `example/assets/bist/demo.bist` (exports exactly `demo.json`).
 - `bin/bist.mjs <folder> <out>` reads `.bist` (and `.ts` as before), writes pretty `<id>.json`, prints errors as

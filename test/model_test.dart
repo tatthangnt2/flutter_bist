@@ -120,7 +120,7 @@ void main() {
         t.throwsArgumentError,
       );
       final errors = BistSuite.validate({
-        'schema': kTestScriptSchema,
+        'bist': kBistFormat,
         'type': 'suite',
         'id': 'a',
         'name': 'a',

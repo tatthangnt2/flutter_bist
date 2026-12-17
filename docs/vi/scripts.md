@@ -70,6 +70,22 @@ Nói cách khác, các bước trên làm như sau: gõ vào các ô nhập có 
 `tc('Admin', 'password')` lấy mật khẩu từ dữ liệu kiểm thử có sẵn trong ứng dụng, nên mật khẩu không bao giờ phải ghi
 vào kịch bản. `dataValue('greeting')` có nghĩa giống `{{data.greeting}}`.
 
+<a id="versions"></a>**Ba loại phiên bản, mỗi loại một số riêng:**
+
+| Phiên bản | Xem ở đâu | Cho biết |
+|---|---|---|
+| `flutter_bist`, thư viện trong ứng dụng | `pubspec.yaml`, thanh tiêu đề của bảng BIST | ứng dụng chạy được những gì |
+| BIST Editor | cạnh tên, góc trên bên trái | bạn đang dùng bản editor nào |
+| Định dạng BIST JSON | `"bist": "1.0"` ở gốc tệp JSON | tệp được viết theo cách nào |
+
+Định dạng chỉ đổi khi chính cách viết tệp thay đổi, nên thư viện hay editor ra bản mới thì thường vẫn giữ nguyên số này.
+Ứng dụng đọc mọi bản `1.x`. Gặp tệp `1.x` mới hơn, ứng dụng cảnh báo, và trường hoặc lệnh nó chưa biết sẽ báo lỗi chứ không
+lặng lẽ bỏ qua. Tệp khác số chính (`2.0`) bị từ chối với thông báo "needs a newer flutter_bist". BIST Editor xử lý giống
+vậy và luôn ghi `1.0`. Tệp `.bist` không chứa phiên bản định dạng: editor thêm vào khi tạo JSON.
+
+**Cập nhật ứng dụng trước, kịch bản sau:** `flutter_bist` bản cũ, từ trước khi có `"bist"`, chỉ biết `"schema": 5` nên từ
+chối tệp JSON mà BIST Editor ghi ra từ nay. Ngược lại, tệp `"schema": 5` vẫn dùng được với thư viện mới, không có cảnh báo.
+
 **Tệp theo định dạng cũ** (gốc là `BistSuite`, schema 4) vẫn nạp được, nhưng kèm cảnh báo "old format", và
 `minVersion` / `maxVersion` trong đó bị bỏ qua. Nên chuyển các tệp này sang định dạng mới một lần, bằng một trong hai
 cách:
@@ -160,7 +176,7 @@ Log (`step.log`, kết quả và MCP) ghi từng bước với giá trị thật
 
 ## 4. Ba cách viết kịch bản
 
-Cả ba cách đều cho ra cùng một JSON (`schema: 5`) mà ứng dụng nạp được.
+Cả ba cách đều cho ra cùng một JSON (`"bist": "1.0"`) mà ứng dụng nạp được.
 
 ### 4.1. BIST Editor (không cần cài)
 

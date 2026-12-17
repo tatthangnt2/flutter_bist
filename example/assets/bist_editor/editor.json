@@ -1,5 +1,5 @@
 {
-  "schema": 5,
+  "bist": "1.0",
   "type": "script",
   "id": "editor",
   "name": "BIST Editor",
@@ -347,6 +347,18 @@
               "match": "contains"
             },
             {
+              "cmd": "expect",
+              "text": "\"bist\": \"1.0\"",
+              "id": "disk:old.json",
+              "match": "contains"
+            },
+            {
+              "cmd": "notExpect",
+              "text": "\"schema\"",
+              "id": "disk:old.json",
+              "match": "contains"
+            },
+            {
               "cmd": "notExpect",
               "text": "main()",
               "id": "disk:old.json",
@@ -609,7 +621,7 @@
         {
           "type": "case",
           "id": "open.bad",
-          "name": "A file that is empty, cut off or no script: says so, the open project stays",
+          "name": "A file that is empty, cut off, no script or of a newer format: says so, the open project stays",
           "tags": [
             "RER-0101",
             "DIE-0104"
@@ -665,6 +677,28 @@
             {
               "cmd": "expect",
               "text": "Couldn't open list.json",
+              "id": "askMsg",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "pickFile",
+              "url": "https://disk/next.json"
+            },
+            {
+              "cmd": "tap",
+              "id": "btnPlus"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Open project…"
+            },
+            {
+              "cmd": "expect",
+              "text": "Needs a newer BIST Editor",
               "id": "askMsg",
               "match": "contains"
             },
@@ -5319,7 +5353,7 @@
             },
             {
               "cmd": "expect",
-              "text": "\"schema\":5",
+              "text": "\"bist\":\"1.0\"",
               "id": "jsonText",
               "match": "contains"
             },
@@ -5329,7 +5363,7 @@
             },
             {
               "cmd": "expect",
-              "text": "\"schema\": 5",
+              "text": "\"bist\": \"1.0\"",
               "id": "jsonText",
               "match": "contains"
             },
@@ -5339,7 +5373,7 @@
             },
             {
               "cmd": "expect",
-              "text": "\"schema\": 5",
+              "text": "\"bist\": \"1.0\"",
               "id": "state:clipboard",
               "match": "contains"
             },

@@ -4,7 +4,7 @@
 
 Trang này liệt kê mọi lệnh dùng được trong kịch bản, kèm các tùy chọn của từng lệnh. Muốn biết kịch bản gồm những gì và cách viết, hãy đọc trang [Kịch bản](scripts.md) trước.
 
-Kịch bản được lưu dưới dạng JSON với `schema: 5`. Tệp cũ có `schema: 4` (gốc là `BistSuite`) vẫn nạp được, nhưng ứng dụng sẽ hiện cảnh báo "old format".
+Ứng dụng đọc kịch bản dạng JSON có `"bist": "1.0"` ở gốc: đó là phiên bản của định dạng BIST JSON ([ba loại phiên bản](scripts.md#versions)). Tệp cũ vẫn nạp được: `"schema": 5` là cùng định dạng, còn `"schema": 4` (gốc là `BistSuite`) thì ứng dụng hiện cảnh báo "old format".
 
 Bạn cũng có thể viết kịch bản bằng code. Các hàm dựng (builder) có cùng tên với lệnh. Trong TypeScript, nạp bằng `import … from 'flutter_bist'` và truyền tùy chọn trong một object: `tap({ text: 'Send' })`. Trong Dart, nạp `package:flutter_bist/flutter_bist.dart` và truyền tham số có tên (named parameters): `tap(text: 'Send')`. Trong tệp kịch bản `.bist` (Dart rút gọn, [Kịch bản](scripts.md#41-bist-editor-không-cần-cài)) giá trị chính đứng trước, còn lại là tham số có tên: `tap('Send', type: WidgetType.button)`.
 
@@ -31,7 +31,7 @@ Mọi node (`BistUnit` là class gốc chung của ba loại nhóm trên) đều
 | `locale` | Ngôn ngữ mà các bước được viết theo, ví dụ `vi`, `en-US`. Trước bước đầu tiên (trước cả `pre` của bộ), ứng dụng được chuyển sang ngôn ngữ này bằng `BistProvider.switchLocale`, chạy xong node thì chuyển lại như cũ. Node con kế thừa thuộc tính này. Nếu ứng dụng chưa cài `switchLocale` nhưng đang ở đúng ngôn ngữ đó thì vẫn chạy bình thường; nếu đang ở ngôn ngữ khác thì node báo lỗi ngay trước bước đầu và không chạy bước nào. |
 | `tags` | Danh sách nhãn, ví dụ mã ca kiểm thử mà bài này phủ trong kho ca (`DN-001`) hoặc tên nhóm (`smoke`). Node con kế thừa nhãn của node cha. `--dart-define=BIST_RUN_TAGS=smoke` chạy mọi bài kiểm thử có một trong các nhãn được nêu. Nhãn được ghi vào `junit.xml`. Mỗi nhãn không được chứa khoảng trắng hoặc dấu phẩy. |
 
-`minVersion` / `maxVersion` đã bị bỏ từ schema 5. Trong tệp cũ, hai thuộc tính này bị bỏ qua kèm cảnh báo; muốn kiểm điều kiện phiên bản thì kiểm trong `pre`.
+`minVersion` / `maxVersion` đã bị bỏ sau schema 4. Trong tệp cũ, hai thuộc tính này bị bỏ qua kèm cảnh báo; muốn kiểm điều kiện phiên bản thì kiểm trong `pre`.
 
 <a id="bistsetting"></a>**Cài đặt lần chạy** (`BistSetting`, khai báo trong `settings` của kịch bản) là các câu hỏi được hỏi trước khi chạy. Mỗi cài đặt viết dạng `{ id, label, type: 'text' | 'bool' | 'choice', default, options (với choice), hint }`, trong đó `options` chỉ cần cho loại `choice`. Hàm dựng tương ứng là `BistSetting.text(id, label, default)`, `BistSetting.toggle(id, label, default)` và `BistSetting.choice(id, label, options, default)`. Bảng BIST hỏi các cài đặt này trong hộp thoại hiện ra trước mỗi lần chạy. Qua MCP, lệnh `run` nhận `settings: {"id": giá trị}`; trên CI thì truyền `--dart-define=BIST_SETTINGS={"id":giá trị}`. Không truyền giá trị nào thì dùng giá trị mặc định. Giá trị được chọn sẽ đưa vào `data` với cùng khoá và được ưu tiên hơn giá trị đang có trong `data`.
 
