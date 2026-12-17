@@ -187,8 +187,10 @@ main() => script('Login', id: 'login', locale: 'en',
 - Steps used many times can become a one-line helper above `main`, then be called like a command:
   `login(user, pass) => [input(user, id: 'u'), input(pass, id: 'p'), tap(id: 'ok')];`.
 - A file without `main()` holds only helpers: it is read and checked, but there is no script to export
-  (`bin/bist.mjs` says `No main() – a library of helper functions, nothing to export`). Using it from another file
-  (`import`) will come later.
+  (`bin/bist.mjs` says `No main() – a library of helper functions, nothing to export`). Other files use it with
+  `import` ([Several files](#44-a-script-made-of-several-files)).
+- Layout, as in Dart: a comma after the last item of a list or of the parameters puts one item per line; without it
+  **Format** (Ctrl+Alt+L, or `bin/bist.mjs --format <file or folder>`) keeps them on one line while they fit.
 
 Download [`bin/editor.html`](../bin/editor.html) and double-click it to open it in Chrome or Edge. There is nothing to
 install, but it needs an internet connection, because the code editor part is loaded from a CDN (a public web server
@@ -206,15 +208,17 @@ matches the flutter_bist version inside that app.
 
 What you find in the editor:
 
-- **Three panels.** On the left, the tree: the script and its tests. In the middle, the code: the whole `.bist` file when
+- **Two panels.** On the left, the tree: the script and its tests (**Tests**), the files (**Folder**), or find and replace (**Search**). In the middle, the code: the whole `.bist` file when
   the script is selected, or only the code of the selected item (for a suite `suite('Login', id: 'login', pre: [...],
   units: [ ... ])`, for a test its `test(…)` call). That code is the item's own text in the file – comments, helper
-  calls and line breaks kept – and editing it, or its properties, changes only that part of the file; the rest stays
-  byte for byte. An item made by a helper (`login(…)` returning a `test(…)`) shows the helper call, read only: change it
+  calls and line breaks kept – and editing it changes only that part of the file; the rest stays byte for byte. An item made by a helper (`login(…)` returning a `test(…)`) shows the helper call, read only: change it
   where the helper is defined. It completes commands, option names and values as you type (inside a suite: `test`,
   `suite`, `sequence`; inside a test: the steps), shows the command's parameters under the code, and underlines
-  mistakes in red with the line and column. On the right, the properties of the selected node. For the script itself these are: name, id, apps
-  (`platform:package = version`, one per line), published by and date, data and settings (as JSON).
+  mistakes in red with the line and column. Name, id and every other option are in that code too: **Rename** in an item's ⋯ menu selects
+  the name there.
+- **A copy of one item.** **Export to a file…** in the ⋯ menu writes a suite or a test to a `.bist` file of its own, with
+  the helper functions it uses – a backup before you delete it, or a piece for another script. **Import from a file…**
+  puts such a file back (a function or an id that is already taken gets a new name).
 - **The script's own `pre` / `after` units** (which run once before or after all the units) are not in the tree. They
   are in the script's code (`pre: [test('Log in', steps: [...])]`). To add one, use **Add pre unit** or **Add after
   unit** in the script's ⋯ menu.
@@ -224,7 +228,15 @@ What you find in the editor:
   for the app…** writes the `<id>.json` the app loads (pretty JSON, it fills `createDate` and `lastModify`).
   **Publish…** asks for your name, fills `publish` and `publishDate`, then saves.
 - Questions and confirmations open in the page itself (no browser pop-ups), so they also work inside VS Code.
-- Find and replace, find in the whole project, undo and redo.
+- **Several files.** **Open folder…** in the menu (or drop the folder on the page) opens a script together with the files
+  it imports: [Several files](#44-a-script-made-of-several-files).
+- **Search** (Ctrl/Cmd + Shift + F) finds text in every `.bist` file of the folder: names, ids, steps, comments. `Cc` matches
+  case, `W` finds whole words, `.*` takes a regular expression. Click a result (or press Enter in the box for the next
+  one) to open the test it is in. Type in **Replace** to see each change before it is made, then replace one result, one file
+  or all of them (**Replace All**); `×` takes a result out, so **Replace All** leaves it as it is. With `.*`, `$1` in the
+  new text is the first group found. The editor warns you when a change would leave a file that can't be read, such as a
+  helper renamed in its own file but not where it is called. Undo takes the change back in all files; they are written with **Save**.
+- Find and replace in the open code (Ctrl/Cmd + F), undo and redo.
 - An optional AI assistant that writes or fixes steps for you. It can use Gemini, OpenRouter, Claude, ChatGPT, Ollama,
   any OpenAI-compatible server, or WebLLM running in the browser.
 - **The menu** has **New project…**, **Open project…**, **Save**, **Save as…** and **Save JSON for the app…**. Put the
@@ -234,6 +246,8 @@ What you find in the editor:
 
 <img src="images/bist-editor-suite.png" alt="BIST Editor with the suite Login selected: the middle shows only the code of that suite, suite('Login', id: 'login', pre: [nav('/login')], units: [ … ])" width="800">
 
+<img src="images/bist-editor-search.png" alt="BIST Editor in the Search view: Username is replaced with Email, each result shows the old and the new text, and the test of the chosen result is open with the word selected" width="800">
+
 <img src="images/bist-editor-errors.png" alt="BIST Editor: a test whose code has three mistakes underlined in red, the list of errors with their lines below, and the completion list for a command being typed" width="800">
 
 **In VS Code.** `npm run vsix` in `tools/editor` packs the editor as a VS Code extension
@@ -241,11 +255,13 @@ What you find in the editor:
 `.bist` file then opens in BIST Editor (tree and code side by side, light or dark like VS Code); **Reopen Editor
 With… → Text Editor** shows the plain text, coloured as Dart. A JSON script under a `bist/` folder opens in BIST Editor
 with **Open With… → BIST Editor (JSON script)**. Edits go into the VS Code document, so undo, save and git work as usual.
+The files a script imports are read from its folder; opening one of them opens its own tab. Renaming or moving a `.bist`
+file or its folder in the Explorer corrects the `import` lines that lead to it.
 
-<img src="images/bist-vscode.png" alt="VS Code with demo.bist open in BIST Editor, dark theme: the tree, the code and the properties side by side" width="800">
+<img src="images/bist-vscode.png" alt="VS Code with demo.bist open in BIST Editor, dark theme: the tree, the code and side by side" width="800">
 
 **Desktop app (Windows, macOS).** `tools/editor/desktop` is BIST Editor as an app of its own (Tauri 2; the same page,
-no internet needed). One window per file: **File → Open…**, **Save**, **Save As…** and **Save JSON for the App…** use
+no internet needed). One window per script (the files it imports open in the same window, and Save writes them too): **File → Open…**, **Open Folder…**, **Save**, **Save As…** and **Save JSON for the App…** use
 the system's file dialogs and write straight to the file; the window title shows ● while there are unsaved changes, and
 closing the window or quitting asks first. `.bist` files open in it with a double click, a second file opens in the
 running app (a new window), the program with a file after it opens that file from the command line (Windows:
@@ -287,10 +303,24 @@ node <flutter_bist>/bin/bist.mjs --to-bist <json file or folder> [output folder]
 
 It checks that each `.bist` exports the same JSON again, and does not overwrite a `.bist` file without `--force`.
 
+To lay out `.bist` files like `dart format` (the rule is in 4.1; comments and the exported JSON stay the same):
+
+```bash
+node <flutter_bist>/bin/bist.mjs --format <file or folder> [more files…]
+```
+
 `.ts` files need the typescript package once (`cd <flutter_bist>/tools/editor && npm install`). For them the command also
 creates a `tsconfig.json` that points to `bin/bist.d.ts`, so VS Code can complete the commands as you type. Examples:
 [`example/assets/bist/demo.bist`](../example/assets/bist/demo.bist),
 [`example/scripts/demo.ts`](../example/scripts/demo.ts).
+
+A larger example made of several files is [`example/bist/`](../example/bist/editor.bist): BIST tests BIST Editor itself.
+The app [`example/lib/bist_editor.dart`](../example/lib/bist_editor.dart) shows the editor in a web page and puts an
+invisible widget over each of its buttons, rows and fields, so a script can find them by id. In `tools/editor`:
+
+- `npm run example` gets it ready; then run `flutter run -d chrome -t lib/bist_editor.dart` in `example`;
+- `npm run test:ui` runs every test in a Chrome without a window and lists those that failed (`--only <ids>`: only some,
+  `--shots <folder>`: a picture of each failed step). It needs Flutter, Chrome and the internet.
 
 ### 4.3. Dart in the app
 
@@ -301,6 +331,56 @@ creates a `tsconfig.json` that points to `bin/bist.d.ts`, so VS Code can complet
 - `script.printJson()` prints the JSON.
 - `Bist.instance.add(script)` loads the script straight into the app. A plain `BistSuite` still works here: it becomes
   the root of a script.
+
+### 4.4. A script made of several files
+
+A long script is easier to keep as one file per feature. A `.bist` file uses another one with `import`:
+
+```dart
+// main.bist
+import 'shared.bist';               // its helper functions: logIn(…)
+import 'orders.bist' as orders;     // the same with a name in front: orders.openTab(…), and its script: orders.main()
+
+main() => script('Whole app', id: 'main', units: [
+  test('Log in', id: 'login', steps: [logIn('a')]),
+  orders.main(),
+]);
+```
+
+- `orders.main()` puts the script of `orders.bist` in the tree as a suite with the same name and id; `orders.bist` still
+  works on its own. Its settings join those of the script; the same setting written differently in two files is an error.
+- Paths start from the file's own folder: `'login/otp.bist'`, `'../shared.bist'`. Two helpers with one name, files that
+  import each other in a circle and a missing file are errors, shown with the file, line and column.
+- If `appIds` is set in the imported files, the script needs it too.
+- `runTest('login')` looks in its own script first, then in the other loaded scripts. An id that is in two separate
+  scripts gives a warning: the app runs the first one it loads.
+- When a `pre` unit of an imported script fails, the tests after it are Skipped, not Blocked.
+
+**In BIST Editor**, open the folder (**Open folder…**; VS Code and the desktop app read it by themselves). The tree
+shows the whole script; parts written in another file are grey, with the file's name. Select one to change it here – the
+change goes into its own file – or click **Open …** above the code to go there. Cmd / Ctrl + click on a helper, an
+`import` or the id in `runTest('…')` goes to where it is written. In an item's ⋯ menu, **Move to its own file…** splits
+it off and **Merge into the file that uses it** puts it back. **Save** writes every changed file. In Firefox and Safari,
+which can't write to a folder, it downloads them.
+
+**Folder**, above the tree, shows the files instead: how many tests each one has, which ones hold only functions, what is
+not saved. Click a file or a test to open it; the ⋯ menu of a file or folder makes new files, renames, moves (dragging onto a
+folder too) and deletes. The `import` lines that lead to a moved file are corrected, and so is a script's id when it is the
+file name; before deleting, the editor says which files still use it. Nothing changes on the disk until **Save**, and Undo
+takes it back; the desktop app puts deleted files in the system's trash. VS Code has its own Explorer for this.
+
+<img src="images/bist-editor-folder.png" alt="BIST Editor in the Folder view: the folder login with reset.bist (1 test) and shared.bist (functions), demo.bist with its tests, and the code of the test Missing fields" width="800">
+
+On the command line:
+
+```bash
+node <flutter_bist>/bin/bist.mjs <scripts folder> <app>/assets/bist --entry main.bist   # one JSON: main.json
+node <flutter_bist>/bin/bist.mjs <scripts folder> <app>/assets/bist                     # one JSON per file with main()
+node <flutter_bist>/bin/bist.mjs --split main.bist login login.bist                     # item `login` → its own file
+node <flutter_bist>/bin/bist.mjs --merge main.bist login.bist                           # and back
+```
+
+Load either the whole script or its parts in the app, not both: their tests have the same ids.
 
 ## 5. Good habits
 

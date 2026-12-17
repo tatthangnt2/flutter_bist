@@ -1,9 +1,9 @@
 // BIST Editor desktop app (Tauri 2): one window per file, the page is editor.html in host mode (see ../../host.js).
 // Opens files from the command line (`bist-editor a.bist`), by double click (.bist is associated with the app), by
-// dropping them on a window and from File → Open…; a second launch hands its files to the running app.
+// dropping them on a window and from File → Open… / Open Folder…; a second launch hands its files to the running app.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Mutex;
@@ -33,8 +33,39 @@ fn file_name(path: &Option<String>) -> String {
         .unwrap_or_else(|| "Untitled.bist".into())
 }
 
+/// What a window is asked to open: a file, and the folder the user chose (None: the folder is found from the file)
+#[derive(serde::Serialize, Clone)]
+struct Open {
+    path: String,
+    root: Option<String>,
+}
+
+/// The script a folder opens with: main.bist, else the first file with a main()
+fn entry_of(dir: &Path) -> Option<PathBuf> {
+    let mut files = BTreeMap::new();
+    read_into(dir, "", &mut files, &mut 1000);
+    let name = ["main.bist"]
+        .into_iter()
+        .find(|n| files.contains_key(*n))
+        .or_else(|| files.iter().find(|(_, t)| t.lines().any(|l| l.trim_start().starts_with("main()"))).map(|(p, _)| p.as_str()))
+        .or_else(|| files.keys().next().map(|p| p.as_str()))?;
+    Some(name.split('/').fold(dir.to_path_buf(), |d, n| d.join(n)))
+}
+
+/// Opens a file, or a folder of scripts
+fn open_path(app: &AppHandle, path: String) {
+    let dir = PathBuf::from(&path);
+    if !dir.is_dir() {
+        return open_window(app, Some(path), None);
+    }
+    match entry_of(&dir) {
+        Some(f) => open_window(app, Some(f.to_string_lossy().into_owned()), Some(path)),
+        None => app.dialog().message(format!("No .bist files in {}", file_name(&Some(path)))).title(APP).kind(MessageDialogKind::Info).show(|_| {}),
+    }
+}
+
 /// Opens [path] (None = a new script): in a window that already shows it, in an empty untitled window, or a new window
-fn open_window(app: &AppHandle, path: Option<String>) {
+fn open_window(app: &AppHandle, path: Option<String>, root: Option<String>) {
     let reuse = {
         let docs = app.state::<Docs>();
         let docs = docs.0.lock().unwrap();
@@ -54,7 +85,7 @@ fn open_window(app: &AppHandle, path: Option<String>) {
     };
     if let (Some(l), Some(p)) = (reuse, path.clone()) {
         if let Some(w) = app.get_webview_window(&l) {
-            let _ = w.emit_to(w.label(), "open-path", p);
+            let _ = w.emit_to(w.label(), "open-path", Open { path: p, root });
             let _ = w.set_focus();
             return;
         }
@@ -64,6 +95,10 @@ fn open_window(app: &AppHandle, path: Option<String>) {
     if let Some(p) = &path {
         url.push_str("?file=");
         url.push_str(&encode(p));
+        if let Some(r) = &root {
+            url.push_str("&root=");
+            url.push_str(&encode(r));
+        }
     }
     app.state::<Docs>().0.lock().unwrap().insert(label.clone(), Doc { path: path.clone(), dirty: false });
     let built = WebviewWindowBuilder::new(app, &label, WebviewUrl::App(url.into()))
@@ -140,7 +175,116 @@ fn read_text(path: String) -> Result<String, String> {
 
 #[tauri::command]
 fn write_text(path: String, text: String) -> Result<(), String> {
+    if let Some(dir) = Path::new(&path).parent() {
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
     std::fs::write(&path, text).map_err(|e| e.to_string())
+}
+
+/// Is there a file or folder at [path]?
+#[tauri::command]
+fn file_exists(path: String) -> bool {
+    Path::new(&path).exists()
+}
+
+fn to_trash(p: &Path) -> Result<(), trash::Error> {
+    #[allow(unused_mut)]
+    let mut t = trash::TrashContext::default();
+    // Not through Finder: that asks the user for the right to control it
+    #[cfg(target_os = "macos")]
+    trash::macos::TrashContextExtMacos::set_delete_method(&mut t, trash::macos::DeleteMethod::NsFileManager);
+    t.delete(p)
+}
+
+/// Takes a .bist file of the folder [root] off the disk: [trash] = deleted by the user → the system's trash; else it was
+/// moved (its text is already in the new file) → deleted, with the folders below [root] that are left empty
+#[tauri::command]
+async fn delete_file(path: String, root: String, trash: bool) -> Result<(), String> {
+    let (p, root) = (PathBuf::from(&path), PathBuf::from(&root));
+    let inside = p.strip_prefix(&root).is_ok_and(|r| r.components().all(|c| matches!(c, std::path::Component::Normal(_))));
+    if !inside || p.extension().is_none_or(|e| e != "bist") {
+        return Err("not a .bist file of the open folder".into());
+    }
+    if !p.exists() {
+        return Ok(());
+    }
+    if trash {
+        return to_trash(&p).map_err(|e| e.to_string());
+    }
+    std::fs::remove_file(&p).map_err(|e| e.to_string())?;
+    let mut dir = p.parent();
+    while let Some(d) = dir.filter(|d| *d != root) {
+        if std::fs::remove_dir(d).is_err() {
+            break;
+        }
+        dir = d.parent();
+    }
+    Ok(())
+}
+
+/// The .bist files a script can import: the folder `bist` (or bist-…) it is in, else the highest folder above it that still holds .bist files
+#[derive(serde::Serialize)]
+struct Folder {
+    root: String,
+    file: String,
+    files: BTreeMap<String, String>,
+}
+
+fn is_bist(p: &Path) -> bool {
+    p.is_file() && p.extension().is_some_and(|e| e == "bist")
+}
+
+fn named_bist(d: &Path) -> bool {
+    d.file_name().and_then(|n| n.to_str()).is_some_and(|n| n == "bist" || n.starts_with("bist-") || n.starts_with("bist_"))
+}
+
+fn root_of(path: &Path) -> Option<PathBuf> {
+    let mut root = path.parent()?.to_path_buf();
+    if let Some(d) = path.ancestors().skip(1).take(6).find(|d| named_bist(d)) {
+        return Some(d.to_path_buf());
+    }
+    for d in root.clone().ancestors().skip(1).take(5) {
+        if !std::fs::read_dir(d).is_ok_and(|l| l.flatten().any(|e| is_bist(&e.path()))) {
+            break;
+        }
+        root = d.to_path_buf();
+    }
+    Some(root)
+}
+
+/// [dirs]: how many folders may still be read (a script kept in Downloads must not read the whole disk)
+fn read_into(dir: &Path, at: &str, files: &mut BTreeMap<String, String>, dirs: &mut u32) {
+    if *dirs == 0 {
+        return;
+    }
+    *dirs -= 1;
+    let Ok(list) = std::fs::read_dir(dir) else { return };
+    for e in list.flatten() {
+        let (p, name) = (e.path(), e.file_name().to_string_lossy().into_owned());
+        if files.len() >= 500 {
+            return;
+        }
+        // Not through links: they can lead back to a folder above
+        if e.file_type().is_ok_and(|t| t.is_dir()) {
+            if !name.starts_with('.') && name != "node_modules" && name != "build" {
+                read_into(&p, &format!("{at}{name}/"), files, dirs);
+            }
+        } else if is_bist(&p) {
+            if let Ok(text) = std::fs::read_to_string(&p) {
+                files.insert(format!("{at}{name}"), text);
+            }
+        }
+    }
+}
+
+#[tauri::command]
+async fn read_folder(path: String, root: Option<String>) -> Result<Folder, String> {
+    let p = PathBuf::from(&path);
+    let root = root.map(PathBuf::from).or_else(|| root_of(&p)).ok_or("no folder")?;
+    let file = p.strip_prefix(&root).map_err(|e| e.to_string())?.components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/");
+    let mut files = BTreeMap::new();
+    read_into(&root, "", &mut files, &mut 1000);
+    Ok(Folder { root: root.to_string_lossy().into_owned(), file, files })
 }
 
 /// The page tells which file the window shows and whether it has unsaved changes: window title (● = unsaved)
@@ -179,8 +323,20 @@ fn pick_open(app: AppHandle) {
         }
         if let Some(files) = d.blocking_pick_files() {
             for f in files.into_iter().filter_map(|p| p.into_path().ok()) {
-                open_window(&app, Some(f.to_string_lossy().into_owned()));
+                open_window(&app, Some(f.to_string_lossy().into_owned()), None);
             }
+        }
+    });
+}
+
+fn pick_folder(app: AppHandle) {
+    std::thread::spawn(move || {
+        let mut d = app.dialog().file();
+        if let Some(w) = focused(&app) {
+            d = d.set_parent(&w);
+        }
+        if let Some(f) = d.blocking_pick_folder().and_then(|p| p.into_path().ok()) {
+            open_path(&app, f.to_string_lossy().into_owned());
         }
     });
 }
@@ -189,6 +345,7 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let file = SubmenuBuilder::new(app, "File")
         .item(&MenuItemBuilder::with_id("new", "New Script").accelerator("CmdOrCtrl+N").build(app)?)
         .item(&MenuItemBuilder::with_id("open", "Open…").accelerator("CmdOrCtrl+O").build(app)?)
+        .item(&MenuItemBuilder::with_id("open_folder", "Open Folder…").accelerator("CmdOrCtrl+Shift+O").build(app)?)
         .separator()
         .item(&MenuItemBuilder::with_id("save", "Save").accelerator("CmdOrCtrl+S").build(app)?)
         .item(&MenuItemBuilder::with_id("save_as", "Save As…").accelerator("CmdOrCtrl+Shift+S").build(app)?)
@@ -253,24 +410,25 @@ fn main() {
                         let _ = w.unminimize();
                         let _ = w.set_focus();
                     }
-                    None => open_window(app, None),
+                    None => open_window(app, None, None),
                 }
             }
             for f in files {
-                open_window(app, Some(f));
+                open_path(app, f);
             }
         }))
         .plugin(tauri_plugin_dialog::init())
         .manage(Docs::default())
-        .invoke_handler(tauri::generate_handler![read_text, write_text, set_doc, pick_save, show_error, debug_shot])
+        .invoke_handler(tauri::generate_handler![read_text, write_text, read_folder, file_exists, delete_file, set_doc, pick_save, show_error, debug_shot])
         .setup(|app| {
             let h = app.handle().clone();
             app.set_menu(menu(&h)?)?;
             app.on_menu_event(|app, e| {
                 let id = e.id().as_ref().to_string();
                 match id.as_str() {
-                    "new" => open_window(app, None),
+                    "new" => open_window(app, None, None),
                     "open" => pick_open(app.clone()),
+                    "open_folder" => pick_folder(app.clone()),
                     _ => {
                         if let Some(w) = focused(app) {
                             let _ = w.emit_to(w.label(), "menu", id);
@@ -295,14 +453,14 @@ fn main() {
             if !files.is_empty() {
                 OPENED_AT_START.store(true, Ordering::SeqCst);
                 for f in files {
-                    open_window(&h, Some(f));
+                    open_path(&h, f);
                 }
             } else {
                 // macOS hands a double-clicked file over after the start (RunEvent::Opened): wait for it before an empty window
                 std::thread::spawn(move || {
                     std::thread::sleep(std::time::Duration::from_millis(500));
                     if !OPENED_AT_START.load(Ordering::SeqCst) && h.webview_windows().is_empty() {
-                        open_window(&h, None);
+                        open_window(&h, None, None);
                     }
                 });
             }
@@ -331,7 +489,7 @@ fn main() {
             }
             WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) => {
                 for p in paths {
-                    open_window(window.app_handle(), Some(p.to_string_lossy().into_owned()));
+                    open_path(window.app_handle(), p.to_string_lossy().into_owned());
                 }
             }
             _ => {}
@@ -345,7 +503,7 @@ fn main() {
             OPENED_AT_START.store(true, Ordering::SeqCst);
             for u in urls {
                 if let Ok(p) = u.to_file_path() {
-                    open_window(app, Some(p.to_string_lossy().into_owned()));
+                    open_path(app, p.to_string_lossy().into_owned());
                 }
             }
         }

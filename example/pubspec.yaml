@@ -20,4 +20,6 @@ flutter:
   uses-material-design: true
   assets:
     - assets/bist/
+    # Only used by lib/bist_editor.dart (BIST tests BIST Editor); written from bist/ by `npm run example`
+    - assets/bist_editor/
 

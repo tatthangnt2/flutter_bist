@@ -62,7 +62,7 @@ main() => script('Login', id: 'login', locale: 'en', appIds: {'android:com.examp
 
 Save it as a `.bist` file, then **Save JSON for the app…** for the app's `assets/bist/` (or `node bin/bist.mjs <folder> <app>/assets/bist`), or use **View JSON for the app** to copy the JSON and paste it in the app (Step 3).
 
-<img src="docs/images/bist-editor.png" alt="BIST Editor: the suite tree on the left, the .bist code in the middle (the whole script when the script is selected), its properties on the right and the analysis below" width="800">
+<img src="docs/images/bist-editor.png" alt="BIST Editor: the suite tree on the left, the .bist code on the right (the whole script when the script is selected) and the analysis below" width="800">
 
 ### Step 3. Run on the app
 
@@ -155,7 +155,7 @@ dialogs for an agent). It doesn't replace unit tests; it covers the end-to-end f
 | `bin/bist_mcp.dart` | MCP Bridge for agents (stdio → the app's MCP Server) with the `device_*` tools |
 | `skills/bist-mcp/` | Agent skill: testing an app through the bridge |
 | `docs/` | Documents (English); `docs/vi/` the same in Vietnamese; `docs/images/` screenshots |
-| `example/` | Demo app and script |
+| `example/` | Demo app and script; `example/bist/` tests BIST Editor itself (`npm run test:ui` in `tools/editor`) |
 
 ## License
 

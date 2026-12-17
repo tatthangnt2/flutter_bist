@@ -1,0 +1,4913 @@
+{
+  "schema": 5,
+  "type": "script",
+  "id": "editor",
+  "name": "BIST Editor",
+  "appIds": {
+    "web:bist_editor": "1.0.0"
+  },
+  "locale": "en",
+  "units": [
+    {
+      "type": "suite",
+      "id": "open",
+      "name": "Open and create",
+      "locale": "en",
+      "units": [
+        {
+          "type": "case",
+          "id": "open.first",
+          "name": "First visit",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "expect",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "id": "wNew"
+            },
+            {
+              "cmd": "expect",
+              "text": "No project",
+              "id": "projName"
+            },
+            {
+              "cmd": "expect",
+              "id": "btnJson",
+              "enabled": false
+            },
+            {
+              "cmd": "expect",
+              "id": "btnUndo",
+              "enabled": false
+            },
+            {
+              "cmd": "notExpect",
+              "id": "vTests"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "open.new",
+          "name": "New project: the id has no accents",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wNew"
+            },
+            {
+              "cmd": "input",
+              "value": "Đơn hàng 1",
+              "id": "askInput"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "expect",
+              "text": "Đơn hàng 1",
+              "id": "projName"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "id: 'don_hang_1'"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:Test 1"
+            },
+            {
+              "cmd": "expect",
+              "text": "●",
+              "id": "state:title",
+              "match": "contains"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "open.new.cancel",
+          "name": "New project: Cancel, or no name, makes nothing",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wNew"
+            },
+            {
+              "cmd": "tap",
+              "id": "askCancel"
+            },
+            {
+              "cmd": "expect",
+              "text": "No project",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "wNew"
+            },
+            {
+              "cmd": "input",
+              "value": "   ",
+              "id": "askInput"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Enter"
+            },
+            {
+              "cmd": "expect",
+              "text": "No project",
+              "id": "projName"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "open.bist",
+          "name": "A .bist file: tree, code and comments",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "expect",
+              "text": "Opened one.bist",
+              "id": "toast",
+              "match": "contains"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:Login"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:First"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:Third"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "// keep me"
+            },
+            {
+              "cmd": "expect",
+              "text": "Valid – ready for the app",
+              "id": "anaSum"
+            },
+            {
+              "cmd": "notExpect",
+              "text": "●",
+              "id": "state:title",
+              "match": "contains"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "vFolder"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "open.cancel",
+          "name": "Cancel in the file dialog",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "pickFile",
+              "url": "https://cancel/"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "No project",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "open.json",
+          "name": "An old .json file stays JSON",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "pickFile",
+              "url": "https://disk/old.json"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "Old",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Old test"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "tap('Go')"
+            },
+            {
+              "cmd": "input",
+              "value": "test('Old test', id: 'old.1', steps: [tap('Went')])",
+              "id": "code"
+            },
+            {
+              "cmd": "expect",
+              "text": "●",
+              "id": "state:title",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Ctrl+S"
+            },
+            {
+              "cmd": "expect",
+              "text": "Saved old.json",
+              "id": "toast",
+              "match": "contains"
+            },
+            {
+              "cmd": "expect",
+              "text": "\"Went\"",
+              "id": "disk:old.json",
+              "match": "contains"
+            },
+            {
+              "cmd": "expect",
+              "text": "\"lastModify\"",
+              "id": "disk:old.json",
+              "match": "contains"
+            },
+            {
+              "cmd": "notExpect",
+              "text": "main()",
+              "id": "disk:old.json",
+              "match": "contains"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "open.broken",
+          "name": "A file with a mistake opens, can be fixed and saved",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "pickFile",
+              "url": "https://disk/broken.bist"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "1 error",
+              "id": "anaSum",
+              "match": "contains"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "problem:2"
+            },
+            {
+              "cmd": "expect",
+              "text": "tapp",
+              "id": "problem:1",
+              "match": "contains"
+            },
+            {
+              "cmd": "expect",
+              "text": "1",
+              "id": "state:marks"
+            },
+            {
+              "cmd": "input",
+              "value": "main() => script('Broken', id: 'broken', locale: 'en', units: [test('Fixed', id: 'b.1', steps: [tap('A')])]);",
+              "id": "code"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:Fixed"
+            },
+            {
+              "cmd": "expect",
+              "text": "Valid – ready for the app",
+              "id": "anaSum"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Ctrl+S"
+            },
+            {
+              "cmd": "expect",
+              "text": "Saved broken.bist",
+              "id": "toast",
+              "match": "contains"
+            },
+            {
+              "cmd": "expect",
+              "text": "Fixed",
+              "id": "disk:broken.bist",
+              "match": "contains"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "open.functions",
+          "name": "A file of functions only",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "pickFile",
+              "url": "https://disk/functions.bist"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "open() =>"
+            },
+            {
+              "cmd": "expect",
+              "id": "btnJson",
+              "enabled": false
+            },
+            {
+              "cmd": "tap",
+              "id": "btnPlus"
+            },
+            {
+              "cmd": "expect",
+              "id": "menu:New test",
+              "enabled": false
+            },
+            {
+              "cmd": "expect",
+              "id": "menu:Save JSON for the app…",
+              "enabled": false
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "open.folder",
+          "name": "A folder: the script with its imports",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wFolder"
+            },
+            {
+              "cmd": "expect",
+              "text": "Shop",
+              "id": "projName"
+            },
+            {
+              "cmd": "expect",
+              "text": "3 file(s) in app",
+              "id": "toast",
+              "match": "contains"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:Login"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:Right password"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:Orders ⇢"
+            },
+            {
+              "cmd": "expect",
+              "text": "Valid – ready for the app",
+              "id": "anaSum"
+            },
+            {
+              "cmd": "expect",
+              "id": "vFolder"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "open.discard",
+          "name": "Unsaved changes: asks before another file",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Third"
+            },
+            {
+              "cmd": "input",
+              "value": "test('Changed', id: 'one.3', steps: [tap('Close')])",
+              "id": "code"
+            },
+            {
+              "cmd": "expect",
+              "text": "●",
+              "id": "state:title",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "btnPlus"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Open project…"
+            },
+            {
+              "cmd": "expect",
+              "text": "unsaved changes",
+              "id": "askMsg",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "askCancel"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:Changed"
+            },
+            {
+              "cmd": "pickFile",
+              "url": "https://disk/old.json"
+            },
+            {
+              "cmd": "tap",
+              "id": "btnPlus"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Open project…"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "expect",
+              "text": "Old",
+              "id": "projName"
+            },
+            {
+              "cmd": "notExpect",
+              "text": "●",
+              "id": "state:title",
+              "match": "contains"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "suite",
+      "id": "tree",
+      "name": "Tree",
+      "locale": "en",
+      "units": [
+        {
+          "type": "case",
+          "id": "tree.select",
+          "name": "Select: only the code of that item",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:First"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:First",
+              "selected": true
+            },
+            {
+              "cmd": "expect",
+              "text": "First",
+              "id": "nodeName",
+              "match": "contains"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "test('First'"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "code",
+              "match": "contains",
+              "value": "test('Second'"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Login"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "suite('Login'"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "code",
+              "match": "contains",
+              "value": "test('Third'"
+            },
+            {
+              "cmd": "tap",
+              "id": "btnCloseNode"
+            },
+            {
+              "cmd": "expect",
+              "id": "noNode"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "tree.fold",
+          "name": "Fold and unfold",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "fold:Login"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "row:First"
+            },
+            {
+              "cmd": "tap",
+              "id": "fold:Login"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:First"
+            },
+            {
+              "cmd": "tapDouble",
+              "id": "row:Login"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "row:First"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "tree.add",
+          "name": "Add a suite and a test",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Login"
+            },
+            {
+              "cmd": "tap",
+              "id": "more:Login"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Add test inside"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:New test",
+              "selected": true
+            },
+            {
+              "cmd": "expect",
+              "text": "●",
+              "id": "state:title",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Third"
+            },
+            {
+              "cmd": "tap",
+              "id": "more:Third"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Add suite below"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:New suite",
+              "selected": true
+            },
+            {
+              "cmd": "tap",
+              "id": "row:One"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "// keep me"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "suite('New suite'"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "tree.pre",
+          "name": "Add pre and after units to the script",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "more:One"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Add pre unit to the script code (runs once first, e.g. log in)"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "pre: ["
+            },
+            {
+              "cmd": "tap",
+              "id": "more:One"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Add after unit to the script code (runs once last, always)"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "after: ["
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "// keep me"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "tree.rename",
+          "name": "Rename selects the name in the code",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Second"
+            },
+            {
+              "cmd": "tap",
+              "id": "more:Second"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Rename"
+            },
+            {
+              "cmd": "expect",
+              "text": "Second",
+              "id": "state:selection"
+            },
+            {
+              "cmd": "input",
+              "value": "Renamed",
+              "id": "type"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:Renamed"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "row:Second"
+            },
+            {
+              "cmd": "tap",
+              "id": "btnPlus"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Rename project"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "state:selection"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "tree.duplicate",
+          "name": "Duplicate: a new id, the comment stays",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:First"
+            },
+            {
+              "cmd": "tap",
+              "id": "more:First"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Duplicate"
+            },
+            {
+              "cmd": "expect",
+              "text": "Valid – ready for the app",
+              "id": "anaSum"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "// keep me"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:One"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "regex",
+              "value": "id: 'one\\.1'[\\s\\S]*id: 'one\\.(?!1'|2'|3')"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "tree.move",
+          "name": "Move up, down, out and in",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:First"
+            },
+            {
+              "cmd": "tap",
+              "id": "more:First"
+            },
+            {
+              "cmd": "expect",
+              "id": "menu:Move up",
+              "enabled": false
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Move down"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Login"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "regex",
+              "value": "'Second'[\\s\\S]*'First'"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "// keep me"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:First"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Alt+Left"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Login"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "code",
+              "match": "contains",
+              "value": "'First'"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:First"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Alt+Right"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Login"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "'First'"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:First"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Alt+Up"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Login"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "regex",
+              "value": "'First'[\\s\\S]*'Second'"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "// keep me"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "tree.delete",
+          "name": "Delete asks, Cancel keeps",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Login"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Delete"
+            },
+            {
+              "cmd": "expect",
+              "text": "the 2 test(s) inside",
+              "id": "askMsg",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "askCancel"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:Login"
+            },
+            {
+              "cmd": "tap",
+              "id": "more:Login"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Delete"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "row:Login"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "row:First"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:Third",
+              "selected": true
+            },
+            {
+              "cmd": "tap",
+              "id": "more:One"
+            },
+            {
+              "cmd": "expect",
+              "id": "menu:Delete",
+              "enabled": false
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "tree.delete.all",
+          "name": "Deleting the last test leaves a script that still opens",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Login"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Delete"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Third"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Delete"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "row:Third"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:One",
+              "selected": true
+            },
+            {
+              "cmd": "tap",
+              "id": "btnPlus"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:New test"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:New test"
+            },
+            {
+              "cmd": "input",
+              "value": "test('New test', id: 'one.4', steps: [tap('Go')])",
+              "id": "code"
+            },
+            {
+              "cmd": "expect",
+              "text": "Valid – ready for the app",
+              "id": "anaSum"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:One"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "// One file"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "tree.keys",
+          "name": "Arrow keys",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Login"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Down"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:First",
+              "selected": true
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Up"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Left"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "row:First"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Down"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:Third",
+              "selected": true
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Up"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Right"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:First"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "tree.menu",
+          "name": "Right click opens the same menu, Esc closes it",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tapLong",
+              "id": "row:Third"
+            },
+            {
+              "cmd": "expect",
+              "id": "menu:Duplicate"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:Third",
+              "selected": true
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Esc"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "menu:Duplicate"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "tree.undo",
+          "name": "Undo and redo",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Third"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Delete"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "row:Third"
+            },
+            {
+              "cmd": "tap",
+              "id": "btnUndo"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:Third"
+            },
+            {
+              "cmd": "notExpect",
+              "text": "●",
+              "id": "state:title",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "btnRedo"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "row:Third"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Login"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Ctrl+Z"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:Third"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Ctrl+Shift+Z"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "row:Third"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "suite",
+      "id": "code",
+      "name": "Code",
+      "locale": "en",
+      "units": [
+        {
+          "type": "case",
+          "id": "code.patch",
+          "name": "A change of one test leaves the rest of the file as it is",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Second"
+            },
+            {
+              "cmd": "input",
+              "value": "test('Second', id: 'one.2', steps: [tap('Back')])",
+              "id": "code"
+            },
+            {
+              "cmd": "expect",
+              "text": "●",
+              "id": "state:title",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:One"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "tap('Back')"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "      tap('Save'), // keep me\n      expect('Saved'),"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "// One file\n"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "code.error",
+          "name": "Mistakes: underlined, listed, not applied",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Second"
+            },
+            {
+              "cmd": "input",
+              "value": "test('Lost', id: 'one.2', steps: [tapp('Back'), tap('x', tpe: WidgetType.button)])",
+              "id": "code"
+            },
+            {
+              "cmd": "expect",
+              "text": "2 errors",
+              "id": "anaSum",
+              "match": "contains"
+            },
+            {
+              "cmd": "expect",
+              "text": "2",
+              "id": "state:marks"
+            },
+            {
+              "cmd": "expect",
+              "text": "did you mean type?",
+              "id": "problem:2",
+              "match": "contains"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:Second"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "row:Lost"
+            },
+            {
+              "cmd": "tap",
+              "id": "problem:2"
+            },
+            {
+              "cmd": "expect",
+              "text": "1:58",
+              "id": "state:cursor"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Ctrl+S"
+            },
+            {
+              "cmd": "expect",
+              "text": "The code has errors",
+              "id": "askMsg",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "askCancel"
+            },
+            {
+              "cmd": "expect",
+              "text": "tap('Cancel')",
+              "id": "disk:one.bist",
+              "match": "contains"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "code.error.leave",
+          "name": "Going to another item with a mistake does not lose the code silently",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Second"
+            },
+            {
+              "cmd": "input",
+              "value": "test('Second', id: 'one.2', steps: [tapp('Back')])",
+              "id": "code"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Third"
+            },
+            {
+              "cmd": "expect",
+              "text": "has errors",
+              "id": "askMsg",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "askCancel"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:Second",
+              "selected": true
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "tapp('Back')"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Third"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "test('Third'"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Second"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "tap('Cancel')"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "code.error.tree",
+          "name": "Actions on the tree wait for the mistake to be fixed",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Second"
+            },
+            {
+              "cmd": "input",
+              "value": "test('Second', id: 'one.2', steps: [tapp('Back')])",
+              "id": "code"
+            },
+            {
+              "cmd": "tap",
+              "id": "more:Second"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Duplicate"
+            },
+            {
+              "cmd": "expect",
+              "text": "Fix the code first",
+              "id": "toast",
+              "match": "contains"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "tapp('Back')"
+            },
+            {
+              "cmd": "tap",
+              "id": "more:Second"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Move up"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "tapp('Back')"
+            },
+            {
+              "cmd": "tapLong",
+              "id": "row:Third"
+            },
+            {
+              "cmd": "expect",
+              "text": "has errors",
+              "id": "askMsg",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "askCancel"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "menu:Duplicate"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "code.ids",
+          "name": "Two tests with one id",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Second"
+            },
+            {
+              "cmd": "input",
+              "value": "test('Second', id: 'one.1', steps: [tap('Back')])",
+              "id": "code"
+            },
+            {
+              "cmd": "expect",
+              "text": "one.1",
+              "id": "problem:1",
+              "match": "contains"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "code.hint",
+          "name": "Suggestions while typing",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Second"
+            },
+            {
+              "cmd": "input",
+              "value": "tap('Cancel')",
+              "id": "cursor-after"
+            },
+            {
+              "cmd": "input",
+              "value": ", expectL",
+              "id": "type"
+            },
+            {
+              "cmd": "expect",
+              "id": "hint:expectLog"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Enter"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "expectLog("
+            },
+            {
+              "cmd": "expect",
+              "text": "expectLog(",
+              "id": "sig",
+              "match": "contains"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "code.hint.key",
+          "name": "Ctrl+Space shows the suggestions, Esc closes them",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Second"
+            },
+            {
+              "cmd": "input",
+              "value": "steps: [",
+              "id": "cursor-after"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Ctrl+Space"
+            },
+            {
+              "cmd": "expect",
+              "id": "hint:tap"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Esc"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "hint:tap"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "code.format",
+          "name": "Format",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Second"
+            },
+            {
+              "cmd": "input",
+              "value": "test('Second',id:'one.2',steps:[tap('A'),tap('B'),],)",
+              "id": "code"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Ctrl+Alt+L"
+            },
+            {
+              "cmd": "expect",
+              "text": "Formatted",
+              "id": "toast",
+              "match": "contains"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "  steps: [\n    tap('A'),\n    tap('B'),\n  ],"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:One"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "steps: [\n        tap('A'),\n        tap('B'),\n      ],"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "code.lines",
+          "name": "Duplicate line and comment",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:First"
+            },
+            {
+              "cmd": "input",
+              "value": "expect('Saved')",
+              "id": "cursor-after"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Ctrl+D"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "  expect('Saved'),\n  expect('Saved'),"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Ctrl+/"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "// expect('Saved'),"
+            },
+            {
+              "cmd": "expect",
+              "text": "Valid – ready for the app",
+              "id": "anaSum"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "code.undo",
+          "name": "Undo in the code",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Second"
+            },
+            {
+              "cmd": "input",
+              "value": "tap('Cancel",
+              "id": "cursor-after"
+            },
+            {
+              "cmd": "input",
+              "value": " order",
+              "id": "type"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "tap('Cancel order')"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Ctrl+Z"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "tap('Cancel')"
+            },
+            {
+              "cmd": "wait",
+              "ms": 1200
+            },
+            {
+              "cmd": "notExpect",
+              "text": "●",
+              "id": "state:title",
+              "match": "contains"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "code.find",
+          "name": "Find and replace in the open code",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:One"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Ctrl+F"
+            },
+            {
+              "cmd": "input",
+              "value": "one.",
+              "id": "findInput"
+            },
+            {
+              "cmd": "expect",
+              "text": "/3",
+              "id": "findCount",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "findNext"
+            },
+            {
+              "cmd": "expect",
+              "text": "one.",
+              "id": "state:selection"
+            },
+            {
+              "cmd": "tap",
+              "id": "findToggle"
+            },
+            {
+              "cmd": "input",
+              "value": "uno.",
+              "id": "replInput"
+            },
+            {
+              "cmd": "tap",
+              "id": "replOne"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "id: 'uno."
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "id: 'one."
+            },
+            {
+              "cmd": "tap",
+              "id": "replAll"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "code",
+              "match": "contains",
+              "value": "id: 'one."
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Esc"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "findInput"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "code.find.regex",
+          "name": "Find with a wrong regex",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "code"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Ctrl+F"
+            },
+            {
+              "cmd": "tap",
+              "id": "fRegex"
+            },
+            {
+              "cmd": "input",
+              "value": "(",
+              "id": "findInput"
+            },
+            {
+              "cmd": "notExpect",
+              "text": "1",
+              "id": "findCount",
+              "match": "contains"
+            },
+            {
+              "cmd": "input",
+              "value": "one\\.\\d",
+              "id": "findInput"
+            },
+            {
+              "cmd": "expect",
+              "text": "3",
+              "id": "findCount",
+              "match": "contains"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "code.fold",
+          "name": "Right click in the code: fold and unfold",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:First"
+            },
+            {
+              "cmd": "tapLong",
+              "id": "code"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Fold pre / steps / after, units"
+            },
+            {
+              "cmd": "tapLong",
+              "id": "code"
+            },
+            {
+              "cmd": "expect",
+              "text": "1",
+              "id": "state:folded"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Unfold all"
+            },
+            {
+              "cmd": "expect",
+              "text": "0",
+              "id": "state:folded"
+            },
+            {
+              "cmd": "tapLong",
+              "id": "code"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Select all"
+            },
+            {
+              "cmd": "tapLong",
+              "id": "code"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Copy"
+            },
+            {
+              "cmd": "expect",
+              "text": "test('First'",
+              "id": "state:clipboard",
+              "match": "contains"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "suite",
+      "id": "files",
+      "name": "Several files",
+      "locale": "en",
+      "units": [
+        {
+          "type": "case",
+          "id": "files.edit",
+          "name": "A change goes to the file the item is in",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wFolder"
+            },
+            {
+              "cmd": "expect",
+              "text": "Shop",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Right password"
+            },
+            {
+              "cmd": "expect",
+              "text": "Open login/login.bist",
+              "id": "btnOpenIn"
+            },
+            {
+              "cmd": "input",
+              "value": "test('Right password', id: 'login.ok', steps: [signIn('carol'), expect('Orders')])",
+              "id": "code"
+            },
+            {
+              "cmd": "expect",
+              "text": "●",
+              "id": "state:title",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Ctrl+S"
+            },
+            {
+              "cmd": "expect",
+              "text": "Saved login/login.bist",
+              "id": "toast",
+              "match": "contains"
+            },
+            {
+              "cmd": "expect",
+              "text": "signIn('carol')",
+              "id": "disk:app/login/login.bist",
+              "match": "contains"
+            },
+            {
+              "cmd": "notExpect",
+              "text": "carol",
+              "id": "disk:app/main.bist",
+              "match": "contains"
+            },
+            {
+              "cmd": "notExpect",
+              "text": "●",
+              "id": "state:title",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "btnOpenIn"
+            },
+            {
+              "cmd": "expect",
+              "text": "Login",
+              "id": "projName"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "files.split",
+          "name": "Move a suite to its own file, and back",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wFolder"
+            },
+            {
+              "cmd": "expect",
+              "text": "Shop",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Orders ⇢"
+            },
+            {
+              "cmd": "tap",
+              "id": "more:Orders ⇢"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Move to its own file…"
+            },
+            {
+              "cmd": "expect",
+              "id": "askInput",
+              "value": "orders.bist"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:Add an order"
+            },
+            {
+              "cmd": "expect",
+              "text": "Valid – ready for the app",
+              "id": "anaSum"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Ctrl+S"
+            },
+            {
+              "cmd": "expect",
+              "text": "// the round button",
+              "id": "disk:app/orders.bist",
+              "match": "contains"
+            },
+            {
+              "cmd": "expect",
+              "text": "import 'orders.bist'",
+              "id": "disk:app/main.bist",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Orders ⇢"
+            },
+            {
+              "cmd": "tap",
+              "id": "more:Orders ⇢"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Merge into the file that uses it"
+            },
+            {
+              "cmd": "expect",
+              "text": "no longer part of main.bist",
+              "id": "askMsg",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "expect",
+              "text": "Valid – ready for the app",
+              "id": "anaSum"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Shop"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "// the round button"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "code",
+              "match": "contains",
+              "value": "import 'orders.bist'"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "files.split.bad",
+          "name": "Move to a file outside the folder, or one that exists",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wFolder"
+            },
+            {
+              "cmd": "expect",
+              "text": "Shop",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Sign out"
+            },
+            {
+              "cmd": "tap",
+              "id": "more:Sign out"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Move to its own file…"
+            },
+            {
+              "cmd": "input",
+              "value": "../out.bist",
+              "id": "askInput"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "expect",
+              "text": "inside the open folder",
+              "id": "askMsg",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "tap",
+              "id": "more:Sign out"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Move to its own file…"
+            },
+            {
+              "cmd": "input",
+              "value": "shared.bist",
+              "id": "askInput"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "expect",
+              "text": "shared.bist",
+              "id": "askMsg",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "expect",
+              "text": "Valid – ready for the app",
+              "id": "anaSum"
+            },
+            {
+              "cmd": "notExpect",
+              "text": "●",
+              "id": "state:title",
+              "match": "contains"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "files.view",
+          "name": "Folder view",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wFolder"
+            },
+            {
+              "cmd": "expect",
+              "text": "Shop",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "vFolder"
+            },
+            {
+              "cmd": "expect",
+              "id": "vFolder",
+              "selected": true
+            },
+            {
+              "cmd": "expect",
+              "id": "row:shared.bist"
+            },
+            {
+              "cmd": "expect",
+              "text": "2 tests",
+              "id": "row:login.bist",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "fold:login"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "row:login.bist"
+            },
+            {
+              "cmd": "tap",
+              "id": "fold:login"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:login.bist"
+            },
+            {
+              "cmd": "expect",
+              "text": "Shop",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "btnOpenIn"
+            },
+            {
+              "cmd": "expect",
+              "text": "Login",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:shared.bist"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "signIn(user)"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:main.bist"
+            },
+            {
+              "cmd": "expect",
+              "text": "Shop",
+              "id": "projName"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "files.new",
+          "name": "New file and new folder",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wFolder"
+            },
+            {
+              "cmd": "expect",
+              "text": "Shop",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "vFolder"
+            },
+            {
+              "cmd": "tap",
+              "id": "more:login"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:New script file…"
+            },
+            {
+              "cmd": "expect",
+              "id": "askInput",
+              "value": "login/new_script.bist"
+            },
+            {
+              "cmd": "input",
+              "value": "login/otp",
+              "id": "askInput"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:otp.bist"
+            },
+            {
+              "cmd": "expect",
+              "text": "0 errors",
+              "id": "anaSum",
+              "match": "contains"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "disk:app/login/otp.bist"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Ctrl+S"
+            },
+            {
+              "cmd": "expect",
+              "text": "id: 'otp'",
+              "id": "disk:app/login/otp.bist",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "more:app"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:New folder…"
+            },
+            {
+              "cmd": "input",
+              "value": "pay",
+              "id": "askInput"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:pay"
+            },
+            {
+              "cmd": "tap",
+              "id": "more:app"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:New script file…"
+            },
+            {
+              "cmd": "input",
+              "value": "main.bist",
+              "id": "askInput"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "expect",
+              "text": "already exists",
+              "id": "askMsg",
+              "match": "contains"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "files.new.bad",
+          "name": "Bad names are refused",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wFolder"
+            },
+            {
+              "cmd": "expect",
+              "text": "Shop",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "vFolder"
+            },
+            {
+              "cmd": "tap",
+              "id": "more:app"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:New script file…"
+            },
+            {
+              "cmd": "input",
+              "value": "../x.bist",
+              "id": "askInput"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "expect",
+              "text": "inside the open folder",
+              "id": "askMsg",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "tap",
+              "id": "more:app"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:New script file…"
+            },
+            {
+              "cmd": "input",
+              "value": "đơn hàng.bist",
+              "id": "askInput"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "expect",
+              "text": "can't be the id",
+              "id": "askMsg",
+              "match": "contains"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "files.rename",
+          "name": "Rename a file: the imports follow",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wFolder"
+            },
+            {
+              "cmd": "expect",
+              "text": "Shop",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "vFolder"
+            },
+            {
+              "cmd": "tap",
+              "id": "more:shared.bist"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Rename / move…"
+            },
+            {
+              "cmd": "input",
+              "value": "lib/steps.bist",
+              "id": "askInput"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "expect",
+              "text": "login/login.bist, main.bist",
+              "id": "askMsg",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:steps.bist"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Ctrl+S"
+            },
+            {
+              "cmd": "expect",
+              "text": "signIn(user)",
+              "id": "disk:app/lib/steps.bist",
+              "match": "contains"
+            },
+            {
+              "cmd": "expect",
+              "text": "import 'lib/steps.bist'",
+              "id": "disk:app/main.bist",
+              "match": "contains"
+            },
+            {
+              "cmd": "expect",
+              "text": "import '../lib/steps.bist'",
+              "id": "disk:app/login/login.bist",
+              "match": "contains"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "disk:app/shared.bist"
+            },
+            {
+              "cmd": "tap",
+              "id": "vTests"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:Right password"
+            },
+            {
+              "cmd": "expect",
+              "text": "Valid – ready for the app",
+              "id": "anaSum"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "files.rename.folder",
+          "name": "Rename a folder",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wFolder"
+            },
+            {
+              "cmd": "expect",
+              "text": "Shop",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "vFolder"
+            },
+            {
+              "cmd": "tap",
+              "id": "more:login"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Rename / move…"
+            },
+            {
+              "cmd": "input",
+              "value": "auth",
+              "id": "askInput"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Ctrl+S"
+            },
+            {
+              "cmd": "expect",
+              "text": "import '../shared.bist'",
+              "id": "disk:app/auth/login.bist",
+              "match": "contains"
+            },
+            {
+              "cmd": "expect",
+              "text": "import 'auth/login.bist'",
+              "id": "disk:app/main.bist",
+              "match": "contains"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "disk:app/login/login.bist"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "files.delete",
+          "name": "Delete a file: says who uses it; Restore",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wFolder"
+            },
+            {
+              "cmd": "expect",
+              "text": "Shop",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "vFolder"
+            },
+            {
+              "cmd": "tap",
+              "id": "more:shared.bist"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Delete"
+            },
+            {
+              "cmd": "expect",
+              "text": "main.bist",
+              "id": "askMsg",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "expect",
+              "id": "disk:app/shared.bist"
+            },
+            {
+              "cmd": "expect",
+              "text": "error",
+              "id": "anaSum",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Ctrl+S"
+            },
+            {
+              "cmd": "expect",
+              "text": "errors that stop it from being read",
+              "id": "askMsg",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "expect",
+              "id": "disk:app/shared.bist"
+            },
+            {
+              "cmd": "tap",
+              "id": "more:shared.bist"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Restore"
+            },
+            {
+              "cmd": "expect",
+              "text": "Valid – ready for the app",
+              "id": "anaSum"
+            },
+            {
+              "cmd": "notExpect",
+              "text": "●",
+              "id": "state:title",
+              "match": "contains"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "files.delete.unused",
+          "name": "Delete a file no other uses",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wFolder"
+            },
+            {
+              "cmd": "expect",
+              "text": "Shop",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "vFolder"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:login.bist"
+            },
+            {
+              "cmd": "tap",
+              "id": "btnOpenIn"
+            },
+            {
+              "cmd": "expect",
+              "text": "Login",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "more:main.bist"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Delete"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "expect",
+              "id": "disk:app/main.bist"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Ctrl+S"
+            },
+            {
+              "cmd": "expect",
+              "text": "deleted main.bist",
+              "id": "toast",
+              "match": "contains"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "disk:app/main.bist"
+            },
+            {
+              "cmd": "expect",
+              "id": "disk:app/login/login.bist"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "files.undo",
+          "name": "Undo of a rename and of a delete",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wFolder"
+            },
+            {
+              "cmd": "expect",
+              "text": "Shop",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "vFolder"
+            },
+            {
+              "cmd": "tap",
+              "id": "more:shared.bist"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Rename / move…"
+            },
+            {
+              "cmd": "input",
+              "value": "steps.bist",
+              "id": "askInput"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:steps.bist"
+            },
+            {
+              "cmd": "tap",
+              "id": "btnUndo"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:shared.bist"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "row:steps.bist"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Ctrl+S"
+            },
+            {
+              "cmd": "expect",
+              "id": "disk:app/shared.bist"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "disk:app/steps.bist"
+            },
+            {
+              "cmd": "expect",
+              "text": "Valid – ready for the app",
+              "id": "anaSum"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "files.conflict",
+          "name": "A new file another program made meanwhile is not overwritten silently",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wFolder"
+            },
+            {
+              "cmd": "expect",
+              "text": "Shop",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "vFolder"
+            },
+            {
+              "cmd": "tap",
+              "id": "more:app"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:New script file…"
+            },
+            {
+              "cmd": "input",
+              "value": "extra.bist",
+              "id": "askInput"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "input",
+              "value": "app/extra.bist=theirs",
+              "id": "other-program"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Ctrl+S"
+            },
+            {
+              "cmd": "expect",
+              "text": "made by another program",
+              "id": "askMsg",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "askCancel"
+            },
+            {
+              "cmd": "expect",
+              "text": "theirs",
+              "id": "disk:app/extra.bist"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "files.conflict.changed",
+          "name": "A file another program changed is not overwritten silently",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wFolder"
+            },
+            {
+              "cmd": "expect",
+              "text": "Shop",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Sign out"
+            },
+            {
+              "cmd": "input",
+              "value": "test('Sign out', id: 'out', steps: [tap('Bye')])",
+              "id": "code"
+            },
+            {
+              "cmd": "input",
+              "value": "app/main.bist=theirs",
+              "id": "other-program"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Ctrl+S"
+            },
+            {
+              "cmd": "expect",
+              "text": "changed by another program",
+              "id": "askMsg",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "askCancel"
+            },
+            {
+              "cmd": "expect",
+              "text": "theirs",
+              "id": "disk:app/main.bist"
+            },
+            {
+              "cmd": "expect",
+              "text": "●",
+              "id": "state:title",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Ctrl+S"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "expect",
+              "text": "tap('Bye')",
+              "id": "disk:app/main.bist",
+              "match": "contains"
+            },
+            {
+              "cmd": "notExpect",
+              "text": "●",
+              "id": "state:title",
+              "match": "contains"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "files.error",
+          "name": "Another file with a mistake in the open one: not left",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wFolder"
+            },
+            {
+              "cmd": "expect",
+              "text": "Shop",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Sign out"
+            },
+            {
+              "cmd": "input",
+              "value": "test('Sign out', id: 'out', steps: [tapp('Bye')])",
+              "id": "code"
+            },
+            {
+              "cmd": "tap",
+              "id": "vFolder"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:login.bist"
+            },
+            {
+              "cmd": "expect",
+              "text": "has errors",
+              "id": "askMsg",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "askCancel"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "tapp('Bye')"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:shared.bist"
+            },
+            {
+              "cmd": "expect",
+              "text": "Fix the code first",
+              "id": "toast",
+              "match": "contains"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "tapp('Bye')"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "suite",
+      "id": "search",
+      "name": "Search",
+      "locale": "en",
+      "units": [
+        {
+          "type": "case",
+          "id": "search.find",
+          "name": "Find in every file, go to a result",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wFolder"
+            },
+            {
+              "cmd": "expect",
+              "text": "Shop",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "vSearch"
+            },
+            {
+              "cmd": "input",
+              "value": "signIn",
+              "id": "sInput"
+            },
+            {
+              "cmd": "expect",
+              "text": "4 results in 3 files",
+              "id": "sCount"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:login/login.bist"
+            },
+            {
+              "cmd": "tap",
+              "id": "hit:shared.bist:2"
+            },
+            {
+              "cmd": "expect",
+              "text": "signIn",
+              "id": "state:selection"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "signIn(user) => ["
+            },
+            {
+              "cmd": "expect",
+              "id": "hit:shared.bist:2",
+              "selected": true
+            },
+            {
+              "cmd": "tap",
+              "id": "hit:main.bist:8"
+            },
+            {
+              "cmd": "expect",
+              "text": "Open orders",
+              "id": "nodeName",
+              "match": "contains"
+            },
+            {
+              "cmd": "expect",
+              "text": "signIn",
+              "id": "state:selection"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "search.next",
+          "name": "Enter: the next result",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wFolder"
+            },
+            {
+              "cmd": "expect",
+              "text": "Shop",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "vSearch"
+            },
+            {
+              "cmd": "input",
+              "value": "signIn",
+              "id": "sInput"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Enter"
+            },
+            {
+              "cmd": "expect",
+              "id": "hit:login.bist:4",
+              "selected": true
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Enter"
+            },
+            {
+              "cmd": "expect",
+              "id": "hit:login.bist:5",
+              "selected": true
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Shift+Enter"
+            },
+            {
+              "cmd": "expect",
+              "id": "hit:login.bist:4",
+              "selected": true
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "signIn('alice')"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "search.options",
+          "name": "Case, words, regex",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "vSearch"
+            },
+            {
+              "cmd": "input",
+              "value": "SAVE",
+              "id": "sInput"
+            },
+            {
+              "cmd": "expect",
+              "text": "2 results",
+              "id": "sCount"
+            },
+            {
+              "cmd": "tap",
+              "id": "sCase"
+            },
+            {
+              "cmd": "expect",
+              "text": "No results",
+              "id": "sCount"
+            },
+            {
+              "cmd": "tap",
+              "id": "sCase"
+            },
+            {
+              "cmd": "tap",
+              "id": "sWord"
+            },
+            {
+              "cmd": "expect",
+              "text": "1 result",
+              "id": "sCount"
+            },
+            {
+              "cmd": "tap",
+              "id": "sWord"
+            },
+            {
+              "cmd": "tap",
+              "id": "sRegex"
+            },
+            {
+              "cmd": "input",
+              "value": "(",
+              "id": "sInput"
+            },
+            {
+              "cmd": "expect",
+              "text": "Wrong regex",
+              "id": "sCount",
+              "match": "contains"
+            },
+            {
+              "cmd": "expect",
+              "id": "sAll",
+              "enabled": false
+            },
+            {
+              "cmd": "input",
+              "value": "one\\.\\d",
+              "id": "sInput"
+            },
+            {
+              "cmd": "expect",
+              "text": "3 results",
+              "id": "sCount"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "search.replace",
+          "name": "Replace one, then all in three files; Undo",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wFolder"
+            },
+            {
+              "cmd": "expect",
+              "text": "Shop",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "vSearch"
+            },
+            {
+              "cmd": "input",
+              "value": "signIn",
+              "id": "sInput"
+            },
+            {
+              "cmd": "input",
+              "value": "logIn",
+              "id": "sReplace"
+            },
+            {
+              "cmd": "expect",
+              "text": "signInlogIn",
+              "id": "hit:main.bist:8",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Ctrl+Alt+Enter"
+            },
+            {
+              "cmd": "expect",
+              "text": "4 results in 3 files",
+              "id": "askMsg",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "expect",
+              "text": "No results",
+              "id": "sCount"
+            },
+            {
+              "cmd": "expect",
+              "text": "Valid – ready for the app",
+              "id": "anaSum"
+            },
+            {
+              "cmd": "expect",
+              "text": "signIn(user)",
+              "id": "disk:app/shared.bist",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "btnUndo"
+            },
+            {
+              "cmd": "expect",
+              "text": "4 results in 3 files",
+              "id": "sCount"
+            },
+            {
+              "cmd": "notExpect",
+              "text": "●",
+              "id": "state:title",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "btnRedo"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Ctrl+S"
+            },
+            {
+              "cmd": "expect",
+              "text": "logIn(user)",
+              "id": "disk:app/shared.bist",
+              "match": "contains"
+            },
+            {
+              "cmd": "expect",
+              "text": "logIn('bob')",
+              "id": "disk:app/login/login.bist",
+              "match": "contains"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "search.broken",
+          "name": "A replacement that breaks a file is announced",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wFolder"
+            },
+            {
+              "cmd": "expect",
+              "text": "Shop",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "vSearch"
+            },
+            {
+              "cmd": "input",
+              "value": "signIn",
+              "id": "sInput"
+            },
+            {
+              "cmd": "input",
+              "value": "logIn",
+              "id": "sReplace"
+            },
+            {
+              "cmd": "tap",
+              "id": "replace:shared.bist:2"
+            },
+            {
+              "cmd": "expect",
+              "text": "can't be read",
+              "id": "askMsg",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "askCancel"
+            },
+            {
+              "cmd": "expect",
+              "text": "4 results in 3 files",
+              "id": "sCount"
+            },
+            {
+              "cmd": "notExpect",
+              "text": "●",
+              "id": "state:title",
+              "match": "contains"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "search.drop",
+          "name": "Take a result out",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "vSearch"
+            },
+            {
+              "cmd": "input",
+              "value": "tap",
+              "id": "sInput"
+            },
+            {
+              "cmd": "input",
+              "value": "tapLong",
+              "id": "sReplace"
+            },
+            {
+              "cmd": "expect",
+              "text": "3 results",
+              "id": "sCount"
+            },
+            {
+              "cmd": "tap",
+              "id": "drop:one.bist:5"
+            },
+            {
+              "cmd": "expect",
+              "text": "2 results",
+              "id": "sCount"
+            },
+            {
+              "cmd": "tap",
+              "id": "sAll"
+            },
+            {
+              "cmd": "expect",
+              "text": "Replaced 2 results",
+              "id": "toast",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "vTests"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:One"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "tap('Save')"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "tapLong('Cancel')"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "tapLong('Close')"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "search.groups",
+          "name": "Regex groups in the new text",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "vSearch"
+            },
+            {
+              "cmd": "input",
+              "value": "tap\\('(\\w+)'\\)",
+              "id": "sInput"
+            },
+            {
+              "cmd": "tap",
+              "id": "sRegex"
+            },
+            {
+              "cmd": "input",
+              "value": "tap('$1 now')",
+              "id": "sReplace"
+            },
+            {
+              "cmd": "tap",
+              "id": "sAll"
+            },
+            {
+              "cmd": "tap",
+              "id": "vTests"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:One"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "tap('Cancel now')"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "tap('Save now'), // keep me"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "search.key",
+          "name": "Ctrl+Shift+F takes the selected words",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "more:Third"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Rename"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Ctrl+Shift+F"
+            },
+            {
+              "cmd": "expect",
+              "id": "sInput",
+              "value": "Third"
+            },
+            {
+              "cmd": "expect",
+              "text": "1 result",
+              "id": "sCount"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "search.fresh",
+          "name": "Text typed a moment ago is found",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Third"
+            },
+            {
+              "cmd": "input",
+              "value": "test('Third', id: 'one.3', steps: [tap('Brand new')])",
+              "id": "code"
+            },
+            {
+              "cmd": "tap",
+              "id": "vSearch"
+            },
+            {
+              "cmd": "input",
+              "value": "Brand new",
+              "id": "sInput"
+            },
+            {
+              "cmd": "expect",
+              "text": "1 result",
+              "id": "sCount"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "suite",
+      "id": "save",
+      "name": "Save and export",
+      "locale": "en",
+      "units": [
+        {
+          "type": "case",
+          "id": "save.save",
+          "name": "Save writes the file as it was, with the change",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Third"
+            },
+            {
+              "cmd": "input",
+              "value": "test('Third', id: 'one.3', steps: [tap('Done')])",
+              "id": "code"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Ctrl+S"
+            },
+            {
+              "cmd": "expect",
+              "text": "Saved one.bist",
+              "id": "toast",
+              "match": "contains"
+            },
+            {
+              "cmd": "notExpect",
+              "text": "●",
+              "id": "state:title",
+              "match": "contains"
+            },
+            {
+              "cmd": "expect",
+              "text": "// One file\nmain()",
+              "id": "disk:one.bist",
+              "match": "contains"
+            },
+            {
+              "cmd": "expect",
+              "text": "tap('Save'), // keep me\n      expect('Saved'),",
+              "id": "disk:one.bist",
+              "match": "contains"
+            },
+            {
+              "cmd": "expect",
+              "text": "tap('Done')",
+              "id": "disk:one.bist",
+              "match": "contains"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "save.conflict",
+          "name": "A file another program changed is not overwritten silently",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Third"
+            },
+            {
+              "cmd": "input",
+              "value": "test('Third', id: 'one.3', steps: [tap('Done')])",
+              "id": "code"
+            },
+            {
+              "cmd": "input",
+              "value": "one.bist=theirs",
+              "id": "other-program"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Ctrl+S"
+            },
+            {
+              "cmd": "expect",
+              "text": "changed by another program",
+              "id": "askMsg",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "askCancel"
+            },
+            {
+              "cmd": "expect",
+              "text": "theirs",
+              "id": "disk:one.bist"
+            },
+            {
+              "cmd": "expect",
+              "text": "●",
+              "id": "state:title",
+              "match": "contains"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "save.crlf",
+          "name": "Windows line endings stay",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "pickFile",
+              "url": "https://disk/windows.bist"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:A"
+            },
+            {
+              "cmd": "input",
+              "value": "test('A', id: 'w.1', steps: [tap('B')])",
+              "id": "code"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Ctrl+S"
+            },
+            {
+              "cmd": "expect",
+              "text": "tap('B')]),␍\n]);␍",
+              "id": "disk:windows.bist",
+              "match": "contains"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "save.new",
+          "name": "Save of a new project asks where; Cancel keeps it unsaved",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wNew"
+            },
+            {
+              "cmd": "input",
+              "value": "Shop 2",
+              "id": "askInput"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "pickFile",
+              "url": "https://cancel/"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Ctrl+S"
+            },
+            {
+              "cmd": "expect",
+              "text": "●",
+              "id": "state:title",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Ctrl+S"
+            },
+            {
+              "cmd": "expect",
+              "text": "Saved shop_2.bist",
+              "id": "toast",
+              "match": "contains"
+            },
+            {
+              "cmd": "expect",
+              "text": "'Shop 2'",
+              "id": "disk:saved/shop_2.bist",
+              "match": "contains"
+            },
+            {
+              "cmd": "notExpect",
+              "text": "●",
+              "id": "state:title",
+              "match": "contains"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "save.as",
+          "name": "Save as",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "pickFile",
+              "url": "https://disk/saved/copy.bist"
+            },
+            {
+              "cmd": "tap",
+              "id": "btnPlus"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Save as…"
+            },
+            {
+              "cmd": "expect",
+              "text": "// keep me",
+              "id": "disk:saved/copy.bist",
+              "match": "contains"
+            },
+            {
+              "cmd": "expect",
+              "text": "copy.bist",
+              "id": "state:title",
+              "match": "contains"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "save.json",
+          "name": "JSON for the app",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "btnJson"
+            },
+            {
+              "cmd": "expect",
+              "text": "\"schema\":5",
+              "id": "jsonText",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "jsonPretty"
+            },
+            {
+              "cmd": "expect",
+              "text": "\"schema\": 5",
+              "id": "jsonText",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "jsonCopy"
+            },
+            {
+              "cmd": "expect",
+              "text": "\"schema\": 5",
+              "id": "state:clipboard",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "jsonClose"
+            },
+            {
+              "cmd": "tap",
+              "id": "btnPlus"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Save JSON for the app…"
+            },
+            {
+              "cmd": "expect",
+              "text": "\"one.3\"",
+              "id": "disk:saved/one.json",
+              "match": "contains"
+            },
+            {
+              "cmd": "notExpect",
+              "text": "keep me",
+              "id": "disk:saved/one.json",
+              "match": "contains"
+            },
+            {
+              "cmd": "notExpect",
+              "text": "●",
+              "id": "state:title",
+              "match": "contains"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "save.publish",
+          "name": "Publish",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "btnPlus"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Publish…"
+            },
+            {
+              "cmd": "input",
+              "value": "QA team",
+              "id": "askInput"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "expect",
+              "text": "publish: 'QA team'",
+              "id": "disk:one.bist",
+              "match": "contains"
+            },
+            {
+              "cmd": "expect",
+              "text": "publishDate:",
+              "id": "disk:one.bist",
+              "match": "contains"
+            },
+            {
+              "cmd": "expect",
+              "text": "// keep me",
+              "id": "disk:one.bist",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:One"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "contains",
+              "value": "publish: 'QA team'"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "save.publish.folder",
+          "name": "Publish in a file opened from a folder",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wFolder"
+            },
+            {
+              "cmd": "expect",
+              "text": "Shop",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "btnPlus"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Publish…"
+            },
+            {
+              "cmd": "input",
+              "value": "QA team",
+              "id": "askInput"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "expect",
+              "text": "publish: 'QA team'",
+              "id": "disk:app/main.bist",
+              "match": "contains"
+            },
+            {
+              "cmd": "expect",
+              "text": "login.main()",
+              "id": "disk:app/main.bist",
+              "match": "contains"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "save.export",
+          "name": "Export a suite, import it again under new ids",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Login"
+            },
+            {
+              "cmd": "tap",
+              "id": "more:Login"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Export to a file…"
+            },
+            {
+              "cmd": "expect",
+              "text": "// keep me",
+              "id": "disk:saved/login.bist",
+              "match": "contains"
+            },
+            {
+              "cmd": "notExpect",
+              "text": "●",
+              "id": "state:title",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:One"
+            },
+            {
+              "cmd": "pickFile",
+              "url": "https://disk/saved/login.bist"
+            },
+            {
+              "cmd": "tap",
+              "id": "more:One"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Import from a file, inside…"
+            },
+            {
+              "cmd": "expect",
+              "text": "one.1 → one.1_2",
+              "id": "askMsg",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "expect",
+              "text": "Valid – ready for the app",
+              "id": "anaSum"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:First~2"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:One"
+            },
+            {
+              "cmd": "expect",
+              "id": "code",
+              "match": "regex",
+              "value": "// keep me[\\s\\S]*one\\.1_2[\\s\\S]*// keep me"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "save.export.functions",
+          "name": "Export writes out the functions of other files",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wFolder"
+            },
+            {
+              "cmd": "expect",
+              "text": "Shop",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Wrong password"
+            },
+            {
+              "cmd": "tap",
+              "id": "more:Wrong password"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Export to a file…"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "expect",
+              "text": "Sign in",
+              "id": "disk:saved/login.bad.bist",
+              "match": "contains"
+            },
+            {
+              "cmd": "notExpect",
+              "text": "import",
+              "id": "disk:saved/login.bad.bist",
+              "match": "contains"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "save.import",
+          "name": "Import a test next to another",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Third"
+            },
+            {
+              "cmd": "pickFile",
+              "url": "https://disk/piece.bist"
+            },
+            {
+              "cmd": "tap",
+              "id": "more:Third"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Import from a file, below…"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:Imported"
+            },
+            {
+              "cmd": "expect",
+              "text": "Valid – ready for the app",
+              "id": "anaSum"
+            },
+            {
+              "cmd": "tap",
+              "id": "btnUndo"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "row:Imported"
+            },
+            {
+              "cmd": "notExpect",
+              "text": "●",
+              "id": "state:title",
+              "match": "contains"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "save.import.bad",
+          "name": "Import of a file that cannot be read",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Third"
+            },
+            {
+              "cmd": "pickFile",
+              "url": "https://disk/broken.bist"
+            },
+            {
+              "cmd": "tap",
+              "id": "more:Third"
+            },
+            {
+              "cmd": "tap",
+              "id": "menu:Import from a file, below…"
+            },
+            {
+              "cmd": "expect",
+              "id": "askMsg"
+            },
+            {
+              "cmd": "tap",
+              "id": "askOk"
+            },
+            {
+              "cmd": "notExpect",
+              "text": "●",
+              "id": "state:title",
+              "match": "contains"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "suite",
+      "id": "look",
+      "name": "Panels",
+      "locale": "en",
+      "units": [
+        {
+          "type": "case",
+          "id": "look.theme",
+          "name": "Light and dark",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "btnTheme"
+            },
+            {
+              "cmd": "expect",
+              "text": "^(dark|light)$",
+              "id": "state:theme",
+              "match": "regex"
+            },
+            {
+              "cmd": "getText",
+              "name": "first",
+              "id": "state:theme"
+            },
+            {
+              "cmd": "tap",
+              "id": "btnTheme"
+            },
+            {
+              "cmd": "notExpect",
+              "text": "{{first}}",
+              "id": "state:theme"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "look.analysis",
+          "name": "Analysis: collapse and expand",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "expect",
+              "text": "No problems."
+            },
+            {
+              "cmd": "tap",
+              "id": "btnAna"
+            },
+            {
+              "cmd": "notExpect",
+              "text": "No problems."
+            },
+            {
+              "cmd": "expect",
+              "text": "Valid – ready for the app",
+              "id": "anaSum"
+            },
+            {
+              "cmd": "tap",
+              "id": "btnAna"
+            },
+            {
+              "cmd": "expect",
+              "text": "No problems."
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "look.problem",
+          "name": "A problem leads to its item",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "input",
+              "value": "main() => script('One', id: 'one', units: [test('A', id: 'a', steps: [expect('A')]), test('B', id: 'b', steps: [tap('B')])]);",
+              "id": "code"
+            },
+            {
+              "cmd": "expect",
+              "text": "0 errors · 2 warnings",
+              "id": "anaSum",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "problem:2"
+            },
+            {
+              "cmd": "expect",
+              "id": "row:B",
+              "selected": true
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "look.agent",
+          "name": "AI assistant: panel and settings (nothing is sent)",
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "btnAgent"
+            },
+            {
+              "cmd": "expect",
+              "id": "aiOk"
+            },
+            {
+              "cmd": "input",
+              "value": "my-model",
+              "id": "aiModel"
+            },
+            {
+              "cmd": "tap",
+              "id": "aiCancel"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "aiOk"
+            },
+            {
+              "cmd": "tap",
+              "id": "aiChip"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "aiModel",
+              "value": "my-model"
+            },
+            {
+              "cmd": "tap",
+              "id": "aiDlgX"
+            },
+            {
+              "cmd": "tap",
+              "id": "btnAgent"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "aiInput"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

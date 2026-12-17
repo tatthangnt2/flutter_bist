@@ -822,6 +822,28 @@ export function printJson(root) {
         throw new Error(`${root.name}:\n${e.join('\n')}`);
     console.log(JSON.stringify(json, null, 2));
 }
+/** Path [target] written in the file [from] (`../chung.bist` in `a/b.bist` → `chung.bist`) */
+export function bistResolve(from, target) {
+    const out = [];
+    for (const p of [...from.replace(/\\/g, '/').split('/').slice(0, -1), ...target.replace(/\\/g, '/').split('/')]) {
+        if (p === '' || p === '.')
+            continue;
+        if (p === '..' && out.length && out[out.length - 1] !== '..')
+            out.pop();
+        else
+            out.push(p);
+    }
+    return out.join('/');
+}
+/** What to write in an import of the file [from] to reach [target] */
+export function bistRelative(from, target) {
+    const a = from.split('/').slice(0, -1), b = target.split('/');
+    while (a.length && b.length > 1 && a[0] === b[0]) {
+        a.shift();
+        b.shift();
+    }
+    return [...a.map(() => '..'), ...b].join('/');
+}
 class BistSyntaxError extends Error {
     pos;
     end;
@@ -1136,9 +1158,26 @@ class BistParser {
     /** The file: helper functions and `main() => script(…);` (root = the body of main; null = a library of helpers) */
     program() {
         const helpers = new Map();
-        let root = null;
+        const imports = [];
+        let root = null, end = 0;
         while (this.peek().t !== 'eof') {
             const t = this.peek();
+            if (t.t === 'id' && t.v === 'import' && this.peek(1).t === 'str' && /\.bist$/i.test(this.peek(1).v)) {
+                if (root || helpers.size)
+                    this.fail('Imports go at the top of the file, before the functions', t);
+                this.next();
+                const im = { target: this.next().v, pos: t.pos, end: 0 };
+                if (this.peek().t === 'id' && this.peek().v === 'as') {
+                    this.next();
+                    im.asTok = this.want('id', 'a name after "as"');
+                    im.as = im.asTok.v;
+                    if (BIST_SIGNATURES[im.as] || BIST_ENUMS[im.as] || im.as === 'BistSetting' || DART_WORDS.has(im.as))
+                        this.fail(`"${im.as}" already means something – give the import another name`, im.asTok);
+                }
+                im.end = this.want(';', '";" at the end of the import (import \'x.bist\'; or import \'x.bist\' as x;)').end;
+                imports.push(im);
+                continue;
+            }
             if (t.t === 'id' && (t.v === 'import' || t.v === 'library' || t.v === 'part')) {
                 while (this.peek().t !== ';' && this.peek().t !== 'eof')
                     this.next();
@@ -1168,7 +1207,7 @@ class BistParser {
                 this.fail('Use `=> …;` – function bodies { } are not supported');
             this.want('=>', '"=>"');
             const body = this.expr();
-            const end = this.want(';', '";" at the end of the function').end;
+            end = this.want(';', '";" at the end of the function').end;
             const h = { name: name.v, params, body, pos: name.pos, end };
             if (h.name === 'main') {
                 if (root)
@@ -1183,7 +1222,10 @@ class BistParser {
                 helpers.set(h.name, h);
             }
         }
-        return { helpers, root };
+        for (const im of imports)
+            if (im.as && helpers.has(im.as))
+                this.fail(`"${im.as}" is also a function of this file – give the import another name`, im.asTok);
+        return { helpers, root, imports, end };
     }
     /** Exactly one expression (the code of one item in BIST Editor), an optional "," or ";" after it */
     single() {
@@ -1218,6 +1260,10 @@ const posOf = new WeakMap();
 const astOf = new WeakMap();
 /** Units / steps made inside a helper: the helper call in the script that made them */
 const viaOf = new WeakMap();
+/** A unit made by `loi.main()`: the script of that file and how it became a unit */
+const mainOf = new WeakMap();
+/** Name of the suite that holds the units of an imported script that also has pre / after units */
+const MAIN_UNITS = 'Tests';
 /** Stands for a helper parameter while matching a helper against steps (never in real text: control characters + a tag) */
 const MARK = '\u0001\u0002bist-param-';
 const isMarker = (v) => typeof v === 'string' && v.startsWith(MARK) && /^\d+$/.test(v.slice(MARK.length));
@@ -1248,14 +1294,112 @@ function closest(word, names) {
 class BistEval {
     helpers;
     lenient;
+    file;
     issues = [];
     via = null;
-    constructor(helpers, lenient = false) {
+    /** The imported scripts used with `loi.main()`, in order */
+    mains = [];
+    constructor(helpers, lenient = false, file) {
         this.helpers = helpers;
         this.lenient = lenient;
+        this.file = file;
     }
-    bad(message, n) { if (!this.lenient)
-        this.issues.push(issueAt(message, n.pos, n.end)); }
+    bad(message, n) {
+        if (this.lenient)
+            return;
+        const file = 'file' in n ? n.file : this.file;
+        this.issues.push({ ...issueAt(message, n.pos, n.end), ...(file ? { file } : {}) });
+    }
+    /** Runs [f] as code of the file where [h] is declared */
+    inside(h, f) {
+        const { helpers, file } = this;
+        if (h.scope) {
+            this.helpers = h.scope;
+            this.file = h.file;
+        }
+        try {
+            return f();
+        }
+        finally {
+            this.helpers = helpers;
+            this.file = file;
+        }
+    }
+    /** `loi.main()`: the script of the other file as a suite (pre / after units: a sequence, so that they still run once) */
+    mainUnit(h, n, depth) {
+        const name = n.name, at = { pos: n.pos, end: n.end, file: this.file };
+        if (n.args.length || n.named.length)
+            this.bad(`${name}() takes no arguments`, n);
+        if (this.mains.some((m) => m.file === h.file)) {
+            this.bad(`${h.file} is already part of this script – its tests can only be in it once (call one again with runTest('<id>'))`, n);
+            return undefined;
+        }
+        const via = this.via;
+        this.via = null;
+        const before = this.issues.length;
+        const s = this.inside(h, () => this.ev(h.body, {}, depth + 1));
+        this.via = via;
+        if (!s || typeof s !== 'object' || kindOf.get(s) !== 'script') {
+            if (s !== undefined || this.issues.length === before)
+                this.bad(`main() of ${h.file} must return script(…)`, n);
+            return undefined;
+        }
+        this.mains.push({ file: h.file, name, script: s, at });
+        const u = this.scriptUnit(s, h.file);
+        kindOf.set(u, 'unit');
+        posOf.set(u, posOf.get(s));
+        astOf.set(u, astOf.get(s));
+        viaOf.set(u, via ?? { name, ...at });
+        return u;
+    }
+    scriptUnit(s, file) {
+        const list = (k) => s[k] ?? [];
+        const pre = list('pre'), units = list('units'), after = list('after');
+        const own = ['writes', 'locale', 'tags', 'data'];
+        const o = {};
+        if (!pre.length && !after.length) {
+            // A script around one unit of the same name (a test / sequence moved to its own file): that unit
+            const u = units[0];
+            if (units.length === 1 && u.name === s.name && u.id === undefined && !mainOf.has(u) && !own.some((k) => s[k] !== undefined)) {
+                o.type = u.type;
+                if (s.id !== undefined)
+                    o.id = s.id;
+                for (const [k, v] of Object.entries(u))
+                    if (k !== 'type')
+                        o[k] = v;
+                mainOf.set(o, { file, script: s, shape: 'unit' });
+                return o;
+            }
+            o.type = 'suite';
+            for (const k of ['id', 'name', ...own])
+                if (s[k] !== undefined)
+                    o[k] = s[k];
+            o.units = units;
+            mainOf.set(o, { file, script: s, shape: 'suite' });
+            return o;
+        }
+        o.type = 'sequence';
+        for (const k of ['id', 'name', ...own])
+            if (s[k] !== undefined)
+                o[k] = s[k];
+        const steps = [];
+        for (const u of after) {
+            const p = posOf.get(u) ?? posOf.get(s);
+            if (u.type !== 'case' || u.manual || u.locale || u.data)
+                this.bad('An after unit of a script used with main() must be a plain test(…) – no suite, manual, locale or data', p);
+            else
+                steps.push(...[u.pre, u.steps, u.after].flatMap((x) => x ?? []));
+        }
+        if (steps.length)
+            o.after = steps;
+        const inner = { type: 'suite', name: MAIN_UNITS, units };
+        kindOf.set(inner, 'unit');
+        posOf.set(inner, posOf.get(s));
+        mainOf.set(inner, { file, script: s, shape: 'sequence' });
+        o.units = [...pre, inner];
+        mainOf.set(o, { file, script: s, shape: 'sequence' });
+        return o;
+    }
     ev(n, env, depth) {
         if (n.k === 'lit')
             return n.v;
@@ -1299,6 +1443,8 @@ class BistEval {
             return undefined;
         }
         const user = this.helpers.get(name);
+        if (user?.main)
+            return this.mainUnit(user, n, depth);
         if (user) {
             if (n.named.length)
                 this.bad(`${name}(…) takes no named arguments`, n.named[0]);
@@ -1308,9 +1454,9 @@ class BistEval {
             user.params.forEach((p, i) => (e[p] = n.args[i] ? this.ev(n.args[i], env, depth) : undefined));
             const outer = this.via === null;
             if (outer)
-                this.via = { name, pos: n.pos, end: n.end };
+                this.via = { name, pos: n.pos, end: n.end, file: this.file };
             try {
-                return this.ev(user.body, e, depth + 1);
+                return this.inside(user, () => this.ev(user.body, e, depth + 1));
             }
             finally {
                 if (outer)
@@ -1320,7 +1466,11 @@ class BistEval {
         const sig = BIST_SIGNATURES[name];
         if (!sig) {
             const near = closest(name, [...Object.keys(BIST_SIGNATURES), ...this.helpers.keys()]);
-            this.bad(`Unknown command "${name}"${near ? ` – did you mean ${near}?` : ''}`, { pos: n.pos, end: n.pos.off + name.length });
+            const lib = /^(\w+)\.main$/.exec(name), of = lib && [...this.helpers].find(([k]) => k.startsWith(`${lib[1]}.`))?.[1].file;
+            if (of)
+                this.bad(`${of} has no main() – it only holds functions (${lib[1]}.name(…))`, n);
+            else
+                this.bad(`Unknown command "${name}"${near ? ` – did you mean ${near}?` : ''}`, { pos: n.pos, end: n.pos.off + name.length });
             for (const a of n.args)
                 this.ev(a, env, depth);
             for (const a of n.named)
@@ -1429,7 +1579,7 @@ class BistEval {
         if (name === 'script' && o.units === undefined)
             this.bad('script needs units: [ … ]', n);
         kindOf.set(o, sig.kind);
-        posOf.set(o, { pos: n.pos, end: n.end });
+        posOf.set(o, { pos: n.pos, end: n.end, file: this.file });
         if (sig.kind === 'unit' || sig.kind === 'script')
             astOf.set(o, n);
         if (this.via)
@@ -1467,27 +1617,165 @@ function syntaxIssue(e) {
         return issueAt(e.message, e.pos, e.end);
     throw e;
 }
-/** Reads a .bist file (Dart subset) into the script JSON – no code is run. */
-export function parseBist(src) {
-    let prog;
-    try {
-        prog = new BistParser(lexBist(src)).program();
+/** Reads [src] and every file it imports; each file only sees its own functions and those it imports itself */
+function loadBist(src, o) {
+    const issues = [], files = new Map(), at = new Map();
+    const top = bistResolve('', o.file ?? '');
+    const broken = new Set();
+    const load = (text, path, file, chain, entry) => {
+        const report = (i) => issues.push(file ? { ...i, file } : i);
+        let prog;
+        try {
+            prog = new BistParser(lexBist(text)).program();
+        }
+        catch (e) {
+            report(syntaxIssue(e));
+            return null;
+        }
+        const me = { text, helpers: prog.helpers, scope: new Map(), imports: [], root: prog.root, file, end: prog.end };
+        const plain = new Map();
+        const prefixes = new Map();
+        for (const im of prog.imports) {
+            const bad = (m) => report(issueAt(m, im.pos, im.end));
+            const target = bistResolve(path, im.target);
+            const here = entry ?? { line: im.pos.line, col: im.pos.col, from: im.pos.off, to: im.end };
+            if (im.as && prefixes.has(im.as) && prefixes.get(im.as) !== target) {
+                bad(`"as ${im.as}" is used for two files: ${prefixes.get(im.as)} and ${target}`);
+                continue;
+            }
+            if (im.as)
+                prefixes.set(im.as, target);
+            me.imports.push({ file: target, ...(im.as ? { as: im.as } : {}), from: im.pos.off, to: im.end });
+            if (chain.includes(target)) {
+                bad(`Files import each other in a circle: ${[...chain.slice(chain.indexOf(target)), target].join(' → ')} – move what they share to a third file`);
+                continue;
+            }
+            let other = files.get(target);
+            if (!other && !broken.has(target)) {
+                const t = o.read?.(target);
+                if (t == null) {
+                    bad(o.read ? `File not found: ${target}` : `${im.target} can't be read here – open the folder that holds the files`);
+                    continue;
+                }
+                at.set(target, here);
+                const l = load(t, target, target, [...chain, target], here);
+                if (l)
+                    files.set(target, (other = l));
+                else
+                    broken.add(target);
+            }
+            if (!other)
+                continue;
+            for (const h of other.helpers.values()) {
+                if (im.as) {
+                    me.scope.set(`${im.as}.${h.name}`, { ...h, name: `${im.as}.${h.name}`, decl: h.name });
+                    continue;
+                }
+                const was = plain.get(h.name);
+                if (was && was.file !== h.file) {
+                    bad(`${h.name} is declared in both ${was.file} and ${h.file} – import one of them with a name: import '${im.target}' as x;`);
+                    continue;
+                }
+                plain.set(h.name, h);
+            }
+            if (im.as && other.root)
+                me.scope.set(`${im.as}.main`, { name: `${im.as}.main`, decl: 'main', params: [], body: other.root, pos: other.root.pos, end: other.root.end, file: target, scope: other.scope, main: true });
+        }
+        // The file's own functions win over imported ones (as in Dart)
+        for (const [k, h] of plain)
+            if (!prog.helpers.has(k))
+                me.scope.set(k, h);
+        for (const h of prog.helpers.values()) {
+            if (file)
+                h.file = file;
+            h.scope = me.scope;
+            me.scope.set(h.name, h);
+        }
+        return me;
+    };
+    const main = load(src, top, undefined, [top], undefined);
+    return { main, files, issues, at };
+}
+/** Settings of the imported scripts join those of the script: the same id must be the same setting */
+const childSettings = new WeakMap();
+function mergeSettings(root, ev, warnings) {
+    const own = root.settings ?? [], all = [...own], added = [];
+    const from = new Map(own.map((s) => [s.id, 'this script']));
+    for (const m of ev.mains) {
+        const apps = m.script.appIds;
+        if (apps && Object.keys(apps).length) {
+            const missing = Object.keys(root.appIds ?? {}).filter((k) => !(k in apps));
+            if (!root.appIds)
+                ev.bad(`${m.file} is only for ${Object.keys(apps).join(', ')} – give this script appIds too`, m.at);
+            else if (missing.length)
+                ev.bad(`${m.file} is not for ${missing.join(', ')}, which is in the appIds of this script`, m.at);
+        }
+        for (const s of m.script.settings ?? []) {
+            const was = all.find((x) => x.id === s.id);
+            if (!was) {
+                all.push(s);
+                added.push(s);
+                from.set(s.id, m.file);
+                continue;
+            }
+            if (!jsonEquals(was, s))
+                ev.bad(`Setting "${s.id}" of ${m.file} differs from the one of ${from.get(s.id)} – same id, so it must be the same setting`, m.at);
+        }
     }
-    catch (e) {
-        return { json: null, issues: [syntaxIssue(e)], helpers: [] };
-    }
-    const helpers = [...prog.helpers.values()];
-    // No main(): a library of helpers (for import later) – checked, nothing to export
-    if (!prog.root)
-        return { json: null, issues: [], helpers, library: true };
-    const ev = new BistEval(prog.helpers);
-    const out = ev.ev(prog.root, {}, 0);
+    if (!added.length)
+        return;
+    childSettings.set(root, added);
+    // A setting wins over data of the same name everywhere: in another file that can be a surprise
+    const ids = new Set(added.map((s) => s.id));
+    const look = (u, file) => {
+        const m = mainOf.get(u), here = m ? m.file : file;
+        for (const k of Object.keys(u.data ?? {})) {
+            if (!ids.has(k) || from.get(k) === here)
+                continue;
+            const p = posOf.get(u);
+            if (p)
+                warnings.push({ ...issueAt(`data "${k}" is never used: the setting "${k}" of ${from.get(k)} wins over it`, p.pos, p.end), ...(p.file ? { file: p.file } : {}) });
+        }
+        for (const c of [u.pre, u.units, u.after].flatMap((x) => (Array.isArray(x) ? x : [])))
+            if (c.type)
+                look(c, here);
+    };
+    look(root, '');
+    // Keep the order of the fields (settings before pre, units…)
+    const rest = Object.entries(root).filter(([k]) => ['pre', 'after', 'units'].includes(k));
+    for (const [k] of rest)
+        delete root[k];
+    root.settings = all;
+    for (const [k, v] of rest)
+        root[k] = v;
+}
+const sourceOf = (l, file) => ({ file, text: l.text, helpers: [...l.scope.values()], imports: l.imports, library: !l.root });
+/** Reads a .bist file (Dart subset) and the files it imports into the script JSON – no code is run. */
+export function parseBist(src, options = {}) {
+    const { main, files: loaded, issues, at } = loadBist(src, options);
+    const files = new Map([...loaded].map(([k, l]) => [k, sourceOf(l, k)]));
+    // A problem in a helper is found by each call of it: said once
+    const once = (list) => { const seen = new Set(); return list.filter((i) => { const k = `${i.file ?? ''}:${i.from}:${i.message}`; return !seen.has(k) && !!seen.add(k); }); };
+    const entry = (list) => once(list).map((i) => (i.file && at.get(i.file) ? { ...i, at: at.get(i.file) } : i));
+    if (!main)
+        return { json: null, issues: entry(issues), helpers: [], files };
+    const helpers = [...main.scope.values()];
+    // No main(): a library of helpers – checked, nothing to export
+    if (!main.root)
+        return { json: null, issues: entry(issues), helpers, files, library: true };
+    // A missing import makes every call of it unknown: only say what is wrong with the import
+    if (issues.length)
+        return { json: null, issues: entry(issues), helpers, files };
+    const ev = new BistEval(main.scope);
+    const out = ev.ev(main.root, {}, 0);
     if (!out || typeof out !== 'object' || kindOf.get(out) !== 'script') {
         if (out !== undefined || !ev.issues.length)
-            ev.bad('main() must return script(…)', prog.root);
-        return { json: null, issues: ev.issues, helpers };
+            ev.bad('main() must return script(…)', main.root);
+        return { json: null, issues: entry(ev.issues), helpers, files };
     }
-    return { json: out, issues: ev.issues, helpers };
+    const warnings = [];
+    mergeSettings(out, ev, warnings);
+    return { json: out, issues: entry(ev.issues), helpers, files, ...(warnings.length ? { warnings: entry(warnings) } : {}) };
 }
 /** Reads the code of one test(…) / suite(…) / sequence(…) (BIST Editor: the code of the selected item) with the file's [helpers] */
 export function parseBistUnit(src, helpers = []) {
@@ -1508,47 +1796,221 @@ export function parseBistUnit(src, helpers = []) {
     return { json: ev.issues.length ? null : out, issues: ev.issues };
 }
 const lineIndent = (src, off) => { const s = src.lastIndexOf('\n', off - 1) + 1; return /^[ \t]*/.exec(src.slice(s, off))[0]; };
-let placeCache = { src: '', json: null };
-export function bistUnitAt(src, path) {
-    if (placeCache.src !== src || !placeCache.json) {
-        const r = parseBist(src);
-        placeCache = { src, json: r.issues.length ? null : r.json };
-    }
-    let o = placeCache.json;
+let placeCache = { src: '', r: null };
+/** [parseBist], read once while the text and the files it imports stay the same (do not change the result) */
+export function bistParsed(src, options = {}) {
+    const c = placeCache;
+    const fresh = c.r && c.src === src && c.file === options.file && !c.r.issues.length && [...(c.r.files ?? [])].every(([k, f]) => options.read?.(k) === f.text);
+    if (!fresh)
+        placeCache = { src, file: options.file, r: parseBist(src, options) };
+    return placeCache.r;
+}
+/** The imported file a parsed unit is written in (`loi.main()`: that file); undefined = the text itself */
+/** The file a unit is the whole script of (`bai.main()`), else undefined */
+export const bistUnitMain = (o) => mainOf.get(o)?.file;
+export const bistFileOf = (o) => mainOf.get(o)?.file ?? posOf.get(o)?.file;
+export function bistUnitAt(src, path, options = {}) {
+    const r = bistParsed(src, options);
+    let o = r.issues.length ? null : r.json;
     for (const [k, i] of path)
         o = o && Array.isArray(o[k]) ? o[k][i] : undefined;
     if (!o || typeof o !== 'object')
         return null;
-    const p = posOf.get(o), v = viaOf.get(o);
+    const textOf = (f) => (f ? r.files?.get(f)?.text ?? '' : src);
+    const p = posOf.get(o), v = viaOf.get(o), m = mainOf.get(o);
     if (!p)
         return null;
-    return { from: p.pos.off, to: p.end, ind: lineIndent(src, p.pos.off), via: v ? { name: v.name, from: v.pos.off, to: v.end, ind: lineIndent(src, v.pos.off) } : null };
+    const via = v ? { name: v.name, from: v.pos.off, to: v.end, ind: lineIndent(textOf(v.file), v.pos.off), ...(v.file ? { file: v.file } : {}) } : null;
+    if (m)
+        return { file: m.file, from: 0, to: textOf(m.file).length, ind: '', via, main: true };
+    return { ...(p.file ? { file: p.file } : {}), from: p.pos.off, to: p.end, ind: lineIndent(textOf(p.file), p.pos.off), via };
+}
+/** [src0]: the list in the text, [olds]: the units it makes – the item of the list that makes olds[j] and nothing else */
+function itemOf(src0, olds, j) {
+    const v = viaOf.get(olds[j]), p = v ?? posOf.get(olds[j]);
+    if (!p || (v && olds.filter((x) => viaOf.get(x)?.pos.off === v.pos.off && viaOf.get(x)?.file === v.file).length > 1))
+        return undefined;
+    return src0.items.find((it) => it.k === 'call' && it.pos.off === p.pos.off);
+}
+/** [text] from [from] to [to] with the [edits] (places of the whole text) made */
+function editText(text, edits, from = 0, to = text.length) {
+    let out = text.slice(from, to);
+    for (const e of [...edits].sort((a, b) => b.from - a.from))
+        out = out.slice(0, e.from - from) + e.text + out.slice(e.to - from);
+    return out;
+}
+/** What to change in the text of [old] so that it is [now]: only other ids and names, written as plain text. null: more than that */
+function nameEdits(old, now) {
+    const ast = astOf.get(old), out = [];
+    if (!ast || viaOf.has(old) || mainOf.has(old))
+        return null;
+    for (const [k, a] of [['name', ast.args?.[0]], ['id', ast.named?.find((x) => x.name === 'id')?.value]]) {
+        if (old[k] === now[k])
+            continue;
+        if (typeof now[k] !== 'string' || (a?.k !== 'lit' || typeof a.v !== 'string'))
+            return null;
+        out.push({ from: a.pos.off, to: a.end, text: dartString(now[k]) });
+    }
+    for (const k of new Set([...Object.keys(old), ...Object.keys(now)])) {
+        if (k === 'name' || k === 'id' || jsonEquals(old[k], now[k]))
+            continue;
+        const a = old[k], b = now[k];
+        if (!['pre', 'units', 'after'].includes(k) || !Array.isArray(a) || !Array.isArray(b) || a.length !== b.length)
+            return null;
+        for (let i = 0; i < a.length; i++) {
+            if (jsonEquals(a[i], b[i]))
+                continue;
+            const e = nameEdits(a[i], b[i]);
+            if (!e)
+                return null;
+            out.push(...e);
+        }
+    }
+    return out;
+}
+/** Text of a file put into a written Doc as it is: [ind] = indentation of the line it starts on (its next lines are indented from there) */
+class RawTexts {
+    raws = [];
+    add(src, from, to) {
+        this.raws.push({ text: src.slice(from, to), ind: lineIndent(src, from) });
+        return { t: 'atom', s: `\u0003${this.raws.length - 1}\u0003` };
+    }
+    /** An item of a list with its comments: those above it, the one after its comma; [tail]: those after the last item */
+    addItem(src, list, i, edits = []) {
+        const items = list.items, it = items[i], gap = (k) => src.slice(k ? items[k - 1].end : list.pos.off + 1, k < items.length ? items[k].pos.off : list.end - 1);
+        const split = (k) => {
+            const m = k ? /^\s*,(?:[ \t]*(\/\/[^\n]*|\/\*[^\n]*?\*\/)(?=[ \t]*(?:\n|$)))?/.exec(gap(k)) : /^/.exec(gap(k));
+            return { trail: m?.[1], own: m ? gap(k).slice(m[0].length) : k < items.length ? '' : gap(k) };
+        };
+        const lead = split(i).own, at = it.pos.off - (/\S/.test(lead) ? lead.trimStart().length : 0), next = split(i + 1);
+        this.raws.push({ text: editText(src, edits, at, it.end), ind: lineIndent(src, it.pos.off), trail: next.trail?.trimEnd(), blank: i > 0 && /^[ \t]*\n[ \t]*\n/.test(lead) });
+        return { t: 'atom', s: `\u0003${this.raws.length - 1}\u0003` };
+    }
+    /** The comments between the last item of [list] and its end stay after [doc] */
+    addTail(src, list, doc) {
+        const last = list.items[list.items.length - 1], own = last && src.slice(last.end, list.end - 1).replace(/^\s*,?[^\n]*/, '');
+        if (own && /\S/.test(own) && doc.t === 'atom')
+            this.raws[Number(doc.s.slice(1, -1))].tail = own.trim().split('\n').map((l) => l.trim());
+    }
+    /** Writes [doc] after [prefix] (the text before it on its line) */
+    render(doc, prefix, ind) {
+        let text = renderDoc(doc, prefix.length, ind);
+        for (let i = 0; i < this.raws.length; i++) {
+            const m = `\u0003${i}\u0003`, at = text.indexOf(m);
+            if (at < 0)
+                continue;
+            const full = prefix + text.slice(0, at), newInd = /^[ \t]*/.exec(full.slice(full.lastIndexOf('\n') + 1))[0];
+            const { text: t, ind: oldInd, trail, tail, blank } = this.raws[i];
+            const moved = t.split('\n').map((l, k) => (k && l ? newInd + (l.startsWith(oldInd) ? l.slice(oldInd.length) : l.replace(/^[ \t]*/, '')) : l)).join('\n');
+            const line = text.lastIndexOf('\n', at - 1) + 1, sep = text[at + m.length] === ',' ? ',' : '';
+            const after = (trail ? ' ' + trail : '') + (tail ?? []).map((l) => '\n' + (l ? newInd + l : '')).join('');
+            text = text.slice(0, line) + (blank && line && !/\S/.test(text.slice(line, at)) && text[line - 2] !== '[' ? '\n' : '') + text.slice(line, at) + moved + (sep ? sep + after : '') + text.slice(at + m.length + sep.length);
+        }
+        return text;
+    }
+}
+/** A changed `loi.main()` unit back as the script of its file; null when the change has no place in that script */
+function unitScript(old, now) {
+    const m = mainOf.get(old), s = m.script;
+    const out = {};
+    for (const [k, v] of Object.entries(s))
+        if (!['id', 'name', 'writes', 'locale', 'tags', 'data', 'units', 'pre'].includes(k))
+            out[k] = v;
+    if (now.id !== undefined)
+        out.id = now.id;
+    out.name = now.name;
+    if (m.shape === 'unit') {
+        const u = {};
+        for (const [k, v] of Object.entries(now))
+            if (k !== 'id')
+                u[k] = v;
+        out.units = [u];
+        return out;
+    }
+    for (const k of ['writes', 'locale', 'tags', 'data'])
+        if (now[k] !== undefined)
+            out[k] = now[k];
+    if (now.type !== m.shape || now.manual !== undefined || now.pre !== undefined || !Array.isArray(now.units))
+        return null;
+    if (m.shape === 'suite') {
+        out.units = now.units;
+        return out;
+    }
+    const units = now.units, last = units[units.length - 1];
+    if (!last || last.type !== 'suite' || last.name !== MAIN_UNITS || Object.keys(last).some((k) => !['type', 'name', 'units'].includes(k)))
+        return null;
+    if (!jsonEquals(old.after, now.after))
+        return null;
+    if (units.length > 1)
+        out.pre = units.slice(0, -1);
+    out.units = last.units;
+    return out;
 }
 /**
  * The .bist text [src] changed to hold [json]: only the items whose own fields changed are written again (their lists of
  * steps / units that did not change keep their text, comments and helper calls); the rest of the file stays as it is.
  * null when that is not possible (the file has errors, an item made by a helper changed…) – then write the file with toBist.
+ * With imported files use [patchBistFiles]: here a change in one of them gives null.
  */
 export function patchBist(src, json, options = {}) {
-    const r = parseBist(src);
+    const r = patchBistFiles(src, json, options);
+    return r && !r.files.size ? r.text : null;
+}
+/** Like [patchBist], each item written in the file it is in: the new text of [src] and of every imported file that changed */
+export function patchBistFiles(src, json, options = {}) {
+    const r = parseBist(src, options);
     if (!r.json || r.issues.length)
         return null;
     const neu = migrate(json);
     if (jsonEquals(r.json, neu))
-        return src;
-    const w = new BistWriter(helperTemplates(options.helpers ?? r.helpers));
+        return { text: src, files: new Map() };
+    // With the text of the items moved, copied or changed deeper inside; when that does not give [json]: only of those that stay in their list
+    return patchParsed(src, r, neu, options, true) ?? patchParsed(src, r, neu, options, false);
+}
+function patchParsed(src, r, neu, options, deep) {
+    const textOf = (f) => (f ? r.files.get(f).text : src);
+    // Every item that has its own text in a list: where a moved or copied one is written from
+    const all = [];
+    const collect = (o) => {
+        for (const k of ['pre', 'units', 'after']) {
+            const l = o[k], list = astOf.get(o)?.named?.find((x) => x.name === k)?.value;
+            if (!Array.isArray(l))
+                continue;
+            l.forEach((u, j) => {
+                const it = !viaOf.has(o) && !mainOf.has(o) && list?.k === 'list' ? itemOf(list, l, j) : undefined;
+                if (it && !viaOf.has(u) && !mainOf.has(u))
+                    all.push({ u, list: list, i: list.items.indexOf(it), file: posOf.get(u)?.file });
+                if (u?.type && u.type !== 'case')
+                    collect(u);
+            });
+        }
+    };
+    if (deep)
+        collect(r.json);
+    const writers = new Map();
+    const writer = (f) => {
+        let w = writers.get(f ?? '');
+        if (!w)
+            writers.set(f ?? '', (w = new BistWriter(helperTemplates(f ? r.files.get(f).helpers : options.helpers ?? r.helpers))));
+        return w;
+    };
     const edits = [];
     const kids = (o, script) => (script ? ['pre', 'units', 'after'] : o.type === 'case' ? [] : ['units']);
     const head = (o, keys) => { const h = {}; for (const [k, v] of Object.entries(o))
         if (!keys.includes(k))
             h[k] = v; return h; };
+    const listOf = (o, k) => o[k] ?? [];
     const diff = (old, now, script) => {
         if (jsonEquals(old, now))
             return true;
+        if (!script && mainOf.has(old)) {
+            const s = unitScript(old, now);
+            return !!s && diff(mainOf.get(old).script, s, true);
+        }
         const keys = kids(old, script);
-        const same = old.type === now.type && jsonEquals(head(old, keys), head(now, keys)) && keys.every((k) => (old[k] ?? []).length === (now[k] ?? []).length);
-        if (same) {
-            return keys.every((k) => (old[k] ?? []).every((x, i) => diff(x, now[k][i], false)));
+        const same = old.type === now.type && jsonEquals(head(old, keys), head(now, keys)) && keys.every((k) => listOf(old, k).length === listOf(now, k).length);
+        if (same && keys.every((k) => jsonEquals(old[k], now[k]) || !moved(listOf(old, k), listOf(now, k)))) {
+            return keys.every((k) => listOf(old, k).every((x, i) => diff(x, listOf(now, k)[i], false)));
         }
         const e = rewrite(old, now, script);
         if (!e)
@@ -1556,16 +2018,26 @@ export function patchBist(src, json, options = {}) {
         edits.push(e);
         return true;
     };
+    // The order changed: the list is written again, each unit with its own text and comments (and two files are not changed to swap places)
+    const moved = (a, b) => a.some((x, i) => !jsonEquals(x, b[i]) && b.some((y) => jsonEquals(x, y)));
     const rewrite = (old, now, script) => {
-        const ast = astOf.get(old);
-        if (!ast || viaOf.has(old))
+        const ast = astOf.get(old), file = posOf.get(old)?.file, text = textOf(file), w = writer(file);
+        if (!ast || (!script && viaOf.has(old)))
             return null;
+        // Settings that come from the imported scripts stay there
+        const extra = childSettings.get(old);
+        if (extra) {
+            const own = (x) => { const { settings, ...rest } = x; const l = (settings ?? []).filter((s) => !extra.some((e) => jsonEquals(e, s))); return l.length ? { ...rest, settings: l } : rest; };
+            old = own(old);
+            now = own(now);
+        }
         const doc = script ? w.script(now) : w.unit(now, '');
         if (doc.t !== 'call')
             return null;
-        // Text kept as it is: [ind] = indentation of the line it starts on (its next lines are indented from there)
-        const raws = [];
-        const raw = (a) => { raws.push({ text: src.slice(a.pos.off, a.end), ind: lineIndent(src, a.pos.off) }); return { t: 'atom', s: `\u0003${raws.length - 1}\u0003` }; };
+        const raws = new RawTexts(), raw = (a) => raws.add(text, a.pos.off, a.end);
+        // As it is written: one per line when there is a comma after the last one, else by the width
+        const comma = (a) => /,\s*$/.test(text.slice(a.pos.off, a.end - 1));
+        doc.force = comma(ast);
         const unitKeys = script ? ['pre', 'units', 'after'] : ['units'];
         for (const arg of doc.args) {
             if (!arg.name)
@@ -1577,50 +2049,656 @@ export function patchBist(src, json, options = {}) {
                 arg.v = raw(src0);
                 continue;
             }
+            if (src0.k === 'list' && arg.v.t === 'list' && comma(src0))
+                arg.v.force = true;
             // A list of units that changed: units that are the same keep their text (moved, added, deleted units)
             if (unitKeys.includes(k) && src0.k === 'list' && arg.v.t === 'list') {
-                const olds = old[k], used = new Set(), made = arg.v.items;
-                arg.v = {
-                    t: 'list',
-                    force: true,
-                    items: now[k].map((u, i) => {
-                        const j = olds.findIndex((x, jj) => !used.has(jj) && !viaOf.has(x) && jsonEquals(x, u));
-                        const a = j >= 0 ? src0.items.find((it) => it.pos.off === posOf.get(olds[j])?.pos.off && it.k === 'call') : undefined;
-                        if (a) {
-                            used.add(j);
-                            return raw(a);
+                const olds = old[k], nows = now[k], used = new Set(), made = arg.v.items;
+                let end = { n: -1, doc: null };
+                const take = (same, change) => {
+                    const j = olds.findIndex((x, jj) => !used.has(jj) && same(x) && itemOf(src0, olds, jj));
+                    if (j < 0)
+                        return null;
+                    const n = src0.items.indexOf(itemOf(src0, olds, j)), it = src0.items[n];
+                    let inside = [];
+                    if (change) {
+                        // Its own changes are made in its text; those in other files stay in the list of edits
+                        const at = edits.length;
+                        if (!diff(olds[j], change, false)) {
+                            edits.length = at;
+                            return null;
                         }
-                        return made[i];
-                    }),
+                        inside = edits.slice(at).filter((e) => e.file === file && e.from >= it.pos.off && e.to <= it.end);
+                        edits.push(...edits.splice(at).filter((e) => !inside.includes(e)));
+                    }
+                    used.add(j);
+                    const doc = raws.addItem(text, src0, n, inside);
+                    if (n >= end.n)
+                        end = { n, doc };
+                    return { old: olds[j], doc };
                 };
+                const items = nows.map((u, i) => take((x) => jsonEquals(x, u))?.doc ?? null);
+                for (let i = 0; i < items.length; i++) {
+                    if (items[i])
+                        continue;
+                    // The script of another file, changed too: the call stays, the change goes to that file
+                    const u = nows[i], named = (x) => x.type === u.type && (u.id !== undefined ? x.id === u.id : x.name === u.name);
+                    const other = olds.some((x, j) => !used.has(j) && mainOf.has(x) && named(x));
+                    const t = deep || other ? take((x) => (deep || mainOf.has(x)) && named(x), u) : null;
+                    if (other && !t)
+                        return null;
+                    items[i] = t?.doc ?? null;
+                    if (items[i])
+                        continue;
+                    // From another list, or a copy under other ids
+                    const from = all.find((x) => x.file === file && jsonEquals(x.u, u)) ?? all.find((x) => x.file === file && nameEdits(x.u, u));
+                    items[i] = from ? raws.addItem(text, from.list, from.i, nameEdits(from.u, u)) : made[i];
+                }
+                if (end.doc)
+                    raws.addTail(text, src0, end.doc);
+                arg.v = { t: 'list', force: true, items: items };
             }
         }
-        const ind = lineIndent(src, ast.pos.off);
-        let text = renderDoc(doc, ast.pos.col - 1, ind);
-        const lineStart = src.lastIndexOf('\n', ast.pos.off - 1) + 1;
-        const prefix = src.slice(lineStart, ast.pos.off);
-        // Raw text back, re-indented for the line it lands on
-        for (let i = 0; i < raws.length; i++) {
-            const m = `\u0003${i}\u0003`, at = text.indexOf(m);
-            const full = prefix + text.slice(0, at), newInd = /^[ \t]*/.exec(full.slice(full.lastIndexOf('\n') + 1))[0];
-            const { text: t, ind: oldInd } = raws[i];
-            const moved = t.split('\n').map((l, k) => (k && l ? newInd + (l.startsWith(oldInd) ? l.slice(oldInd.length) : l.replace(/^[ \t]*/, '')) : l)).join('\n');
-            text = text.slice(0, at) + moved + text.slice(at + m.length);
-        }
-        return { from: ast.pos.off, to: ast.end, text };
+        const start = ast.pos.off, prefix = text.slice(text.lastIndexOf('\n', start - 1) + 1, start);
+        return { ...(file ? { file } : {}), from: start, to: ast.end, text: raws.render(doc, prefix, lineIndent(text, start)) };
     };
     if (!diff(r.json, neu, true))
         return null;
-    let out = src;
-    for (const e of edits.sort((a, b) => b.from - a.from))
-        out = out.slice(0, e.from) + e.text + out.slice(e.to);
-    const check = parseBist(out);
-    return check.json && !check.issues.length && jsonEquals(check.json, neu) ? out : null;
+    const out = new Map();
+    for (const e of edits.sort((a, b) => b.from - a.from)) {
+        const t = out.get(e.file ?? '') ?? textOf(e.file);
+        out.set(e.file ?? '', t.slice(0, e.from) + e.text + t.slice(e.to));
+    }
+    const text = out.get('') ?? src;
+    out.delete('');
+    const check = parseBist(text, { file: options.file, read: (f) => out.get(f) ?? options.read?.(f) });
+    return check.json && !check.issues.length && jsonEquals(check.json, neu) ? { text, files: out } : null;
+}
+// ---- Splitting a script into files, and back ----
+/** Names called in [a] */
+function callsIn(a, out = new Set()) {
+    if (a.k === 'call')
+        out.add(a.name);
+    for (const x of [...(a.items ?? []), ...(a.args ?? []), ...(a.entries ?? []).map((e) => e.value), ...(a.named ?? []).map((e) => e.value)])
+        callsIn(x, out);
+    return out;
+}
+const parseProgram = (text) => new BistParser(lexBist(text)).program();
+/** Functions of [own] that [names] need, also through each other; the other names stay in [rest] */
+function needed(own, names) {
+    const res = { own: new Set(), rest: new Set() };
+    const go = (n) => {
+        const h = own.get(n);
+        if (!h) {
+            if (!BIST_SIGNATURES[n])
+                res.rest.add(n);
+            return;
+        }
+        if (res.own.has(n))
+            return;
+        res.own.add(n);
+        callsIn(h.body).forEach(go);
+    };
+    for (const n of names)
+        go(n);
+    return res;
+}
+/** Everything used by main() and the functions it needs */
+const usedNames = (p) => needed(p.helpers, p.root ? callsIn(p.root) : p.helpers.keys());
+/** Start of a function with the comments right above it */
+function declStart(text, h) {
+    let from = text.lastIndexOf('\n', h.pos.off - 1) + 1;
+    for (;;) {
+        const prev = text.lastIndexOf('\n', from - 2) + 1;
+        if (from === 0 || !/^\s*\/\//.test(text.slice(prev, from)))
+            return from;
+        from = prev;
+    }
+}
+function removeDecls(text, list) {
+    for (const h of [...list].sort((a, b) => b.pos.off - a.pos.off))
+        text = text.slice(0, declStart(text, h)) + text.slice(h.end).replace(/^[ \t]*\n(\s*\n)?/, '');
+    return text;
+}
+const importLine = (from, target, as) => `import ${dartString(bistRelative(from, target))}${as ? ` as ${as}` : ''};`;
+/** End of the line [off] is on when only a comment follows (it belongs to what is before it) */
+const afterComment = (text, off) => off + (/^[ \t]*\/\/[^\n]*/.exec(text.slice(off))?.[0].length ?? 0);
+function addImports(text, lines) {
+    if (!lines.length)
+        return text;
+    const old = parseProgram(text).imports, at = old.length ? afterComment(text, old[old.length - 1].end) : 0;
+    // Keep a comment at the top of the file above the imports
+    const top = at || (/^(?:[ \t]*\/\/[^\n]*\n)+(?=\s*\n)/.exec(text)?.[0].length ?? 0);
+    return at ? `${text.slice(0, at)}\n${lines.join('\n')}${text.slice(at)}` : `${text.slice(0, top)}${top ? '\n' : ''}${lines.join('\n')}\n\n${text.slice(top).replace(/^\s*\n/, '')}`;
+}
+/** A name for `import … as <name>` made from the file name, not used in [text] */
+function importName(file, text) {
+    const base = identFrom(file.split('/').pop().replace(/\.bist$/i, '').replace(/^[\d_\-.\s]+/, ''), 'tep');
+    let name = BIST_SIGNATURES[base] || DART_WORDS.has(base) || BIST_ENUMS[base] ? `${base}Bist` : base;
+    // Names in the code only: the same word in a string or a comment does not matter
+    const used = new Set(lexBist(text).filter((t) => t.t === 'id').map((t) => t.v));
+    for (let i = 2; used.has(name); i++)
+        name = name.replace(/\d*$/, String(i));
+    return name;
+}
+/**
+ * Moves the unit at [path] to the new file [target] (path like [options.file]): that file gets its own script(…) with the
+ * functions and imports the unit needs, and the unit becomes `<name>.main()` here. The script stays the same.
+ */
+export function splitBist(src, path, target, options = {}) {
+    target = bistResolve('', target);
+    if (!/\.bist$/i.test(target))
+        target += '.bist';
+    const r = parseBist(src, options);
+    if (!r.json || r.issues.length)
+        return { error: 'Fix the problems of the file first' };
+    if (options.read?.(target) != null || target === bistResolve('', options.file ?? ''))
+        return { error: `${target} already exists` };
+    let o = r.json;
+    for (const [k, i] of path)
+        o = o?.[k] && o[k][i];
+    const u = o, ast = u && astOf.get(u);
+    if (!u || !path.length || !ast)
+        return { error: 'Choose a test, suite or sequence' };
+    if (mainOf.has(u))
+        return { error: `It is already in its own file: ${mainOf.get(u).file}` };
+    if (viaOf.has(u))
+        return { error: `It is made by ${viaOf.get(u).name}(…) – write it out first` };
+    const file = posOf.get(u).file, text = file ? r.files.get(file).text : src, me = file ?? bistResolve('', options.file ?? '');
+    const prog = parseProgram(text), scope = new Map((file ? r.files.get(file).helpers : r.helpers).map((h) => [h.name, h]));
+    const notes = [];
+    // The script of the new file: a plain suite becomes the script itself, anything else is its only unit
+    const id = u.id ?? target.split('/').pop().replace(/\.bist$/i, '');
+    const plain = u.type === 'suite' && !u.manual && !u.pre && !u.after;
+    const raws = new RawTexts(), js = { schema: SCHEMA, type: 'script', id, name: u.name };
+    if (r.json.appIds)
+        js.appIds = r.json.appIds;
+    const body = JSON.stringify(u), used = (r.json.settings ?? []).filter((s) => body.includes(`{{data.${s.id}}}`) || body.includes(`{{data.${s.id}.`));
+    if (plain)
+        for (const k of ['writes', 'locale', 'tags', 'data'])
+            if (u[k] !== undefined)
+                js[k] = u[k];
+    if (used.length)
+        js.settings = used;
+    const { id: _id, ...inner } = u;
+    js.units = plain ? u.units : [inner];
+    const w = new BistWriter(helperTemplates([...scope.values()].filter((h) => !h.main)));
+    const doc = w.script(js);
+    const keep = (d) => { for (const a of d.args) {
+        const v = a.name && a.name !== 'id' && ast.named.find((x) => x.name === a.name)?.value;
+        if (v && a.name !== 'settings' && a.name !== 'appIds')
+            a.v = raws.add(text, v.pos.off, v.end);
+    } };
+    if (plain)
+        keep(doc);
+    else
+        keep(doc.args.find((a) => a.name === 'units').v.items[0]);
+    const main = 'main() => ' + raws.render(doc, 'main() => ', '') + ';\n';
+    // What its code calls: functions of this file are moved (or copied, when this file still needs them), imports repeated
+    const need = needed(prog.helpers, callsIn(ast));
+    const decls = [...prog.helpers.values()].filter((h) => need.own.has(h.name)).map((h) => text.slice(declStart(text, h), h.end).trimEnd());
+    const lines = new Set();
+    for (const n of need.rest) {
+        const h = scope.get(n);
+        if (h?.file) {
+            const as = n.includes('.') ? n.split('.')[0] : undefined;
+            lines.add(importLine(target, h.file, as));
+        }
+    }
+    const made = [lines.size ? [...lines].join('\n') : '', ...decls, main].filter(Boolean).join('\n\n');
+    // This file: the call instead of the unit, functions nobody needs any more removed
+    const as = importName(target, text);
+    let mine = text.slice(0, ast.pos.off) + `${as}.main()` + text.slice(ast.end);
+    mine = addImports(mine, [importLine(me, target, as)]);
+    const after = parseProgram(mine), still = usedNames(after).own;
+    mine = removeDecls(mine, [...after.helpers.values()].filter((h) => need.own.has(h.name) && !still.has(h.name)));
+    mine = dropImports(mine, me, [...lines].length ? [...need.rest].map((n) => scope.get(n)?.file).filter((f) => !!f) : []);
+    const both = [...need.own].filter((n) => still.has(n));
+    if (both.length)
+        notes.push(`${both.join(', ')}: used in both files, so ${target} got a copy – move it to a file without main() that both import if it should stay the same`);
+    if (u.id === undefined)
+        notes.push(`The item had no id: it got "${id}" (the file name)`);
+    const files = new Map([[file ?? '', mine], [target, made]]);
+    return checked(src, options, files, notes, r.json, path, id);
+}
+/** Removes the imports of [targets] that the text does not use any more */
+function dropImports(text, me, targets) {
+    const p = parseProgram(text), used = usedNames(p).rest;
+    for (const im of [...p.imports].reverse()) {
+        const f = bistResolve(me, im.target);
+        if (!targets.includes(f))
+            continue;
+        const on = im.as ? [...used].some((n) => n.startsWith(`${im.as}.`)) : used.size && [...used].some((n) => !n.includes('.'));
+        if (!on)
+            text = text.slice(0, im.pos.off) + text.slice(afterComment(text, im.end)).replace(/^[ \t]*\n/, '');
+    }
+    return text.replace(/^\s*\n/, '');
+}
+/** The files read again must make the same script ([id]: the id given to the unit at [path]) */
+function checked(src, options, files, notes, json, path, id) {
+    const back = parseBist(files.get('') ?? src, { file: options.file, read: (f) => files.get(f) ?? options.read?.(f) });
+    if (back.issues.length)
+        return { error: `Can't do it: ${back.issues[0].file ? back.issues[0].file + ': ' : ''}${back.issues[0].message}` };
+    const want = JSON.parse(JSON.stringify(json));
+    let o = want;
+    for (const [k, i] of path)
+        o = o[k][i];
+    if (id !== undefined)
+        o.id = id;
+    return jsonEquals(back.json, want) ? { files, notes } : { error: "Can't do it: the script would not stay the same" };
+}
+/** Writes the unit at [path], `<name>.main()` of another file, into the file that calls it. That other file is not deleted. */
+export function mergeBist(src, path, options = {}) {
+    const r = parseBist(src, options);
+    if (!r.json || r.issues.length)
+        return { error: 'Fix the problems of the file first' };
+    let o = r.json;
+    for (const [k, i] of path)
+        o = o?.[k] && o[k][i];
+    const u = o, m = u && mainOf.get(u), v = u && viaOf.get(u);
+    if (!u || !m || !v)
+        return { error: 'It is not in another file' };
+    if (!/\.main$/.test(v.name))
+        return { error: `It is made by ${v.name}(…) – only a main() written in the list can be merged` };
+    const file = v.file, me = file ?? bistResolve('', options.file ?? ''), text = file ? r.files.get(file).text : src;
+    const theirs = r.files.get(m.file).text, from = parseProgram(theirs), mine = parseProgram(text);
+    const notes = [];
+    // Text of the unit, its lists as they are written in the other file
+    const raws = new RawTexts(), w = new BistWriter(helperTemplates(r.files.get(m.file).helpers));
+    const doc = w.unit(u, ''), call = astOf.get(m.script);
+    const raw = (x) => raws.add(theirs, x.pos.off, x.end), named = (a, k) => a.named.find((x) => x.name === k)?.value;
+    const keep = (d, a, keys) => { for (const x of d.args) {
+        const src0 = x.name && keys.includes(x.name) && named(a, x.name);
+        if (src0)
+            x.v = raw(src0);
+    } };
+    if (m.shape === 'suite')
+        keep(doc, call, ['units', 'data', 'tags']);
+    else if (m.shape === 'unit') {
+        const a = named(call, 'units')?.items?.[0];
+        if (a?.k === 'call')
+            keep(doc, a, ['units', 'steps', 'pre', 'after', 'data', 'tags']);
+    }
+    else {
+        const list = doc.args.find((x) => x.name === 'units').v, pre = m.script.pre ?? [];
+        const pre0 = named(call, 'pre');
+        if (pre0?.k === 'list')
+            pre.forEach((_x, i) => { const a = itemOf(pre0, pre, i); if (a)
+                list.items[i] = raw(a); });
+        keep(list.items[list.items.length - 1], call, ['units']);
+    }
+    const before = text.slice(text.lastIndexOf('\n', v.pos.off - 1) + 1, v.pos.off);
+    const code = raws.render(doc, before, lineIndent(text, v.pos.off));
+    // The functions and imports it needs
+    const need = usedNames(from), add = [];
+    for (const h of from.helpers.values()) {
+        if (!need.own.has(h.name))
+            continue;
+        const t = theirs.slice(declStart(theirs, h), h.end).trimEnd(), was = mine.helpers.get(h.name);
+        if (!was) {
+            add.push(t);
+            continue;
+        }
+        if (text.slice(was.pos.off, was.end) !== theirs.slice(h.pos.off, h.end))
+            return { error: `Both files have a function ${h.name} and they differ – rename one of them first` };
+    }
+    const lines = [];
+    for (const im of from.imports) {
+        const t = bistResolve(m.file, im.target);
+        if (mine.imports.some((x) => x.as === im.as && bistResolve(me, x.target) === t))
+            continue;
+        if (im.as && (mine.imports.some((x) => x.as === im.as) || mine.helpers.has(im.as)))
+            return { error: `"${im.as}" means something else in ${me || 'this file'} – rename one of them first` };
+        lines.push(importLine(me, t, im.as));
+    }
+    let out = text.slice(0, v.pos.off) + code + text.slice(v.end);
+    // Its settings move to the script of this file
+    const own = m.script.settings ?? [];
+    if (own.length) {
+        const p = parseProgram(out), root = p.root, has = named(root, 'settings');
+        const had = new BistEval(new Map());
+        const ids = has ? (had.ev(has, {}, 0) ?? []).map((s) => s?.id) : [];
+        const docs = own.filter((s) => !ids.includes(s.id)).map((s) => renderDoc(w.setting(s, 'settings'), 4, '    '));
+        if (docs.length) {
+            if (has) {
+                const at = has.items.length ? has.items[has.items.length - 1].end : has.pos.off + 1;
+                out = `${out.slice(0, at)}${has.items.length ? ', ' : ''}${docs.join(', ')}${out.slice(at)}`;
+            }
+            else {
+                const key = root.named.find((x) => x.name === 'units').pos.off;
+                out = `${out.slice(0, key)}settings: [\n    ${docs.join(',\n    ')},\n  ],\n  ${out.slice(key)}`;
+            }
+        }
+    }
+    if (add.length) {
+        const p = parseProgram(out), at = [...p.helpers.values()][0] ?? null, off = at ? declStart(out, at) : p.imports.length ? afterComment(out, p.imports[p.imports.length - 1].end) : 0;
+        out = off && !at ? `${out.slice(0, off)}\n\n${add.join('\n\n')}${out.slice(off)}` : `${out.slice(0, off)}${add.join('\n\n')}\n\n${out.slice(off)}`;
+    }
+    out = addImports(out, lines);
+    out = dropImports(out, me, [m.file]);
+    notes.push(`${m.file} is no longer part of ${me || 'this file'} – delete it if nothing else uses it`);
+    return checked(src, options, new Map([[file ?? '', out]]), notes, r.json, path);
+}
+/** The imports and runTest('…') of a text, as written; also when the file has errors */
+function refsIn(text) {
+    const imports = [], runs = [];
+    let toks;
+    try {
+        toks = lexBist(text);
+    }
+    catch {
+        for (const m of text.matchAll(/^([ \t]*import\s+)(['"])([^'"\n]+\.bist)\2/gim)) {
+            const from = m.index + m[1].length;
+            imports.push({ target: m[3], from, to: from + m[3].length + 2 });
+        }
+        return { imports, runs };
+    }
+    toks.forEach((t, i) => {
+        if (t.t !== 'id')
+            return;
+        const a = toks[i + 1], b = toks[i + 2];
+        if (t.v === 'import' && a?.t === 'str' && typeof a.v === 'string' && /\.bist$/i.test(a.v))
+            imports.push({ target: a.v, from: a.pos.off, to: a.end });
+        if (t.v === 'runTest' && a?.t === '(' && b?.t === 'str' && typeof b.v === 'string')
+            runs.push({ id: b.v, from: b.pos.off, to: b.end });
+    });
+    return { imports, runs };
+}
+/** The files that import [target] ([files]: path → text) */
+export function bistImporters(files, target) {
+    return [...files].filter(([p, t]) => p !== target && refsIn(t).imports.some((i) => bistResolve(p, i.target) === target)).map(([p]) => p);
+}
+const baseId = (p) => p.split('/').pop().replace(/\.bist$/i, '');
+/**
+ * Renames / moves files ([moves]: old path → new path): the imports that lead to them and their own imports are corrected.
+ * A script whose id is its file name gets the new name as id (the app needs them to be the same), also in runTest('…').
+ * [files]: path → text of every file of the folder. Returns the texts that change, by new path.
+ */
+export function moveBist(files, moves) {
+    const to = (p) => moves.get(p) ?? p, seen = new Map();
+    for (const p of files.keys()) {
+        const q = to(p), was = seen.get(q.toLowerCase());
+        if (was)
+            return { error: `${q} already exists` };
+        seen.set(q.toLowerCase(), p);
+    }
+    const notes = [], ids = new Map(), own = new Map();
+    for (const [p, q] of moves) {
+        const text = files.get(p), was = baseId(p), now = baseId(q);
+        if (text == null || was === now)
+            continue;
+        let root = null;
+        try {
+            root = parseProgram(text).root;
+        }
+        catch { /* has errors: only its imports are corrected */ }
+        const id = root?.k === 'call' ? root.named?.find((x) => x.name === 'id')?.value : undefined;
+        if (id?.k !== 'lit' || id.v !== was)
+            continue;
+        if (!/^[A-Za-z0-9_.-]+$/.test(now)) {
+            notes.push(`The id of ${q} is still "${was}": "${now}" can't be an id (letters, digits, _ . - only), and the app needs the file name and the id to be the same`);
+            continue;
+        }
+        own.set(p, { from: id.pos.off, to: id.end, id: now });
+        ids.set(was, now);
+        notes.push(`The id of the script "${was}" is now "${now}" (the same as its file name)`);
+    }
+    const out = new Map();
+    for (const [p, text] of files) {
+        const refs = refsIn(text), edits = [];
+        for (const i of refs.imports) {
+            const want = to(bistResolve(p, i.target));
+            if (bistResolve(to(p), i.target) !== want)
+                edits.push({ from: i.from, to: i.to, text: dartString(bistRelative(to(p), want)) });
+        }
+        for (const r of refs.runs)
+            if (ids.has(r.id))
+                edits.push({ from: r.from, to: r.to, text: dartString(ids.get(r.id)) });
+        const me = own.get(p);
+        if (me)
+            edits.push({ from: me.from, to: me.to, text: dartString(me.id) });
+        if (!edits.length)
+            continue;
+        let t = text;
+        for (const e of edits.sort((a, b) => b.from - a.from))
+            t = t.slice(0, e.from) + e.text + t.slice(e.to);
+        out.set(to(p), t);
+    }
+    return { files: out, notes };
+}
+function findRegex(query, o) {
+    const src = o.regex ? query : query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), flags = 'g' + (o.case ? '' : 'i');
+    if (!o.word)
+        return new RegExp(src, flags);
+    // \b only knows a-z: "Đăng" has none before it
+    try {
+        return new RegExp(`(?<![\\p{L}\\p{M}\\p{N}_])(?:${src})(?![\\p{L}\\p{M}\\p{N}_])`, flags + 'u');
+    }
+    catch {
+        return new RegExp(`\\b(?:${src})\\b`, flags);
+    }
+}
+/**
+ * Finds [query] in the files ([files]: path → text), line by line. [replace]: every hit also says what would replace it
+ * (with [regex]: `$1`, `$&`, `$<name>` are the parts found). [more]: there are more than [limit] hits.
+ */
+export function findBist(files, query, options = {}, replace) {
+    const hits = [], limit = options.limit ?? 2000;
+    if (!query)
+        return { hits, more: false };
+    let re;
+    try {
+        re = findRegex(query, options);
+    }
+    catch (e) {
+        return { error: e.message };
+    }
+    const one = new RegExp(re.source, re.flags.replace('g', 'y'));
+    for (const [file, src] of files) {
+        let off = 0, line = 0;
+        for (const text of src.split('\n')) {
+            line++;
+            re.lastIndex = 0;
+            for (let m = re.exec(text); m; m = re.exec(text)) {
+                if (!m[0]) {
+                    re.lastIndex++;
+                    continue;
+                }
+                if (hits.length >= limit)
+                    return { hits, more: true };
+                const hit = { file, line, col: m.index + 1, from: off + m.index, to: off + m.index + m[0].length, text };
+                if (replace != null) {
+                    one.lastIndex = m.index;
+                    const now = options.regex ? text.replace(one, replace) : '';
+                    hit.with = options.regex ? now.slice(m.index, now.length - (text.length - m.index - m[0].length)) : replace;
+                }
+                hits.push(hit);
+            }
+            off += text.length + 1;
+        }
+    }
+    return { hits, more: false };
+}
+/**
+ * Puts `with` of every hit in its place. [files]: the texts that change. [broken]: files that could be read before and can't
+ * be read after it, with their first problem (a quote in a text, a function that another file still calls by its old name…).
+ */
+export function replaceBist(files, hits) {
+    const out = new Map();
+    for (const [p, text] of files) {
+        let t = text;
+        for (const h of hits.filter((x) => x.file === p && x.with != null).sort((a, b) => b.from - a.from))
+            t = t.slice(0, h.from) + h.with + t.slice(h.to);
+        if (t !== text)
+            out.set(p, t);
+    }
+    const broken = [];
+    const issue = (p, at) => parseBist(at(p), { file: p, read: at }).issues[0];
+    if (out.size)
+        for (const p of files.keys()) {
+            const now = issue(p, (f) => out.get(f) ?? files.get(f));
+            if (now && !issue(p, (f) => files.get(f)))
+                broken.push({ file: p, issue: now });
+        }
+    return { files: out, broken };
+}
+/**
+ * The unit at [path] as a .bist file of its own that needs no other file (a backup, or to use in another script). Functions
+ * of the same file go with it; what comes from other files is written out ([expanded]).
+ */
+export function exportBist(src, path, options = {}) {
+    const r = parseBist(src, options);
+    if (!r.json || r.issues.length)
+        return { error: 'Fix the problems of the file first' };
+    let o = r.json;
+    for (const [k, i] of path)
+        o = o?.[k] && o[k][i];
+    const u = o;
+    if (!u)
+        return { error: 'Choose a test, suite or sequence' };
+    const alone = (t) => !refsIn(t).imports.length;
+    if (!path.length)
+        return alone(src) ? { text: src, expanded: false } : { text: toBist(r.json), expanded: true };
+    const m = mainOf.get(u);
+    if (m && alone(r.files.get(m.file).text))
+        return { text: r.files.get(m.file).text, expanded: false };
+    const id = u.id ?? (identFrom(String(u.name ?? ''), 'test'));
+    const s = m || viaOf.has(u) ? null : splitBist(src, path, `export~/${id}.bist`, options);
+    if (s && !('error' in s)) {
+        const t = s.files.get(`export~/${id}.bist`);
+        if (alone(t))
+            return { text: t, expanded: false };
+    }
+    const js = { schema: SCHEMA, type: 'script', id, name: u.name };
+    if (r.json.appIds)
+        js.appIds = r.json.appIds;
+    const body = JSON.stringify(u), used = (r.json.settings ?? []).filter((x) => body.includes(`{{data.${x.id}}}`) || body.includes(`{{data.${x.id}.`));
+    if (used.length)
+        js.settings = used;
+    const { id: _id, ...inner } = u;
+    js.units = [inner];
+    return { text: toBist(js), expanded: true };
+}
+/**
+ * Puts the script of the file [text] (.bist, or the JSON of the app) into the list `units` of the item at [parent], at [index].
+ * Its functions and settings come along. Ids that are already used get a number. [path]: where the new item is.
+ */
+export function importBist(src, parent, index, text, options = {}) {
+    const r = parseBist(src, options);
+    if (!r.json || r.issues.length)
+        return { error: 'Fix the problems of the open file first' };
+    text = text.replace(/\r\n/g, '\n');
+    if (/^\s*\{/.test(text)) {
+        try {
+            text = toBist(migrate(JSON.parse(text)));
+        }
+        catch (e) {
+            return { error: `Not a BIST script: ${e.message}` };
+        }
+    }
+    let one = parseBist(text, { file: 'import~.bist' });
+    if (one.library && !one.issues.length)
+        return { error: 'This file has only functions (no main()): there is no item to take from it. Put it in the folder and import it instead' };
+    if (!one.json || one.issues.length)
+        return { error: one.issues.length ? `The file can't be read: line ${one.issues[0].line}: ${one.issues[0].message}` : 'Not a BIST script' };
+    const at = [...parent, ['units', index]], tmp = 'import~.bist';
+    // What it makes
+    const apps = one.json.appIds ? `appIds: ${JSON.stringify(one.json.appIds)}, ` : '';
+    const w = parseBist(`import '${tmp}' as x;\nmain() => script('x', id: 'x', ${apps}units: [x.main()]);`, { file: 'x~.bist', read: (f) => (f === tmp ? text : null) });
+    if (!w.json || w.issues.length)
+        return { error: w.issues[0]?.message ?? 'Not a BIST script' };
+    const unit = JSON.parse(JSON.stringify(w.json.units[0]));
+    const taken = new Set(), each = (u, fn) => { fn(u); for (const k of ['pre', 'units', 'after'])
+        for (const c of u[k] ?? [])
+            if (c.type)
+                each(c, fn); };
+    each(r.json, (x) => { if (x.id)
+        taken.add(x.id); });
+    const renamed = new Map();
+    each(unit, (x) => {
+        const id = x.id;
+        if (!id)
+            return;
+        let n = id;
+        for (let i = 2; taken.has(n); i++)
+            n = `${id}_${i}`;
+        if (n !== id) {
+            renamed.set(id, n);
+            x.id = n;
+        }
+        taken.add(n);
+    });
+    const notes = renamed.size ? [`These ids were already used, so the copies got a number: ${[...renamed].map(([a, b]) => `${a} → ${b}`).join(', ')}`] : [];
+    const put = (u) => {
+        const j = JSON.parse(JSON.stringify(r.json));
+        let o = j;
+        for (const [k, i] of parent)
+            o = o?.[k]?.[i];
+        if (!o || o.type === 'case' || !Array.isArray(o.units))
+            return null;
+        o.units.splice(index, 0, u);
+        return j;
+    };
+    // The new ids in its text; not possible when a function makes the item
+    let renamedText = true;
+    if (renamed.size) {
+        const edits = [];
+        each(one.json, (x) => {
+            const id = renamed.get(x.id), a = astOf.get(x)?.named?.find((n) => n.name === 'id')?.value;
+            if (!id)
+                return;
+            if (a?.k === 'lit' && typeof a.v === 'string' && !viaOf.has(x))
+                edits.push({ from: a.pos.off, to: a.end, text: dartString(id) });
+            else
+                renamedText = false;
+        });
+        if (renamedText) {
+            text = editText(text, edits);
+            one = parseBist(text, { file: 'import~.bist' });
+        }
+        if (!one.json || one.issues.length)
+            return { error: 'Not a BIST script' };
+    }
+    // As it is written: a place is made for it, then the file is merged there
+    const hole = put({ type: 'case', name: 'import', steps: [] });
+    if (!hole)
+        return { error: 'Choose a suite, a sequence or the script to put it in' };
+    const made = renamedText ? patchBistFiles(src, hole, options) : null;
+    if (made) {
+        const read = (over) => (f) => (f === tmp ? text : over.get(f) ?? made.files.get(f) ?? options.read?.(f));
+        const place = bistUnitAt(made.text, at, { file: options.file, read: read(new Map()) });
+        if (place && !place.via) {
+            const me = place.file ?? bistResolve('', options.file ?? ''), t = place.file ? made.files.get(place.file) : made.text, as = importName(tmp, t);
+            const t2 = addImports(t.slice(0, place.from) + `${as}.main()` + t.slice(place.to), [importLine(me, tmp, as)]);
+            const over = new Map(place.file ? [[place.file, t2]] : []), main = place.file ? made.text : t2;
+            const m = mergeBist(main, at, { file: options.file, read: read(over) });
+            if (!('error' in m)) {
+                const files = new Map([['', main], ...made.files, ...over, ...m.files]);
+                const back = parseBist(files.get(''), { file: options.file, read: (f) => files.get(f) ?? options.read?.(f) });
+                let o = back.issues.length ? null : back.json;
+                for (const [k, i] of at)
+                    o = o?.[k] && o[k][i];
+                if (o && jsonEquals(o, unit))
+                    return { files, notes, path: at };
+            }
+        }
+    }
+    // Else written out: without its functions
+    const j = put(unit), have = new Set((j.settings ?? []).map((s) => s.id));
+    const more = (one.json.settings ?? []).filter((s) => !have.has(s.id));
+    if (more.length)
+        j.settings = [...(j.settings ?? []), ...more];
+    const p = patchBistFiles(src, j, options);
+    if (!p)
+        return { error: "It can't be put here: this place is made by a function. Choose another suite" };
+    if (one.helpers.length)
+        notes.push('Its functions were written out as plain steps');
+    return { files: new Map([['', p.text], ...p.files]), notes, path: at };
 }
 /** Position (line, column, offsets) in the .bist text of each unit / step of the last parse – for jumping from the tree to the code */
 export function bistPosition(o) {
     const p = posOf.get(o);
-    return p ? { line: p.pos.line, col: p.pos.col, from: p.pos.off, to: p.end } : null;
+    return p ? { line: p.pos.line, col: p.pos.col, from: p.pos.off, to: p.end, ...(p.file ? { file: p.file } : {}) } : null;
 }
 /**
  * Reads the code of one item in BIST Editor: `pre: [ … ], steps: [ … ], after: [ … ]` ([sections] = the allowed names and
@@ -1648,6 +2726,170 @@ export function parseBistSections(src, sections, helpers = []) {
             values[s.name] = v;
     }
     return { values: ev.issues.length ? null : values, issues: ev.issues };
+}
+const isGroup = (p) => 'open' in p;
+const CLOSE = { '(': ')', '[': ']', '{': '}' };
+/**
+ * Formats .bist code (a whole file or one item) and keeps its comments, imports and calls. As in Dart: a comma after the last
+ * parameter / item puts each one on its own line; without it they stay on one line while it fits in 110 columns.
+ * Text that can't be read (a string or bracket not closed) is returned as it is.
+ */
+export function formatBist(src) {
+    src = src.replace(/\r\n/g, '\n');
+    let toks;
+    try {
+        toks = lexBist(src);
+    }
+    catch {
+        return src;
+    }
+    let i = 0, pos = 0;
+    // Comments and blank lines in front of the next token
+    const gap = () => {
+        const text = src.slice(pos, toks[i].pos.off), same = [], own = [];
+        let rest = text, nl = pos === 0, blank = false;
+        for (let m; (m = /^(\s*)(\/\/[^\n]*|\/\*[\s\S]*?\*\/)/.exec(rest)); rest = rest.slice(m[0].length)) {
+            if (m[1].includes('\n')) {
+                nl = true;
+                if (!own.length && /\n\s*\n/.test(m[1]))
+                    blank = true;
+                else if (/\n\s*\n/.test(m[1]))
+                    own.push('');
+            }
+            (nl ? own : same).push(m[2].trimEnd());
+        }
+        if (/\n\s*\n/.test(rest)) {
+            if (own.length)
+                own.push('');
+            else
+                blank = true;
+        }
+        pos = toks[i].end;
+        return { same, own, blank };
+    };
+    const list = (close, sep) => {
+        const items = [];
+        let cur = null, comma = false, tail = [];
+        for (;;) {
+            const g = gap(), t = toks[i];
+            // A comment on the line of the item before it belongs to that item
+            const prev = cur ?? items[items.length - 1];
+            if (g.same.length) {
+                if (prev)
+                    prev.trail.push(...g.same);
+                else
+                    g.own.unshift(...g.same);
+            }
+            if (t.t === close || t.t === 'eof') {
+                if (t.t !== close)
+                    throw new Error('not closed');
+                if (cur)
+                    items.push(cur);
+                tail = g.own.filter((c, k) => c || (k && k < g.own.length - 1));
+                return { items, comma, tail };
+            }
+            if (t.t === sep) {
+                if (!cur)
+                    throw new Error('empty item');
+                cur.lead.push(...g.own.filter(Boolean));
+                items.push(cur);
+                cur = null;
+                comma = true;
+                i++;
+                continue;
+            }
+            if (!cur) {
+                cur = { pieces: [], lead: g.own, trail: [], blank: g.blank && items.length > 0 };
+                comma = false;
+            }
+            else
+                cur.lead.push(...g.own.filter(Boolean));
+            if (CLOSE[t.t]) {
+                i++;
+                const l = list(CLOSE[t.t], ',');
+                cur.pieces.push({ open: t.t, ...l, end: toks[i].end });
+                i++;
+                continue;
+            }
+            if (')]}'.includes(t.t))
+                throw new Error('not open');
+            cur.pieces.push({ s: src.slice(t.pos.off, t.end), k: t.t, end: t.end });
+            i++;
+        }
+    };
+    const word = (p) => !isGroup(p) && ['id', 'str', 'num'].includes(p.k);
+    const space = (a, b) => {
+        if (!a)
+            return false;
+        const ka = isGroup(a) ? ')' : a.k, kb = isGroup(b) ? b.open : b.k;
+        if (ka === '=>' || kb === '=>' || ka === ':')
+            return true;
+        return (word(a) || ka === '>' || ka === '?' || ka === ')') && (word(b) || (kb === '[' && ka === '>'));
+    };
+    const flat = (it) => {
+        if (it.lead.length || it.trail.length)
+            return null;
+        let out = '';
+        for (let k = 0; k < it.pieces.length; k++) {
+            const p = it.pieces[k], t = isGroup(p) ? flatGroup(p) : p.s;
+            if (t == null || t.includes('\n'))
+                return null;
+            out += (space(it.pieces[k - 1], p) ? ' ' : '') + t;
+        }
+        return out;
+    };
+    const flatGroup = (g) => {
+        if ((g.comma && g.items.length) || g.tail.length)
+            return null;
+        const parts = g.items.map(flat);
+        return parts.some((x) => x == null) ? null : g.open + parts.join(', ') + CLOSE[g.open];
+    };
+    const lines = (items, ind, end) => items.map((it) => (it.blank ? '\n' : '') + it.lead.map((c) => (c ? ind + c : '') + '\n').join('') + ind + item(it, ind.length, ind, end.length) + end + it.trail.map((c) => ' ' + c).join('')).join('\n');
+    const group = (g, col, ind, after) => {
+        const f = flatGroup(g);
+        if (f != null && col + f.length + after <= WIDTH)
+            return f;
+        const close = CLOSE[g.open], last = g.items[g.items.length - 1];
+        if (!g.items.length && !g.tail.length)
+            return g.open + close;
+        // Hug the last list / map: test('Name', id: 'x', steps: [ … ])
+        const lp = last?.pieces[last.pieces.length - 1];
+        if (g.open === '(' && !g.comma && !g.tail.length && lp && isGroup(lp) && lp.open !== '(' && !last.lead.length && !last.trail.length && last.pieces.slice(0, -1).every((p) => !isGroup(p))) {
+            const before = g.items.slice(0, -1).map(flat);
+            if (before.every((x) => x != null)) {
+                let head = '(' + before.map((x) => x + ', ').join('');
+                last.pieces.slice(0, -1).forEach((p, k) => { head += (space(last.pieces[k - 1], p) ? ' ' : '') + p.s; });
+                if (last.pieces.length > 1 && space(last.pieces[last.pieces.length - 2], lp))
+                    head += ' ';
+                if (col + head.length + 1 <= WIDTH)
+                    return head + group(lp, col + head.length, ind, after + 1) + ')';
+            }
+        }
+        const ind2 = ind + '  ';
+        return g.open + '\n' + [g.items.length ? lines(g.items, ind2, ',') : '', ...g.tail.map((c) => (c ? ind2 + c : ''))].filter((x, k) => k || x).join('\n') + '\n' + ind + close;
+    };
+    const item = (it, col, ind, after) => {
+        let out = '';
+        it.pieces.forEach((p, k) => {
+            if (space(it.pieces[k - 1], p))
+                out += ' ';
+            const nl = out.lastIndexOf('\n');
+            // Room the rest of the item needs on the same line
+            const rest = k < it.pieces.length - 1 && !it.pieces.slice(k + 1).some(isGroup) ? it.pieces.slice(k + 1).reduce((a, x) => a + x.s.length + 1, 0) : 0;
+            out += isGroup(p) ? group(p, nl < 0 ? col + out.length : out.length - nl - 1, ind, after + rest) : p.s;
+        });
+        return out;
+    };
+    try {
+        const { items, comma, tail } = list('eof', ';');
+        const end = (k) => (k < items.length - 1 || comma ? ';' : '');
+        const out = items.map((it, k) => lines([it], '', end(k)));
+        const text = [...out, ...(tail.length ? [(/\n\s*\n\s*\/[/*]/.test(src.slice(items.length ? items[items.length - 1].pieces.slice(-1)[0].end : 0)) && items.length ? '\n' : '') + tail.join('\n')] : [])].join('\n');
+        return src.endsWith('\n') ? text + '\n' : text;
+    }
+    catch {
+        return src;
+    }
 }
 const WIDTH = 110;
 /** A Dart string literal: raw r'…' for regular expressions / backslashes, $ escaped */
@@ -1768,7 +3010,9 @@ function helperTemplates(helpers) {
     const map = new Map(helpers.map((h) => [h.name, h]));
     const out = [];
     for (const h of helpers) {
-        const ev = new BistEval(map, true);
+        if (h.main)
+            continue;
+        const ev = new BistEval(h.scope ?? map, true);
         const env = {};
         h.params.forEach((p, i) => (env[p] = MARK + i));
         let v;
@@ -2062,7 +3306,7 @@ export function toBist(json, options = {}) {
         throw new Error('The root must be a BistScript');
     if (typeof root.name !== 'string')
         throw new Error('Script: name is missing');
-    const known = helperTemplates(options.helpers ?? []);
+    const known = helperTemplates((options.helpers ?? []).filter((h) => !h.file));
     const taken = new Set(known.map((t) => t.name));
     const auto = options.autoHelpers === false ? [] : autoTemplates(root, taken);
     const all = [...known, ...auto].sort((a, b) => b.steps.length - a.steps.length);
@@ -2249,12 +3493,18 @@ export function bistCompletions(src, offset, o = {}) {
         return done(Object.keys(BIST_ENUMS[mm[1]]).map((v) => ({ text: v, kind: 'value', detail: `'${BIST_ENUMS[mm[1]][v]}'` })));
     if (src[from - 1] === '.' && mm && mm[1] === 'BistSetting')
         return done(['text', 'toggle', 'choice'].map((v) => ({ text: v, kind: 'unit', detail: bistSignatureText(`BistSetting.${v}`) })));
+    // loi.| → functions of the file imported `as loi`
+    if (src[from - 1] === '.' && mm)
+        return done((o.helpers ?? []).filter((h) => h.startsWith(`${mm[1]}.`)).map((h) => ({ text: h.slice(mm[1].length + 1), kind: 'helper' })));
     const last = before[before.length - 1];
     const commands = () => [
-        ...(o.helpers ?? []).map((h) => ({ text: h, kind: 'helper' })),
+        ...(o.helpers ?? []).filter((h) => !h.endsWith('.main')).map((h) => ({ text: h, kind: 'helper' })),
         ...COMMANDS.map((c) => ({ text: c, kind: 'command', detail: bistSignatureText(c) })),
     ];
-    const units = () => ['test', 'suite', 'sequence'].map((c) => ({ text: c, kind: 'unit', detail: bistSignatureText(c) }));
+    const units = () => [
+        ...['test', 'suite', 'sequence'].map((c) => ({ text: c, kind: 'unit', detail: bistSignatureText(c) })),
+        ...(o.helpers ?? []).filter((h) => h.endsWith('.main')).map((h) => ({ text: h, kind: 'helper', detail: 'the script of that file' })),
+    ];
     const valuesOf = (ty, key) => {
         if (ty === 'steps' || ty === 'step')
             return commands();
@@ -2425,9 +3675,14 @@ ${code}
 }
 // ==== Command line ====
 //
-//   node bin/bist.mjs <scripts dir | file.bist> <JSON dir> [--mjs <dir>]
+//   node bin/bist.mjs <scripts dir | file.bist> <JSON dir> [--entry <main.bist>] [--mjs <dir>]
 //       .bist files (and the old .ts files) → <id>.json for the app (written with line breaks). Other files in <JSON dir>
 //       are never deleted (a warning lists the .json files this run did not write).
+//       The folder is read with its sub-folders. Every file with main() gives <id>.json (a file that uses others with
+//       import holds them all); --entry <main.bist>: only that one. Files without main() (functions only) give nothing.
+//   node bin/bist.mjs --split <file.bist> <id> <new.bist>      moves a suite / test to its own file
+//   node bin/bist.mjs --merge <file.bist> <other.bist>         and back (the other file is not deleted)
+//   node bin/bist.mjs --format <file.bist | folder>…           formats the code (a comma after the last item = one per line)
 //   node bin/bist.mjs --to-bist <file.json | JSON dir> [<out dir>] [--force]
 //       script JSON → .bist (Dart subset); checks that reading the .bist back gives the same JSON. Existing .bist files are
 //       kept unless --force.
@@ -2441,6 +3696,14 @@ async function main(argv) {
         return false; args.splice(i, 1); return true; };
     const rel = (p) => path.relative(process.cwd(), p) || '.';
     const lines = (t) => t.split('\n').length - (t.endsWith('\n') ? 1 : 0);
+    const posix = (p) => p.split(path.sep).join('/');
+    const readIn = (dir) => (f) => { try {
+        return fs.readFileSync(path.resolve(dir, f), 'utf8').replace(/\r\n/g, '\n');
+    }
+    catch {
+        return null;
+    } };
+    const issueLine = (f, i) => `${i.file ?? f}:${i.line}:${i.col}: ${i.message}`;
     // JSON → .bist
     if (flag('--to-bist')) {
         const force = flag('--force');
@@ -2478,36 +3741,115 @@ async function main(argv) {
         }
         return failed ? 1 : 0;
     }
+    // Split / merge files: the script stays the same
+    if (flag('--format')) {
+        if (!args.length) {
+            console.error('Usage: node bist.mjs --format <file.bist | folder>…');
+            return 2;
+        }
+        const all = (p) => (fs.statSync(p).isDirectory() ? fs.readdirSync(p).filter((n) => !n.startsWith('.') && n !== 'node_modules').flatMap((n) => { const q = path.join(p, n); return fs.statSync(q).isDirectory() || n.endsWith('.bist') ? all(q) : []; }) : [p]);
+        for (const f of args.flatMap(all)) {
+            const text = fs.readFileSync(f, 'utf8'), eol = text.includes('\r\n') ? '\r\n' : '\n';
+            if (/^\s*\{/.test(text))
+                continue; // an old .bist holding JSON
+            const out = formatBist(text).replace(/\n/g, eol);
+            if (out !== text) {
+                fs.writeFileSync(f, out);
+                console.log(`Formatted ${rel(f)}`);
+            }
+        }
+        return 0;
+    }
+    const split = flag('--split'), merge = flag('--merge');
+    if (split || merge) {
+        if (args.length !== (split ? 3 : 2)) {
+            console.error('Usage: node bist.mjs --split <file.bist> <id of a suite / test> <new.bist>\n       node bist.mjs --merge <file.bist> <file it uses with main()>');
+            return 2;
+        }
+        const abs = path.resolve(args[0]), dir = path.dirname(abs), file = path.basename(abs), other = posix(path.relative(dir, path.resolve(args[split ? 2 : 1])));
+        const options = { file, read: readIn(dir) }, text = fs.readFileSync(abs, 'utf8').replace(/\r\n/g, '\n');
+        const r = parseBist(text, options);
+        if (r.issues.length || !r.json) {
+            console.error(r.issues.map((i) => issueLine(file, i)).join('\n') || `${file}: ${BIST_LIBRARY_NOTE}`);
+            return 1;
+        }
+        let at = null;
+        const look = (u, p) => {
+            if (p.length && !at && (split ? u.id === args[1] : bistUnitAt(text, p, options)?.main && bistUnitAt(text, p, options)?.file === other))
+                at = p;
+            for (const k of ['pre', 'units', 'after'])
+                if (!at && Array.isArray(u[k]))
+                    u[k].forEach((c, i) => { if (c.type)
+                        look(c, [...p, [k, i]]); });
+        };
+        look(r.json, []);
+        if (!at) {
+            console.error(split ? `No item with the id "${args[1]}" in ${args[0]}` : `${args[0]} does not use main() of ${other}`);
+            return 1;
+        }
+        const done = split ? splitBist(text, at, other, options) : mergeBist(text, at, options);
+        if ('error' in done) {
+            console.error(done.error);
+            return 1;
+        }
+        for (const [f, t] of done.files) {
+            const p = f ? path.join(dir, f) : abs;
+            fs.mkdirSync(path.dirname(p), { recursive: true });
+            fs.writeFileSync(p, t);
+            console.log(`Wrote ${rel(p)}`);
+        }
+        for (const n of done.notes)
+            console.log(`Note: ${n}`);
+        return 0;
+    }
+    const entryFlag = args.indexOf('--entry');
+    const entry = entryFlag >= 0 ? args.splice(entryFlag, 2)[1] : null;
     const mjsFlag = args.indexOf('--mjs');
     const mjsArg = mjsFlag >= 0 ? args.splice(mjsFlag, 2)[1] : null;
     if (args.length !== 2) {
-        console.error('Usage: node bist.mjs <scripts dir | file.bist> <JSON dir> [--mjs <.mjs dir>]\n       node bist.mjs --to-bist <file.json | JSON dir> [<out dir>] [--force]');
+        console.error('Usage: node bist.mjs <scripts dir | file.bist> <JSON dir> [--entry <main.bist>] [--mjs <.mjs dir>]\n       node bist.mjs --split <file.bist> <id> <new.bist>\n       node bist.mjs --merge <file.bist> <file it uses with main()>\n       node bist.mjs --format <file.bist | folder>…\n       node bist.mjs --to-bist <file.json | JSON dir> [<out dir>] [--force]');
         return 2;
     }
     const [srcArg, outDir] = args.map((a) => path.resolve(a));
-    const single = fs.existsSync(srcArg) && fs.statSync(srcArg).isFile();
-    const srcDir = single ? path.dirname(srcArg) : srcArg;
-    const files = (single ? [path.basename(srcArg)] : fs.readdirSync(srcDir))
-        .filter((f) => f.endsWith('.bist') || (f.endsWith('.ts') && !f.endsWith('.d.ts')))
-        .sort();
+    const isFile = fs.existsSync(srcArg) && fs.statSync(srcArg).isFile();
+    const srcDir = isFile ? path.dirname(srcArg) : srcArg;
+    // .bist: the whole folder tree (hidden folders, node_modules and the output folder aside); .ts: the folder itself
+    const tree = (dir, at = '') => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => d.isDirectory() ? (d.name.startsWith('.') || d.name === 'node_modules' || path.join(dir, d.name) === outDir ? [] : tree(path.join(dir, d.name), `${at}${d.name}/`))
+        : d.name.endsWith('.bist') || (!at && d.name.endsWith('.ts') && !d.name.endsWith('.d.ts')) ? [`${at}${d.name}`] : []);
+    const all = isFile ? [path.basename(srcArg)] : tree(srcDir).sort();
+    if (entry && !all.includes(posix(path.normalize(entry)))) {
+        console.error(`--entry ${entry}: no such file in ${srcDir}`);
+        return 1;
+    }
+    const files = entry ? [posix(path.normalize(entry))] : all;
+    // One file of many: a runTest of another script is only a warning
+    const single = isFile || !!entry;
     if (!files.length) {
         console.error(`No .bist or .ts files in ${srcDir}`);
         return 1;
     }
     const errors = [];
     const roots = new Map();
+    const from = new Map();
+    /** Files each file takes in with main(), through others too: their ids are the same tests */
+    const parts = new Map();
     const add = (f, json) => {
-        const e = validate(json, f);
+        const e = validate(json, f), id = json.id;
         if (e.length)
             errors.push(`${f}:\n  ${e.join('\n  ')}`);
-        else
-            roots.set(json.id, migrate(json));
+        else if (roots.has(id))
+            errors.push(`${f} and ${from.get(id)} would both be written to ${id}.json – rename one of them`);
+        else {
+            roots.set(id, migrate(json));
+            from.set(id, f);
+        }
         for (const w of [...formatWarnings(json), ...localeWarnings(json)])
             console.warn(`${f}: warning: ${w}`);
     };
+    const warned = new Set();
     // .bist: read directly (an old .bist written by BIST Editor before is JSON)
     for (const f of files.filter((x) => x.endsWith('.bist'))) {
-        const text = fs.readFileSync(path.join(srcDir, f), 'utf8');
+        const text = fs.readFileSync(path.join(srcDir, f), 'utf8').replace(/\r\n/g, '\n');
         if (/^\s*\{/.test(text)) {
             try {
                 add(f, JSON.parse(text));
@@ -2517,9 +3859,18 @@ async function main(argv) {
             }
             continue;
         }
-        const r = parseBist(text);
-        if (r.issues.length)
-            errors.push(r.issues.map((i) => `${f}:${i.line}:${i.col}: ${i.message}`).join('\n'));
+        const r = parseBist(text, { file: f, read: readIn(srcDir) });
+        for (const w of r.warnings ?? [])
+            warned.add(issueLine(f, w));
+        parts.set(f, new Set(r.files?.keys() ?? []));
+        // A problem of a shared file is found by every file that imports it: say it once
+        if (r.issues.length) {
+            for (const i of r.issues) {
+                const l = issueLine(f, i);
+                if (!errors.includes(l))
+                    errors.push(l);
+            }
+        }
         else if (r.json)
             add(f, r.json);
         else if (r.library)
@@ -2600,26 +3951,42 @@ async function main(argv) {
             }
         }
     }
+    for (const w of warned)
+        console.warn(`warning: ${w}`);
+    // The app looks for a runTest id in the same script first, then in the others
     const owner = new Map();
-    for (const [file, root] of roots) {
-        for (const id of collectIds(root).ids) {
-            if (owner.has(id) && owner.get(id) !== file)
-                errors.push(`id "${id}" is duplicated in ${file} and ${owner.get(id)}`);
-            owner.set(id, file);
+    const own = new Map([...roots].map(([id, root]) => [id, new Set(collectIds(root).ids)]));
+    for (const [f, ids] of own)
+        for (const id of ids)
+            owner.set(id, [...(owner.get(id) ?? []), f]);
+    // (not when a file could not be read: the ids in it would all be reported missing)
+    if (!errors.length)
+        for (const [script, root] of roots) {
+            const file = from.get(script);
+            for (const id of collectIds(root).runTests) {
+                // runTest('login.{{data.account}}'): every id it can become must exist
+                const ids = runTestIds(id, root);
+                if (ids == null) {
+                    console.warn(`${file}: warning: runTest("${id}") – not checked: the values of its {{…}} are not known (only {{data.<key>}} of a setting or of data)`);
+                    continue;
+                }
+                for (const x of ids) {
+                    if (own.get(script).has(x))
+                        continue;
+                    const others = (owner.get(x) ?? []).map((o) => from.get(o)), what = x === id ? 'this id' : `the id "${x}"`;
+                    if (!others.length) {
+                        if (!single)
+                            errors.push(`${file}: runTest("${id}") – no item has ${what}`);
+                        else if (entry)
+                            console.warn(`${file}: warning: runTest("${id}") – no item of this script has ${what}`);
+                    }
+                    // The same test in a script and in the main script that takes it in is fine; two different ones are not
+                    const apart = others.filter((f, i) => !others.some((g, j) => i !== j && parts.get(g)?.has(f)));
+                    if (apart.length > 1)
+                        console.warn(`${file}: warning: runTest("${id}") – ${what} is in ${apart.join(' and ')}: the app runs the first one it loads`);
+                }
+            }
         }
-    }
-    for (const [file, root] of roots) {
-        for (const id of collectIds(root).runTests) {
-            // runTest('login.{{data.account}}'): every id it can become must exist
-            const all = runTestIds(id, root);
-            if (all == null)
-                console.warn(`${file}: warning: runTest("${id}") – not checked: the values of its {{…}} are not known (only {{data.<key>}} of a setting or of data)`);
-            else if (!single)
-                for (const x of all)
-                    if (!owner.has(x))
-                        errors.push(`${file}: runTest("${id}") – no item has ${x === id ? 'this id' : `the id "${x}"`}`);
-        }
-    }
     if (errors.length) {
         console.error(errors.join('\n'));
         return 1;

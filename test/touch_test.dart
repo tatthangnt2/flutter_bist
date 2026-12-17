@@ -51,6 +51,18 @@ void main() {
       expect(await BistTouch.longPress(tester.element(find.text('Message'))), isNull);
       expect((taps, longs), (0, 1));
     });
+
+    testWidgets('double tap calls onDoubleTap, not onTap', (tester) async {
+      var taps = 0, doubles = 0;
+      await setUpScreen(
+        tester,
+        Center(
+          child: GestureDetector(onTap: () => taps++, onDoubleTap: () => doubles++, child: const Text('Photo')),
+        ),
+      );
+      expect(await BistTouch.doubleTap(tester.element(find.text('Photo'))), isNull);
+      expect((taps, doubles), (0, 1));
+    });
   });
 
   group('Type', () {
