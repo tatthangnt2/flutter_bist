@@ -60,6 +60,8 @@
   /* ===== Left sidebar ===== */
   #side { position: relative; background: var(--side); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
   #brand { display: flex; align-items: center; gap: 8px; padding: 12px 10px 8px 16px; }
+  #brand a { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; color: inherit; text-decoration: none; white-space: nowrap; border-radius: 5px; }
+  #brand a:hover b { text-decoration: underline; text-underline-offset: 3px; }
   #brand b { font-size: 15px; letter-spacing: .1px; }
   #brand .ver { color: var(--faint); font-size: 12px; }
   #brand .ibtn { height: 24px; min-width: 24px; padding: 0 4px; border-radius: 6px; gap: 0; }
@@ -187,9 +189,20 @@
   .aipane h4 { margin: 4px 0 0; font-size: 14px; }
   .aipane h4:not(:first-child) { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 6px; }
   .aipane label { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); }
-  .aipane input, .aipane select { font: 13.5px system-ui, sans-serif; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--input-bg); color: var(--text); width: 100%; min-width: 0; }
+  .aipane input, .aipane select { font: 13.5px system-ui, sans-serif; padding: 0 12px; height: 34px; border: 1px solid var(--line); border-radius: 8px; background: var(--input-bg); color: var(--text); width: 100%; min-width: 0; }
   .aipane .mrow { display: flex; gap: 6px; }
-  .aipane .mrow .ibtn { white-space: nowrap; border: 1px solid var(--line); height: 34px; }
+  .aipane .mrow .ibtn { white-space: nowrap; border: 1px solid var(--line); height: 34px; padding: 0 12px; }
+  .aipane .fld { display: grid; gap: 4px; }
+  .aipane .fld[hidden] { display: none; }
+  /* A field with something at its right edge: the arrow of a list, the eye of the API key */
+  .aipane .trail { position: relative; display: block; flex: 1; min-width: 0; }
+  .aipane .trail > svg { position: absolute; right: 12px; top: 50%; width: 14px; height: 14px; margin-top: -7px; pointer-events: none; color: var(--muted); }
+  .aipane .trail select { appearance: none; -webkit-appearance: none; padding-right: 34px; text-overflow: ellipsis; }
+  .aipane .trail input { padding-right: 38px; }
+  .aipane .trail input::-webkit-calendar-picker-indicator { position: absolute; right: 0; top: 0; width: 36px; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+  .aipane .trail input::-ms-reveal { display: none; }
+  .aipane .trail .ibtn { position: absolute; right: 4px; top: 50%; height: 26px; min-width: 30px; margin-top: -13px; padding: 0 8px; border-radius: 6px; }
+  .aipane .trail .ibtn svg { width: 14px; height: 14px; }
   .aifoot { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--line); }
   .aifoot .sp { flex: 1; }
   .aifoot .btn { min-width: 84px; justify-content: center; }
@@ -302,14 +315,23 @@
   .CodeMirror-gutters .CodeMirror-foldgutter, .CodeMirror-gutter-elt.CodeMirror-foldgutter-open { transition: opacity .15s; }
   .CodeMirror:not(:hover) .CodeMirror-foldgutter-open { opacity: 0; }
   .CodeMirror-foldmarker { color: var(--muted); background: var(--hover); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; margin: 0 2px; font-family: inherit; text-shadow: none; cursor: pointer; }
-  .CodeMirror-hints { background: var(--menu); border: 1px solid var(--line); border-radius: 10px; padding: 4px; font: 12.5px/1.5 ui-monospace, Menlo, Consolas, monospace; z-index: 50; max-height: 280px; max-width: min(760px, 90vw); box-shadow: var(--shadow); }
+  .CodeMirror-hints { background: var(--menu); border: 1px solid var(--line); border-radius: 10px; padding: 4px; font: 12.5px/1.5 ui-monospace, Menlo, Consolas, monospace; z-index: 50; max-height: 280px; max-width: min(480px, 90vw); box-shadow: var(--shadow); }
   .CodeMirror-hint { color: var(--text); padding: 3px 8px; white-space: nowrap; overflow: hidden; border-radius: 6px; display: flex; gap: 8px; align-items: baseline; }
   li.CodeMirror-hint-active { background: var(--sel); color: var(--text); }
-  .hint-kind { flex: none; font-size: 10.5px; color: var(--faint); min-width: 54px; font-family: system-ui, sans-serif; }
+  .hint-kind { flex: none; align-self: center; width: 16px; height: 16px; color: var(--muted); }
+  .hint-kind svg { display: block; width: 16px; height: 16px; }
+  .hint-kind.k-command { color: var(--tk-def); }
+  .hint-kind.k-param { color: var(--tk-prop); }
+  .hint-kind.k-helper, .hint-kind.k-unit { color: var(--tk-kw); }
+  .hint-kind.k-value, .hint-kind.k-id { color: var(--tk-str); }
   .hint-src { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--faint); font-family: system-ui, sans-serif; }
-  #hintDoc, #tip { position: fixed; z-index: 60; max-width: 440px; background: var(--menu); border: 1px solid var(--line); border-radius: 10px; padding: 8px 11px; box-shadow: var(--shadow); font-size: 12.5px; display: none; white-space: pre-wrap; }
-  #tip { pointer-events: none; max-width: 520px; }
-  #hintDoc code { font-family: ui-monospace, Menlo, Consolas, monospace; }
+  #hintDoc, #tip { position: fixed; z-index: 60; max-width: min(500px, calc(100vw - 12px)); max-height: min(380px, calc(100vh - 12px)); overflow: auto; overscroll-behavior: contain; background: var(--menu); border: 1px solid var(--line); border-radius: 10px; padding: 8px 11px; box-shadow: var(--shadow); font-size: 12.5px; line-height: 1.5; display: none; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; cursor: text; outline: none; }
+  #hintDoc:focus-visible, #tip:focus-visible { border-color: var(--faint); }
+  .doc-sig { display: block; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }
+  .doc-sig .t { color: var(--muted); }
+  #hintDoc hr, #tip hr { border: 0; border-top: 1px solid var(--line); margin: 8px -11px; }
+  .doc-see { margin-top: 6px; color: var(--muted); font-size: 11.5px; }
+  .doc-see a { color: var(--link); cursor: pointer; }
   .CodeMirror-dialog { background: var(--menu); color: var(--text); border-color: var(--line); }
   .CodeMirror-dialog input { color: var(--text); }
 
@@ -405,12 +427,18 @@
   <symbol id="i-in" viewBox="0 0 24 24"><path d="M4 12h14M13 7l5 5-5 5M21 5v14"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></symbol>
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M9.5 5.9A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-2.9 3.6M6.2 7.5A15.6 15.6 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.3-1.1"/><path d="M4 4l16 16"/></symbol>
+  <symbol id="i-command" viewBox="0 0 24 24"><path d="M13 3 5 13.5h6L10 21l8.5-11H12.5z"/></symbol>
+  <symbol id="i-param" viewBox="0 0 24 24"><path d="M4 8h8M18 8h2M4 16h2M12 16h8"/><circle cx="15" cy="8" r="2.6"/><circle cx="9" cy="16" r="2.6"/></symbol>
+  <symbol id="i-helper" viewBox="0 0 24 24"><path d="M16.5 4.5c-3-1-4.3.4-4.8 3.2L9.8 17c-.5 2.6-1.8 3.5-4.3 2.7M7.5 10.5h8"/></symbol>
+  <symbol id="i-value" viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H12l8 8-8 8-8-8z"/><circle cx="8.5" cy="8.5" r="1"/></symbol>
   <symbol id="i-fmt" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></symbol>
 </svg>
 
 <aside id="side">
   <div id="brand">
-    <b>BIST Editor</b><span class="ver" id="ver"></span><span class="sp"></span>
+    <a id="repo" target="_blank" rel="noopener"><b>BIST Editor</b><span class="ver" id="ver"></span></a><span class="sp"></span>
     <button class="ibtn" id="btnUndo" disabled title="Undo project change (Ctrl+Z outside the code)"><svg class="i"><use href="#i-undo"/></svg></button>
     <button class="ibtn" id="btnRedo" disabled title="Redo project change (Ctrl+Shift+Z / Ctrl+Y outside the code)"><svg class="i"><use href="#i-redo"/></svg></button>
     <button class="ibtn" id="btnPlus" title="New suite, test, or project"><svg class="i"><use href="#i-plus"/></svg></button>
@@ -500,18 +528,18 @@
               <h4 id="aiSrcTitle"></h4>
               <div class="aihelp" id="aiHelp"></div>
               <label id="aiBaseRow">Server URL<input type="text" id="aiBase" spellcheck="false" autocomplete="off"></label>
-              <label id="aiKeyRow">API key<input type="password" id="aiKey" placeholder="Paste your API key" autocomplete="off"></label>
-              <label>Model<div class="mrow"><input type="text" id="aiModel" list="aiModelList" spellcheck="false" autocomplete="off"><datalist id="aiModelList"></datalist><button class="ibtn" id="aiModels" title="Load the model list from this source">↻ Load list</button></div></label>
+              <div class="fld" id="aiKeyRow"><label for="aiKey">API key</label><span class="trail"><input type="password" id="aiKey" placeholder="Paste your API key" autocomplete="off" spellcheck="false"><button type="button" class="ibtn" id="aiKeyEye"></button></span></div>
+              <div class="fld"><label for="aiModel">Model</label><div class="mrow"><span class="trail"><input type="text" id="aiModel" list="aiModelList" spellcheck="false" autocomplete="off"><svg class="i"><use href="#i-down"/></svg></span><datalist id="aiModelList"></datalist><button type="button" class="ibtn" id="aiModels" title="Load the model list from this source">↻ Load list</button></div></div>
               <div class="aihelp" id="aiPrivacy"></div>
               <h4>Mode <span class="muted">(all sources)</span></h4>
-              <label>Mode<select id="aiKind">
+              <label>Mode<span class="trail"><select id="aiKind">
                 <option value="ask">Ask – answers only, never changes the project</option>
                 <option value="agent">Agent – can write and change tests</option>
-              </select></label>
-              <label id="aiLevelRow">Autonomy<select id="aiLevel">
+              </select><svg class="i"><use href="#i-down"/></svg></span></label>
+              <label id="aiLevelRow">Autonomy<span class="trail"><select id="aiLevel">
                 <option value="suggest">Ask before applying – changes shown as cards</option>
                 <option value="auto">Apply automatically – Undo to revert</option>
-              </select></label>
+              </select><svg class="i"><use href="#i-down"/></svg></span></label>
             </div>
           </div>
           <div class="aifoot"><span class="muted" id="aiDlgNote"></span><span class="sp"></span><button class="btn" id="aiCancel">Cancel</button><button class="btn primary" id="aiOk">OK</button></div>
@@ -582,7 +610,8 @@
 <script>
 'use strict';
 (() => {
-const VERSION_APP = 'v1.0.0';
+// Version of BIST Editor, put in by build.mjs from vscode/package.json (the VS Code extension and the desktop app carry the same one)
+const EDITOR_VERSION = '{{editorVersion}}';
 const $ = (id) => document.getElementById(id);
 const ID_RE = /^[A-Za-z0-9_.\-]+$/;
 const icon = (name, extra = '') => `<svg class="i" ${extra}><use href="#i-${name}"/></svg>`;
@@ -2566,7 +2595,7 @@ function refreshDiagnostics() {
 const docOf = (name) => bistDocs[name] ?? '';
 function showHint(manual) {
   if (!bistLib || !sel || readOnly || (cm.state.completionActive && !manual)) return;
-  cm.showHint({ hint: bistHint, completeSingle: false, closeCharacters: /[\s()\[\]{};:>,=]/ });
+  cm.showHint({ hint: bistHint, completeSingle: false, closeOnUnfocus: false, closeCharacters: /[\s()\[\]{};:>,=]/ });
 }
 function bistHint(editor) {
   const doc = editor.getDoc(), src = editor.getValue(), off = doc.indexFromPos(editor.getCursor());
@@ -2575,9 +2604,10 @@ function bistHint(editor) {
   const names = [...new Set([...helperNames(), ...(sel === root ? fileHelpersLive.map((h) => h.name) : [])])];
   const r = bistLib.bistCompletions(src, off, { helpers: names, ids, top: sel === root || nodeCtx?.main ? undefined : 'units' });
   if (!r || !r.items.length) return null;
+  clearTimeout(tipTimer); hideTip();
   const list = r.items.slice(0, 150).map((it) => ({
     text: it.text, item: it,
-    render(el) { el.innerHTML = '<span class="hint-kind"></span><span></span><span class="hint-src"></span>'; el.children[0].textContent = it.kind; el.children[1].textContent = it.text; el.children[2].textContent = it.detail ?? ''; },
+    render(el) { el.innerHTML = '<span class="hint-kind"></span><span></span><span class="hint-src"></span>'; hintIcon(el.children[0], it.kind); el.children[1].textContent = it.text; el.children[2].textContent = it.detail ?? ''; },
     hint(cmi, data, comp) {
       cmi.replaceRange(comp.text, data.from, data.to, 'complete');
       const c = cmi.getCursor(), next = cmi.getLine(c.line)[c.ch];
@@ -2591,20 +2621,74 @@ function bistHint(editor) {
   CodeMirror.on(data, 'close', () => ($('hintDoc').style.display = 'none'));
   return data;
 }
+// Kind of a suggestion → [icon, name for screen readers and the tooltip]
+const HINT_KINDS = {
+  command: ['command', 'Command'], param: ['param', 'Parameter'], unit: ['test', 'Test, suite or setting'], helper: ['helper', 'Function'],
+  value: ['value', 'Value'], id: ['test', 'Test id'], section: ['fmt', 'Section'],
+};
+function hintIcon(el, kind) {
+  const [ic, name] = HINT_KINDS[kind] ?? ['value', kind];
+  el.classList.add(`k-${kind}`); el.title = name;
+  el.setAttribute('role', 'img'); el.setAttribute('aria-label', name);
+  el.innerHTML = icon(ic);
+}
+/**
+ * Fills a help box: `tap(`, one parameter with its type on each line, `)`, then a line, what it does and where to read more.
+ * Returns false when there is nothing to say.
+ */
+function fillDoc(box, name, plain) {
+  const lines = bistLib.bistSignatureLines(name), d = docOf(name), url = bistLib.bistDocUrl(name);
+  box.innerHTML = ''; box.scrollTop = 0;
+  if (!url && !d && !plain) return false;
+  const add = (p, tag, text, cls) => { const x = document.createElement(tag); if (cls) x.className = cls; x.textContent = text ?? ''; p.appendChild(x); return x; };
+  const sig = add(box, 'code', '', 'doc-sig');
+  if (!url) sig.textContent = plain || name;
+  else if (!lines.length) sig.textContent = `${name}()`;
+  else {
+    sig.append(`${name}(\n`);
+    for (const p of lines) { sig.append(`  ${p.optional ? '[' : ''}${p.name}: `); add(sig, 'span', p.type, 't'); sig.append(`${p.optional ? ']' : ''},\n`); }
+    sig.append(')');
+  }
+  if (d) { box.appendChild(document.createElement('hr')); add(box, 'div', d); }
+  if (url) {
+    if (!d) box.appendChild(document.createElement('hr'));
+    const see = add(box, 'div', 'See: ', 'doc-see'), a = add(see, 'a', url);
+    a.href = url; a.target = '_blank'; a.rel = 'noopener';
+  }
+  return true;
+}
 function showHintDoc(it, el) {
   const box = $('hintDoc');
-  const sig = bistLib.bistSignatureText(it.text), d = docOf(it.text);
-  if (!sig && !d && !it.detail) { box.style.display = 'none'; return; }
-  box.innerHTML = '<code></code>' + (d ? '\n\n' : '') + '<span></span>';
-  box.children[0].textContent = sig || it.detail || it.text;
-  box.children[1].textContent = d;
+  if (!fillDoc(box, it.text, it.kind === 'param' && it.detail ? `${it.text}${it.detail}` : it.detail)) { box.style.display = 'none'; return; }
   const r = el.closest('ul').getBoundingClientRect();
-  box.style.display = 'block';
-  // Right of the list, else left of it, else under it (never on top of the list).
-  const right = r.right + 446 <= innerWidth, left = r.left >= 450;
-  box.style.top = (right || left ? r.top : r.bottom + 6) + 'px';
-  box.style.left = (right ? r.right + 6 : left ? r.left - 446 : Math.max(4, Math.min(r.left, innerWidth - 446))) + 'px';
+  box.style.display = 'block'; box.style.maxHeight = '';
+  const w = box.offsetWidth, h = box.offsetHeight;
+  // Right of the list, else left of it, else under or over it, whichever has more room: never on the list or the line being typed
+  const right = r.right + w + 10 <= innerWidth, left = r.left >= w + 10;
+  let top = Math.max(6, Math.min(r.top, innerHeight - h - 6));
+  if (!right && !left) {
+    const c = cm.cursorCoords(true, 'window'), from = Math.min(r.top, c.top), to = Math.max(r.bottom, c.bottom);
+    const below = innerHeight - to - 12, above = from - 12;
+    const room = Math.max(below, above);
+    if (h > room) box.style.maxHeight = `${Math.max(60, room)}px`;
+    top = below >= above ? to + 6 : from - 6 - Math.min(h, Math.max(60, room));
+  }
+  box.style.top = `${top}px`;
+  box.style.left = `${right ? r.right + 6 : left ? r.left - w - 6 : Math.max(6, Math.min(r.left, innerWidth - w - 6))}px`;
 }
+// The help boxes take the mouse and the keyboard: select, copy (Ctrl+C), select all, scroll, open the link. The list of suggestions
+// stays open meanwhile (closeOnUnfocus: false) and closes with a click or the focus anywhere else.
+for (const id of ['hintDoc', 'tip']) {
+  const box = $(id); box.tabIndex = -1;
+  box.addEventListener('keydown', (e) => {
+    if ((isMac ? e.metaKey : e.ctrlKey) && e.key.toLowerCase() === 'a') { e.preventDefault(); e.stopPropagation(); getSelection().selectAllChildren(box); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cm.closeHint(); hideTip(); cm.focus(); }
+  });
+}
+const awayFromHint = (e) => { if (cm.state.completionActive && !e.target.closest?.('.CodeMirror-hints, #hintDoc') && !(e.type === 'focusin' && e.target.closest?.('.CodeMirror'))) cm.closeHint(); };
+document.addEventListener('mousedown', awayFromHint, true);
+document.addEventListener('focusin', awayFromHint, true);
+addEventListener('blur', () => setTimeout(() => { if (document.hasFocus()) return; if (!$('hintDoc').contains(document.activeElement)) cm.closeHint(); if (!tipHeld()) hideTip(); }, 100));
 cm.on('inputRead', (editor, change) => {
   const ch = change.text.join('');
   if (/^[A-Za-z_]$/.test(ch) || ch === '.' || ch === "'" || ch === '"' || ch === '(' || ch === ',') showHint(false);
@@ -2623,7 +2707,7 @@ function showSignature() {
   // name(a, b, {c, d}) with the parameter being typed in bold
   const parts = s.text.split(/([A-Za-z_][\w]*)/);
   parts.forEach((p) => add(p, s.param && p === s.param ? 'p-on' : ''));
-  const t = s.param ? bistLib.bistParamType(s.param) : '';
+  const t = s.param ? bistLib.bistParamType(s.param, s.name) : '';
   const d = docOf(s.name).split(/(?<=[.:])\s|\n/)[0];
   if (t || d) add('  — ' + [s.param && t ? `${s.param}: ${t}` : '', d].filter(Boolean).join(' · '), 'muted');
 }
@@ -2656,30 +2740,58 @@ function goToDeclaration(pos) {
 /** Like openInFolder, also for the only file open without a folder */
 function openInFolder2(p, at) { if (p === filePath || !files) goToOffset(at); else openInFolder(p, at); }
 
-let tipTimer = 0;
+let tipTimer = 0, tipAway = 0;
+function hideTip() { clearTimeout(tipAway); $('tip').style.display = 'none'; }
+/** Text of the open help box is being selected, or is selected: the box stays until a click elsewhere */
+const tipHeld = () => { const s = getSelection(); return $('tip').style.display === 'block' && ($('tip').contains(document.activeElement) || (!s.isCollapsed && $('tip').contains(s.anchorNode))); };
+/** Closes the box a moment later, so the mouse can get from the word to the box */
+function leaveTip() { clearTimeout(tipAway); if (!tipHeld()) tipAway = setTimeout(() => { if (!tipHeld()) hideTip(); }, 300); }
+$('tip').addEventListener('mouseenter', () => { clearTimeout(tipTimer); clearTimeout(tipAway); });
+$('tip').addEventListener('mouseleave', leaveTip);
+document.addEventListener('mousedown', (e) => { if (!$('tip').contains(e.target)) { clearTimeout(tipTimer); hideTip(); } }, true);
+document.addEventListener('keydown', (e) => { if (!$('tip').contains(e.target) && !['Control', 'Meta', 'Shift', 'Alt'].includes(e.key) && !(tipHeld() && (e.ctrlKey || e.metaKey))) { clearTimeout(tipTimer); hideTip(); } }, true);
+cm.on('scroll', () => { clearTimeout(tipTimer); hideTip(); });
+/** What the mouse is over: a problem, a function (its parameters and docs) or a parameter (its type). The box opens at its left edge */
+function tipAt(ev) {
+  const errEl = ev.target.closest?.('[data-err]');
+  if (errEl) return { key: errEl.getAttribute('data-err'), plain: '⚠ ' + errEl.getAttribute('data-err'), rect: errEl.getBoundingClientRect() };
+  const pos = cm.coordsChar({ left: ev.clientX, top: ev.clientY }, 'window');
+  const line = cm.getLine(pos.line) ?? '';
+  let a = pos.ch, b = pos.ch;
+  while (a > 0 && /[\w.]/.test(line[a - 1])) a--;
+  while (b < line.length && /[\w]/.test(line[b])) b++;
+  const word = line.slice(a, b);
+  if (!word) return null;
+  const from = cm.charCoords({ line: pos.line, ch: a }, 'window'), to = cm.charCoords({ line: pos.line, ch: b }, 'window');
+  const rect = { left: from.left, right: to.right, top: from.top, bottom: from.bottom };
+  // Past the end of the line, or under the last one: not over a word
+  if (ev.clientX < rect.left - 4 || ev.clientX > rect.right + 4 || ev.clientY < rect.top || ev.clientY > rect.bottom) return null;
+  const key = `${pos.line}:${a}:${word}`;
+  if (line[b] === ':' && /^\w+$/.test(word)) {
+    const at = bistLib.bistSignatureAt(cm.getValue(), cm.getDoc().indexFromPos({ line: pos.line, ch: a }));
+    const ty = bistLib.bistParamType(word, at?.name);
+    return ty ? { key, plain: `${word}: ${ty}`, rect } : null;
+  }
+  return bistLib.BIST_SIGNATURES[word] ? { key, name: word, rect } : null;
+}
 cm.getWrapperElement().addEventListener('mousemove', (ev) => {
-  clearTimeout(tipTimer); $('tip').style.display = 'none';
+  clearTimeout(tipTimer);
+  if (tipHeld() || ev.buttons || !bistLib || !sel) return;
+  const at = tipAt(ev), tip = $('tip');
+  if (tip.style.display === 'block') { if (at?.key === tip.dataset.key) { clearTimeout(tipAway); return; } leaveTip(); }
+  if (!at || cm.state.completionActive) return;
   tipTimer = setTimeout(() => {
-    if (!bistLib || !sel) return;
-    const errEl = ev.target.closest?.('[data-err]');
-    let text = errEl ? '⚠ ' + errEl.getAttribute('data-err') : '';
-    if (!text) {
-      const pos = cm.coordsChar({ left: ev.clientX, top: ev.clientY }, 'window');
-      const line = cm.getLine(pos.line) ?? '';
-      let a = pos.ch, b = pos.ch;
-      while (a > 0 && /[\w.]/.test(line[a - 1])) a--;
-      while (b < line.length && /[\w]/.test(line[b])) b++;
-      const word = line.slice(a, b);
-      const sig = bistLib.bistSignatureText(word);
-      if (sig) text = sig + (docOf(word) ? '\n' + docOf(word) : '');
-      else if (word && /^\w+$/.test(word) && line[b] === ':' && bistLib.bistParamType(word)) text = `${word}: ${bistLib.bistParamType(word)}`;
-    }
-    if (!text) return;
-    const tip = $('tip'); tip.textContent = text; tip.style.display = 'block';
-    tip.style.left = Math.min(ev.clientX + 12, innerWidth - 540) + 'px'; tip.style.top = ev.clientY + 16 + 'px';
+    if (cm.state.completionActive || tipHeld() || !fillDoc(tip, at.name ?? '', at.plain)) return;
+    clearTimeout(tipAway);
+    tip.dataset.key = at.key; tip.style.display = 'block'; tip.style.maxHeight = '';
+    const below = innerHeight - at.rect.bottom - 10, above = at.rect.top - 10;
+    const under = tip.offsetHeight <= below || below >= above;
+    tip.style.maxHeight = `${Math.max(60, Math.min(380, under ? below : above))}px`;
+    tip.style.top = `${under ? at.rect.bottom + 4 : at.rect.top - tip.offsetHeight - 4}px`;
+    tip.style.left = `${Math.max(6, Math.min(at.rect.left, innerWidth - tip.offsetWidth - 6))}px`;
   }, 450);
 });
-cm.getWrapperElement().addEventListener('mouseleave', () => { clearTimeout(tipTimer); $('tip').style.display = 'none'; });
+cm.getWrapperElement().addEventListener('mouseleave', () => { clearTimeout(tipTimer); leaveTip(); });
 
 // ===== JSON =====
 let jsonPretty = false;
@@ -2818,7 +2930,7 @@ function aiFillForm() {
   $('aiSrcTitle').textContent = d.label;
   $('aiHelp').innerHTML = d.help;
   $('aiBaseRow').hidden = !d.editBase; $('aiBase').value = c.base;
-  $('aiKeyRow').hidden = !d.key; $('aiKey').value = c.key; $('aiKey').placeholder = d.keyOptional ? 'API key (if the server needs one)' : 'Paste your API key';
+  aiShowKey(false); $('aiKeyRow').hidden = !d.key; $('aiKey').value = c.key; $('aiKey').placeholder = d.keyOptional ? 'API key (if the server needs one)' : 'Paste your API key';
   $('aiModel').value = c.model;
   const dl = $('aiModelList'); dl.innerHTML = '';
   for (const m of [...new Set([d.model, ...c.models])]) { const o = document.createElement('option'); o.value = m; dl.appendChild(o); }
@@ -2850,6 +2962,16 @@ $('aiCancel').onclick = $('aiDlgX').onclick = () => aiCloseSettings(false);
 $('aiDlg').addEventListener('cancel', (e) => { e.preventDefault(); aiCloseSettings(false); }); // Esc = Cancel
 $('aiDlg').addEventListener('click', (e) => { if (e.target === $('aiDlg')) aiCloseSettings(false); });
 $('aiBase').oninput = (e) => { aiSetCfg({ base: e.target.value.trim().replace(/\/+$/, '') }); renderSrcList(); };
+/** The key is hidden whenever the box opens or the source changes; the eye shows it */
+function aiShowKey(on) {
+  $('aiKey').type = on ? 'text' : 'password';
+  const b = $('aiKeyEye'), t = on ? 'Hide key' : 'Show key';
+  b.innerHTML = icon(on ? 'eye-off' : 'eye'); b.title = t; b.setAttribute('aria-label', t);
+}
+$('aiKeyEye').onclick = () => {
+  const k = $('aiKey'), [a, b] = [k.selectionStart, k.selectionEnd];
+  aiShowKey(k.type === 'password'); k.focus(); k.setSelectionRange(a, b);
+};
 $('aiKey').oninput = (e) => { aiSetCfg({ key: e.target.value.trim() }); renderSrcList(); };
 $('aiModel').oninput = (e) => aiSetCfg({ model: e.target.value.trim() });
 $('aiKind').onchange = (e) => { ai.mode = e.target.value === 'ask' ? 'chat' : $('aiLevel').value; $('aiLevelRow').hidden = ai.mode === 'chat'; };
@@ -3298,13 +3420,14 @@ addEventListener('resize', placePropsSplit);
 
 // ===== Startup =====
 async function init() {
-  $('ver').textContent = VERSION_APP;
+  $('ver').textContent = 'v' + EDITOR_VERSION;
   refreshCrumb();
   if (!window.CodeMirror) { toast("Couldn't load CodeMirror from cdnjs – check the network and reload", true); return; }
   bistLib = window.bistLib; bistDocs = window.bistDocs ?? {};
   if (!bistLib) { toast('bist.ts is not embedded – run npm run build in tools/editor', true); return; }
   bistNameSet = new Set(Object.keys(bistLib.BIST_SIGNATURES));
-  $('ver').title = `BIST schema ${bistLib.SCHEMA}`;
+  $('repo').href = bistLib.REPO_URL;
+    $('repo').title = `BIST Editor ${EDITOR_VERSION} · writes BIST JSON schema ${bistLib.SCHEMA}\nOpen flutter_bist on GitHub`;
   if (host) { host.postMessage({ type: 'ready' }); $('welcome').hidden = true; return; }
   const h = await idb.get('file');
   if (h && h.requestPermission) {

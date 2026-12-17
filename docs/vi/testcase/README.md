@@ -2,7 +2,7 @@
 
 Tổng quát các tình huống cần kiểm của web, app (iOS, Android) theo 3 mức:
 
-- **[Khía cạnh (Catalog)](catalog/README.md)**: toàn bộ ca, chia theo 8 khía cạnh → nhóm nhỏ → ca.
+- **[Khía cạnh (Catalog)](catalog/README.md)**: toàn bộ ca, chia theo 8 khía cạnh → nhóm → ca.
 - **[Thành phần (Components)](components/README.md)**: các ca cần chạy cho một thành phần giao diện (15 thành phần: nút bấm, ô nhập, danh sách, hộp thoại, bàn phím…).
 - **[Luồng (Workflows)](workflows/README.md)**: các ca cần chạy cho một luồng đi qua nhiều màn, vd. đăng nhập.
 
@@ -12,13 +12,13 @@ Bộ kiểm thành phần và luồng chỉ dẫn mã ca trong kho, không chép
 
 | Bạn cần | Làm |
 |---|---|
-| Kiểm một tính năng, một màn | Mở [catalog](catalog/README.md), chọn nhóm nhỏ liên quan, lấy ca P0, P1 trước |
+| Kiểm một tính năng, một màn | Mở [catalog](catalog/README.md), chọn nhóm liên quan, lấy ca P0, P1 trước |
 | Kiểm một thành phần | Mở tệp của thành phần đó ở [components](components/README.md), ghi phần "Thiết kế cần ghi trước khi kiểm", rồi chạy các ca được dẫn |
-| Tìm ca theo mã, vd. `IKB-0201` | 3 chữ đầu là mã nhóm nhỏ: tra ở [catalog](catalog/README.md) ra tệp, rồi tìm mã trong tệp |
+| Tìm ca theo mã, vd. `IKB-0201` | 3 chữ đầu là mã nhóm: tra ở [catalog](catalog/README.md) ra tệp, rồi tìm mã trong tệp |
 | Gắn ca vào kịch bản BIST | Ghi mã ca vào `tags` của kịch bản, vd. `"tags": ["IKB-0201"]` |
 | Xem ca nào đã có kịch bản BIST | Chạy `bist_coverage.py`, xem [scripts](scripts/README.md) |
-| Thêm ca | Thêm dòng vào đúng tệp nhóm nhỏ, lấy số kế tiếp trong cụm, rồi chạy `update_catalog.py` và `check_cases.py` |
-| Thêm nhóm nhỏ hoặc thành phần | Chép mẫu ở [templates](templates/README.md) |
+| Thêm ca | Thêm dòng vào đúng tệp nhóm, lấy số kế tiếp trong cụm, rồi chạy `update_catalog.py` và `check_cases.py` |
+| Thêm nhóm hoặc thành phần | Chép mẫu ở [templates](templates/README.md) |
 
 Không cần chạy hết kho. Mỗi dự án chọn danh sách ca hợp với tính năng của mình và ghi lại mã đã chọn.
 

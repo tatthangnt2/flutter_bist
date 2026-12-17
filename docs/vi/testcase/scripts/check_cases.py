@@ -16,7 +16,7 @@ SAME_AS = re.compile(r"^\s*(Như|như)\s+[A-Z]{3}-\d{2,4}\b")
 
 errors = []
 codes = {}          # mã ca -> (tệp, dòng)
-clusters = set()    # (mã nhóm nhỏ, số cụm)
+clusters = set()    # (mã nhóm, số cụm)
 counts = {}         # tệp tương đối -> số ca
 refs = []           # (tệp, dòng, mã được dẫn)
 
@@ -48,7 +48,7 @@ for f in sorted(CASE.glob("*/*.md")):
         g, c, k = m.groups()
         code = f"{g}-{c}{k}"
         if group and g != group:
-            errors.append(f"{rel}:{i}: {code} sai mã nhóm nhỏ (tệp là {group})")
+            errors.append(f"{rel}:{i}: {code} sai mã nhóm (tệp là {group})")
         if cluster and c != cluster:
             errors.append(f"{rel}:{i}: {code} nằm dưới cụm {cluster}")
         if code in codes:
@@ -66,7 +66,7 @@ for f in sorted(CASE.glob("*/*.md")):
 
 # Mã đã xoá (retired.md): không cấp lại, không được dẫn tới.
 retired = {}
-renamed = {}         # mã nhóm nhỏ cũ -> mã mới
+renamed = {}         # mã nhóm cũ -> mã mới
 rf = ROOT / "retired.md"
 if rf.exists():
     for ln in rf.read_text(encoding="utf-8").splitlines():

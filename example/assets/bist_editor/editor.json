@@ -2368,6 +2368,196 @@
         },
         {
           "type": "case",
+          "id": "code.hint.doc",
+          "name": "Docs of a suggestion: parameters with types, link",
+          "tags": [
+            "UMN-0203",
+            "ITA-0603",
+            "UAC-0101"
+          ],
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Second"
+            },
+            {
+              "cmd": "input",
+              "value": "steps: [",
+              "id": "cursor-after"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Ctrl+Space"
+            },
+            {
+              "cmd": "expect",
+              "text": "^\\w+\\( .*See: ",
+              "id": "hintDoc",
+              "match": "regex"
+            },
+            {
+              "cmd": "input",
+              "value": "back",
+              "id": "type"
+            },
+            {
+              "cmd": "expect",
+              "text": "back( timeout: int, note: string,",
+              "id": "hintDoc",
+              "match": "contains"
+            },
+            {
+              "cmd": "tap",
+              "id": "hintDoc"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Ctrl+A"
+            },
+            {
+              "cmd": "expect",
+              "text": "back( timeout: int,",
+              "id": "state:selection",
+              "match": "contains"
+            },
+            {
+              "cmd": "expect",
+              "id": "hint:back"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Esc"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "hint:back"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "hintDoc"
+            },
+            {
+              "cmd": "expect",
+              "text": "code",
+              "id": "state:focus"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "code.hover",
+          "name": "Mouse over a command: docs to select and copy",
+          "tags": [
+            "IPT-0303",
+            "UMN-0201",
+            "UMN-0202",
+            "UMN-0203"
+          ],
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Second"
+            },
+            {
+              "cmd": "input",
+              "value": "tap(",
+              "id": "mouse-over"
+            },
+            {
+              "cmd": "expect",
+              "text": "tap( [text: string], id: string, type: WidgetType,",
+              "id": "tip",
+              "match": "contains"
+            },
+            {
+              "cmd": "expect",
+              "text": "https://github.com/tatthangnt2/flutter_bist/blob/main/docs/commands.md#tap",
+              "id": "state:link"
+            },
+            {
+              "cmd": "tap",
+              "id": "tip"
+            },
+            {
+              "cmd": "tap",
+              "id": "key:Ctrl+A"
+            },
+            {
+              "cmd": "expect",
+              "text": "See: https://github.com",
+              "id": "state:selection",
+              "match": "contains"
+            },
+            {
+              "cmd": "input",
+              "value": "Second'",
+              "id": "mouse-over"
+            },
+            {
+              "cmd": "wait",
+              "ms": 600
+            },
+            {
+              "cmd": "expect",
+              "id": "tip"
+            },
+            {
+              "cmd": "tap",
+              "id": "row:Second"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "tip"
+            },
+            {
+              "cmd": "input",
+              "value": "id:",
+              "id": "mouse-over"
+            },
+            {
+              "cmd": "expect",
+              "text": "id: string",
+              "id": "tip"
+            },
+            {
+              "cmd": "input",
+              "value": "Second'",
+              "id": "mouse-over"
+            },
+            {
+              "cmd": "notExpect",
+              "id": "tip"
+            }
+          ]
+        },
+        {
+          "type": "case",
           "id": "code.format",
           "name": "Format",
           "steps": [
@@ -5927,6 +6117,116 @@
               "cmd": "expect",
               "id": "row:B",
               "selected": true
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "look.version",
+          "name": "Name and version lead to GitHub",
+          "tags": [
+            "CAV-0205"
+          ],
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "expect",
+              "text": "^BIST Editor ?v\\d+\\.\\d+\\.\\d+$",
+              "id": "repo",
+              "match": "regex"
+            }
+          ]
+        },
+        {
+          "type": "case",
+          "id": "look.agent.key",
+          "name": "API key: hidden, shown, hidden again",
+          "tags": [
+            "IIP-0803"
+          ],
+          "steps": [
+            {
+              "cmd": "nav",
+              "path": "/editor"
+            },
+            {
+              "cmd": "tap",
+              "id": "wOpen"
+            },
+            {
+              "cmd": "expect",
+              "text": "One",
+              "id": "projName"
+            },
+            {
+              "cmd": "tap",
+              "id": "btnAgent"
+            },
+            {
+              "cmd": "input",
+              "value": "test-key",
+              "id": "aiKey"
+            },
+            {
+              "cmd": "expect",
+              "id": "aiKey",
+              "obscured": true
+            },
+            {
+              "cmd": "tap",
+              "id": "aiKeyEye"
+            },
+            {
+              "cmd": "expect",
+              "text": "Hide key"
+            },
+            {
+              "cmd": "expect",
+              "id": "aiKey",
+              "value": "test-key",
+              "obscured": false
+            },
+            {
+              "cmd": "tap",
+              "id": "aiKeyEye"
+            },
+            {
+              "cmd": "expect",
+              "text": "Show key"
+            },
+            {
+              "cmd": "expect",
+              "id": "aiKey",
+              "obscured": true
+            },
+            {
+              "cmd": "tap",
+              "id": "aiKeyEye"
+            },
+            {
+              "cmd": "tap",
+              "id": "aiCancel"
+            },
+            {
+              "cmd": "tap",
+              "id": "aiChip"
+            },
+            {
+              "cmd": "expect",
+              "text": "Show key"
+            },
+            {
+              "cmd": "expect",
+              "id": "aiKey",
+              "value": "",
+              "obscured": true
+            },
+            {
+              "cmd": "tap",
+              "id": "aiCancel"
             }
           ]
         },

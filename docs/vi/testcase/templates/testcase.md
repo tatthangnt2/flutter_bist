@@ -1,7 +1,7 @@
-# <Tên nhóm nhỏ tiếng Việt> (<tên tiếng Anh>)
+# <Tên nhóm tiếng Việt> (<tên tiếng Anh>)
 
-Khía cạnh: <tên khía cạnh> (<chữ>) · Mã: <mã 3 chữ> · Liên quan: <mã nhóm nhỏ liên quan, vd. IFC (focus), RLC (vòng đời)>
-<1–2 câu: nhóm nhỏ này kiểm gì>
+Khía cạnh: <tên khía cạnh> (<chữ>) · Mã: <mã 3 chữ> · Liên quan: <mã nhóm liên quan, vd. IFC (focus), RLC (vòng đời)>
+<1–2 câu: nhóm này kiểm gì>
 
 Cột "Ưu tiên": P0 (chặn phát hành), P1 (quan trọng), P2 (nên có), P3 (hiếm gặp).
 Cột "Nền tảng": Mọi, Android, iOS, Web, hoặc kèm phiên bản (vd. iOS 26+).
@@ -27,7 +27,7 @@ Cột "Cách kiểm": Tay (tester trên app), Tay-máy thật (bắt buộc máy
 
 <!--
 Quy tắc:
-- Mã <khía cạnh><nhóm nhỏ 2 chữ>-<cụm 2 số><ca 2 số>; cấp một lần, không đổi, không dùng lại.
+- Mã <khía cạnh><nhóm 2 chữ>-<cụm 2 số><ca 2 số>; cấp một lần, không đổi, không dùng lại.
 - Ca trùng hoặc bỏ đi: xoá dòng, chỗ dẫn tới mã đó đổi sang mã gốc. Mã đã xoá không cấp lại.
 - Ca mới lấy số kế tiếp trong cụm; cụm mới lấy số cụm kế tiếp.
 - Cụm chia theo tình huống, không theo đối tượng.

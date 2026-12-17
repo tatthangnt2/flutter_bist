@@ -344,6 +344,32 @@ describe('editor help', () => {
     const r = m.bistCompletions(src, src.indexOf("lo')") + 2, { ids: ['login', 'logout', 'other'] });
     assert.deepEqual(r.items.map((i) => i.text).sort(), ['login', 'logout']);
   });
+  test('help box: a line for each parameter, with its type', () => {
+    const tap = m.bistSignatureLines('tap');
+    assert.deepEqual(tap[0], { name: 'text', type: 'string', optional: true });
+    assert.equal(tap.filter((p) => p.name === 'text').length, 1);
+    const type = (name, p) => m.bistSignatureLines(name).find((x) => x.name === p)?.type;
+    assert.equal(type('tap', 'match'), 'TextMatch');
+    assert.equal(type('tap', 'onError'), 'step[]');
+    assert.equal(type('test', 'name'), 'string');
+    assert.equal(type('suite', 'units'), 'unit[]');
+    assert.equal(type('script', 'pre'), 'unit[]');
+    assert.equal(m.bistParamType('pre', 'script'), 'unit[]');
+    assert.equal(m.bistParamType('pre', 'test'), 'step[]');
+    for (const name of Object.keys(BIST_SIGNATURES)) for (const p of m.bistSignatureLines(name)) assert.ok(p.type && !['str', 'num', 'enum'].includes(p.type), `${name}.${p.name}: ${p.type}`);
+    assert.deepEqual(m.bistSignatureLines('nothing'), []);
+  });
+  test('every function has its place in docs/commands.md, in both languages', () => {
+    for (const file of ['docs/commands.md', 'docs/vi/commands.md']) {
+      const text = fs.readFileSync(path.join(root, file), 'utf8');
+      const ids = [...text.matchAll(/<a id="([^"]+)"><\/a>/g)].map((x) => x[1]);
+      const heads = [...text.matchAll(/^#+ (.+)$/gm)].map((x) => x[1].toLowerCase().replace(/[^\p{L}\p{N}\- ]/gu, '').replace(/ /g, '-'));
+      assert.equal(new Set([...ids, ...heads]).size, ids.length + heads.length, `${file}: an anchor is there twice`);
+      for (const name of Object.keys(BIST_SIGNATURES)) assert.ok(ids.includes(m.bistDocAnchor(name)), `${file}: no <a id="${m.bistDocAnchor(name)}"> for ${name}`);
+    }
+    assert.equal(m.bistDocUrl('tapLong'), `${m.REPO_URL}/blob/main/docs/commands.md#taplong`);
+    assert.equal(m.bistDocUrl('nothing'), '');
+  });
   test('signature of the call at the cursor', () => {
     const src = wrap(`input('a', text: )`);
     const s = m.bistSignatureAt(src, src.indexOf('text: ') + 6);

@@ -62,8 +62,6 @@ Lưu thành tệp `.bist`, rồi chọn **Save JSON for the app…** để có t
 
 ### Bước 3. Chạy trên ứng dụng
 
-Mở ứng dụng và chạm nút tròn **BIST** (kéo được đi chỗ khác). Bảng BIST mở ra trên ứng dụng:
-
 <p>
   <img src="docs/images/bist-board.png" alt="Bảng BIST: Test data, Test script, Test result" width="200">
   <img src="docs/images/bist-sources.png" alt="Nguồn kịch bản trong Cài đặt" width="200">
@@ -71,24 +69,41 @@ Mở ứng dụng và chạm nút tròn **BIST** (kéo được đi chỗ khác)
   <img src="docs/images/bist-run.png" alt="Hộp thoại chạy: những gì sẽ chạy, cài đặt lần chạy (Sign in as), Screenshot on failure, Cancel / Run" width="200">
 </p>
 
-- **Thanh tiêu đề** ghi phiên bản BIST, nguồn kịch bản đang dùng và máy chủ. ‹ đóng bảng; chạm vào vùng phía trên hoặc
-  phía dưới bảng cũng đóng. Bên dưới là ba mục, chạm tiêu đề để mở / gập (chữ tiếng Việt với `BistLocalizationVi`:
-  Dữ liệu thử, Kịch bản, Kết quả):
-- **Test data** – dữ liệu, tệp đi kèm kịch bản (sẽ có sau); gập khi chưa có gì.
-- **Test script** liệt kê kịch bản đã nạp dạng cây, mỗi kịch bản kèm phiên bản ứng dụng nó viết cho và người xuất bản. Muốn
-  chạy, chạm **▶** trên một dòng (kịch bản, bộ hoặc bài), chạm một bài, giữ lâu một dòng, hoặc chạm **▶** ở tiêu đề
-  Test script để chạy tất cả. Luôn hiện hộp thoại trước: những gì sẽ chạy, **cài đặt lần chạy** của kịch bản nếu có (tài
-  khoản nào, ngôn ngữ nào…), chụp màn hình khi lỗi, bỏ qua bài cần kiểm thử viên – chỉ khi chạm **Run** mới chạy
-  (**Cancel** thì không chạy gì). ☑ **Check scripts** liệt kê các bước mà phần tử không có trên màn hiện tại – hữu ích
-  khi có bản build mới.
-- **Test result** mỗi lần chạy một dòng, kèm cây kết quả: đạt, lỗi, bỏ qua, "cần kiểm thử viên", thời gian và lỗi của từng
-  bài. Chạm một bài để xem thư mục và log (mỗi bước một dòng, lỗi, log lỗi của ứng dụng, ảnh chụp bước lỗi). Khi một bước
-  cần bạn – `confirm` hoặc `ask` – hộp thoại hiện lên để bạn trả lời.
-- **⚙ Cài đặt** chọn nơi lấy kịch bản: **In the app (default)** – kịch bản có sẵn trong ứng dụng – hoặc nguồn bạn thêm.
-  Chạm **Add**, đặt tên và dán URL (`https://…/scripts.bist`) hoặc JSON kịch bản từ editor, rồi **Save** ("Use it now" để
-  dùng ngay). **SET** để chuyển giữa các nguồn; giữ lâu nguồn đã thêm để xoá. Ứng dụng nhớ các nguồn của bạn, URL vẫn
-  dùng được khi mất mạng nhờ bản đã lưu. Cài đặt còn hiện các **công tắc tính năng thử** – công tắc lập trình viên thêm
-  cho tính năng đang thử.
+Chữ dưới đây là chữ trên ứng dụng; trong ngoặc là chữ khi ứng dụng dùng tiếng Việt (`BistLocalizationVi`).
+
+**Đưa kịch bản vào ứng dụng.** Kịch bản đã có sẵn trong `assets/bist/` của ứng dụng thì bỏ qua phần này.
+
+1. Trong BIST Editor, bấm **JSON** ở góc trên bên phải rồi bấm **Copy**. Nếu tệp JSON đã nằm trên web thì sao chép URL của nó.
+2. Mở ứng dụng, chạm nút nổi **BIST** (kéo được đi chỗ khác). Bảng BIST mở ra.
+3. Chạm **⚙** (Cài đặt) ở góc trên bên phải của bảng.
+4. Chạm dòng đầu tiên, **BIST v…**; dòng chữ nhỏ bên dưới ghi nguồn kịch bản đang dùng. Danh sách nguồn mở ra, ban đầu
+   chỉ có **In the app (default)** (Trong app (mặc định)), tức kịch bản có sẵn trong ứng dụng.
+5. Chạm **+ Add** (Thêm) ở dưới cùng.
+6. Điền **Name** (Tên), dán JSON hoặc URL vào ô **URL or script JSON** (URL hoặc JSON kịch bản), để nguyên dấu tick
+   **Use it now** (Dùng ngay), rồi chạm **Save** (Lưu). Nếu kịch bản có lỗi, lỗi hiện chữ đỏ ngay trong hộp và chưa lưu gì.
+7. Nguồn mới có dấu ✓ xanh là đang được dùng. Chạm **‹** hai lần để về bảng BIST.
+
+Muốn đổi nguồn, chạm **SET** ở nguồn khác trong danh sách đó; giữ lâu nguồn đã thêm để xoá. Ứng dụng nhớ các nguồn này, và
+nguồn URL vẫn dùng được khi mất mạng nhờ bản đã lưu.
+
+**Chạy và xem kết quả.**
+
+1. Ở mục **Test script** (Kịch bản), chạm **▶** trên dòng muốn chạy: cả kịch bản, một bộ hoặc một bài. **▶** ở tiêu đề
+   mục thì chạy tất cả.
+2. Hộp thoại hiện những gì sẽ chạy. Chọn cài đặt lần chạy nếu kịch bản có (tài khoản nào, ngôn ngữ nào…), giữ hoặc bỏ
+   **Screenshot on failure** (Chụp màn hình khi lỗi), rồi chạm **Run** (Chạy). **Cancel** (Huỷ) thì không chạy gì.
+3. Bảng BIST tự đóng để các bước chạy trên màn hình thật. Khi một bước cần bạn trả lời (`confirm` hoặc `ask`), hộp thoại
+   hiện lên.
+4. Chạy xong, chạm lại nút **BIST**. Mục **Test result** (Kết quả) có một dòng cho lần chạy: đạt, lỗi, bỏ qua và thời gian.
+   Chạm dòng đó để xem từng bài, chạm một bài để xem từng bước, lỗi và ảnh chụp bước lỗi.
+
+**Những phần khác của bảng:**
+
+- Thanh tiêu đề ghi phiên bản `flutter_bist`, nguồn kịch bản đang dùng và máy chủ. Chạm **‹**, hoặc vùng phía trên hay
+  phía dưới bảng, để đóng.
+- ☑ **Check scripts** (Kiểm kịch bản) liệt kê các bước mà phần tử không có trên màn hiện tại, hữu ích khi có bản build mới.
+- **Test data** (Dữ liệu thử) dành cho dữ liệu, tệp đi kèm kịch bản, sẽ có sau.
+- Cài đặt còn có các công tắc lập trình viên thêm cho tính năng đang thử.
 
 Mỗi lần chạy cũng được in ra console thành các dòng `BIST|{...}` và lưu vào thư mục kết quả trên thiết bị, để lập trình
 viên hoặc AI Agent đọc lại ([Cài đặt, bước 6](docs/vi/install.md#6-chạy-từ-dòng-lệnh-hoặc-ai-agent)).

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **BIST Editor, help on a command** (mouse over, and next to the suggestions): one parameter per line with its type, then
+  the description and a **See** link to the command in `docs/commands.md`. The text can be selected and copied, a long one
+  scrolls, Esc closes it. Suggestions show an icon for the kind (command, parameter, helper function, value) instead of a word.
+- **BIST Editor, left panel**: the version next to the name is the real one of the build (it always said v1.0.0); the name
+  opens the GitHub repository, in VS Code and the desktop app too.
+- **BIST Editor, AI source & mode**: a button shows / hides the API key; even padding, and the arrows of the lists sit at
+  the right edge.
+- README, step 3: each step from the **BIST** button to the result.
 - **Scripts made of several `.bist` files**: `import 'x.bist';` takes the helper functions of a file, `import 'x.bist' as
   x;` also its script (`x.main()` in `units:`). Problems are reported with the file, line and column. BIST Editor opens
   the whole folder, shows which file each item is in, writes a change into that file, goes to a declaration with Cmd /

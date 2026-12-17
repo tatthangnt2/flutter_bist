@@ -25,6 +25,8 @@
  * ] }));
  * ```
  */
+/** Where this package lives: the link of BIST Editor and of the help texts */
+export const REPO_URL = 'https://github.com/tatthangnt2/flutter_bist';
 /** JSON format version – same as `kTestScriptSchema` in the Dart model */
 export const SCHEMA = 5;
 /** Schema of the old format (root BistSuite / BistSequence) – still read, converted by `migrate` */
@@ -3524,9 +3526,30 @@ export function bistSignatureText(name) {
     const pos = s.pos.map(([k]) => k);
     if (s.text)
         pos.push('[text]');
-    const named = Object.keys(s.named).filter((k) => !s.pos.some(([p]) => p === k));
+    const named = Object.keys(s.named).filter((k) => !s.pos.some(([p]) => p === k) && !(s.text && k === 'text'));
     return `${name}(${[...pos, ...(named.length ? [`{${named.join(', ')}}`] : [])].join(', ')})`;
 }
+/** Names of the types in help texts, as TypeScript writes them (enums: the name of the constant group, e.g. `TextMatch`) */
+const TYPE_NAMES = {
+    str: 'string', int: 'int', num: 'number', bool: 'bool', steps: 'step[]', step: 'step', units: 'unit[]', map: 'map', strMap: 'map<string>', strList: 'string[]',
+    settings: 'BistSetting[]', since: "'case' | 'run' | int", body: 'JSON', any: 'any',
+};
+const typeName = (t, key) => (t === 'enum' ? ENUM_OF[key] ?? 'string' : t ? TYPE_NAMES[t] : '');
+/** The parameters of a function with their types, for the help box: one line each. `optional`: may be left out (shown in [ ]) */
+export function bistSignatureLines(name) {
+    const s = BIST_SIGNATURES[name];
+    if (!s)
+        return [];
+    return [
+        ...s.pos.map(([k, t]) => ({ name: k, type: typeName(t, k) })),
+        ...(s.text ? [{ name: 'text', type: typeName('str', 'text'), optional: true }] : []),
+        ...Object.entries(s.named).filter(([k]) => !s.pos.some(([p]) => p === k) && !(s.text && k === 'text')).map(([k, t]) => ({ name: k, type: typeName(t, k) })),
+    ];
+}
+/** Anchor of a function in docs/commands.md (each has an `<a id="…">` there; a test checks it) */
+export const bistDocAnchor = (name) => name.split('.')[0].toLowerCase();
+/** The page about a function on GitHub, at its row */
+export const bistDocUrl = (name) => (BIST_SIGNATURES[name] ? `${REPO_URL}/blob/main/docs/commands.md#${bistDocAnchor(name)}` : '');
 /**
  * Suggestions at [offset] of a .bist text (or of the code of one item when [o.sections] is given): commands and helpers in a
  * list of steps, test / suite / sequence in units, parameter names inside a call, constants (WidgetType.button), true /
@@ -3606,7 +3629,7 @@ export function bistCompletions(src, offset, o = {}) {
                     out.push(...valuesOf(slots[f.argIndex][1], slots[f.argIndex][0]));
                 for (const k of Object.keys(sig.named))
                     if (!given.has(k) && !(sig.pos.findIndex(([p]) => p === k) >= 0 && sig.pos.findIndex(([p]) => p === k) < f.argIndex))
-                        out.push({ text: `${k}: `, kind: 'param', detail: KEY_TYPES[k] ? `${KEY_TYPES[k] === 'enum' ? ENUM_OF[k] : KEY_TYPES[k]}` : '' });
+                        out.push({ text: `${k}: `, kind: 'param', detail: typeName(sig.named[k], k) });
             }
             else if (f.callee && o.helpers?.includes(f.callee))
                 out.push(...valuesOf('str'));
@@ -3632,10 +3655,10 @@ export function bistSignatureAt(src, offset) {
     }
     return null;
 }
-/** Type of a parameter for help texts: `int`, `WidgetType`… */
-export function bistParamType(key) {
-    const t = KEY_TYPES[key] ?? UNIT_ARGS[key] ?? SCRIPT_ARGS[key];
-    return t === 'enum' ? ENUM_OF[key] : t ?? '';
+/** Type of a parameter for help texts: `int`, `WidgetType`… ([of]: the function it belongs to, when known) */
+export function bistParamType(key, of) {
+    const sig = of ? BIST_SIGNATURES[of] : undefined;
+    return typeName(sig?.named[key] ?? sig?.pos.find(([p]) => p === key)?.[1] ?? KEY_TYPES[key] ?? UNIT_ARGS[key] ?? SCRIPT_ARGS[key], key);
 }
 /** Same JSON, key order aside (a script round trip JSON → .bist → JSON keeps every value) */
 export function jsonEquals(a, b) {

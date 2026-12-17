@@ -55,6 +55,7 @@ extension type _Bridge(JSObject _) implements JSObject {
   external void key(String combo);
   external JSPromise<JSAny?> type(String text);
   external void cursor(String text);
+  external void hover(String text);
   external void pick(String file);
   external int left();
   external void other(String what);
@@ -115,7 +116,7 @@ class _EditorProvider extends BistProvider {
 class _Item {
   final String id, kind, value, hint;
   final Rect rect;
-  final bool enabled, selected, focused;
+  final bool enabled, selected, focused, obscured;
   final List<String> texts;
 
   _Item(Map<String, Object?> j)
@@ -127,6 +128,7 @@ class _Item {
       enabled = j['enabled']! as bool,
       selected = j['selected']! as bool,
       focused = j['focused'] as bool? ?? false,
+      obscured = j['obscured'] as bool? ?? false,
       texts = [for (final t in j['texts']! as List) '$t'];
 }
 
@@ -185,6 +187,7 @@ class _MirrorInputState extends State<_MirrorInput> {
         controller: _text,
         readOnly: !it.enabled,
         enabled: it.enabled,
+        obscureText: it.obscured,
         expands: code,
         maxLines: code ? null : 1,
         showCursor: false,
@@ -226,7 +229,19 @@ class _Page extends StatefulWidget {
 class _PageState extends State<_Page> {
   static const _keys = [
     'Enter', 'Esc', 'Delete', 'F2', 'Up', 'Down', 'Left', 'Right', 'Alt+Up', 'Alt+Down', 'Alt+Left', 'Alt+Right', //
-    'Ctrl+S', 'Ctrl+Z', 'Ctrl+Shift+Z', 'Ctrl+F', 'Ctrl+R', 'Ctrl+Shift+F', 'Ctrl+Alt+Enter', 'Ctrl+Alt+L', 'Ctrl+D', 'Ctrl+/', 'Ctrl+Space', 'Shift+Enter',
+    'Ctrl+S',
+    'Ctrl+Z',
+    'Ctrl+Shift+Z',
+    'Ctrl+F',
+    'Ctrl+R',
+    'Ctrl+Shift+F',
+    'Ctrl+Alt+Enter',
+    'Ctrl+Alt+L',
+    'Ctrl+D',
+    'Ctrl+/',
+    'Ctrl+Space',
+    'Ctrl+A',
+    'Shift+Enter',
   ];
 
   List<_Item> _items = const [];
@@ -313,6 +328,7 @@ class _PageState extends State<_Page> {
           child: Column(
             children: [
               _Send('cursor-after', 'Cursor after…', (v) => _bridge.cursor(v)),
+              _Send('mouse-over', 'Mouse over…', (v) => _bridge.hover(v)),
               _Send('type', 'Type at the cursor…', (v) => _bridge.type(v)),
               _Send('other-program', 'Another program: file=text, delete / lock / unlock file', (v) => _bridge.other(v)),
             ],

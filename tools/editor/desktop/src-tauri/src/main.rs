@@ -310,6 +310,25 @@ fn show_error(window: WebviewWindow, message: String) {
     window.dialog().message(message).title(APP).kind(MessageDialogKind::Error).parent(&window).show(|_| {});
 }
 
+/// Opens a web page in the user's browser: links of the page (GitHub, where to get an API key). https only
+#[tauri::command]
+fn open_url(url: String) -> Result<(), String> {
+    if !url.starts_with("https://") || url.chars().any(|c| c.is_whitespace() || c.is_control() || c == '"') {
+        return Err(format!("Not a web address: {url}"));
+    }
+    #[cfg(target_os = "macos")]
+    let mut cmd = std::process::Command::new("open");
+    #[cfg(target_os = "windows")]
+    let mut cmd = {
+        let mut c = std::process::Command::new("rundll32");
+        c.arg("url.dll,FileProtocolHandler");
+        c
+    };
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    let mut cmd = std::process::Command::new("xdg-open");
+    cmd.arg(&url).spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
 fn pick_open(app: AppHandle) {
     std::thread::spawn(move || {
         let mut d = app.dialog().file().add_filter("BIST script", &["bist", "json"]);
@@ -419,7 +438,7 @@ fn main() {
         }))
         .plugin(tauri_plugin_dialog::init())
         .manage(Docs::default())
-        .invoke_handler(tauri::generate_handler![read_text, write_text, read_folder, file_exists, delete_file, set_doc, pick_save, show_error, debug_shot])
+        .invoke_handler(tauri::generate_handler![read_text, write_text, read_folder, file_exists, delete_file, set_doc, pick_save, show_error, open_url, debug_shot])
         .setup(|app| {
             let h = app.handle().clone();
             app.set_menu(menu(&h)?)?;
