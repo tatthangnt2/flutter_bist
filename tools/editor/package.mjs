@@ -17,7 +17,8 @@ import { offlineHtml, root } from './offline.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const out = path.join(here, 'out');
 
-const version = /^version:\s*(\S+)/m.exec(fs.readFileSync(path.join(root, 'pubspec.yaml'), 'utf8'))[1];
+// The version BIST Editor shows (see build.mjs), not the one of the flutter_bist library
+const { version } = JSON.parse(fs.readFileSync(path.join(here, 'vscode', 'package.json'), 'utf8'));
 let commit = 'local';
 try {
   commit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();

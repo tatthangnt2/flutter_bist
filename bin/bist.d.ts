@@ -25,6 +25,8 @@
  * ] }));
  * ```
  */
+/** Where this package lives: the link of BIST Editor and of the help texts */
+export declare const REPO_URL = "https://github.com/tatthangnt2/flutter_bist";
 /** JSON format version – same as `kTestScriptSchema` in the Dart model */
 export declare const SCHEMA = 5;
 /** Schema of the old format (root BistSuite / BistSequence) – still read, converted by `migrate` */
@@ -760,6 +762,16 @@ export interface BistCompletion {
 }
 /** Short signature: `tap([text], {id, type, …})` */
 export declare function bistSignatureText(name: string): string;
+/** The parameters of a function with their types, for the help box: one line each. `optional`: may be left out (shown in [ ]) */
+export declare function bistSignatureLines(name: string): {
+    name: string;
+    type: string;
+    optional?: boolean;
+}[];
+/** Anchor of a function in docs/commands.md (each has an `<a id="…">` there; a test checks it) */
+export declare const bistDocAnchor: (name: string) => string;
+/** The page about a function on GitHub, at its row */
+export declare const bistDocUrl: (name: string) => string;
 /**
  * Suggestions at [offset] of a .bist text (or of the code of one item when [o.sections] is given): commands and helpers in a
  * list of steps, test / suite / sequence in units, parameter names inside a call, constants (WidgetType.button), true /
@@ -781,8 +793,8 @@ export declare function bistSignatureAt(src: string, offset: number): {
     text: string;
     param?: string;
 } | null;
-/** Type of a parameter for help texts: `int`, `WidgetType`… */
-export declare function bistParamType(key: string): string;
+/** Type of a parameter for help texts: `int`, `WidgetType`… ([of]: the function it belongs to, when known) */
+export declare function bistParamType(key: string, of?: string): string;
 /** Same JSON, key order aside (a script round trip JSON → .bist → JSON keeps every value) */
 export declare function jsonEquals(a: unknown, b: unknown): boolean;
 /** Error with a line number */
