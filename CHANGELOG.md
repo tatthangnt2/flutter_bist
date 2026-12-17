@@ -281,6 +281,9 @@
 - Breaking: `autoRun()` renamed `runFromEnvironment()`, `autoRunIds` renamed `BIST_RUN_IDS` (same name as the define), and the define is now
   `--dart-define=BIST_RUN_IDS=<id or number>[,...]` (was `BIST_RUN`). `runFromEnvironment()` runs only on its first call,
   so calling it again after `init` does not run scripts twice.
+- **Test case library** (`docs/vi/testcase`, in Vietnamese): 1,413 general test cases for web, iOS and Android in 8 areas
+  (interaction, UI, data, reliability, function, compatibility, security, performance), checklists for 15 UI components,
+  templates, and scripts that check the codes and compare the library with your BIST scripts (case codes in `tags`).
 
 ## 0.1.0
 
