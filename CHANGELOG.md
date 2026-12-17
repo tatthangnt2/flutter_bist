@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.2.0 – 2026-12-17
+
+With BIST Editor 0.4.0. It writes the new format `"bist": "1.0"`.
+
+**Updating an app from 0.1.0**, in this order:
+
+1. Update the library: `flutter pub upgrade flutter_bist`. Scripts with schema 4 and 5 already in the app still load.
+2. `minVersion` / `maxVersion`, `BistUnit.appliesTo` are gone and `Bist.instance.scripts` is a `List<BistScript>`: correct
+   the Dart code that uses them.
+3. Then convert the scripts: `dart run flutter_bist:migrate assets/bist`, or open and save them in BIST Editor. Do not do
+   this before step 1: 0.1.0 can not read the new files.
+
 - **Breaking for apps not updated yet – the BIST JSON format has a version of its own: `"bist": "1.0"`** at the root, instead
   of `"schema": 5`. It is not the version of `flutter_bist`, nor the one of BIST Editor ([three versions](docs/scripts.md#versions)).
   - This version still reads `"schema": 5` (no warning) and `"schema": 4` ("old format" warning).

@@ -1,6 +1,6 @@
 name: flutter_bist
 description: Built-in self-test for Flutter apps – test scripts that run inside the app (real device, release build) and drive the UI like a finger. Includes a script editor.
-version: 0.1.0
+version: 0.2.0
 repository: https://github.com/tatthangnt2/flutter_bist
 publish_to: none # remove when publishing to pub.dev
 
