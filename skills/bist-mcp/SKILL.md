@@ -69,7 +69,7 @@ Add: the server from `app_info`, the BIST run folder (`results`), and screenshot
 and will be reused: suggest saving its steps as a BIST script, with the case ids in `tags`.
 
 ## Saving a flow as a script
-The root is a `BistScript` (schema 5) with `appIds` (`{"android:<package>": "<version>"}`), `data`, `settings`, `pre` /
+The root is a `BistScript` (`"bist": "1.0"`) with `appIds` (`{"android:<package>": "<version>"}`), `data`, `settings`, `pre` /
 `after` units and `units`. Habits:
 - Build the tree along the main flow; side cases next to the step they start from.
 - Give the main login case an `id` (`login.main`) so others call it with `runTest`; put it in the script's `pre` when all

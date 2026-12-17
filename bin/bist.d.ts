@@ -7,7 +7,7 @@
  *   `<id>.ts` → type check → standalone `<id>.mjs` (library embedded) → `node <id>.mjs` prints JSON → validate → `<id>.json` → app.
  *   The app only receives JSON (it never runs downloaded code). Needs the `typescript` package (installed here or globally).
  *
- * The JSON format (schema 5: the root is a BistScript) is identical to the Dart model (`lib/src/unit.dart`, `script.dart`, `action.dart`, exported by `package:flutter_bist/flutter_bist.dart`) – the in-app runner reads it with `BistScript.fromJson`.
+ * The JSON format (BIST format 1.0: the root is a BistScript) is identical to the Dart model (`lib/src/unit.dart`, `script.dart`, `action.dart`, exported by `package:flutter_bist/flutter_bist.dart`) – the in-app runner reads it with `BistScript.fromJson`.
  * The old format (schema 4, root BistSuite / BistSequence) is still read; `migrate(json)` converts it (the editor does it when opening a file).
  * When changing commands / validation rules here, change the Dart model too. After editing this file run `npm run build` to regenerate `bin/bist.mjs`, `bin/bist.d.ts`.
  *
@@ -27,7 +27,13 @@
  */
 /** Where this package lives: the link of BIST Editor and of the help texts */
 export declare const REPO_URL = "https://github.com/tatthangnt2/flutter_bist";
-/** JSON format version – same as `kTestScriptSchema` in the Dart model */
+/**
+ * Version of the BIST JSON format, at the root of a script file: `"bist": "1.0"` – same as `kBistFormat` in the Dart model.
+ * Not the version of flutter_bist, nor the one of BIST Editor. A new minor only adds things, a new major changes what is
+ * there: every 1.x is read (a newer minor with a warning), another major is refused.
+ */
+export declare const FORMAT = "1.0";
+/** `schema` of files written before `"bist"` (the same format as 1.0) – still read, never written */
 export declare const SCHEMA = 5;
 /** Schema of the old format (root BistSuite / BistSequence) – still read, converted by `migrate` */
 export declare const OLD_SCHEMA = 4;
@@ -213,12 +219,16 @@ export declare const isOff: (u: unknown) => boolean;
  * and the field itself. null: nothing is left to export.
  */
 export declare function bistForApp(json: Json): Json | null;
+/** The version of a script file made for a newer flutter_bist / BIST Editor (`format 2.0`, `schema 6`), else null */
+export declare function newerFormat(json: Json): string | null;
+/** What is wrong with the format version of a script file (root BistScript), null when it can be read */
+export declare function formatError(json: Json): string | null;
 /** Validates a script file's JSON (new or old format), returns the list of errors. [fileName]: check the root id matches the file name. [forApp]: it is the app's .json, which has no `export` field. Items with `export: false` are not checked. Not errors: formatWarnings, localeWarnings. */
 export declare function validate(json: Json, fileName?: string, forApp?: boolean): string[];
 /** Warnings that do not stop a script (besides localeWarnings): old format, minVersion / maxVersion ignored, data keys that look secret */
 export declare function formatWarnings(json: Json): string[];
 /**
- * A script file's JSON in the new format: unchanged when it is one; the old format (root BistSuite / BistSequence, schema 4)
+ * A script file's JSON in the new format, with `"bist": "1.0"` instead of `schema` at the root; the old format (root BistSuite / BistSequence, schema 4)
  * as a `"type": "script"` root with the same id and name, minVersion / maxVersion removed. A root with pre / after actions
  * (run around EACH child), manual, or a sequence becomes the one unit of the script (its tests are numbered 1.x – ids stay).
  * Same as `migrateScriptJson` of the Dart model.
@@ -445,7 +455,7 @@ export declare const BistSetting: {
         hint?: string;
     }) => BistSettingNode;
 };
-/** Script file JSON (root with schema); an old root BistSuite is converted (`migrate`) */
+/** Script file JSON (root with bist); an old root BistSuite is converted (`migrate`) */
 export declare const toRootJson: (root: BistScriptNode | BistSuiteNode) => Json;
 /** Prints the script file JSON – at the end of each `<id>.ts` file: `printJson(script)`. Throws on errors instead of printing. */
 export declare function printJson(root: BistScriptNode | BistSuiteNode): void;
@@ -740,7 +750,7 @@ export interface ToBistOptions {
     eol?: string;
 }
 /**
- * Writes a script JSON (schema 5; the old format is converted first) as a .bist file: one step per line, so a Git diff
+ * Writes a script JSON (BIST format 1.0; the old format is converted first) as a .bist file: one step per line, so a Git diff
  * shows only the changed steps. Runs of steps made by the [options.helpers] of the original file, and runs repeated in the
  * script, are written as helper calls. `parseBist(toBist(json)).json` equals the JSON.
  */

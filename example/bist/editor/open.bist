@@ -70,6 +70,8 @@ main() => script('Open and create', id: 'open', locale: 'en', units: [
     toastSays('Saved old.json'),
     expect(id: 'disk:old.json', text: '"Went"', match: TextMatch.contains),
     expect(id: 'disk:old.json', text: '"lastModify"', match: TextMatch.contains),
+    expect(id: 'disk:old.json', text: '"bist": "1.0"', match: TextMatch.contains),
+    notExpect(id: 'disk:old.json', text: '"schema"', match: TextMatch.contains),
     notExpect(id: 'disk:old.json', text: 'main()', match: TextMatch.contains),
   ]),
   test(
@@ -128,7 +130,7 @@ main() => script('Open and create', id: 'open', locale: 'en', units: [
     saved(),
   ]),
   test(
-    'A file that is empty, cut off or no script: says so, the open project stays',
+    'A file that is empty, cut off, no script or of a newer format: says so, the open project stays',
     id: 'open.bad',
     tags: ['RER-0101', 'DIE-0104'],
     steps: [
@@ -142,6 +144,11 @@ main() => script('Open and create', id: 'open', locale: 'en', units: [
       tap(id: 'btnPlus'),
       tap(id: 'menu:Open project…'),
       message("Couldn't open list.json"),
+      tap(id: 'askOk'),
+      pickFile('https://disk/next.json'),
+      tap(id: 'btnPlus'),
+      tap(id: 'menu:Open project…'),
+      message('Needs a newer BIST Editor'),
       tap(id: 'askOk'),
       expect(id: 'projName', text: 'Shop'),
       expect(id: 'vFolder'),

@@ -166,7 +166,7 @@ describe('units and script', () => {
   units: [suite('A', id: 'a', pre: [nav('/a')], units: [test('a1', id: 'a1', manual: 'Check by eye', steps: [])]), sequence('B', id: 'b', units: [test('b1', id: 'b1', writes: true, steps: [back()])])]);`;
     const r = parseBist(src);
     assert.deepEqual(r.issues, []);
-    assert.equal(r.json.schema, 5);
+    assert.equal(r.json.bist, '1.0');
     assert.equal(r.json.type, 'script');
     assert.deepEqual(r.json.settings.map((s) => s.type), ['text', 'bool', 'choice']);
     assert.deepEqual(r.json.units.map((u) => u.type), ['suite', 'sequence']);
@@ -303,7 +303,7 @@ describe('JSON → .bist → JSON', () => {
   });
   test('repeated runs of steps become helpers', () => {
     const run = (n) => [{ cmd: 'input', value: `u${n}`, text: 'User' }, { cmd: 'input', value: 'p', text: 'Pass' }, { cmd: 'tap', text: 'Sign in' }];
-    const json = migrate({ schema: 5, type: 'script', id: 's', name: 'S', locale: 'en', units: [1, 2, 3].map((n) => ({ type: 'case', id: `c${n}`, name: `c${n}`, steps: run(n) })) });
+    const json = migrate({ bist: '1.0', type: 'script', id: 's', name: 'S', locale: 'en', units: [1, 2, 3].map((n) => ({ type: 'case', id: `c${n}`, name: `c${n}`, steps: run(n) })) });
     const text = roundTrip(json);
     assert.match(text, /^signIn\(\w+\) => \[/m);
     assert.equal(roundTrip(json), toBist(json));
@@ -315,7 +315,7 @@ describe('JSON → .bist → JSON', () => {
   });
   test('special strings survive', () => {
     const steps = ["a'b", 'c"d', "e'f\"g", '$x', '\\d', 'x\ny', 'tab\t', '{{tc:A.b}} and more', '\u0001'].map((v) => ({ cmd: 'log', message: v }));
-    roundTrip({ schema: 5, type: 'script', id: 's', name: 'S', units: [{ type: 'case', id: 'c', name: 'c', steps }] });
+    roundTrip({ bist: '1.0', type: 'script', id: 's', name: 'S', units: [{ type: 'case', id: 'c', name: 'c', steps }] });
   });
 });
 
@@ -403,7 +403,7 @@ describe('command line', () => {
     const r = run(src, out);
     assert.equal(r.code, 0, r.out);
     const text = fs.readFileSync(path.join(out, 's.json'), 'utf8');
-    assert.match(text, /^\{\n {2}"schema": 5,/);
+    assert.match(text, /^\{\n {2}"bist": "1.0",/);
     assert.ok(text.endsWith('}\n'));
     assert.ok(fs.existsSync(path.join(out, 'old.json')), 'old.json was deleted');
   });
@@ -423,5 +423,28 @@ describe('command line', () => {
     assert.ok(fs.existsSync(path.join(dir, 'demo.bist')));
     assert.notEqual(run('--to-bist', path.join(root, 'example/assets/bist/demo.json'), dir).code, 0);
     assert.equal(run('--to-bist', path.join(root, 'example/assets/bist/demo.json'), dir, '--force').code, 0);
+  });
+});
+
+describe('format version', () => {
+  const json = (v) => ({ ...v, type: 'script', id: 's', name: 'S', locale: 'en', units: [{ type: 'case', name: 'c', steps: [{ cmd: 'log', message: 'x' }] }] });
+  test('read: 1.0, schema 5 and a newer 1.x (with a warning); written as 1.0', () => {
+    for (const v of [{ bist: '1.0' }, { schema: 5 }, { bist: '1.7' }]) {
+      assert.deepEqual(validate(json(v)), []);
+      assert.deepEqual(migrate(json(v)), json({ bist: '1.0' }));
+      assert.equal(m.formatWarnings(json(v)).length, v.bist === '1.7' ? 1 : 0);
+      assert.ok(jsonEquals(parseBist(toBist(json(v))).json, json({ bist: '1.0' })));
+    }
+  });
+  test('another major or a newer schema is refused, not written as 1.0', () => {
+    for (const [v, name] of [[{ bist: '2.0' }, 'format 2.0'], [{ schema: 6 }, 'schema 6']]) {
+      assert.deepEqual(validate(json(v)), [`needs a newer flutter_bist: BIST ${name}, this one reads 1.x`]);
+      assert.deepEqual(migrate(json(v)), json(v));
+      assert.throws(() => toBist(json(v)), /needs a newer flutter_bist/);
+    }
+  });
+  test('a missing or wrong version is an error', () => {
+    for (const v of [{}, { schema: 3 }]) assert.match(validate(json(v)).join(), /is missing/);
+    for (const bist of [1, '1', '1.0.0', 'x', '0.9']) assert.deepEqual(validate(json({ bist })), ['"bist" must be the format version, e.g. "1.0"']);
   });
 });

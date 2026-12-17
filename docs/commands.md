@@ -4,7 +4,7 @@
 
 This page lists every command a script can use, together with its options. To learn what a script is made of and how to write one, read [Scripts](scripts.md) first.
 
-Scripts are saved as JSON with `schema: 5`. Older files with `schema: 4` (where the root is a `BistSuite`) still load, but the app shows an "old format" warning for them.
+The app reads scripts as JSON with `"bist": "1.0"` at the root: the version of the BIST JSON format ([three versions](scripts.md#versions)). Older files still load: `"schema": 5` is the same format, `"schema": 4` (where the root is a `BistSuite`) shows an "old format" warning.
 
 You can also build scripts in code. The builder functions have the same names as the commands. In TypeScript you import them with `import … from 'flutter_bist'` and pass the options in an object: `tap({ text: 'Send' })`. In Dart you import `package:flutter_bist/flutter_bist.dart` and pass named parameters: `tap(text: 'Send')`. In a `.bist` script file (short Dart, [Scripts](scripts.md#41-bist-editor-no-installation)) the main value comes first and the rest are named: `tap('Send', type: WidgetType.button)`.
 
@@ -31,7 +31,7 @@ Every node (`BistUnit` is the common base of the three group types above) suppor
 | `locale` | The language the steps are written for, such as `vi` or `en-US`. Before the first step (even before a suite's `pre`), the app is switched to this language with `BistProvider.switchLocale`, and it is switched back once the node finishes. Child nodes inherit it. If the app has no `switchLocale` but is already in that language, the node runs normally; if it is in another language, the node fails before its first step and no step runs. |
 | `tags` | A list of labels, for example the ids of the cases it covers in a case store (`DN-001`) or a group such as `smoke`. Child nodes inherit their parent's tags. `--dart-define=BIST_RUN_TAGS=smoke` runs every test that has one of the given tags. Tags are written to `junit.xml`. A tag must not contain spaces or commas. |
 
-`minVersion` / `maxVersion` were removed in schema 5. In old files they are ignored with a warning; check such conditions in `pre` instead.
+`minVersion` / `maxVersion` were removed after schema 4. In old files they are ignored with a warning; check such conditions in `pre` instead.
 
 <a id="bistsetting"></a>**Run settings** (`BistSetting`, listed in the script's `settings`) are questions asked before a run. Each one is written as `{ id, label, type: 'text' | 'bool' | 'choice', default, options (choice), hint }`, where `options` is only needed for the `choice` type. The builders are `BistSetting.text(id, label, default)`, `BistSetting.toggle(id, label, default)` and `BistSetting.choice(id, label, options, default)`. The BIST box asks for them in the popup that opens before every run. Through MCP, `run` takes them as `settings: {"id": value}`; in CI you pass `--dart-define=BIST_SETTINGS={"id":value}`. When no value is given, the default is used. The chosen values are put into `data` under the same key and take priority over what `data` already holds.
 

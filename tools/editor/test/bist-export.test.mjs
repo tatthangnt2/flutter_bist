@@ -60,7 +60,7 @@ describe('validate', () => {
   });
   test('the value must be true or false; the .json has no such field', () => {
     assert.match(parseBist(`main() => script('x', id: 'x', units: [test('a', export: 'no', steps: [tap('A')])]);`).issues[0].message, /export/);
-    assert.deepEqual(validate({ schema: 5, type: 'script', id: 'x', name: 'x', units: [{ type: 'case', name: 'a', export: 1, steps: [{ cmd: 'back' }] }] }), ['1 "a": export must be true | false']);
+    assert.deepEqual(validate({ bist: '1.0', type: 'script', id: 'x', name: 'x', units: [{ type: 'case', name: 'a', export: 1, steps: [{ cmd: 'back' }] }] }), ['1 "a": export must be true | false']);
     assert.deepEqual(validate(ok(ONE), undefined, true), ['2 "S": unknown field "export"', '3.1 "C": unknown field "export"', '3.2 "D": unknown field "export"']);
   });
   test('no warnings about items that are off', () => {
@@ -84,7 +84,7 @@ describe('writing it', () => {
     assert.equal(patchBistFiles(off, j).text, ONE);
   });
   test('the old .ts scripts', () => {
-    const j = { schema: 5, ...BistScript({ id: 'x', name: 'x', units: [BistCase({ name: 'a', export: false, steps: [tap({ text: 'A' })] }), BistCase({ name: 'b', steps: [tap({ text: 'B' })] })] }) };
+    const j = { bist: '1.0', ...BistScript({ id: 'x', name: 'x', units: [BistCase({ name: 'a', export: false, steps: [tap({ text: 'A' })] }), BistCase({ name: 'b', steps: [tap({ text: 'B' })] })] }) };
     assert.deepEqual(names(bistForApp(j)), ['b']);
   });
 });

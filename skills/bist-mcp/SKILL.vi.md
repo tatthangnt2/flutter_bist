@@ -58,7 +58,7 @@ Mỗi mục kiểm tra một dòng; không dán log hay cây giao diện:
 Kèm theo: máy chủ lấy từ `app_info`, thư mục kết quả của lần chạy BIST (`results`), và ảnh chụp màn hình dạng tệp nếu có. Luồng đã đạt và sẽ dùng lại: đề xuất lưu các bước thành kịch bản BIST, ghi mã ca kiểm thử vào `tags`.
 
 ## Lưu luồng thành kịch bản
-Gốc là `BistScript` (schema 5) có `appIds` (`{"android:<package>": "<phiên bản>"}`), `data`, `settings`, unit `pre` /
+Gốc là `BistScript` (`"bist": "1.0"`) có `appIds` (`{"android:<package>": "<phiên bản>"}`), `data`, `settings`, unit `pre` /
 `after` và `units`. Thói quen:
 - Dựng cây theo luồng chính; ca phụ đặt cạnh bước mà ca đó bắt đầu.
 - Đặt `id` cho ca đăng nhập chính (`login.main`) để ca khác gọi bằng `runTest`; mọi bài cần đăng nhập thì đặt ca này vào

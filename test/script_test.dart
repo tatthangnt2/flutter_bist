@@ -211,7 +211,7 @@ void main() {
       expect(dataValue('customer'), '{{data.customer}}');
       expect(kTestValuePattern.hasMatch('{{data.user.name}}'), true);
       final bad = BistScript.validate({
-        'schema': kTestScriptSchema,
+        'bist': kBistFormat,
         'type': 'script',
         'id': 'x',
         'name': 'x',
@@ -474,7 +474,7 @@ void main() {
 
     test('the pre / after of a script are units, not actions', () {
       final e = BistScript.validate({
-        'schema': kTestScriptSchema,
+        'bist': kBistFormat,
         'type': 'script',
         'id': 'x',
         'name': 'x',
@@ -537,7 +537,7 @@ void main() {
 
     test('appIds keys are <platform>:<package>, dates are dates', () {
       final e = BistScript.validate({
-        'schema': kTestScriptSchema,
+        'bist': kBistFormat,
         'type': 'script',
         'id': 'x',
         'name': 'x',
@@ -629,7 +629,7 @@ void main() {
         ],
       );
       expect(plain.toRootJson(), {
-        'schema': kTestScriptSchema,
+        'bist': kBistFormat,
         'type': 'script',
         'id': 'p',
         'name': 'P',
@@ -655,8 +655,78 @@ void main() {
       expect(line, allOf(contains('converted'), contains('tests numbered 1.x'), contains('minVersion ignored')));
       final s = BistScript.decode(f.readAsStringSync());
       expect(s.oldFormat, false);
-      expect(f.readAsStringSync(), startsWith('{\n  "schema": 5,'));
+      expect(f.readAsStringSync(), startsWith('{\n  "bist": "1.0",'));
       expect(migrateFile(f).$1, contains('already the new format'));
+      // Schema 5: only the version changes
+      f.writeAsStringSync('{"schema":5,"type":"script","id":"old","name":"Old","units":[{"type":"case","name":"c","steps":[{"cmd":"back"}]}]}');
+      expect(migrateFile(f), ('${f.path}: converted', true, true));
+      expect(f.readAsStringSync(), '{"bist":"1.0","type":"script","id":"old","name":"Old","units":[{"type":"case","name":"c","steps":[{"cmd":"back"}]}]}');
+    });
+  });
+
+  group('format version ("bist": "1.0")', () {
+    Map<String, Object?> json(Map<String, Object?> version) => {
+      ...version,
+      'type': 'script',
+      'id': 's',
+      'name': 'S',
+      'units': [
+        {
+          'type': 'case',
+          'name': 'c',
+          'steps': [
+            {'cmd': 'log', 'message': 'x'},
+          ],
+        },
+      ],
+    };
+
+    test('read: 1.0 and schema 5 without a warning, a newer 1.x with one; written as 1.0', () {
+      for (final v in [
+        {'bist': '1.0'},
+        {'schema': 5},
+      ]) {
+        final s = BistScript.fromJson(json(v));
+        expect(s.oldFormat, false, reason: '$v');
+        expect(s.warnings, isEmpty, reason: '$v');
+        expect(s.toRootJson(), json({'bist': '1.0'}));
+        expect(migrateScriptJson(json(v)), json({'bist': '1.0'}));
+      }
+      final s = BistScript.fromJson(json({'bist': '1.7'}));
+      expect(s.warnings, [contains('BIST format 1.7 is newer than 1.0')]);
+      // What a newer 1.x added is not skipped silently
+      expect(
+        () => BistScript.fromJson({
+          ...json({'bist': '1.7'}),
+          'extra': 1,
+        }),
+        throwsA(isA<FormatException>().having((e) => e.message, 'message', contains('unknown field "extra"'))),
+      );
+    });
+
+    test('another major or a newer schema needs a newer flutter_bist, also from a pasted source', () {
+      for (final (v, name) in [
+        ({'bist': '2.0'}, 'format 2.0'),
+        ({'schema': 6}, 'schema 6'),
+      ]) {
+        expect(
+          () => BistScript.fromJson(json(v)),
+          throwsA(isA<UnsupportedError>().having((e) => e.message, 'message', 's: needs a newer flutter_bist: BIST $name, this one reads 1.x')),
+        );
+        expect(
+          () => Bist.parseScripts(jsonEncode(json(v))),
+          throwsA(isA<FormatException>().having((e) => e.message, 'message', contains('needs a newer flutter_bist'))),
+        );
+        expect(migrateScriptJson(json(v)), json(v), reason: 'not passed off as 1.0');
+      }
+    });
+
+    test('a missing or wrong version is an error', () {
+      expect(BistScript.validate(json({})), [contains('is missing')]);
+      expect(BistScript.validate(json({'schema': 3})), [contains('is missing')]);
+      for (final v in <Object>[1, 1.0, '1', '1.0.0', 'x', '0.9']) {
+        expect(BistScript.validate(json({'bist': v})), ['"bist" must be the format version, e.g. "1.0"'], reason: '$v');
+      }
     });
   });
 }
