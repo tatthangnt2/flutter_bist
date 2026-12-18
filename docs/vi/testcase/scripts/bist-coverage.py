@@ -1,6 +1,6 @@
 # Đối chiếu kịch bản BIST với kho ca: ca nào đã có kịch bản (mã ca ghi trong `tags` của kịch bản), ca nào ghi
 # "Cách kiểm" là BIST mà chưa có kịch bản, và mã ca trong kịch bản không có trong kho (gõ sai, ca đã xoá).
-# Chạy: python3 -X utf8 scripts/bist_coverage.py <thư mục testcase> <thư mục kịch bản> [<thư mục kịch bản> ...]
+# Chạy: python3 -X utf8 scripts/bist-coverage.py <thư mục testcase> <thư mục kịch bản> [<thư mục kịch bản> ...]
 # Thư mục kịch bản: tệp `.json` (cây BistSuite), `.bist` (Dart rút gọn, hoặc JSON ở bản cũ) và `.ts`, tìm cả thư mục con.
 # `.bist`, `.ts` đọc `tags: [...]` bằng biểu thức, nên chỉ biết tệp nào có mã ca, không biết bài nào; bỏ qua dòng chú thích `//`.
 # In bảng theo nhóm ca, rồi danh sách thiếu (tối đa 30 dòng, thêm --all để in hết). Thoát mã 1 khi có mã ca lạ.
@@ -12,7 +12,7 @@ from pathlib import Path
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 show_all = "--all" in sys.argv
 if len(args) < 2:
-    sys.exit("cần: <thư mục testcase> <thư mục kịch bản> ...")
+    sys.exit("usage: <testcase folder> <script folder> ...")
 ROOT, DIRS = Path(args[0]), [Path(a) for a in args[1:]]
 ROW = re.compile(r"^\| ([A-Z]{3}-\d{4}) \|")
 CASE_ID = re.compile(r"^[A-Z]{3}-\d{4}$")
@@ -60,7 +60,7 @@ for d in DIRS:
             try:
                 walk(json.loads(f.read_text(encoding="utf-8-sig")), set(), f.name)
             except (ValueError, AttributeError):
-                print(f"Bỏ qua {f}: không phải kịch bản JSON")
+                print(f"Skip {f}: not a JSON script")
         elif f.suffix == ".ts" and not f.name.endswith(".d.ts"):
             scan_code(f.read_text(encoding="utf-8"), f.name)
 
@@ -72,22 +72,22 @@ for code, (rel, how) in cases.items():
     g[1] += "BIST" in how
     g[2] += code in covered
 
-print("| Nhóm ca | Số ca | Ghi BIST | Đã có kịch bản |")
+print("| Case group | Cases | Marked BIST | Has script |")
 print("|---|---|---|---|")
 for rel, (n, b, c) in sorted(groups.items()):
     if b or c:
         print(f"| {rel} | {n} | {b} | {c} |")
 total = [sum(g[i] for g in groups.values()) for i in range(3)]
-print(f"| **Tổng** | {total[0]} | {total[1]} | {total[2]} |")
+print(f"| **Total** | {total[0]} | {total[1]} | {total[2]} |")
 
 missing = sorted(c for c, (_, how) in cases.items() if "BIST" in how and c not in covered)
-print(f"\nGhi BIST mà chưa có kịch bản: {len(missing)}")
+print(f"\nMarked BIST but no script yet: {len(missing)}")
 for c in missing if show_all else missing[:30]:
     print(f"- {c} ({cases[c][0]})")
 if len(missing) > 30 and not show_all:
-    print(f"- … còn {len(missing) - 30} ca (thêm --all)")
+    print(f"- … {len(missing) - 30} more cases (add --all)")
 if unknown:
-    print(f"\nMã ca trong kịch bản không có trong kho: {len(unknown)}")
+    print(f"\nCase codes in scripts not found in the catalog: {len(unknown)}")
     for t in unknown:
         print(f"- {t}: {', '.join(sorted(covered[t]))}")
 sys.exit(1 if unknown else 0)

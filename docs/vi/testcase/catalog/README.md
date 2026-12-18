@@ -2,7 +2,7 @@
 
 Danh mục 8 khía cạnh kiểm thử, các nhóm, mã và số ca. Mã ca gồm 1 chữ khía cạnh, 2 chữ nhóm, 2 số cụm, 2 số ca: `IKB-0201` là ca 01 của cụm 02, nhóm Bàn phím (KB), khía cạnh Tương tác (I). Mã đã cấp không đổi, không dùng lại.
 
-Số ca do `scripts/update_catalog.py` đếm, không sửa tay.
+Số ca do `scripts/update-catalog.py` đếm, không sửa tay.
 
 | Khía cạnh | Mã | Thư mục | Số nhóm | Số ca |
 |---|---|---|---|---|

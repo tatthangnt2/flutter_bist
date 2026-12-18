@@ -1,6 +1,6 @@
 # Kiểm kho ca kiểm thử: mã ca, số cột, mã được dẫn, số ca ở catalog/README.md, Kết quả / Điều kiện trước "Như <mã>",
 # mã đã xoá ở retired.md nếu có tệp này (không cấp lại, không được dẫn tới).
-# Chạy: python3 -X utf8 scripts/check_cases.py [<thư mục testcase>] (bỏ trống: thư mục chứa scripts/)
+# Chạy: python3 -X utf8 scripts/check-cases.py [<thư mục testcase>] (bỏ trống: thư mục chứa scripts/)
 # Thoát mã 0 khi không có lỗi; in từng lỗi một dòng "<tệp>:<dòng>: <lỗi>".
 import re
 import sys
@@ -30,7 +30,7 @@ for f in sorted(CASE.glob("*/*.md")):
             group = m.group(1)
             break
     if not group:
-        errors.append(f"{rel}:1: thiếu dòng 'Mã: XXX' ở đầu tệp")
+        errors.append(f"{rel}:1: missing 'Mã: XXX' line at top of file")
     cluster = None
     n = 0
     for i, ln in enumerate(lines, 1):
@@ -48,20 +48,20 @@ for f in sorted(CASE.glob("*/*.md")):
         g, c, k = m.groups()
         code = f"{g}-{c}{k}"
         if group and g != group:
-            errors.append(f"{rel}:{i}: {code} sai mã nhóm (tệp là {group})")
+            errors.append(f"{rel}:{i}: {code} has wrong group code (file is {group})")
         if cluster and c != cluster:
-            errors.append(f"{rel}:{i}: {code} nằm dưới cụm {cluster}")
+            errors.append(f"{rel}:{i}: {code} is under cluster {cluster}")
         if code in codes:
-            errors.append(f"{rel}:{i}: {code} trùng với {codes[code][0]}:{codes[code][1]}")
+            errors.append(f"{rel}:{i}: {code} duplicates {codes[code][0]}:{codes[code][1]}")
         else:
             codes[code] = (rel, i)
         cells = [x.strip() for x in ln.strip().strip("|").split("|")]
         if len(cells) != 9:
-            errors.append(f"{rel}:{i}: {code} có {len(cells)} cột, cần 9")
+            errors.append(f"{rel}:{i}: {code} has {len(cells)} columns, need 9")
         elif SAME_AS.match(cells[4]):
-            errors.append(f"{rel}:{i}: {code} có Kết quả chỉ là '{cells[4][:30]}'")
+            errors.append(f"{rel}:{i}: {code} has Result only '{cells[4][:30]}'")
         elif re.match(r"^[Nn]hư (trên|[A-Z]{3}-\d{4})$", cells[2]):
-            errors.append(f"{rel}:{i}: {code} có Điều kiện trước chỉ là '{cells[2]}' (dòng ca phải đọc riêng được)")
+            errors.append(f"{rel}:{i}: {code} has Precondition only '{cells[2]}' (each case row must stand alone)")
     counts[rel] = n
 
 # Mã đã xoá (retired.md): không cấp lại, không được dẫn tới.
@@ -78,10 +78,10 @@ if rf.exists():
             renamed[m.group(1)] = m.group(2)
 for code, (rel, i) in codes.items():
     if code in retired:
-        errors.append(f"{rel}:{i}: {code} đã xoá (retired.md), không cấp lại")
+        errors.append(f"{rel}:{i}: {code} is retired (retired.md), do not reuse")
 for code, target in retired.items():
     if target not in codes:
-        errors.append(f"retired.md: {code} trùng với {target}, mã này không có trong kho")
+        errors.append(f"retired.md: {code} duplicates {target}, code not in catalog")
 
 # Mã được dẫn phải có thật (trong catalog/ và components/).
 for f in sorted((ROOT / "components").glob("*.md")):
@@ -92,16 +92,16 @@ for f in sorted((ROOT / "components").glob("*.md")):
 groups = {g for g, _ in clusters}
 for rel, i, g, num in refs:
     if g in renamed:
-        errors.append(f"{rel}:{i}: mã nhóm {g} đã đổi thành {renamed[g]}")
+        errors.append(f"{rel}:{i}: group code {g} renamed to {renamed[g]}")
         continue
     if g not in groups:
         continue  # không phải mã của kho (vd. REQ, chữ viết tắt)
     if len(num) == 4 and f"{g}-{num}" in retired:
-        errors.append(f"{rel}:{i}: dẫn tới {g}-{num} đã xoá, đổi sang {retired[f'{g}-{num}']}")
+        errors.append(f"{rel}:{i}: links to {g}-{num} is retired, use {retired[f'{g}-{num}']}")
     elif len(num) == 4 and f"{g}-{num}" not in codes:
-        errors.append(f"{rel}:{i}: dẫn tới {g}-{num} không có")
+        errors.append(f"{rel}:{i}: links to missing {g}-{num}")
     if len(num) == 2 and (g, num) not in clusters:
-        errors.append(f"{rel}:{i}: dẫn tới cụm {g}-{num} không có")
+        errors.append(f"{rel}:{i}: links to missing cluster {g}-{num}")
 
 # catalog/README.md khớp số ca thật.
 cat = (CASE / "README.md").read_text(encoding="utf-8")
@@ -113,9 +113,9 @@ for line in cat.splitlines():
     hit = [k for k in counts if k.endswith("/" + fname) and codes and any(c.startswith(g + "-") and codes[c][0] == k for c in codes)]
     real = counts[hit[0]] if hit else 0
     if int(n) != real:
-        errors.append(f"catalog/README.md: {g} ghi {n} ca, thực tế {real}")
+        errors.append(f"catalog/README.md: {g} lists {n} cases, actual {real}")
 
 for e in errors:
     print(e)
-print(f"Tổng: {len(codes)} ca, {len(counts)} tệp, {len(retired)} mã đã xoá, {len(errors)} lỗi")
+print(f"Total: {len(codes)} cases, {len(counts)} files, {len(retired)} retired codes, {len(errors)} errors")
 sys.exit(1 if errors else 0)

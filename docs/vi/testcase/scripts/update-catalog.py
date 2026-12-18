@@ -1,6 +1,6 @@
 # Đếm lại số ca ở catalog/README.md: cột "Số ca" của từng nhóm, bảng tổng theo khía cạnh, dòng Tổng.
 # Danh sách nhóm lấy từ chính catalog/README.md; nhóm mới thì thêm dòng `| <mã> | [`<tệp>`](<khía cạnh>/<tệp>) | <tên> | 0 | Có |` trước.
-# Chạy: python3 -X utf8 scripts/update_catalog.py [<thư mục testcase>] (bỏ trống: thư mục chứa scripts/)
+# Chạy: python3 -X utf8 scripts/update-catalog.py [<thư mục testcase>] (bỏ trống: thư mục chứa scripts/)
 import re
 import sys
 from pathlib import Path
@@ -37,6 +37,6 @@ README.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 missing = sorted(f.relative_to(CAT).as_posix() for f in CAT.glob("*/*.md") if f.relative_to(CAT).as_posix() not in listed)
 for f in missing:
-    print(f"Chưa có dòng trong catalog/README.md: {f}")
-print(f"{sum(g[0] for g in groups.values())} nhóm, {sum(g[1] for g in groups.values())} ca")
+    print(f"Missing row in catalog/README.md: {f}")
+print(f"{sum(g[0] for g in groups.values())} groups, {sum(g[1] for g in groups.values())} cases")
 sys.exit(1 if missing else 0)

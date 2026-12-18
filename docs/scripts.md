@@ -266,11 +266,11 @@ What you find in the editor:
 - **View JSON for the app** shows the script's JSON. Copy it and paste it in the app under ⚙ Settings → Add
   ([Overview, Step 3](../README.md#step-3-run-on-the-app)) to try a script without making a new build.
 
-<img src="images/bist-editor-suite.png" alt="BIST Editor with the suite Login selected: the middle shows only the code of that suite, suite('Login', id: 'login', pre: [nav('/login')], units: [ … ])" width="800">
+<img src="images/bist_editor_suite.png" alt="BIST Editor with the suite Login selected: the middle shows only the code of that suite, suite('Login', id: 'login', pre: [nav('/login')], units: [ … ])" width="800">
 
-<img src="images/bist-editor-search.png" alt="BIST Editor in the Search view: Username is replaced with Email, each result shows the old and the new text, and the test of the chosen result is open with the word selected" width="800">
+<img src="images/bist_editor_search.png" alt="BIST Editor in the Search view: Username is replaced with Email, each result shows the old and the new text, and the test of the chosen result is open with the word selected" width="800">
 
-<img src="images/bist-editor-errors.png" alt="BIST Editor: a test whose code has three mistakes underlined in red, the list of errors with their lines below, and the completion list for a command being typed" width="800">
+<img src="images/bist_editor_errors.png" alt="BIST Editor: a test whose code has three mistakes underlined in red, the list of errors with their lines below, and the completion list for a command being typed" width="800">
 
 **In VS Code.** `npm run vsix` in `tools/editor` packs the editor as a VS Code extension
 (`tools/editor/out/bist-editor-vscode-<version>.vsix`; install it with **Extensions → ⋯ → Install from VSIX…**). A
@@ -280,7 +280,7 @@ with **Open With… → BIST Editor (JSON script)**. Edits go into the VS Code d
 The files a script imports are read from its folder; opening one of them opens its own tab. Renaming or moving a `.bist`
 file or its folder in the Explorer corrects the `import` lines that lead to it.
 
-<img src="images/bist-vscode.png" alt="VS Code with demo.bist open in BIST Editor, dark theme: the tree, the code and side by side" width="800">
+<img src="images/bist_vscode.png" alt="VS Code with demo.bist open in BIST Editor, dark theme: the tree, the code and side by side" width="800">
 
 **Desktop app (Windows, macOS).** `tools/editor/desktop` is BIST Editor as an app of its own (Tauri 2; the same page,
 no internet needed). One window per script (the files it imports open in the same window, and Save writes them too): **File → Open…**, **Open Folder…**, **Save**, **Save As…** and **Save JSON for the App…** use
@@ -299,7 +299,7 @@ too. Light or dark follows the system.
   `xattr -dr com.apple.quarantine "/Applications/BIST Editor.app"`.
 - The app's version is the VS Code extension's (`tools/editor/vscode/package.json`).
 
-<img src="images/bist-desktop.png" alt="BIST Editor desktop app on macOS with demo.bist open and the suite Login selected" width="800">
+<img src="images/bist_desktop.png" alt="BIST Editor desktop app on macOS with demo.bist open and the suite Login selected" width="800">
 
 The editor's source is `tools/editor/editor.html` and `tools/editor/bist.ts` (the `.bist` reader, the converters and the
 command line). `bin/editor.html` is the built file, with the script library inside; running `npm run build` in
@@ -391,7 +391,7 @@ folder too) and deletes. The `import` lines that lead to a moved file are correc
 file name; before deleting, the editor says which files still use it. Nothing changes on the disk until **Save**, and Undo
 takes it back; the desktop app puts deleted files in the system's trash. VS Code has its own Explorer for this.
 
-<img src="images/bist-editor-folder.png" alt="BIST Editor in the Folder view: the folder login with reset.bist (1 test) and shared.bist (functions), demo.bist with its tests, and the code of the test Missing fields" width="800">
+<img src="images/bist_editor_folder.png" alt="BIST Editor in the Folder view: the folder login with reset.bist (1 test) and shared.bist (functions), demo.bist with its tests, and the code of the test Missing fields" width="800">
 
 On the command line:
 
