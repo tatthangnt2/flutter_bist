@@ -16,8 +16,8 @@ Bộ kiểm thành phần và luồng chỉ dẫn mã ca trong kho, không chép
 | Kiểm một thành phần | Mở tệp của thành phần đó ở [components](components/README.md), ghi phần "Thiết kế cần ghi trước khi kiểm", rồi chạy các ca được dẫn |
 | Tìm ca theo mã, vd. `IKB-0201` | 3 chữ đầu là mã nhóm: tra ở [catalog](catalog/README.md) ra tệp, rồi tìm mã trong tệp |
 | Gắn ca vào kịch bản BIST | Ghi mã ca vào `tags` của kịch bản, vd. `"tags": ["IKB-0201"]` |
-| Xem ca nào đã có kịch bản BIST | Chạy `bist_coverage.py`, xem [scripts](scripts/README.md) |
-| Thêm ca | Thêm dòng vào đúng tệp nhóm, lấy số kế tiếp trong cụm, rồi chạy `update_catalog.py` và `check_cases.py` |
+| Xem ca nào đã có kịch bản BIST | Chạy `bist-coverage.py`, xem [scripts](scripts/README.md) |
+| Thêm ca | Thêm dòng vào đúng tệp nhóm, lấy số kế tiếp trong cụm, rồi chạy `update-catalog.py` và `check-cases.py` |
 | Thêm nhóm hoặc thành phần | Chép mẫu ở [templates](templates/README.md) |
 
 Không cần chạy hết kho. Mỗi dự án chọn danh sách ca hợp với tính năng của mình và ghi lại mã đã chọn.

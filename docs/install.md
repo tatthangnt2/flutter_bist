@@ -99,7 +99,7 @@ again at start and its saved copy is used offline ("saved copy from HH:mm"). On 
 browser's `localStorage`, and a URL is fetched by the browser: the server must allow the page's origin (CORS), else the
 error says so.
 
-<img src="images/bist-settings.png" alt="BIST Settings: script source and test toggles" width="260">
+<img src="images/bist_settings.png" alt="BIST Settings: script source and test toggles" width="260">
 
 The same from code:
 

@@ -1,6 +1,6 @@
 # Viết kịch bản
 
-[English](../scripts.md) · *Tiếng Việt* &emsp;&emsp;&emsp;&emsp; [Tổng quan](../../README.vi.md) &emsp; **Kịch bản** &emsp; [Tập lệnh](commands.md) &emsp; [Cài đặt](install.md) &emsp; [MCP](mcp.md)  
+[English](../scripts.md) · *Tiếng Việt* &emsp;&emsp;&emsp;&emsp; [Tổng quan](README.md) &emsp; **Kịch bản** &emsp; [Tập lệnh](commands.md) &emsp; [Cài đặt](install.md) &emsp; [MCP](mcp.md)  
 
 Kịch bản BIST ghi lại, thành danh sách các bước, những việc kiểm thử viên làm trên ứng dụng: mở một màn hình, gõ chữ,
 chạm, rồi kiểm tra điều hiện ra. Kịch bản là dữ liệu (JSON), không phải mã chương trình. Ứng dụng đọc kịch bản rồi tự
@@ -266,13 +266,13 @@ Những gì có trong editor:
 - **Menu** có **New project…**, **Open project…**, **Save**, **Save as…** và **Save JSON for the app…**. Đặt tệp JSON vào
   thư mục `assets/bist/` của ứng dụng, hoặc đưa lên một máy chủ web rồi gửi URL cho kiểm thử viên.
 - **View JSON for the app** hiện JSON của kịch bản. Sao chép rồi dán vào ứng dụng ở ⚙ Cài đặt → Add
-  ([Tổng quan, Bước 3](../../README.vi.md#bước-3-chạy-trên-ứng-dụng)) để thử kịch bản mà không cần build lại.
+  ([Tổng quan, Bước 3](README.md#bước-3-chạy-trên-ứng-dụng)) để thử kịch bản mà không cần build lại.
 
-<img src="../images/bist-editor-suite.png" alt="BIST Editor khi chọn bộ Login: khung giữa chỉ hiện mã của bộ đó, suite('Login', id: 'login', pre: [nav('/login')], units: [ … ])" width="800">
+<img src="../images/bist_editor_suite.png" alt="BIST Editor khi chọn bộ Login: khung giữa chỉ hiện mã của bộ đó, suite('Login', id: 'login', pre: [nav('/login')], units: [ … ])" width="800">
 
-<img src="../images/bist-editor-search.png" alt="BIST Editor ở kiểu xem Search: thay Username bằng Email, mỗi kết quả hiện chữ cũ và chữ mới, bài chứa kết quả đang chọn được mở và bôi chọn đúng chỗ" width="800">
+<img src="../images/bist_editor_search.png" alt="BIST Editor ở kiểu xem Search: thay Username bằng Email, mỗi kết quả hiện chữ cũ và chữ mới, bài chứa kết quả đang chọn được mở và bôi chọn đúng chỗ" width="800">
 
-<img src="../images/bist-editor-errors.png" alt="BIST Editor: một bài kiểm thử có ba chỗ sai gạch đỏ, danh sách lỗi kèm dòng bên dưới, và danh sách gợi ý khi đang gõ tên lệnh" width="800">
+<img src="../images/bist_editor_errors.png" alt="BIST Editor: một bài kiểm thử có ba chỗ sai gạch đỏ, danh sách lỗi kèm dòng bên dưới, và danh sách gợi ý khi đang gõ tên lệnh" width="800">
 
 **Trong VS Code.** Chạy `npm run vsix` trong `tools/editor` để đóng gói editor thành extension VS Code
 (`tools/editor/out/bist-editor-vscode-<phiên bản>.vsix`; cài bằng **Extensions → ⋯ → Install from VSIX…**). Khi đó tệp
@@ -282,7 +282,7 @@ Editor (JSON script)**. Mọi sửa đổi đi vào tài liệu của VS Code, n
 mà kịch bản dùng được đọc từ thư mục của nó; mở một tệp trong số đó thì có thẻ riêng. Đổi tên
 hoặc chuyển tệp `.bist`, thư mục trong Explorer của VS Code thì các dòng `import` trỏ tới nó được sửa theo.
 
-<img src="../images/bist-vscode.png" alt="VS Code mở demo.bist bằng BIST Editor, giao diện tối: cây và mã cạnh nhau" width="800">
+<img src="../images/bist_vscode.png" alt="VS Code mở demo.bist bằng BIST Editor, giao diện tối: cây và mã cạnh nhau" width="800">
 
 **App máy tính (Windows, macOS).** `tools/editor/desktop` là BIST Editor thành một app riêng (Tauri 2; cùng trang
 editor, không cần mạng). Mỗi kịch bản một cửa sổ (tệp mà nó dùng mở ngay trong cửa sổ đó, Save ghi cả các tệp ấy): **File → Open…**, **Open Folder…**, **Save**, **Save As…** và **Save JSON for the App…** dùng
@@ -300,7 +300,7 @@ cửa sổ); từ dòng lệnh, chạy chương trình kèm đường dẫn tệ
   `xattr -dr com.apple.quarantine "/Applications/BIST Editor.app"`.
 - Phiên bản của app lấy theo extension VS Code (`tools/editor/vscode/package.json`).
 
-<img src="../images/bist-desktop.png" alt="App máy tính BIST Editor trên macOS mở demo.bist, đang chọn bộ Login" width="800">
+<img src="../images/bist_desktop.png" alt="App máy tính BIST Editor trên macOS mở demo.bist, đang chọn bộ Login" width="800">
 
 Mã nguồn của editor là `tools/editor/editor.html` và `tools/editor/bist.ts` (bộ đọc `.bist`, bộ chuyển đổi và lệnh dòng
 lệnh). `bin/editor.html` là bản đã build, có sẵn thư viện kịch bản bên trong; chạy `npm run build` trong `tools/editor`
@@ -392,7 +392,7 @@ Dòng `import` trỏ tới tệp vừa chuyển được sửa theo, id của k�
 báo tệp nào còn dùng nó. Chưa bấm **Save** thì trên đĩa chưa đổi gì và vẫn hoàn tác được; app máy tính chuyển tệp bị xoá
 vào thùng rác. Trong VS Code thì dùng Explorer sẵn có.
 
-<img src="../images/bist-editor-folder.png" alt="BIST Editor ở kiểu xem Folder: thư mục login có reset.bist (1 test) và shared.bist (functions), demo.bist kèm các bài của nó, và mã của bài Missing fields" width="800">
+<img src="../images/bist_editor_folder.png" alt="BIST Editor ở kiểu xem Folder: thư mục login có reset.bist (1 test) và shared.bist (functions), demo.bist kèm các bài của nó, và mã của bài Missing fields" width="800">
 
 Bằng dòng lệnh:
 
