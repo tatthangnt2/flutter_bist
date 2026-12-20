@@ -1,0 +1,13 @@
+// Bài 3 – bài kiểm thử đầu tiên: đăng nhập khi bỏ trống mật khẩu (ứng dụng demo trong example/)
+main() => script('Đăng nhập', id: 'lesson_login', locale: 'en',
+  appIds: {'android:com.example.flutter_bist_example': '1.0.0', 'ios:com.example.flutterBistExample': '1.0.0'},
+  units: [
+    test('Bỏ trống mật khẩu', id: 'lesson_login.empty_password', steps: [
+      nav('/login'),
+      input('alice', text: 'Username'),
+      input('', text: 'Password'),
+      tap('SIGN IN', type: WidgetType.button),
+      expect('Please enter your username and password.'),
+    ]),
+  ],
+);
