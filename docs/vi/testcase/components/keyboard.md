@@ -85,7 +85,22 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 - [IKB-0706. Cuộc gọi đến khi đang gõ](../catalog/interaction/keyboard.md#07-vòng-đời-app)
 - [IKB-0911. Nhận thông báo đẩy khi đang gõ](../catalog/interaction/keyboard.md#09-giao-diện-gốc-của-hệ-điều-hành-và-tình-huống-khác)
 
-## 7. Bàn phím kẹt, nhấp nháy
+## 7. Rời màn, rời app rồi quay về
+
+Làm lại từ đầu cho từng ca: rời màn, quay về, thao tác tiếp, xem bàn phím có bị kẹt không.
+
+- [IKB-1101. Mở màn khác trong app, quay về, nhấn Back](../catalog/interaction/keyboard.md#11-rời-màn-rời-app-rồi-quay-về-thao-tác-tiếp)
+- [IKB-1102. Mở màn khác trong app, quay về, cuộn và chạm](../catalog/interaction/keyboard.md#11-rời-màn-rời-app-rồi-quay-về-thao-tác-tiếp)
+- [IKB-1103. Mở màn hệ thống, quay về, nhấn Back](../catalog/interaction/keyboard.md#11-rời-màn-rời-app-rồi-quay-về-thao-tác-tiếp): P0
+- [IKB-1104. Mở màn hệ thống, quay về, cuộn và chạm](../catalog/interaction/keyboard.md#11-rời-màn-rời-app-rồi-quay-về-thao-tác-tiếp): P0
+- [IKB-1105. Mở ứng dụng khác, quay về, nhấn Back](../catalog/interaction/keyboard.md#11-rời-màn-rời-app-rồi-quay-về-thao-tác-tiếp)
+- [IKB-1106. Mở ứng dụng khác, quay về, cuộn và chạm](../catalog/interaction/keyboard.md#11-rời-màn-rời-app-rồi-quay-về-thao-tác-tiếp)
+- [IKB-1107. Đưa app xuống nền, quay về, nhấn Back](../catalog/interaction/keyboard.md#11-rời-màn-rời-app-rồi-quay-về-thao-tác-tiếp): P0
+- [IKB-1108. Đưa app xuống nền, quay về, cuộn và chạm](../catalog/interaction/keyboard.md#11-rời-màn-rời-app-rồi-quay-về-thao-tác-tiếp): P0
+- [IKB-1109. Quay về rồi chạm lại ô để gõ tiếp](../catalog/interaction/keyboard.md#11-rời-màn-rời-app-rồi-quay-về-thao-tác-tiếp)
+- [IKB-1110. Quay về rồi đi tiếp sang màn hoặc tab khác](../catalog/interaction/keyboard.md#11-rời-màn-rời-app-rồi-quay-về-thao-tác-tiếp)
+
+## 8. Bàn phím kẹt, nhấp nháy
 
 Cơ chế, cách soát code và cách sửa: [Hồ sơ lỗi: bàn phím](../known-issues/keyboard.md).
 
@@ -97,7 +112,7 @@ Cơ chế, cách soát code và cách sửa: [Hồ sơ lỗi: bàn phím](../kno
 - [IKB-0806. Bàn phím đóng mà ô còn focus](../catalog/interaction/keyboard.md#08-trạng-thái-bất-thường): P0
 - [IKB-0809. Mở, đóng bàn phím 20 lần](../catalog/interaction/keyboard.md#08-trạng-thái-bất-thường)
 
-## 8. Bộ gõ, bàn phím khác
+## 9. Bộ gõ, bàn phím khác
 
 - [IKB-1001. Gõ tiếng Việt có dấu](../catalog/interaction/keyboard.md#10-bộ-gõ-ngôn-ngữ-bàn-phím-rời): P0
 - [IKB-1002. Đổi bộ gõ giữa chừng](../catalog/interaction/keyboard.md#10-bộ-gõ-ngôn-ngữ-bàn-phím-rời)
@@ -107,7 +122,7 @@ Cơ chế, cách soát code và cách sửa: [Hồ sơ lỗi: bàn phím](../kno
 - [IKB-1006. Bàn phím nổi, tách đôi trên iPad](../catalog/interaction/keyboard.md#10-bộ-gõ-ngôn-ngữ-bàn-phím-rời): iPad
 - [IKB-0913. Chọn chữ, dùng menu Sao chép / Dán khi đang gõ](../catalog/interaction/keyboard.md#09-giao-diện-gốc-của-hệ-điều-hành-và-tình-huống-khác)
 
-## 9. Web trên điện thoại
+## 10. Web trên điện thoại
 
 - [IKB-1007. Bàn phím trên web di động](../catalog/interaction/keyboard.md#10-bộ-gõ-ngôn-ngữ-bàn-phím-rời)
 - [CBR-0303. Chạm ô nhập không phóng trang](../catalog/compatibility/browser.md#03-trình-duyệt-nhúng-web-trên-điện-thoại)

@@ -25,7 +25,7 @@ Profile or Release build. They use the screen and check what it shows from start
 | [Commands](docs/commands.md) | Script writers | Every command and option (`tap`, `input`, `expect`, `snapshot`, `toggle`, `mockApi`…) |
 | [Install](docs/install.md) | Developers | Integrate and set up BIST in the app: the BIST button for testers, script sources, `BistProvider` |
 | [MCP](docs/mcp.md) | Developers, AI agents | The MCP Server in the app, the MCP Bridge on the computer, every tool |
-| [Test case library](docs/vi/testcase/README.md) (in Vietnamese) | Testers, developers | 1,413 general test cases for web and apps in 8 areas, checklists for 15 UI components; put a case code in the `tags` of a script |
+| [Test case library](docs/vi/testcase/README.md) (in Vietnamese) | Testers, developers | 1,423 general test cases for web and apps in 8 areas, checklists for 15 UI components; put a case code in the `tags` of a script |
 
 ## Quick start
 

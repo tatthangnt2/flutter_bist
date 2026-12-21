@@ -18,6 +18,6 @@ Mỗi tệp gom các ca cần chạy cho một thành phần giao diện, dẫn 
 | [List](list.md) | Danh sách nhiều mục. Kiểm trống, một và nhiều trang, tải thêm, làm mới, mục trùng, chạm mục, độ mượt | 50 |
 | [Dialog](dialog.md) | Hộp thoại và bottom sheet. Kiểm mở, đóng, nút, bấm nhiều lần, màn nhỏ, xoay màn, focus | 31 |
 | [Progress](progress.md) | Dấu hiệu đang tải và thanh tiến trình. Kiểm hiện và mất đúng lúc, tải quá lâu, tải lỗi, trình đọc màn hình | 20 |
-| [Keyboard](keyboard.md) | Bàn phím ảo khi gõ. Kiểm mở, đóng, che ô nhập, chuyển ô, mở màn khác, vòng đời app, bàn phím kẹt, bộ gõ tiếng Việt | 63 |
+| [Keyboard](keyboard.md) | Bàn phím ảo khi gõ. Kiểm mở, đóng, che ô nhập, chuyển ô, mở màn khác, vòng đời app, rời app rồi quay về, bàn phím kẹt, bộ gõ tiếng Việt | 73 |
 
 Thêm thành phần: chép [mẫu component](../templates/component.md) thành `<tên>.md` (chữ thường, vd. `scroll_view.md`), rồi thêm một dòng vào bảng trên.

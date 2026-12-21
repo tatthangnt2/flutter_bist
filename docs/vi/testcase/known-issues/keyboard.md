@@ -59,7 +59,7 @@ Liên quan: Flutter issue #189051 (chuyển app nhanh), Flutter issue #189263 (�
 
 ## 4. Ca kiểm thử
 
-Ca nằm trong kho: [Bàn phím (Keyboard)](../catalog/interaction/keyboard.md) và [Giao diện gốc của hệ điều hành (Native UI)](../catalog/interaction/native_ui.md). Lỗi KB-A chạy IKB-0901–IKB-0907, IKB-0701, IKB-0702, IKB-0804; lỗi KB-B chạy IKB-0206, IKB-0207, IKB-0402.
+Ca nằm trong kho: [Bàn phím (Keyboard)](../catalog/interaction/keyboard.md) và [Giao diện gốc của hệ điều hành (Native UI)](../catalog/interaction/native_ui.md). Lỗi KB-A chạy IKB-0901–IKB-0907, IKB-0701, IKB-0702, IKB-0804, IKB-1101–IKB-1110; lỗi KB-B chạy IKB-0206, IKB-0207, IKB-0402.
 
 Chạy trên iPhone thật và iOS Simulator **iOS 27.2.x**; thêm một máy iOS 18 làm đối chứng nếu có. Simulator phải tắt bàn phím phần cứng (I/O > Keyboard > Connect Hardware Keyboard) để bàn phím ảo hiện. Sau mỗi ca, ở màn đích thử chạm vào chỗ trống và kéo danh sách. Chỗ hay sót: nút đính kèm ở ô chat, ô bình luận; đổi ảnh đại diện khi đang gõ ở form hồ sơ; nút mở Cài đặt để cấp quyền.
 

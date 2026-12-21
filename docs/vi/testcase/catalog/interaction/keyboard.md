@@ -21,6 +21,7 @@ Cột "Cách kiểm": Tay (tester trên app), Tay-máy thật (bắt buộc máy
 | 08 | Trạng thái bất thường |
 | 09 | Giao diện gốc của hệ điều hành và tình huống khác |
 | 10 | Bộ gõ, ngôn ngữ, bàn phím rời |
+| 11 | Rời màn, rời app rồi quay về thao tác tiếp |
 
 ## 01. Mở bàn phím, loại bàn phím
 
@@ -157,3 +158,20 @@ Cột "Cách kiểm": Tay (tester trên app), Tay-máy thật (bắt buộc máy
 | IKB-1005 | Bàn phím rời không bật bàn phím ảo | Máy tính bảng / điện thoại nối bàn phím rời | 1. Chạm ô 2. Gõ bằng bàn phím rời | Gõ được; bàn phím ảo không che màn (đúng với hệ điều hành) | P2 | Android, iOS | Tay-máy thật | Liên quan IHW, CPH |
 | IKB-1006 | Bàn phím nổi, tách đôi trên iPad | iPad, bàn phím nổi / tách | 1. Đổi bàn phím sang nổi / tách 2. Gõ | Nội dung không bị dịch sai, ô không bị che | P3 | iOS | Tay-máy thật | |
 | IKB-1007 | Bàn phím trên web di động | Trình duyệt trên điện thoại | 1. Chạm ô 2. Gõ 3. Đóng bàn phím | Ô không bị che; trang không bị phóng to lệch khi chạm ô; đóng bàn phím bố cục trở lại | P1 | Web | Tay | Liên quan CBR |
+
+## 11. Rời màn, rời app rồi quay về thao tác tiếp
+
+Mỗi cách rời màn làm lại từ đầu với từng thao tác, vì thao tác trước có thể đã gỡ bàn phím kẹt.
+
+| Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
+|---|---|---|---|---|---|---|---|---|
+| IKB-1101 | Mở màn khác trong app, quay về, nhấn Back | Ô đang focus, bàn phím mở | 1. Bấm nút mở màn khác trong app 2. Quay về màn đang gõ 3. Nhấn Back (nút trên màn, cử chỉ, nút hệ thống) | Bàn phím không kẹt: không còn bàn phím mà không ô nào focus; Back về đúng màn trước và màn đó không có bàn phím (Android: lần Back đầu có thể chỉ đóng bàn phím) | P1 | Android, iOS | Tay-máy thật | Liên quan IKB-0303 |
+| IKB-1102 | Mở màn khác trong app, quay về, cuộn và chạm | Ô đang focus, bàn phím mở | 1. Bấm nút mở màn khác trong app 2. Quay về màn đang gõ 3. Cuộn nội dung 4. Chạm chỗ trống, chạm một nút | Bàn phím không kẹt: không còn bàn phím mà không ô nào focus; danh sách cuộn được, bàn phím hạ hoặc giữ đúng với thiết kế, chạm chỗ trống và nút đều có tác dụng | P1 | Android, iOS | Tay-máy thật | Liên quan IKB-0303 |
+| IKB-1103 | Mở màn hệ thống, quay về, nhấn Back | Ô đang focus, bàn phím mở | 1. Mở màn hệ thống từ app (chọn ảnh, camera, chọn tệp, chia sẻ, Cài đặt), mỗi loại một lượt 2. Quay về màn đang gõ 3. Nhấn Back (nút trên màn, cử chỉ, nút hệ thống) | Bàn phím không kẹt: không còn bàn phím mà không ô nào focus; Back về đúng màn trước và màn đó không có bàn phím (Android: lần Back đầu có thể chỉ đóng bàn phím) | P0 | Android, iOS | Tay-máy thật | Liên quan IKB-0901–IKB-0906, INU |
+| IKB-1104 | Mở màn hệ thống, quay về, cuộn và chạm | Ô đang focus, bàn phím mở | 1. Mở màn hệ thống từ app (chọn ảnh, camera, chọn tệp, chia sẻ, Cài đặt), mỗi loại một lượt 2. Quay về màn đang gõ 3. Cuộn nội dung 4. Chạm chỗ trống, chạm một nút | Bàn phím không kẹt: không còn bàn phím mà không ô nào focus; danh sách cuộn được, bàn phím hạ hoặc giữ đúng với thiết kế, chạm chỗ trống và nút đều có tác dụng | P0 | Android, iOS | Tay-máy thật | Liên quan IKB-0901–IKB-0906, INU |
+| IKB-1105 | Mở ứng dụng khác, quay về, nhấn Back | Ô đang focus, bàn phím mở | 1. Từ app mở ứng dụng khác (link mở trình duyệt, bản đồ, gọi điện, gửi thư) 2. Quay về màn đang gõ 3. Nhấn Back (nút trên màn, cử chỉ, nút hệ thống) | Bàn phím không kẹt: không còn bàn phím mà không ô nào focus; Back về đúng màn trước và màn đó không có bàn phím (Android: lần Back đầu có thể chỉ đóng bàn phím) | P1 | Android, iOS | Tay-máy thật | Liên quan IKB-0905 |
+| IKB-1106 | Mở ứng dụng khác, quay về, cuộn và chạm | Ô đang focus, bàn phím mở | 1. Từ app mở ứng dụng khác (link mở trình duyệt, bản đồ, gọi điện, gửi thư) 2. Quay về màn đang gõ 3. Cuộn nội dung 4. Chạm chỗ trống, chạm một nút | Bàn phím không kẹt: không còn bàn phím mà không ô nào focus; danh sách cuộn được, bàn phím hạ hoặc giữ đúng với thiết kế, chạm chỗ trống và nút đều có tác dụng | P1 | Android, iOS | Tay-máy thật | Liên quan IKB-0905 |
+| IKB-1107 | Đưa app xuống nền, quay về, nhấn Back | Ô đang focus, bàn phím mở | 1. Đưa app xuống nền (về màn chính, chuyển sang app khác); lượt khác để ở nền 1 phút 2. Mở lại app 3. Nhấn Back (nút trên màn, cử chỉ, nút hệ thống) | Bàn phím không kẹt: không còn bàn phím mà không ô nào focus; Back về đúng màn trước và màn đó không có bàn phím (Android: lần Back đầu có thể chỉ đóng bàn phím) | P0 | Android, iOS | Tay-máy thật | Liên quan IKB-0701, IKB-0702, RLC |
+| IKB-1108 | Đưa app xuống nền, quay về, cuộn và chạm | Ô đang focus, bàn phím mở | 1. Đưa app xuống nền (về màn chính, chuyển sang app khác); lượt khác để ở nền 1 phút 2. Mở lại app 3. Cuộn nội dung 4. Chạm chỗ trống, chạm một nút | Bàn phím không kẹt: không còn bàn phím mà không ô nào focus; danh sách cuộn được, bàn phím hạ hoặc giữ đúng với thiết kế, chạm chỗ trống và nút đều có tác dụng | P0 | Android, iOS | Tay-máy thật | Liên quan IKB-0701, IKB-0702, RLC |
+| IKB-1109 | Quay về rồi chạm lại ô để gõ tiếp | Ô đang focus, bàn phím mở | 1. Rời màn bằng từng cách ở IKB-1101, IKB-1103, IKB-1105, IKB-1107 2. Quay về 3. Chạm lại ô, gõ 4. Hạ bàn phím | Bàn phím mở ngay ở lần chạm đầu, chữ vào đúng ô, chữ cũ còn; hạ bàn phím được | P1 | Android, iOS | Tay-máy thật | Liên quan IKB-0806 |
+| IKB-1110 | Quay về rồi đi tiếp sang màn hoặc tab khác | Ô đang focus, bàn phím mở | 1. Rời màn bằng từng cách ở IKB-1101, IKB-1103, IKB-1105, IKB-1107 2. Quay về 3. Mở màn khác hoặc đổi tab | Màn mới không còn bàn phím của màn cũ, thao tác bình thường | P1 | Android, iOS | Tay-máy thật | Liên quan IKB-0805 |
