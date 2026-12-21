@@ -149,6 +149,6 @@ Dòng đầu Editor tự tạo: tên kịch bản, ngôn ngữ ứng dụng lúc
 
 ---
 
-Bạn đã viết và chạy được bài kiểm thử đầu tiên. Phần tiếp theo (đang viết) dạy các thao tác thường dùng: nhấn, nhập, chọn, cuộn, chờ, kiểm kết quả.
+Bạn đã viết và chạy được bài kiểm thử đầu tiên. Tiếp theo: [Phần II. Thao tác thường dùng](02_common_actions.md): nhấn, nhập, chọn, cuộn, chờ, kiểm kết quả.
 
 Chi tiết kỹ thuật: [Viết kịch bản](../scripts.md), [Danh sách lệnh](../commands.md), [flutter_bist](../../../README.vi.md).

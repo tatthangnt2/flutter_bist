@@ -1,0 +1,47 @@
+// Phần III – tổ chức kịch bản: nhóm, trình tự, chuẩn bị và dọn dẹp, dữ liệu chung, cài đặt lần chạy, gọi lại bài
+main() => script('Tổ chức kịch bản', id: 'lesson_organize', locale: 'en',
+  appIds: {'android:com.example.flutter_bist_example': '1.0.0', 'ios:com.example.flutterBistExample': '1.0.0'},
+  data: {'user': 'alice'},
+  settings: [
+    BistSetting.choice('user', 'Sign in as', ['alice', 'bob'], 'alice'),
+  ],
+  pre: [
+    test('Mở màn hình đăng nhập', id: 'lesson_organize.start', steps: [nav('/login'), expect('SIGN IN')]),
+  ],
+  after: [
+    test('Về màn hình đăng nhập', id: 'lesson_organize.end', steps: [nav('/login')]),
+  ],
+  units: [
+    suite('Đăng nhập sai', id: 'lesson_organize.login', pre: [nav('/login')], units: [
+      test('Bỏ trống cả hai ô', id: 'lesson_organize.login.empty', steps: [
+        input('', text: 'Username'),
+        input('', text: 'Password'),
+        tap('SIGN IN', type: WidgetType.button),
+        expect('Please enter your username and password.'),
+      ]),
+      test('Sai mật khẩu', id: 'lesson_organize.login.wrong', steps: [
+        input(dataValue('user'), text: 'Username'),
+        input('x', text: 'Password'),
+        tap('SIGN IN', type: WidgetType.button),
+        expect('Wrong password.'),
+      ]),
+    ]),
+    sequence('Đơn hàng', id: 'lesson_organize.orders', units: [
+      test('Đăng nhập', id: 'lesson_organize.sign_in', steps: [
+        nav('/login'),
+        input(dataValue('user'), text: 'Username'),
+        input('secret', text: 'Password'), // app demo; app thật lấy mật khẩu bằng tc()
+        tap('SIGN IN', type: WidgetType.button),
+        expect(route: '/orders', timeout: 3000),
+      ]),
+      test('Thêm đơn', id: 'lesson_organize.add_order', steps: [
+        tap(icon: 'add'),
+        expect('Order 3'),
+      ]),
+    ]),
+    test('Gọi lại bài đăng nhập', id: 'lesson_organize.reuse', steps: [
+      runTest('lesson_organize.sign_in'),
+      expect('Order 1'),
+    ]),
+  ],
+);

@@ -7,9 +7,9 @@ Bạn chỉ cần biết: muốn kiểm chức năng nào, phải thao tác nh�
 | Phần | Bạn học được | Tệp |
 |---|---|---|
 | I. Bắt đầu | Kịch bản kiểm thử là gì; mở BIST Editor; viết, chạy và đọc kết quả bài kiểm thử đầu tiên | [01_getting_started.md](01_getting_started.md) |
-| II. Thao tác thường dùng | Mở màn hình, nhấn, nhập chữ, chọn, cuộn, kiểm tra kết quả, chờ, tìm đúng phần tử, xử lý khi bài thất bại | (đang viết) |
-| III. Tổ chức kịch bản | Nhóm bài, chạy theo trình tự, chuẩn bị trước và dọn dẹp sau, dữ liệu dùng chung, gọi lại bài kiểm thử | (đang viết) |
-| IV. Quản lý và thói quen tốt | Lưu, xuất, chia sẻ, nhiều tệp, nguyên tắc viết tốt, lỗi thường gặp | (đang viết) |
+| II. Thao tác thường dùng | Mở màn hình, nhấn, nhập chữ, chọn, cuộn, kiểm tra kết quả, chờ, tìm đúng phần tử, xử lý khi bài thất bại | [02_common_actions.md](02_common_actions.md) |
+| III. Tổ chức kịch bản | Nhóm bài, chạy theo trình tự, chuẩn bị trước và dọn dẹp sau, dữ liệu dùng chung, gọi lại bài kiểm thử | [03_organizing_scripts.md](03_organizing_scripts.md) |
+| IV. Quản lý và thói quen tốt | Lưu, xuất, chia sẻ, nhiều tệp, nguyên tắc viết tốt, lỗi thường gặp | [04_managing_scripts.md](04_managing_scripts.md) |
 
 Chữ in đậm trong bài là chữ đúng như trên màn hình BIST Editor và bảng BIST trong ứng dụng.
 
