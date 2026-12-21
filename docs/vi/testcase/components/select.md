@@ -89,8 +89,9 @@ Chưa có. Mọi ca cần đều đã có trong kho; ca thiếu thì thêm vào 
 
 Ca chỉ đúng với một biến thể. Chưa tạo tệp biến thể; khi tạo thì biến thể kế thừa bộ này rồi thêm hoặc bỏ ca.
 
+- Có lối "Thêm mới": thêm FCR-0108.
 - Danh sách tải từ máy chủ: thêm ULD-0101, ULD-0401, UER-0203, RNW-0101.
-- Chọn nhiều giá trị: thêm IIP-0504, DBV-0301, DBV-0302; bỏ UST-0302.
+- Chọn nhiều giá trị: thêm IIP-0504, IIP-0507, DBV-0301, DBV-0302; bỏ UST-0302.
 - Ô phụ thuộc nhau (tỉnh rồi tới xã): thêm DVL-0404.
 - Vừa gõ vừa chọn: thêm IIP-0704, IRP-0303, DVL-0205 và chạy [Keyboard](keyboard.md).
 - Danh sách mở trong bottom sheet: chạy thêm [Dialog](dialog.md), nhất là UDG-0403.

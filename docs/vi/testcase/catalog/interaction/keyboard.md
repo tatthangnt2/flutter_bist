@@ -57,7 +57,7 @@ Cột "Cách kiểm": Tay (tester trên app), Tay-máy thật (bắt buộc máy
 |---|---|---|---|---|---|---|---|---|
 | IKB-0301 | Mở màn mới khi đang gõ | Bàn phím đang mở | 1. Bấm nút mở màn khác | Bàn phím đóng trước hoặc cùng lúc chuyển màn; màn mới không có bàn phím (trừ khi màn mới tự focus) | P0 | Mọi | Tay, Widget | |
 | IKB-0302 | Quay lại màn trước khi đang gõ | Bàn phím đang mở | 1. Bấm nút quay lại trên màn | Về màn trước, bàn phím đóng | P0 | Mọi | Tay | |
-| IKB-0303 | Mở màn mới rồi quay lại | Đang gõ dở trong ô | 1. Mở màn khác 2. Quay lại | Chữ đã gõ còn; bàn phím đóng hoặc ô focus lại, đúng với thiết kế; không tự bật bàn phím ngoài ý muốn | P1 | Mọi | Tay | |
+| IKB-0303 | Mở màn mới rồi quay lại | Đang gõ dở trong ô | 1. Mở màn khác 2. Quay lại | Chữ đã gõ còn; bàn phím đóng, chỉ mở lại khi chạm vào ô | P1 | Mọi | Tay | |
 | IKB-0304 | Đổi tab khi đang gõ | Bàn phím đang mở ở một tab | 1. Chạm tab khác | Bàn phím đóng; quay lại tab cũ không tự bật bàn phím (đúng với thiết kế) | P1 | Mọi | Tay | |
 | IKB-0305 | Vuốt cạnh để quay lại khi đang gõ | Bàn phím đang mở | 1. Vuốt từ cạnh trái (iOS) / cử chỉ Back (Android) | Về màn trước; bàn phím không còn | P1 | Android, iOS | Tay-máy thật | Liên quan ISG |
 | IKB-0306 | Quay lại có thay đổi chưa lưu | Đang gõ dở ở màn soạn | 1. Bấm quay lại 2. Chọn "Bỏ" / "Lưu nháp" 3. Lần khác chọn "Tiếp tục" | Bỏ / Lưu: về màn trước, bàn phím đóng. Tiếp tục: con trỏ về ô, gõ tiếp được | P1 | Mọi | Tay | |
@@ -82,12 +82,12 @@ Cột "Cách kiểm": Tay (tester trên app), Tay-máy thật (bắt buộc máy
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
 | IKB-0501 | Mở dialog không có ô nhập khi đang gõ | Bàn phím đang mở | 1. Mở dialog / hộp xác nhận | Đúng với thiết kế: bàn phím đóng; dialog không bị bàn phím che | P1 | Mọi | Tay | |
-| IKB-0502 | Đóng dialog quay về ô | Đã mở dialog khi đang gõ | 1. Đóng dialog | Về màn cũ; bàn phím không kẹt; ô focus lại hoặc không, đúng với thiết kế | P1 | Mọi | Tay | |
+| IKB-0502 | Đóng dialog quay về ô | Đã mở dialog khi đang gõ | 1. Đóng dialog | Về màn cũ, chữ đã gõ còn; bàn phím đóng, chỉ mở lại khi chạm vào ô | P1 | Mọi | Tay | |
 | IKB-0503 | Dialog có ô nhập | Dialog / bottom sheet có ô nhập | 1. Chạm ô trong dialog | Bàn phím mở, dialog / sheet dịch lên, nút hành động không bị che | P0 | Mọi | Tay | Liên quan UDG |
 | IKB-0504 | Đóng bottom sheet có ô đang gõ | Bottom sheet có ô đang focus | 1. Vuốt xuống / chạm nền để đóng sheet | Sheet và bàn phím cùng đóng; không còn bàn phím trên màn dưới | P0 | Mọi | Tay | |
 | IKB-0505 | Mở menu khi đang gõ | Bàn phím đang mở | 1. Mở menu ⋯ / menu thả xuống | Menu hiện đúng chỗ, không bị bàn phím che | P2 | Mọi | Tay | |
 | IKB-0506 | Bottom sheet ở nền khi bàn phím mở | Sheet có ô đang focus | 1. Đưa app xuống nền 2. Quay lại | Sheet và bàn phím ở trạng thái đúng, không lệch vị trí | P1 | iOS | Tay-máy thật | Flutter issue #189263; liên quan RLC |
-| IKB-0507 | Đóng dialog bằng chạm ra ngoài | Đã mở dialog khi đang gõ | 1. Chạm vùng ngoài dialog | Dialog đóng; ô ở màn dưới focus lại hoặc không, đúng với thiết kế; bàn phím không tự bật khi thiết kế không cho | P1 | Mọi | Tay | Flutter issue #152001 |
+| IKB-0507 | Đóng dialog bằng chạm ra ngoài | Đã mở dialog khi đang gõ | 1. Chạm vùng ngoài dialog | Dialog đóng; bàn phím không tự bật, chỉ mở lại khi chạm vào ô | P1 | Mọi | Tay | Flutter issue #152001 |
 | IKB-0508 | Mở bottom sheet không có ô nhập khi đang gõ | Bàn phím đang mở | 1. Mở bottom sheet chỉ có lựa chọn | Bàn phím đóng; sheet hiện đủ, không bị bàn phím che | P1 | Mọi | Tay | |
 | IKB-0509 | Bottom sheet có ô nhập | Bottom sheet có ô nhập | 1. Mở sheet 2. Chạm ô | Sheet đẩy lên trên bàn phím; ô và nút xác nhận của sheet không bị che | P1 | Mọi | Tay | Liên quan IKB-0401 |
 
@@ -110,7 +110,7 @@ Cột "Cách kiểm": Tay (tester trên app), Tay-máy thật (bắt buộc máy
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
 | IKB-0701 | Xuống nền rồi quay lại ngay | Bàn phím đang mở | 1. Vuốt về màn chính / chuyển app 2. Quay lại ngay | Chữ còn; bàn phím ở trạng thái đúng (mở lại cùng ô hoặc đóng), không kẹt | P0 | Android, iOS | Tay-máy thật | Liên quan RLC |
-| IKB-0702 | Để app ở nền lâu | Bàn phím đang mở | 1. Đưa app xuống nền 1 phút trở lên 2. Quay lại | Chữ đã gõ còn; bàn phím mở lại cùng ô hoặc đã đóng, không kẹt; phiên đăng nhập còn (đúng thiết kế) | P1 | Android, iOS | Tay-máy thật | |
+| IKB-0702 | Để app ở nền lâu | Bàn phím đang mở | 1. Đưa app xuống nền 1 phút trở lên 2. Quay lại | Chữ đã gõ còn; bàn phím mở lại cùng ô hoặc đã đóng, không kẹt | P1 | Android, iOS | Tay-máy thật | |
 | IKB-0703 | Khoá máy khi đang gõ | Bàn phím đang mở | 1. Khoá máy 2. Mở khoá | Mở khoá về đúng màn, chữ đã gõ còn; bàn phím mở lại cùng ô hoặc đã đóng, không kẹt | P1 | Android, iOS | Tay-máy thật | |
 | IKB-0704 | Chuyển app nhanh nhiều lần | Bàn phím đang mở | 1. Chuyển qua lại giữa app và app khác 5 lần liền | Bàn phím không kẹt, không nhấp nháy | P2 | iOS | Tay-máy thật | Flutter issue #189051 |
 | IKB-0705 | Xoay màn khi đang gõ | Bàn phím đang mở | 1. Xoay máy | Bàn phím đổi theo hướng mới, ô vẫn focus, không bị che | P2 | Android, iOS | Tay | Liên quan COR |
@@ -159,6 +159,7 @@ Cột "Cách kiểm": Tay (tester trên app), Tay-máy thật (bắt buộc máy
 | IKB-1005 | Bàn phím rời không bật bàn phím ảo | Máy tính bảng / điện thoại nối bàn phím rời | 1. Chạm ô 2. Gõ bằng bàn phím rời | Gõ được; bàn phím ảo không che màn (đúng với hệ điều hành) | P2 | Android, iOS | Tay-máy thật | Liên quan IHW, CPH |
 | IKB-1006 | Bàn phím nổi, tách đôi trên iPad | iPad, bàn phím nổi / tách | 1. Đổi bàn phím sang nổi / tách 2. Gõ | Nội dung không bị dịch sai, ô không bị che | P3 | iOS | Tay-máy thật | |
 | IKB-1007 | Bàn phím trên web di động | Trình duyệt trên điện thoại | 1. Chạm ô 2. Gõ 3. Đóng bàn phím | Ô không bị che; trang không bị phóng to lệch khi chạm ô; đóng bàn phím bố cục trở lại | P1 | Web | Tay | Liên quan CBR |
+| IKB-1008 | Enter khi bộ gõ đang ghép chữ thì không gửi | Ô có Enter để gửi, bộ gõ đang ghép chữ (Nhật, Trung, Hàn) | 1. Gõ dở một từ 2. Nhấn Enter để chốt từ | Từ được chốt vào ô, tin chưa gửi; Enter lần nữa mới gửi | P1 | Web | Tay | Ngoại lệ; liên quan IIP-0303, IKB-1004 |
 
 ## 11. Rời màn, rời app rồi quay về thao tác tiếp
 

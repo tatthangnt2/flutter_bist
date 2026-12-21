@@ -30,3 +30,4 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | SSG-0201 | Khoá app bằng PIN / sinh trắc (nếu có) | Bật khoá app | 1. Xuống nền quá thời gian 2. Quay lại | Yêu cầu mở khoá trước khi thấy nội dung | P2 | Android, iOS | Tay | |
 | SSG-0202 | Nhập sai mã khoá nhiều lần | Bật khoá app | 1. Nhập sai tới ngưỡng | Chậm lại / khoá / đăng xuất, đúng thiết kế | P2 | Android, iOS | Tay | Liên quan SAB |
 | SSG-0203 | Nội dung không lộ trước khi mở khoá | Bật khoá app | 1. Mở từ thông báo, từ màn chuyển app | Không thấy nội dung trước khi mở khoá | P2 | Android, iOS | Tay | Liên quan SSD-0201 |
+| SSG-0204 | Khoá app không làm mất việc đang làm | Bật khoá app, đang soạn dở và mở trình chọn ảnh hoặc camera | 1. Chọn ảnh, quay về app 2. Mở khoá nếu được hỏi | Về đúng màn đang soạn, chữ còn, nhận được ảnh | P1 | Android, iOS | Tay-máy thật | Giáp ngoại lệ; liên quan INU-0502 |

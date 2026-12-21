@@ -41,7 +41,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | RLC-0301 | Đang gửi thì xuống nền | Bấm gửi, ngay lập tức xuống nền | 1. Quay lại sau vài giây | Gửi xong / tiếp tục / báo lỗi rõ; không mất, không trùng | P1 | Android, iOS | Tay-máy thật | Liên quan RCN |
 | RLC-0302 | Đang tải lên tệp lớn thì xuống nền | Đang tải lên | 1. Xuống nền 2. Quay lại | Đúng thiết kế (tiếp tục ở nền / tạm dừng / báo) | P1 | Android, iOS | Tay-máy thật | Liên quan RCN |
 | RLC-0303 | Đang ghi âm / quay thì xuống nền | Đang ghi | 1. Xuống nền | Đúng thiết kế (dừng và giữ bản ghi / tiếp tục); không mất dữ liệu | P1 | Android, iOS | Tay-máy thật | Liên quan RAU |
-| RLC-0304 | Có dialog / bàn phím / sheet khi xuống nền | Lớp đang mở | 1. Xuống nền 2. Quay lại | Dialog, bàn phím, sheet còn đúng trạng thái hoặc đã đóng theo thiết kế; không kẹt lớp phủ | P1 | Android, iOS | Tay-máy thật | |
+| RLC-0304 | Có dialog / bàn phím / sheet khi xuống nền | Lớp đang mở | 1. Xuống nền 2. Quay lại | Dialog, sheet vẫn mở, nội dung đã nhập còn; bàn phím và lớp phủ không kẹt | P1 | Android, iOS | Tay-máy thật | |
 
 ## 04. Sự kiện khi app ở nền / đã tắt
 

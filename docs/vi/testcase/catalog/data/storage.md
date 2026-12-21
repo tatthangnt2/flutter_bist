@@ -32,6 +32,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | DST-0202 | Mở lại bản nháp đủ dữ liệu | Có bản nháp chữ, ảnh, ghi âm | 1. Mở bản nháp | Đủ chữ, tệp đính kèm, đúng dung lượng / thời lượng | P1 | Mọi | Tay | |
 | DST-0203 | Bản nháp không lẫn giữa các bài | Nhiều bản nháp / nhiều ô soạn | 1. Soạn nháp ở hai chỗ | Mỗi chỗ giữ nháp riêng | P2 | Mọi | Tay | |
 | DST-0204 | Xoá bản nháp sau khi gửi | Gửi từ bản nháp | 1. Gửi thành công | Bản nháp bị xoá | P2 | Mọi | Tay | |
+| DST-0205 | Đã chọn bỏ thì bản nháp không hiện lại | Đang soạn dở, app hỏi khi rời màn | 1. Chọn Bỏ 2. Mở lại màn soạn | Màn soạn trống | P2 | Mọi | Tay, Widget | Ngoại lệ; liên quan DST-0201 |
 
 ## 03. Qua tắt app, cập nhật, đăng xuất
 

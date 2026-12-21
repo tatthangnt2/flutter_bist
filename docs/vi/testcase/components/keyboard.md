@@ -164,4 +164,4 @@ Ca chỉ đúng với một biến thể. Chưa tạo tệp biến thể; khi t�
 - Màn mở trình chọn ảnh, camera, tệp, chia sẻ, Cài đặt khi đang gõ: thêm IKB-0901, IKB-0902, IKB-0903, IKB-0904, IKB-0905, IKB-0906, IKB-0907, IKB-0908.
 - Màn chat: IKB-0909, IKB-1201–IKB-1204, IKB-1206–IKB-1208 bắt buộc; thêm IKB-0405.
 - Màn có chế độ chọn nhiều mục: thêm IKB-0912.
-- Bàn phím tiếng Nhật, Trung, Hàn: thêm IKB-1004.
+- Bàn phím tiếng Nhật, Trung, Hàn: thêm IKB-1004; web có Enter để gửi thì thêm IKB-1008.

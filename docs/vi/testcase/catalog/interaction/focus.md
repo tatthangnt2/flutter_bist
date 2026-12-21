@@ -54,7 +54,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | IFC-0401 | Phần tử đang focus bị ẩn | Phần tử đang focus sẽ ẩn theo điều kiện | 1. Làm điều kiện khiến phần tử ẩn | Focus chuyển sang phần tử hợp lý; không còn bàn phím mồ côi | P1 | Mọi | Tay, Widget | Liên quan IKB-0605 |
 | IFC-0402 | Mục đang focus bị xoá khỏi danh sách | Một mục danh sách đang focus | 1. Xoá mục đó | Focus sang mục kế / trước, hoặc về danh sách, đúng với thiết kế | P2 | Mọi | Tay | |
 | IFC-0403 | Phần tử đang focus bị vô hiệu | Ô / nút đang focus | 1. Làm điều kiện khiến nó vô hiệu (vd. đang gửi) | Không gõ / bấm được nữa; focus hợp lý | P2 | Mọi | Tay | |
-| IFC-0404 | Dữ liệu tải lại khi đang focus | Ô đang focus trong danh sách / biểu mẫu | 1. Để dữ liệu làm mới (kéo làm mới, đồng bộ) | Ô giữ focus và chữ đang gõ, hoặc đúng với thiết kế; không mất chữ | P1 | Mọi | Tay | Liên quan DST |
+| IFC-0404 | Dữ liệu tải lại khi đang focus | Ô đang focus trong danh sách / biểu mẫu | 1. Để dữ liệu làm mới (kéo làm mới, đồng bộ) | Ô giữ focus, chữ đang gõ và vị trí con trỏ còn nguyên | P1 | Mọi | Tay | Liên quan DST |
 
 ## 05. Mất focus, bỏ focus
 

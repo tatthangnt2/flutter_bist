@@ -16,6 +16,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | 03 | Mở, đóng màn |
 | 04 | Deep link, thông báo, link chia sẻ |
 | 05 | Điều hướng trên web |
+| 06 | Back, rời màn khi đang làm dở |
 
 ## 01. Back
 
@@ -66,3 +67,19 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | INV-0502 | Nút lùi / tiến của trình duyệt | Web, đã qua vài màn | 1. Bấm lùi 2. Bấm tiến | Đi đúng thứ tự như Back của app | P1 | Web | Tay | |
 | INV-0503 | Tải lại trang giữ màn | Web, đang ở màn con | 1. Tải lại trang | Ở lại đúng màn (theo URL), không về màn chính | P2 | Web | Tay | Liên quan RRS |
 | INV-0504 | Mở link trong tab mới | Web | 1. Nhấp chuột giữa / Ctrl+nhấp vào link | Mở tab mới đúng màn (đúng thiết kế) | P3 | Web | Tay | Liên quan IPT |
+
+## 06. Back, rời màn khi đang làm dở
+
+**Quy tắc chung:** Back về màn trước ngay, không hỏi.
+
+**Ngoại lệ:** có thay đổi chưa lưu thì hỏi (INV-0105); đang có lớp mở, đang chọn nhiều mục, đang tìm trong màn, đang ở bước giữa của luồng nhiều bước thì lùi một nấc trong màn trước.
+
+| Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
+|---|---|---|---|---|---|---|---|---|
+| INV-0601 | Back khi đang chọn nhiều mục | Danh sách đang ở chế độ chọn nhiều | 1. Nhấn Back | Thoát chế độ chọn, vẫn ở màn đó; nhấn lần nữa mới về màn trước | P1 | Mọi | Tay, Widget | Ngoại lệ; liên quan ILP-0103 |
+| INV-0602 | Back khi đang tìm trong màn | Ô tìm mở ngay trong màn danh sách, đã có từ khoá | 1. Nhấn Back (bàn phím đã ẩn) | Đóng tìm kiếm, danh sách về đầy đủ, vẫn ở màn đó | P2 | Mọi | Tay | Ngoại lệ; liên quan FSE-0303 |
+| INV-0603 | Back ở giữa luồng nhiều bước | Đang ở bước 3, đã nhập bước 1, 2, 3 | 1. Nhấn Back 2. Đi tiếp lại | Lùi một bước, không thoát cả luồng; dữ liệu các bước đã nhập còn | P1 | Mọi | Tay | Ngoại lệ; liên quan FCA-0101 |
+| INV-0604 | Back khi xem trang web trong app | Màn trang web trong app, đã đi qua vài trang | 1. Nhấn Back của hệ thống | Lùi trang web trước, hết trang mới đóng màn; nút ✕ thì đóng màn ngay | P2 | Android, iOS | Tay | Ngoại lệ; liên quan INU-0402 |
+| INV-0605 | Mọi lối rời màn đều hỏi khi chưa lưu | Đang sửa dở | 1. Rời lần lượt bằng nút quay lại, Back hệ thống, vuốt cạnh, đổi tab, chạm thông báo, đóng tab trình duyệt | Lối nào cũng hỏi trước khi bỏ, hoặc mở lại thì còn bản nháp đủ dữ liệu; không lối nào làm mất dữ liệu | P1 | Mọi | Tay | Mọi biến thể; liên quan INV-0105, RRS-0302 |
+| INV-0606 | Không còn gì chưa lưu thì Back không hỏi | Màn sửa | 1. Sửa rồi trả về đúng giá trị cũ, nhấn Back 2. Sửa, lưu xong, nhấn Back | Cả hai lần về màn trước ngay, không hỏi | P2 | Mọi | Tay, Widget | Giáp ngoại lệ; liên quan FCR-0302 |
+| INV-0607 | Chọn Lưu lúc rời màn mà lưu lỗi | Đang sửa dở, mất mạng hoặc máy chủ lỗi | 1. Nhấn Back 2. Chọn Lưu | Ở lại màn, báo lỗi, dữ liệu còn; không rời màn như đã lưu xong | P1 | Mọi | Tay | Lặp, chậm, lỗi; liên quan DST-0104 |

@@ -52,3 +52,4 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | DTZ-0402 | Hẹn giờ quá gần, quá xa | Tính năng hẹn giờ (đăng bài, nhắc) | 1. Hẹn quá gần 2. Quá xa giới hạn | Báo đúng giới hạn | P2 | Mọi | Tay | Liên quan DBV |
 | DTZ-0403 | Hết hạn đúng lúc | Dữ liệu có hạn (mã, phiên, ưu đãi) | 1. Dùng trước, đúng, sau hạn | Trước: dùng được; sau: báo hết hạn | P1 | Mọi | Tay | Liên quan FRU |
 | DTZ-0404 | Thời gian tương đối cập nhật | Hiện "vừa xong", "5 phút trước" | 1. Để màn mở vài phút | Cập nhật đúng; quá mốc chuyển sang ngày giờ cụ thể (đúng thiết kế) | P3 | Mọi | Tay | |
+| DTZ-0405 | Đếm ngược đúng sau khi xuống nền | Đang đếm ngược (gửi lại mã, hẹn giờ) | 1. Xuống nền hoặc khoá máy 30 giây 2. Quay lại | Số còn lại đúng theo giờ thật, đã trừ 30 giây | P1 | Android, iOS | Tay-máy thật | Lặp, chậm, lỗi; liên quan RLC-0202 |

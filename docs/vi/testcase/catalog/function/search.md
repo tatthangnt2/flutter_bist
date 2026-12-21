@@ -41,3 +41,4 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | FSE-0302 | Xoá lịch sử tìm | Có lịch sử | 1. Xoá từng mục / xoá hết | Xoá đúng | P3 | Mọi | Tay | |
 | FSE-0303 | Xoá từ khoá về danh sách ban đầu | Đang có kết quả | 1. Xoá từ khoá (✕) | Về danh sách ban đầu / lịch sử, không hiện kết quả cũ | P2 | Mọi | Tay | |
 | FSE-0305 | Bàn phím ô tìm | Ô tìm | 1. Nhấn phím Tìm 2. Cuộn kết quả | Phím Return là "Tìm"; bàn phím hạ khi cuộn kết quả (đúng thiết kế) | P2 | Android, iOS | Tay | Liên quan IKB |
+| FSE-0306 | Mở một kết quả rồi quay lại | Đã tìm ra nhiều kết quả | 1. Mở một kết quả 2. Quay lại | Từ khoá, kết quả, chỗ đang xem còn nguyên | P1 | Mọi | Tay, Widget | Liên quan ISC-0401, FFL-0202 |

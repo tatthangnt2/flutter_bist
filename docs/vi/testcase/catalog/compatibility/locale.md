@@ -23,6 +23,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | CLC-0103 | Máy đặt ngôn ngữ app chưa hỗ trợ | Máy đặt tiếng Pháp, app không có | 1. Mở app | Dùng ngôn ngữ dự phòng (đúng thiết kế), không lẫn hai ngôn ngữ | P2 | Mọi | Tay | |
 | CLC-0104 | Mỗi ngôn ngữ đủ bản dịch | App có danh sách ngôn ngữ | 1. Kiểm tệp dịch đủ khoá cho từng ngôn ngữ | Không thiếu khoá; không khoá thừa | P1 | Mọi | Widget, Công cụ | |
 | CLC-0105 | Viết phải sang trái (nếu hỗ trợ) | Ngôn ngữ Ả Rập / Do Thái | 1. Đổi ngôn ngữ 2. Duyệt | Bố cục lật đúng; biểu tượng có hướng lật; chữ số, chữ Latin trong câu không đảo | P3 | Mọi | Tay | W3C Internationalization |
+| CLC-0106 | Nội dung người dùng nhập không đổi theo ngôn ngữ | App nhiều ngôn ngữ, đã có tên, bài viết | 1. Đổi ngôn ngữ app | Nhãn của app đổi; tên riêng, nội dung người dùng nhập giữ nguyên | P2 | Mọi | Tay | Ngoại lệ |
 
 ## 02. Định dạng theo khu vực
 

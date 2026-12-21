@@ -29,6 +29,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | UCO-0201 | Chế độ tối không còn màu cứng | Bật chế độ tối | 1. Duyệt mọi màn, dialog, sheet, menu | Không còn nền trắng / chữ đen cứng lạc tông; chữ đọc được | P1 | Mọi | Tay | Apple HIG – Dark Mode |
 | UCO-0204 | Thành phần gốc của hệ thống theo chế độ | Chế độ tối | 1. Mở bộ chọn ngày, bàn phím, hộp hỏi quyền | Cùng tông với app, không chói | P3 | Android, iOS | Tay | |
 | UCO-0205 | Chế độ của app khác chế độ máy | App có tuỳ chọn Sáng / Tối / Theo hệ thống | 1. Chọn từng tuỳ chọn | Áp dụng đúng; "Theo hệ thống" đổi theo máy | P2 | Mọi | Tay | Liên quan FST |
+| UCO-0206 | Mã QR, ảnh không bị đổi màu ở chế độ tối | Chế độ tối; màn có mã QR, ảnh chụp | 1. Xem màn 2. Quét mã QR bằng máy khác | Ảnh đúng màu gốc; mã QR nền sáng, quét được | P1 | Mọi | Tay | Ngoại lệ; liên quan UIC-0501 |
 
 ## 03. Đổi chế độ khi đang dùng
 
