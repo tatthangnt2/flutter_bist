@@ -1,10 +1,10 @@
-# Danh mục khía cạnh và nhóm
+# Danh mục khía cạnh và nhóm nhỏ
 
-Danh mục 8 khía cạnh kiểm thử, các nhóm, mã và số ca. Mã ca gồm 1 chữ khía cạnh, 2 chữ nhóm, 2 số cụm, 2 số ca: `IKB-0201` là ca 01 của cụm 02, nhóm Bàn phím (KB), khía cạnh Tương tác (I). Mã đã cấp không đổi, không dùng lại.
+Danh mục 8 khía cạnh kiểm thử, các nhóm, mã và số ca. Mã ca gồm 1 chữ khía cạnh, 2 chữ nhóm nhỏ, 2 số cụm, 2 số ca: `IKB-0201` là ca 01 của cụm 02, nhóm Bàn phím (KB), khía cạnh Tương tác (I). Mã đã cấp không đổi, không dùng lại.
 
 Số ca do `scripts/update-catalog.py` đếm, không sửa tay.
 
-| Khía cạnh | Mã | Thư mục | Số nhóm | Số ca |
+| Khía cạnh | Mã | Thư mục | Số nhóm nhỏ | Số ca |
 |---|---|---|---|---|
 | Tương tác (Interaction) | I | `interaction/` | 17 | 383 |
 | Giao diện (UI) | U | `ui/` | 16 | 237 |
@@ -18,7 +18,7 @@ Số ca do `scripts/update-catalog.py` đếm, không sửa tay.
 
 ## I – Tương tác (Interaction)
 
-| Mã | Tệp | Nhóm | Số ca | Trạng thái |
+| Mã | Tệp | Nhóm nhỏ | Số ca | Trạng thái |
 |---|---|---|---|---|
 | ITA | [`tap.md`](interaction/tap.md) | Chạm | 23 | Có |
 | IDB | [`double_tap.md`](interaction/double_tap.md) | Chạm hai lần | 13 | Có |
@@ -40,7 +40,7 @@ Số ca do `scripts/update-catalog.py` đếm, không sửa tay.
 
 ## U – Giao diện (UI)
 
-| Mã | Tệp | Nhóm | Số ca | Trạng thái |
+| Mã | Tệp | Nhóm nhỏ | Số ca | Trạng thái |
 |---|---|---|---|---|
 | ULY | [`layout.md`](ui/layout.md) | Bố cục, căn chỉnh, vùng an toàn | 13 | Có |
 | USZ | [`size_spacing.md`](ui/size_spacing.md) | Kích thước, khoảng cách | 11 | Có |
@@ -61,7 +61,7 @@ Số ca do `scripts/update-catalog.py` đếm, không sửa tay.
 
 ## D – Dữ liệu (Data)
 
-| Mã | Tệp | Nhóm | Số ca | Trạng thái |
+| Mã | Tệp | Nhóm nhỏ | Số ca | Trạng thái |
 |---|---|---|---|---|
 | DVL | [`validation.md`](data/validation.md) | Hợp lệ, không hợp lệ | 22 | Có |
 | DNL | [`empty_null.md`](data/empty_null.md) | Rỗng, null, khoảng trắng | 14 | Có |
@@ -82,7 +82,7 @@ Số ca do `scripts/update-catalog.py` đếm, không sửa tay.
 
 ## R – Ổn định và phục hồi (Reliability)
 
-| Mã | Tệp | Nhóm | Số ca | Trạng thái |
+| Mã | Tệp | Nhóm nhỏ | Số ca | Trạng thái |
 |---|---|---|---|---|
 | RIN | [`init.md`](reliability/init.md) | Khởi động, khởi tạo | 12 | Có |
 | RLC | [`lifecycle.md`](reliability/lifecycle.md) | Vòng đời app: xuống nền, quay lại, khoá màn | 14 | Có |
@@ -98,7 +98,7 @@ Số ca do `scripts/update-catalog.py` đếm, không sửa tay.
 
 ## F – Chức năng (Function)
 
-| Mã | Tệp | Nhóm | Số ca | Trạng thái |
+| Mã | Tệp | Nhóm nhỏ | Số ca | Trạng thái |
 |---|---|---|---|---|
 | FIN | [`init.md`](function/init.md) | Khởi tạo, mở chức năng | 8 | Có |
 | FCR | [`create.md`](function/create.md) | Thêm mới | 9 | Có |
@@ -119,7 +119,7 @@ Số ca do `scripts/update-catalog.py` đếm, không sửa tay.
 
 ## C – Tương thích (Compatibility)
 
-| Mã | Tệp | Nhóm | Số ca | Trạng thái |
+| Mã | Tệp | Nhóm nhỏ | Số ca | Trạng thái |
 |---|---|---|---|---|
 | CPL | [`platform.md`](compatibility/platform.md) | Nền tảng: Android, iOS, web | 8 | Có |
 | COV | [`os_version.md`](compatibility/os_version.md) | Phiên bản hệ điều hành | 7 | Có |
@@ -136,7 +136,7 @@ Số ca do `scripts/update-catalog.py` đếm, không sửa tay.
 
 ## S – Bảo mật (Security)
 
-| Mã | Tệp | Nhóm | Số ca | Trạng thái |
+| Mã | Tệp | Nhóm nhỏ | Số ca | Trạng thái |
 |---|---|---|---|---|
 | SAU | [`authentication.md`](security/authentication.md) | Xác thực: đăng nhập, mật khẩu, OTP, sinh trắc học | 20 | Có |
 | SAZ | [`authorization.md`](security/authorization.md) | Phân quyền, truy cập dữ liệu người khác | 12 | Có |
@@ -155,7 +155,7 @@ Số ca do `scripts/update-catalog.py` đếm, không sửa tay.
 
 ## P – Hiệu năng (Performance)
 
-| Mã | Tệp | Nhóm | Số ca | Trạng thái |
+| Mã | Tệp | Nhóm nhỏ | Số ca | Trạng thái |
 |---|---|---|---|---|
 | PST | [`startup.md`](performance/startup.md) | Thời gian khởi động (lạnh, ấm, nóng; web tải lần đầu) | 8 | Có |
 | PSC | [`screen_open.md`](performance/screen_open.md) | Thời gian mở màn | 6 | Có |

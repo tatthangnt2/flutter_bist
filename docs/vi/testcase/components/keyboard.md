@@ -87,6 +87,8 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 
 ## 7. Bàn phím kẹt, nhấp nháy
 
+Cơ chế, cách soát code và cách sửa: [Hồ sơ lỗi: bàn phím](../known-issues/keyboard.md).
+
 - [IKB-0801. Không có bàn phím khi không ô nào focus](../catalog/interaction/keyboard.md#08-trạng-thái-bất-thường): P0, quan sát suốt buổi kiểm
 - [IKB-0802. Bàn phím không tự bật lại](../catalog/interaction/keyboard.md#08-trạng-thái-bất-thường): P0
 - [IKB-0803. Bàn phím không nhấp nháy](../catalog/interaction/keyboard.md#08-trạng-thái-bất-thường)
@@ -112,7 +114,7 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 
 ## Ca riêng
 
-Chưa có. Mọi ca cần đều đã có trong kho; ca thiếu thì thêm vào tệp nhóm trong `catalog/` trước (cấp mã mới) rồi dẫn link ở trên.
+Chưa có. Mọi ca cần đều đã có trong kho; ca thiếu thì thêm vào tệp nhóm nhỏ trong `catalog/` trước (cấp mã mới) rồi dẫn link ở trên.
 
 ## Không áp dụng
 
