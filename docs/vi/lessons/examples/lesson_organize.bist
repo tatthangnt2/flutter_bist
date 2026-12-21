@@ -1,6 +1,6 @@
-// Bài 2 – tổ chức kịch bản: nhóm, trình tự, gọi lại bài, dữ liệu dùng chung, chuẩn bị trước và dọn dẹp sau
+// Bài 2 – kịch bản hoàn chỉnh của màn hình đăng nhập: nhóm, gọi lại bài, dữ liệu dùng chung, pre và after
 main() => script(
-  'Tổ chức kịch bản',
+  'Màn hình đăng nhập',
   id: 'lesson_organize',
   locale: 'en',
   appIds: {
@@ -8,8 +8,8 @@ main() => script(
     'ios:com.example.flutterBistExample': '1.0.0',
   },
   data: { // dữ liệu dùng chung cho mọi bài
-    'staff': 'alice', // tài khoản nhân viên
     'admin': 'bob', // tài khoản quản trị
+    'staff': 'alice', // tài khoản nhân viên
   },
   settings: [ // hỏi người chạy trước mỗi lần chạy
     BistSetting.choice(
@@ -29,17 +29,8 @@ main() => script(
       ],
     ),
   ],
-  after: [ // chạy một lần, sau mọi bài
-    test(
-      'Về màn hình đăng nhập',
-      id: 'lesson_organize.end',
-      steps: [
-        nav('/login'),
-      ],
-    ),
-  ],
   units: [
-    suite( // nhóm các bài độc lập
+    suite( // các bài độc lập
       'Đăng nhập sai',
       id: 'lesson_organize.wrong',
       pre: [ // chạy trước từng bài trong nhóm
@@ -47,10 +38,10 @@ main() => script(
       ],
       units: [
         test(
-          'Bỏ trống cả hai ô',
-          id: 'lesson_organize.wrong.empty',
+          'Bỏ trống mật khẩu',
+          id: 'lesson_organize.wrong.empty_password',
           steps: [
-            input('', text: 'Username'),
+            input(dataValue('staff'), text: 'Username'),
             input('', text: 'Password'),
             tap('SIGN IN', type: WidgetType.button),
             expect('Please enter your username and password.'),
@@ -60,7 +51,7 @@ main() => script(
           'Sai mật khẩu',
           id: 'lesson_organize.wrong.password',
           steps: [
-            input(dataValue('staff'), text: 'Username'), // lấy tài khoản nhân viên trong data
+            input(dataValue('staff'), text: 'Username'),
             input('x', text: 'Password'),
             tap('SIGN IN', type: WidgetType.button),
             expect('Wrong password.'),
@@ -74,9 +65,9 @@ main() => script(
       units: [
         test(
           'Đăng nhập quản trị',
-          id: 'lesson_organize.sign_in.admin',
+          id: 'lesson_organize.sign_in.admin', // bài khác gọi lại bằng id này
           steps: [
-            nav('/login'),
+            nav('/login'), // để trong steps vì bài này được gọi lại từ nơi khác
             input(dataValue('admin'), text: 'Username'),
             input('secret', text: 'Password'), // app demo; app thật lấy mật khẩu bằng tc()
             tap('SIGN IN', type: WidgetType.button),
@@ -85,7 +76,7 @@ main() => script(
         ),
         test(
           'Đăng nhập nhân viên',
-          id: 'lesson_organize.sign_in.staff', // id để bài khác gọi lại
+          id: 'lesson_organize.sign_in.staff',
           steps: [
             nav('/login'),
             input(dataValue('staff'), text: 'Username'),
@@ -96,17 +87,9 @@ main() => script(
         ),
       ],
     ),
-    test(
-      'Nhân viên xem đơn hàng',
-      id: 'lesson_organize.view_orders',
-      steps: [
-        runTest('lesson_organize.sign_in.staff'), // chạy lại bài Đăng nhập nhân viên
-        expect('Order 1'), // rồi làm tiếp bước của bài này
-      ],
-    ),
-    sequence( // nhóm các bài phải chạy theo thứ tự
-      'Quản trị thêm đơn hàng',
-      id: 'lesson_organize.orders',
+    sequence( // các bài phải chạy theo thứ tự
+      'Đăng xuất, đổi tài khoản',
+      id: 'lesson_organize.sign_out',
       pre: [ // chạy một lần, trước bài đầu tiên của nhóm
         // 1. Đã đăng nhập chưa? Chưa thì đăng nhập
         expect(
@@ -127,7 +110,7 @@ main() => script(
             runTest('lesson_organize.sign_in.admin'),
           ],
         ),
-        // 3. Đang ở màn hình đơn hàng chưa? Chưa thì mở màn hình đó
+        // 3. Đang ở màn hình bắt đầu chưa? Chưa thì mở màn hình đó
         expect(
           route: '/orders',
           timeout: 2000,
@@ -141,21 +124,30 @@ main() => script(
       ],
       units: [
         test(
-          'Thêm đơn thứ ba',
-          id: 'lesson_organize.orders.third',
+          'Đăng xuất',
+          id: 'lesson_organize.sign_out.logout',
           steps: [
-            tap(icon: 'add'),
-            expect('Order 3'),
+            tap(icon: 'logout'),
+            expect('SIGN IN'),
           ],
         ),
         test(
-          'Thêm đơn thứ tư', // cần đơn thứ ba của bài trước
-          id: 'lesson_organize.orders.fourth',
+          'Đăng nhập tài khoản khác',
+          id: 'lesson_organize.sign_out.switch',
           steps: [
-            tap(icon: 'add'),
-            expect('Order 4'),
+            runTest('lesson_organize.sign_in.staff'),
+            notExpect('(Admin)', match: TextMatch.contains),
           ],
         ),
+      ],
+    ),
+  ],
+  after: [ // chạy một lần, sau mọi bài
+    test(
+      'Về màn hình đăng nhập',
+      id: 'lesson_organize.end',
+      steps: [
+        nav('/login'),
       ],
     ),
   ],
