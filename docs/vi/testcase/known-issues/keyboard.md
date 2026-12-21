@@ -6,6 +6,7 @@ Tệp gom mọi lỗi bàn phím ảo đã gặp: bàn phím không tắt, kẹt
 |---|---|---|
 | KB-A | Bàn phím mồ côi: mở giao diện gốc của iOS (chọn ảnh, camera, chọn tệp, chia sẻ…) khi ô đang focus, quay về thì ô mất focus mà bàn phím vẫn hiện, kẹt tới khi tắt app | iOS 26 trở lên, gặp trên iOS 27.2.x; Flutter 3.47.5 |
 | KB-B | Khó hạ bàn phím khi đang gõ trong danh sách cuộn | Mọi nền tảng, rõ nhất trên iOS |
+| KB-C | Bấm nút phải giữ bàn phím (nút Gửi của chat) mà bàn phím vẫn ẩn | Flutter, gặp trên Android |
 
 ## 1. Triệu chứng
 
@@ -13,6 +14,7 @@ Tệp gom mọi lỗi bàn phím ảo đã gặp: bàn phím không tắt, kẹt
 |---|---|---|
 | KB-A | **Bàn phím kẹt**: ô không còn focus (không con trỏ, không viền) mà bàn phím vẫn hiện; rời màn, về màn khác bàn phím vẫn còn. Chạm hay kéo ở đâu cũng không tắt, phải tắt hẳn app rồi mở lại. Cách làm lại (iPhone iOS 27.2.x): mở màn soạn bài, gõ vài chữ, bấm nút Ảnh (bàn phím vẫn đang lên) → trình chọn ảnh của iOS → chọn ảnh → ✓ → về màn soạn bài: ô đã mất focus, bàn phím còn đó | Cao: chặn dùng app |
 | KB-B | **Khó hạ bàn phím khi đang gõ**: kéo danh sách không tắt; phím Return chỉ xuống dòng; chạm ra ngoài lại trúng nút hay ảnh nên bàn phím vẫn còn | Vừa |
+| KB-C | **Gửi xong là mất bàn phím**: mỗi lần bấm Gửi bàn phím ẩn đi, phải chạm lại ô mới nhắn tiếp được. Có thể chỉ xảy ra ở vài loại hội thoại | Vừa |
 
 ## 2. Cơ chế
 
@@ -41,11 +43,18 @@ Liên quan: Flutter issue #189051 (chuyển app nhanh), Flutter issue #189263 (�
 - Ô nhiều dòng (`maxLines: null`): phím Return chèn dòng mới; bàn phím iOS không có nút "Xong". Bàn phím số iOS không có cả phím Return.
 - Cơ chế "chạm ra ngoài thì hạ bàn phím" thường được viết để bỏ qua chạm trúng thứ bấm được (nút, ảnh, hàng). Màn soạn bài có ô cao, ảnh đính kèm, thanh công cụ thì gần như không còn chỗ trống để chạm.
 
+### 2.3. KB-C: nút trong vùng của ô vẫn làm mất bàn phím
+
+- Flutter coi chạm vào `TextFieldTapRegion` (cùng nhóm với ô nhập) là chạm trong ô, nên bọc nút Gửi bằng widget này thì bàn phím giữ nguyên.
+- `TextFieldTapRegion` chỉ biết có chạm khi widget con bên trong báo trúng. `MouseRegion(opaque: false)` luôn báo **không trúng** cho lớp cha (`RenderMouseRegion.hitTest` trả `super.hitTest(...) && _opaque`), dù nút bên trong vẫn chạy.
+- Vì vậy, thêm một lớp có `MouseRegion(opaque: false)` (vd. lớp mở menu chuột phải) giữa `TextFieldTapRegion` và nút thì ô nhập tưởng người dùng chạm ra ngoài, gọi `unfocus`, bàn phím ẩn. Người thêm lớp này không sửa gì ở ô nhập nên rất dễ sót.
+
 ## 3. Tổng hợp theo tình huống (khi bàn phím đang mở)
 
 | Tình huống | Hệ thống làm gì | Có lỗi không | Cách phòng |
 |---|---|---|---|
 | Chạm ra ngoài ô | Hạ bàn phím nếu chạm vào chỗ trống; chạm trúng thứ bấm được hoặc vùng của ô (thanh công cụ, gợi ý "@" / "#") thì giữ | KB-B ở màn soạn bài dài, có ảnh | 6.3; nút ẩn bàn phím nếu cần |
+| Bấm Gửi trong chat, nút phục vụ ô | Giữ bàn phím nếu nút nằm trong `TextFieldTapRegion` và báo trúng cho lớp cha | **KB-C** khi có lớp chặn ở giữa | 6.6 |
 | Cuộn / kéo | Chỉ hạ khi danh sách đặt `onDrag` | KB-B ở mọi danh sách để mặc định | 6.3 |
 | Mở trang mới đè lên | Ô buông focus (cần một `NavigatorObserver` riêng; Flutter mặc định không làm) | Không, nếu đã có observer | Giữ observer |
 | Đổi tab dưới (`IndexedStack`) | Flutter 3.47 bọc tab ẩn bằng `ExcludeFocus`, ô tự mất focus | Không | |
@@ -59,7 +68,7 @@ Liên quan: Flutter issue #189051 (chuyển app nhanh), Flutter issue #189263 (�
 
 ## 4. Ca kiểm thử
 
-Ca nằm trong kho: [Bàn phím (Keyboard)](../catalog/interaction/keyboard.md) và [Giao diện gốc của hệ điều hành (Native UI)](../catalog/interaction/native_ui.md). Lỗi KB-A chạy IKB-0901–IKB-0907, IKB-0701, IKB-0702, IKB-0804, IKB-1101–IKB-1110; lỗi KB-B chạy IKB-0206, IKB-0207, IKB-0402.
+Ca nằm trong kho: [Bàn phím (Keyboard)](../catalog/interaction/keyboard.md) và [Giao diện gốc của hệ điều hành (Native UI)](../catalog/interaction/native_ui.md). Lỗi KB-A chạy IKB-0901–IKB-0907, IKB-0701, IKB-0702, IKB-0804, IKB-1101–IKB-1110; lỗi KB-B chạy IKB-0203, IKB-0205, IKB-0206, IKB-0207, IKB-0402; lỗi KB-C chạy IKB-0909, IKB-1201–IKB-1206.
 
 Chạy trên iPhone thật và iOS Simulator **iOS 27.2.x**; thêm một máy iOS 18 làm đối chứng nếu có. Simulator phải tắt bàn phím phần cứng (I/O > Keyboard > Connect Hardware Keyboard) để bàn phím ảo hiện. Sau mỗi ca, ở màn đích thử chạm vào chỗ trống và kéo danh sách. Chỗ hay sót: nút đính kèm ở ô chat, ô bình luận; đổi ảnh đại diện khi đang gõ ở form hồ sơ; nút mở Cài đặt để cấp quyền.
 
@@ -74,6 +83,7 @@ Test tự động (integration test trên iOS Simulator): IKB-0701, IKB-0702 ch�
 | Widget dùng chung giữ trang khi có chữ (hỏi trước khi bỏ nội dung đang gõ) | Tên widget dùng chung của dự án | Một chỗ sửa phủ mọi màn dùng nó |
 | Danh sách chứa ô nhập | `grep -rn "keyboardDismissBehavior" lib`, so với danh sách tệp có `TextField(` | Tệp có ô nhập trong danh sách cuộn mà không đặt `onDrag`, và `ScrollBehavior` chung chưa đặt mặc định |
 | Ô nhiều dòng, ô số | `maxLines: null`, `minLines`, `TextInputType.number`, `TextInputType.phone` | Không có cách hạ bàn phím nào khác ngoài chạm chỗ trống |
+| Nút phải giữ bàn phím | `grep -rnE "TextFieldTapRegion|opaque: false|onTapOutside|onTapUpOutside" lib` | Nút Gửi, nút định dạng không nằm trong `TextFieldTapRegion`; hoặc giữa hai lớp có `MouseRegion(opaque: false)`, kể cả nằm trong widget bọc dùng chung |
 | Tự gọi focus | `requestFocus(`, `autofocus: true` | Gọi trong listener, `didChangeDependencies`, sau `await`, mà không kiểm trang còn đứng trên cùng |
 | Gọi thẳng kênh bàn phím | `TextInput.hide`, `TextInput.show`, `SystemChannels.textInput` | Gọi "show" khi không có ô focus |
 
@@ -146,6 +156,12 @@ Future<bool> askDiscard(BuildContext context) async {
 ### 6.5. Nâng Flutter
 
 Bản sửa engine (Flutter PR #191781, "Restore Flutter text focus after native responder recovery") đã vào nhánh chính của Flutter. Khi nâng lên bản stable có bản sửa này, chạy lại toàn bộ mục 4. Giữ 6.1 và 6.2 vì chúng không phụ thuộc engine.
+
+### 6.6. KB-C: nút phải giữ bàn phím
+
+- Bọc nút bằng `TextFieldTapRegion`. Không chữa bằng cách gọi `requestFocus` sau khi gửi, vì bàn phím sẽ ẩn rồi hiện lại (nhấp nháy).
+- Lớp bọc bên trong dùng `MouseRegion(hitTestBehavior: HitTestBehavior.deferToChild)` và để `opaque` mặc định, không dùng `opaque: false`.
+- Test: widget test focus ô, chạm nút Gửi, kiểm ô còn focus; chạy cho từng dạng của nút (có và không có menu nhấn giữ). Test chỉ gọi thẳng hàm gửi thì không bắt được lỗi này, phải dùng `tester.tap`.
 
 ## 7. Tham khảo
 

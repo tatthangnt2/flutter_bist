@@ -61,6 +61,6 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
 | IFC-0501 | Rời ô thì kiểm dữ liệu (nếu thiết kế) | Ô có kiểm dữ liệu khi rời ô | 1. Gõ giá trị sai 2. Chuyển sang ô khác | Lỗi hiện khi rời ô, không hiện từ ký tự đầu | P2 | Mọi | Tay, Widget | Liên quan DVL |
-| IFC-0502 | Bỏ focus khi chạm ra ngoài | Ô đang focus | 1. Chạm vùng trống | Đúng với thiết kế: ô mất focus và bàn phím đóng, hoặc giữ | P2 | Mọi | Tay | Liên quan IKB-0203 |
+| IFC-0502 | Bỏ focus khi chạm ra ngoài | Ô đang focus | 1. Chạm vùng trống | Ô mất focus, bàn phím ẩn; trừ các ngoại lệ ở cụm 12 của IKB | P2 | Mọi | Tay | Liên quan IKB-0203 |
 | IFC-0503 | Xuống nền rồi quay lại giữ focus | Ô đang focus | 1. Đưa app xuống nền 2. Quay lại | Ô vẫn focus hoặc mất focus đúng với thiết kế; không có bàn phím mà không ô nào focus | P1 | Android, iOS | Tay-máy thật | Liên quan IKB-0701, RLC |
 | IFC-0504 | Web: cửa sổ mất focus rồi lấy lại | Web, ô đang focus | 1. Chuyển sang tab / cửa sổ khác 2. Quay lại | Ô vẫn focus, con trỏ ở chỗ cũ | P3 | Web | Tay | |

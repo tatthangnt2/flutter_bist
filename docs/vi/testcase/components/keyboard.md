@@ -13,8 +13,7 @@ Bộ này chỉ gồm ca chung cho mọi màn có ô nhập. Mỗi dòng dẫn t
 Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết kế" thì đối chiếu với các điểm này.
 
 - Vào màn: <tự focus ô đầu | không>
-- Chạm ra ngoài ô: <hạ bàn phím | giữ>
-- Kéo danh sách khi đang gõ: <hạ bàn phím | giữ>
+- Chạm, kéo ngoài ô: mặc định ẩn bàn phím; ghi các nút, vùng là ngoại lệ phải giữ: <nút Gửi của chat | nút định dạng | …>
 - Phím Return: <xuống dòng | sang ô kế | Xong | Tìm | Gửi>
 - Loại bàn phím từng ô: <chữ | số | email | số điện thoại | …>
 - Quay lại màn sau khi mở màn khác: <mở lại bàn phím | để đóng>
@@ -33,7 +32,7 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 
 - [IKB-0201. Đóng bằng nút Back](../catalog/interaction/keyboard.md#02-đóng-bằng-thao-tác-cơ-bản): P0, Android
 - [IKB-0202. Đóng bằng nút Xong](../catalog/interaction/keyboard.md#02-đóng-bằng-thao-tác-cơ-bản)
-- [IKB-0203. Chạm vùng trống ngoài ô](../catalog/interaction/keyboard.md#02-đóng-bằng-thao-tác-cơ-bản): theo "Chạm ra ngoài ô" ở trên
+- [IKB-0203. Chạm vùng trống ngoài ô](../catalog/interaction/keyboard.md#02-đóng-bằng-thao-tác-cơ-bản): theo "Chạm, kéo ngoài ô" ở trên
 - [IKB-0204. Nhấn Back hai lần liền](../catalog/interaction/keyboard.md#02-đóng-bằng-thao-tác-cơ-bản): Android
 - [IKB-0205. Chạm vào nút, ảnh ngoài ô](../catalog/interaction/keyboard.md#02-đóng-bằng-thao-tác-cơ-bản)
 - [IKB-0206. Có ít nhất một cách hạ bàn phím hiển nhiên](../catalog/interaction/keyboard.md#02-đóng-bằng-thao-tác-cơ-bản): iOS
@@ -41,10 +40,22 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 - [IKB-0807. Còn khoảng trống sau khi bàn phím đóng](../catalog/interaction/keyboard.md#08-trạng-thái-bất-thường): P0
 - [IKB-0808. Bấm đóng liên tục khi bàn phím đang hiện / ẩn](../catalog/interaction/keyboard.md#08-trạng-thái-bất-thường)
 
+Quy tắc chung: thao tác ngoài ô thì bàn phím ẩn. Các ca dưới kiểm ngoại lệ và chỗ giáp ngoại lệ: [Thao tác ngoài ô](../catalog/interaction/keyboard.md#12-thao-tác-ngoài-ô-ẩn-hay-giữ-bàn-phím).
+
+- [IKB-0909. Gửi tin nhắn khi đang gõ](../catalog/interaction/keyboard.md#09-giao-diện-gốc-của-hệ-điều-hành-và-tình-huống-khác): màn chat, giữ bàn phím
+- [IKB-1201. Gửi nhiều tin liên tiếp](../catalog/interaction/keyboard.md#12-thao-tác-ngoài-ô-ẩn-hay-giữ-bàn-phím): màn chat
+- [IKB-1202. Gửi bằng phím Gửi trên bàn phím](../catalog/interaction/keyboard.md#12-thao-tác-ngoài-ô-ẩn-hay-giữ-bàn-phím): màn chat
+- [IKB-1203. Gửi khi mạng chậm hoặc gửi lỗi](../catalog/interaction/keyboard.md#12-thao-tác-ngoài-ô-ẩn-hay-giữ-bàn-phím): màn chat
+- [IKB-1204. Mọi dạng của nút Gửi đều giữ bàn phím](../catalog/interaction/keyboard.md#12-thao-tác-ngoài-ô-ẩn-hay-giữ-bàn-phím): màn chat có nhiều loại hội thoại
+- [IKB-1205. Nút phục vụ ô đang gõ giữ bàn phím](../catalog/interaction/keyboard.md#12-thao-tác-ngoài-ô-ẩn-hay-giữ-bàn-phím): ô có nút đi kèm
+- [IKB-1206. Danh sách tự cuộn không ẩn bàn phím](../catalog/interaction/keyboard.md#12-thao-tác-ngoài-ô-ẩn-hay-giữ-bàn-phím): màn chat
+- [IKB-1207. Màn chat: chạm, kéo ngoài khung soạn thì ẩn](../catalog/interaction/keyboard.md#12-thao-tác-ngoài-ô-ẩn-hay-giữ-bàn-phím): màn chat
+- [IKB-1208. Gửi khi bàn phím đang ẩn](../catalog/interaction/keyboard.md#12-thao-tác-ngoài-ô-ẩn-hay-giữ-bàn-phím): màn chat
+
 ## 3. Ô không bị che, cuộn khi đang gõ
 
 - [IKB-0401. Ô đang gõ không bị bàn phím che](../catalog/interaction/keyboard.md#04-cuộn-khi-đang-gõ): P0, ô ở nửa dưới màn
-- [IKB-0402. Kéo danh sách khi đang gõ](../catalog/interaction/keyboard.md#04-cuộn-khi-đang-gõ): theo "Kéo danh sách khi đang gõ" ở trên
+- [IKB-0402. Kéo danh sách khi đang gõ](../catalog/interaction/keyboard.md#04-cuộn-khi-đang-gõ): theo "Chạm, kéo ngoài ô" ở trên
 - [IKB-0403. Cuộn tới nút cuối khi bàn phím mở](../catalog/interaction/keyboard.md#04-cuộn-khi-đang-gõ)
 - [IKB-0406. Đổi chiều cao bàn phím](../catalog/interaction/keyboard.md#04-cuộn-khi-đang-gõ)
 - [IKB-0407. Cuộn nhanh nhiều lần khi đang gõ](../catalog/interaction/keyboard.md#04-cuộn-khi-đang-gõ)
@@ -151,6 +162,6 @@ Ca chỉ đúng với một biến thể. Chưa tạo tệp biến thể; khi t�
 - Màn có tab: thêm IKB-0304.
 - Màn có đầu trang co giãn: thêm IKB-0409.
 - Màn mở trình chọn ảnh, camera, tệp, chia sẻ, Cài đặt khi đang gõ: thêm IKB-0901, IKB-0902, IKB-0903, IKB-0904, IKB-0905, IKB-0906, IKB-0907, IKB-0908.
-- Màn chat: thêm IKB-0909, IKB-0405.
+- Màn chat: IKB-0909, IKB-1201–IKB-1204, IKB-1206–IKB-1208 bắt buộc; thêm IKB-0405.
 - Màn có chế độ chọn nhiều mục: thêm IKB-0912.
 - Bàn phím tiếng Nhật, Trung, Hàn: thêm IKB-1004.
