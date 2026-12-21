@@ -10,7 +10,7 @@ Thường bạn viết kịch bản, chạy thử ngay trên điện thoại, s�
 |---|---|---|
 | Lưu tệp kịch bản để sửa tiếp | **Save** (lưu bản khác: **Save as…**) | Tệp `<id>.bist` |
 | Mở lại kịch bản | **Open project…** | |
-| Chạy thử ngay, không cần bản build mới | **View JSON for the app** (hoặc nút **JSON** → **Copy**), rồi dán vào ứng dụng như [5. Chạy và đọc kết quả](01_getting_started.md#5-chạy-và-đọc-kết-quả) | Ứng dụng dùng kịch bản vừa dán |
+| Chạy thử ngay, không cần bản build mới | **View JSON for the app** (hoặc nút **JSON** → **Copy**), rồi dán vào ứng dụng như [4. Chạy và đọc kết quả](01_getting_started.md#4-chạy-và-đọc-kết-quả) | Ứng dụng dùng kịch bản vừa dán |
 | Giao cho lập trình viên đưa vào ứng dụng | **Save JSON for the app…** | Tệp `<id>.json`, lập trình viên đặt vào `assets/bist/` |
 | Đánh dấu bản chính thức | **Publish…**, gõ tên bạn | Kịch bản ghi người, ngày xuất bản; bảng BIST hiện dưới tên kịch bản |
 | Gửi một nhóm hoặc một bài sang kịch bản khác | **⋯** → **Export to a file…**; bên nhận dùng **⋯** → **Import from a file, below…** | Tệp `.bist` chỉ chứa mục đó |
@@ -75,7 +75,7 @@ main() => script('Thói quen tốt', id: 'lesson_habits', locale: 'en',
 
 ## 4. Lỗi thường gặp, học tiếp ở đâu
 
-Ngoài các lỗi khi chạy ở [6. Khi bài kiểm thử thất bại](01_getting_started.md#6-khi-bài-kiểm-thử-thất-bại), đây là những lỗi hay gặp khi viết và nạp kịch bản:
+Ngoài các lỗi khi chạy ở [5. Khi bài kiểm thử thất bại](01_getting_started.md#5-khi-bài-kiểm-thử-thất-bại), đây là những lỗi hay gặp khi viết và nạp kịch bản:
 
 | Gặp | Nghĩa là | Làm gì |
 |---|---|---|

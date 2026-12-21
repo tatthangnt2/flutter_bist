@@ -42,38 +42,46 @@ Giờ chuyển bảng ở mục 1 thành bài kiểm thử. Trong Editor, chọn
 Phần báo lỗi không còn dòng đỏ thì bấm **Save** để lưu tệp `.bist`. Cả tệp trông như sau (tệp mẫu [examples/lesson_login.bist](examples/lesson_login.bist)):
 
 ```dart
-main() => script('Đăng nhập', id: 'lesson_login', locale: 'en',
-  appIds: {'android:com.example.flutter_bist_example': '1.0.0', 'ios:com.example.flutterBistExample': '1.0.0'},
-  units: [
-    test('Bỏ trống mật khẩu', id: 'lesson_login.empty_password', steps: [
-      nav('/login'),
-      input('alice', text: 'Username'),
-      input('', text: 'Password'),
-      tap('SIGN IN', type: WidgetType.button),
-      expect('Please enter your username and password.'),
-    ]),
+main() => script(
+  'Đăng nhập', // tên kịch bản, hiện trên bảng BIST
+  id: 'lesson_login', // mã của kịch bản, trùng với tên tệp
+  locale: 'en', // ngôn ngữ của chữ trên màn hình mà các bước dùng để tìm
+  appIds: { // kịch bản viết cho ứng dụng nào, phiên bản nào
+    'android:com.example.flutter_bist_example': '1.0.0', // bản Android
+    'ios:com.example.flutterBistExample': '1.0.0', // bản iOS
+  },
+  units: [ // danh sách bài kiểm thử
+    test(
+      'Bỏ trống mật khẩu', // tên bài kiểm thử
+      id: 'lesson_login.empty_password', // mã của bài, không trùng bài khác
+      steps: [ // các bước, chạy lần lượt từ trên xuống
+        nav('/login'), // mở màn hình đăng nhập
+        input('alice', text: 'Username'), // gõ alice vào ô Username
+        input('', text: 'Password'), // để trống ô Password
+        tap('SIGN IN', type: WidgetType.button), // nhấn nút SIGN IN
+        expect('Please enter your username and password.'), // phải hiện thông báo này
+      ],
+    ),
   ],
 );
 ```
 
-Dòng đầu Editor tự tạo: tên kịch bản, ngôn ngữ của chữ dùng trong các bước (`locale: 'en'`), và ứng dụng nào dùng kịch bản này (`appIds`: mã ứng dụng kèm phiên bản). Bạn chỉ cần viết phần trong `steps: [ … ]`.
+Chữ sau dấu `//` là chú thích cho người đọc, BIST bỏ qua; bạn không cần gõ theo. Phần đầu tệp Editor tự tạo sẵn, bạn chỉ cần viết phần trong `steps: [ … ]`.
 
-## 4. Các lệnh trong kịch bản
+Trong ví dụ trên, bạn tạo một kịch bản (script) để kiểm thử ứng dụng Android có mã ứng dụng (appId) là `com.example.flutter_bist_example` và ứng dụng iOS có mã `com.example.flutterBistExample`, đều viết cho phiên bản 1.0.0. Mở kịch bản trên ứng dụng có mã khác thì BIST không chạy và ghi **Not applicable**. Đúng ứng dụng nhưng khác phiên bản, kể cả bản mới hơn, thì BIST vẫn chạy và hiện cảnh báo, vì màn hình có thể đã đổi so với lúc viết.
 
-Bài kiểm thử trên dùng bốn lệnh, cũng là bốn lệnh bạn dùng nhiều nhất:
+Các bước bên trong bài **Bỏ trống mật khẩu**:
 
-| Lệnh | Làm gì | Trong ví dụ |
-|---|---|---|
-| `nav('<màn hình>')` | Mở thẳng một màn hình. Tên màn hình (route) do lập trình viên đặt; xin họ danh sách | `nav('/login')` |
-| `input('<chữ>', text: '<nhãn ô>')` | Gõ chữ vào ô có nhãn đó, thay nội dung cũ; `''` để xoá trắng | `input('alice', text: 'Username')` |
-| `tap('<chữ>')` | Nhấn phần tử có chữ đó; `type:` nói rõ loại phần tử khi chữ còn ở chỗ khác | `tap('SIGN IN', type: WidgetType.button)` |
-| `expect('<chữ>')` | Chờ tới khi chữ hiện ra; không hiện thì bước lỗi | `expect('Please enter your username and password.')` |
+1. **Mở màn hình đăng nhập** bằng `nav('<route>')`. Route là đường dẫn đến màn hình, do thiết kế hoặc lập trình viên quy định; trong ví dụ là `'/login'`.
+2. **Nhập chữ vào ô nhập** bằng `input(<giá trị>, <tiêu chí tìm ô nhập>)`. Trong ví dụ, BIST nhập `'alice'` vào ô có nhãn `'Username'`, rồi nhập `''` (không có chữ nào) để ô `'Password'` trống. Nội dung cũ trong ô luôn bị thay.
+3. **Nhấn nút SIGN IN** bằng `tap(<nhãn>, type: <loại phần tử>)`. `type: WidgetType.button` cho BIST biết phải tìm nút; cần khi chữ đó còn xuất hiện ở chỗ khác, không thì bỏ được.
+4. **Kiểm kết quả mong đợi** bằng `expect(<chữ phải thấy>)`. BIST chờ tới khi màn hình hiện `'Please enter your username and password.'`; không hiện thì bước lỗi và bài thất bại.
 
-Mỗi lệnh tìm phần tử theo chữ trên màn hình, và phải **giống hệt**, kể cả hoa thường và dấu chấm cuối câu. Lập trình viên có gắn **mã nhận diện** (Key) cho phần tử thì nên tìm theo mã, vd. `tap(id: 'login-submit')`, vì mã không đổi khi đổi chữ hay đổi ngôn ngữ. Nút chỉ có biểu tượng thì tìm theo tên biểu tượng, vd. `tap(icon: 'add')`. Mọi lệnh tự chờ phần tử tối đa 5 giây; ứng dụng chậm hơn thì thêm `timeout:` (mili giây), vd. `expect(route: '/orders', timeout: 15000)` chờ tới khi sang màn hình đơn hàng, tối đa 15 giây. Phần tử nằm dưới cuối danh sách thì BIST tự cuộn tới, bàn phím che thì tự đóng bàn phím.
+Chữ trong lệnh phải **giống hệt** chữ trên màn hình, kể cả hoa thường và dấu chấm cuối câu. Lập trình viên có gắn **mã nhận diện** (Key) cho phần tử thì nên tìm theo mã, vd. `tap(id: 'login-submit')`, vì mã không đổi khi đổi chữ hay đổi ngôn ngữ. Nút chỉ có biểu tượng thì tìm theo tên biểu tượng, vd. `tap(icon: 'add')`. Mỗi lệnh tự chờ phần tử tối đa 5 giây; ứng dụng chậm hơn thì thêm `timeout:` (mili giây), vd. `expect(route: '/orders', timeout: 15000)` chờ sang màn hình đơn hàng tối đa 15 giây.
 
-Còn nhiều lệnh khác: `back()` đóng hộp thoại hoặc quay lại, `tapLong` nhấn giữ, `swipe('down')` kéo để làm mới, `notExpect` kiểm phần tử biến mất, `expect(…, enabled: false)` kiểm nút đang tắt, `snapshot()` lưu danh sách mọi phần tử trên màn hình khi bạn không biết phải tìm theo chữ gì… Danh sách đầy đủ kèm tuỳ chọn của từng lệnh: [Danh sách lệnh](../commands.md).
+Các lệnh khác (quay lại, nhấn giữ, vuốt, kiểm phần tử biến mất…) và mọi tuỳ chọn: [Danh sách lệnh](../commands.md).
 
-## 5. Chạy và đọc kết quả
+## 4. Chạy và đọc kết quả
 
 Để chạy thử ngay mà không cần lập trình viên build lại ứng dụng, bạn chép kịch bản từ Editor dán vào ứng dụng:
 
@@ -97,7 +105,7 @@ Lần chạy này có 1 bài đạt. Thử đổi dòng cuối thành `expect('W
 
 Sửa kịch bản xong phải chép JSON và **Save** nguồn lại thì ứng dụng mới chạy bản mới. Khi lập trình viên đã đưa kịch bản vào sẵn trong ứng dụng (**In the app (default)**), bạn bỏ qua bước 1–3.
 
-## 6. Khi bài kiểm thử thất bại
+## 5. Khi bài kiểm thử thất bại
 
 Bài lỗi chưa chắc ứng dụng có lỗi. Mở bài lỗi trong **Test result**, đọc bước lỗi, thông báo lỗi và ảnh chụp, rồi đối chiếu:
 

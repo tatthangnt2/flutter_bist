@@ -1,13 +1,23 @@
-// Bài 3 – bài kiểm thử đầu tiên: đăng nhập khi bỏ trống mật khẩu (ứng dụng demo trong example/)
-main() => script('Đăng nhập', id: 'lesson_login', locale: 'en',
-  appIds: {'android:com.example.flutter_bist_example': '1.0.0', 'ios:com.example.flutterBistExample': '1.0.0'},
-  units: [
-    test('Bỏ trống mật khẩu', id: 'lesson_login.empty_password', steps: [
-      nav('/login'),
-      input('alice', text: 'Username'),
-      input('', text: 'Password'),
-      tap('SIGN IN', type: WidgetType.button),
-      expect('Please enter your username and password.'),
-    ]),
+// Bài 1 – bài kiểm thử đầu tiên: đăng nhập khi bỏ trống mật khẩu (ứng dụng demo trong example/)
+main() => script(
+  'Đăng nhập', // tên kịch bản, hiện trên bảng BIST
+  id: 'lesson_login', // mã của kịch bản, trùng với tên tệp
+  locale: 'en', // ngôn ngữ của chữ trên màn hình mà các bước dùng để tìm
+  appIds: { // kịch bản viết cho ứng dụng nào, phiên bản nào
+    'android:com.example.flutter_bist_example': '1.0.0', // bản Android
+    'ios:com.example.flutterBistExample': '1.0.0', // bản iOS
+  },
+  units: [ // danh sách bài kiểm thử
+    test(
+      'Bỏ trống mật khẩu', // tên bài kiểm thử
+      id: 'lesson_login.empty_password', // mã của bài, không trùng bài khác
+      steps: [ // các bước, chạy lần lượt từ trên xuống
+        nav('/login'), // mở màn hình đăng nhập
+        input('alice', text: 'Username'), // gõ alice vào ô Username
+        input('', text: 'Password'), // để trống ô Password
+        tap('SIGN IN', type: WidgetType.button), // nhấn nút SIGN IN
+        expect('Please enter your username and password.'), // phải hiện thông báo này
+      ],
+    ),
   ],
 );

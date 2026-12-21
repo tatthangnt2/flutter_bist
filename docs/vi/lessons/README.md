@@ -4,8 +4,8 @@ Bộ bài học này dạy bạn tự viết và chạy kịch bản kiểm th�
 
 | Bài | Bạn học được |
 |---|---|
-| [Bài 1. Bắt đầu](01_getting_started.md) | Kịch bản kiểm thử là gì; mở BIST Editor và ứng dụng; viết bài kiểm thử đầu tiên; các lệnh trong kịch bản; chạy, đọc kết quả, xử lý khi bài thất bại |
-| [Bài 2. Tổ chức kịch bản](02_organizing_scripts.md) | Nhóm bài, chạy theo trình tự, chuẩn bị trước và dọn dẹp sau, dữ liệu dùng chung, gọi lại bài kiểm thử |
+| [Bài 1. Bắt đầu](01_getting_started.md) | Kịch bản kiểm thử là gì; mở BIST Editor và ứng dụng; viết bài kiểm thử đầu tiên và hiểu từng lệnh trong đó; chạy, đọc kết quả, xử lý khi bài thất bại |
+| [Bài 2. Tổ chức kịch bản](02_organizing_scripts.md) | Nhóm kịch bản và nhóm theo trình tự, gọi lại bài kiểm thử, dữ liệu dùng chung, kiểm tra và chuẩn bị trước, dọn dẹp sau |
 | [Bài 3. Quản lý kịch bản và thói quen tốt](03_managing_scripts.md) | Lưu, đưa vào ứng dụng, chia sẻ, nhiều tệp, mười thói quen tốt, lỗi thường gặp |
 
 Chữ in đậm trong bài là chữ đúng như trên màn hình BIST Editor và bảng BIST trong ứng dụng. Mọi kịch bản ví dụ nằm ở [`examples/`](examples) và được chạy thử trên ứng dụng demo mỗi lần mã nguồn thay đổi, nên chép vào là chạy được.

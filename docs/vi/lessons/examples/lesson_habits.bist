@@ -1,4 +1,4 @@
-// Phần IV – thói quen tốt: kiểm trạng thái trước, chỉ làm lại khi sai; bài chưa xong không đưa vào ứng dụng
+// Bài 3 – thói quen tốt: kiểm trạng thái trước, chỉ làm lại khi sai; bài chưa xong không đưa vào ứng dụng
 signIn(user) => [
   nav('/login'),
   input(user, text: 'Username'),
