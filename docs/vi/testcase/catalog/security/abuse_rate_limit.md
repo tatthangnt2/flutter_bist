@@ -24,6 +24,7 @@ Chỉ thử trên máy chủ DEV, dùng số điện thoại / email thử; khô
 | SAB-0102 | Giới hạn tần suất theo người / thiết bị / IP | Chức năng gửi mã, đăng ký | 1. Gọi liên tục vượt ngưỡng | Bị chặn tạm, thông báo khi nào thử lại; giới hạn không mất khi khởi động lại máy chủ | P1 | Mọi | Cần chuyên gia | |
 | SAB-0103 | Không lách giới hạn bằng tiêu đề giả | Giới hạn theo IP | 1. Đổi tiêu đề X-Forwarded-For (DEV) | Giới hạn vẫn đúng | P2 | Mọi | Cần chuyên gia | |
 | SAB-0104 | Captcha khi có dấu hiệu tự động | Đăng ký, đăng nhập, gửi mã | 1. Thao tác nhanh nhiều lần | Hiện captcha / bước xác minh (đúng thiết kế) | P2 | Mọi | Tay | |
+| SAB-0105 | Hết thời gian chặn thì dùng lại được | Vừa bị chặn tạm vì thao tác quá nhiều | 1. Chờ đúng thời gian đã báo 2. Làm lại | Thực hiện được, bộ đếm tính lại từ đầu | P2 | Mọi | Tay | Giáp ngoại lệ; liên quan SAB-0102 |
 
 ## 02. Spam, nội dung xấu
 

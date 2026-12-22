@@ -19,7 +19,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
 | FFL-0101 | Mỗi bộ lọc cho đúng kết quả | Dữ liệu đủ các loại | 1. Chọn từng giá trị lọc | Chỉ mục thoả; không sót mục thoả | P0 | Mọi | Tay, BIST | |
-| FFL-0102 | Kết hợp nhiều bộ lọc | Nhiều bộ lọc | 1. Chọn nhiều bộ lọc | Kết quả thoả tất cả (hoặc logic thiết kế) | P1 | Mọi | Tay, BIST | |
+| FFL-0102 | Kết hợp nhiều bộ lọc | Nhiều bộ lọc | 1. Chọn nhiều bộ lọc | Kết quả thoả tất cả các bộ lọc khác nhau; nhiều giá trị trong cùng một bộ lọc thì thoả một trong số đó | P1 | Mọi | Tay, BIST | |
 | FFL-0103 | Lọc "Tất cả" đầy đủ | Bộ lọc có "Tất cả" | 1. Chọn "Tất cả" | Hiện đủ mọi mục | P1 | Mọi | Tay | |
 | FFL-0104 | Lọc + tìm kiếm + sắp xếp | Có cả ba | 1. Kết hợp | Kết quả thoả cả ba; sắp xếp đúng | P2 | Mọi | Tay | Liên quan FSE, FSO |
 | FFL-0105 | Lọc khoảng (ngày, giá) | Bộ lọc từ – đến | 1. Lọc ở biên khoảng | Mục ở biên được tính đúng (gồm / không gồm, đúng thiết kế) | P2 | Mọi | Tay | Liên quan DBV, DTZ |
@@ -32,3 +32,4 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | FFL-0202 | Nhớ bộ lọc khi quay lại | Đang lọc | 1. Mở chi tiết 2. Quay lại | Bộ lọc còn (đúng thiết kế) | P2 | Mọi | Tay | |
 | FFL-0203 | Thấy rõ đang lọc gì | Đang lọc | 1. Xem | Bộ lọc đang chọn hiện rõ; có số lượng (đúng thiết kế) | P2 | Mọi | Tay | |
 | FFL-0204 | Thanh lọc dùng được trên màn nhỏ | Màn nhỏ / web thu hẹp | 1. Chọn bộ lọc cuối thanh | Cuộn / xuống dòng được, chọn được mọi bộ lọc | P1 | Mọi | Tay | |
+| FFL-0206 | Tạo hoặc sửa mục không khớp bộ lọc đang bật | Đang bật một bộ lọc | 1. Tạo hoặc sửa một mục để nó không khớp bộ lọc | Có báo đã lưu; mục không nằm lẫn trong danh sách đang lọc, bỏ lọc thì thấy | P2 | Mọi | Tay | Ngoại lệ; liên quan FCR-0103 |

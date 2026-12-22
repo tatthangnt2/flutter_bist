@@ -70,6 +70,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | IIP-0504 | Chọn nhiều giá trị | Ô cho chọn nhiều | 1. Chọn vài giá trị 2. Bỏ chọn một | Ô hiện đúng các giá trị đang chọn; bỏ chọn đúng | P2 | Mọi | Tay | |
 | IIP-0505 | Bỏ chọn về trống (nếu cho phép) | Ô chọn không bắt buộc đã có giá trị | 1. Bỏ chọn | Ô về trống / "Tất cả" đúng với thiết kế | P3 | Mọi | Tay | |
 | IIP-0506 | Danh sách chọn dài cuộn được | Danh sách nhiều giá trị | 1. Mở 2. Cuộn bằng vuốt, con lăn, phím mũi tên | Cuộn được tới mọi giá trị | P1 | Mọi | Tay | Liên quan ISC-0105 |
+| IIP-0507 | Danh sách chọn nhiều không đóng sau mỗi lần chọn | Ô cho chọn nhiều | 1. Mở 2. Chọn liền 3 giá trị | Danh sách vẫn mở, giữ chỗ cuộn; cả 3 giá trị được chọn | P1 | Mọi | Tay, Widget | Ngoại lệ; liên quan IIP-0501, IIP-0504 |
 
 ## 06. Công tắc, ô đánh dấu, nút chọn, thanh trượt
 
@@ -99,4 +100,4 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | IIP-0802 | Ô vô hiệu không tương tác | Ô vô hiệu | 1. Chạm | Không focus, không bàn phím; nhìn rõ là vô hiệu | P1 | Mọi | Tay, Widget | Liên quan UST |
 | IIP-0803 | Ô mật khẩu ẩn / hiện | Ô mật khẩu có nút con mắt | 1. Gõ 2. Bấm hiện 3. Bấm ẩn | Ký tự ẩn mặc định; hiện / ẩn đúng; con trỏ không mất | P1 | Mọi | Tay, Widget | |
 | IIP-0804 | Ô có giá trị mặc định | Ô có giá trị gợi ý sẵn | 1. Mở màn 2. Sửa | Giá trị mặc định đúng; chữ gợi ý (placeholder) mất khi gõ, hiện lại khi xoá hết | P2 | Mọi | Tay | |
-| IIP-0805 | Ô đang gửi bị khoá | Biểu mẫu đang gửi | 1. Bấm gửi 2. Thử gõ trong lúc gửi | Ô khoá hoặc thay đổi không làm sai dữ liệu đã gửi, đúng với thiết kế | P2 | Mọi | Tay | Liên quan IRP |
+| IIP-0805 | Ô đang gửi bị khoá | Biểu mẫu đang gửi | 1. Bấm gửi 2. Thử gõ trong lúc gửi | Ô khoá trong lúc gửi; dữ liệu đã gửi đúng như lúc bấm | P2 | Mọi | Tay | Liên quan IRP |

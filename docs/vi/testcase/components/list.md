@@ -96,7 +96,7 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 
 ## Ca riêng
 
-Chưa có. Mọi ca cần đều đã có trong kho; ca thiếu thì thêm vào tệp nhóm trong `catalog/` trước (cấp mã mới) rồi dẫn link ở trên.
+Chưa có. Mọi ca cần đều đã có trong kho; ca thiếu thì thêm vào tệp nhóm nhỏ trong `catalog/` trước (cấp mã mới) rồi dẫn link ở trên.
 
 ## Không áp dụng
 
@@ -113,8 +113,11 @@ Ca chỉ đúng với một biến thể. Chưa tạo tệp biến thể; khi t�
 - Bảng nhiều cột (web quản trị): thêm FLS-0105, IPT-0103, IPT-0104.
 - Tải hết một lần: bỏ FPG-0101, FPG-0102, FPG-0103, FPG-0104 và nhóm 4 (Tải thêm).
 - Mục vuốt ra nút (Xoá, Lưu trữ): thêm ISW-0101, ISW-0102, ISW-0103, ISW-0104, ISW-0105, ISW-0301, ISW-0401, ISW-0402.
-- Mục nhấn giữ ra menu hoặc chọn nhiều: thêm ILP-0101, ILP-0103, ILP-0201, ILP-0401.
+- Mục nhấn giữ ra menu hoặc chọn nhiều: thêm ILP-0101, ILP-0103, ILP-0201, ILP-0401; chọn nhiều thì thêm FLS-0301, FLS-0302, FLS-0303, FLS-0304, FLS-0305, FLS-0306, INV-0601.
 - Kéo để sắp xếp: thêm IDR-0101, IDR-0102, IDR-0103, IDR-0104, IDR-0401.
-- Danh sách thời gian thực (chat, thông báo): thêm FLS-0203, DDU-0203, RNW-0202.
+- Danh sách thời gian thực (chat, thông báo): thêm FLS-0203, DDU-0203, RNW-0202; chat thì thêm ISC-0801, ISC-0802, ISC-0803, ISC-0804.
+- Có xoá, ẩn mục hoặc có ảnh: thêm ISC-0805, ISC-0806.
+- Có tìm, lọc, sắp xếp: thêm ISC-0807, FSE-0306.
+- Có video, tin thoại: thêm RAU-0404, RAU-0405, RAU-0408.
 - Lưới ảnh: thêm ULD-0202, PME-0102.
 - Có dữ liệu lưu sẵn khi mất mạng: thêm DCH-0101, DCH-0104.

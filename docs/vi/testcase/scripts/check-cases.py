@@ -16,7 +16,7 @@ SAME_AS = re.compile(r"^\s*(Như|như)\s+[A-Z]{3}-\d{2,4}\b")
 
 errors = []
 codes = {}          # mã ca -> (tệp, dòng)
-clusters = set()    # (mã nhóm, số cụm)
+clusters = set()    # (mã nhóm nhỏ, số cụm)
 counts = {}         # tệp tương đối -> số ca
 refs = []           # (tệp, dòng, mã được dẫn)
 
@@ -48,7 +48,7 @@ for f in sorted(CASE.glob("*/*.md")):
         g, c, k = m.groups()
         code = f"{g}-{c}{k}"
         if group and g != group:
-            errors.append(f"{rel}:{i}: {code} has wrong group code (file is {group})")
+            errors.append(f"{rel}:{i}: {code} has wrong subgroup code (file is {group})")
         if cluster and c != cluster:
             errors.append(f"{rel}:{i}: {code} is under cluster {cluster}")
         if code in codes:
@@ -66,7 +66,7 @@ for f in sorted(CASE.glob("*/*.md")):
 
 # Mã đã xoá (retired.md): không cấp lại, không được dẫn tới.
 retired = {}
-renamed = {}         # mã nhóm cũ -> mã mới
+renamed = {}         # mã nhóm nhỏ cũ -> mã mới
 rf = ROOT / "retired.md"
 if rf.exists():
     for ln in rf.read_text(encoding="utf-8").splitlines():
@@ -83,8 +83,8 @@ for code, target in retired.items():
     if target not in codes:
         errors.append(f"retired.md: {code} duplicates {target}, code not in catalog")
 
-# Mã được dẫn phải có thật (trong catalog/ và components/).
-for f in sorted((ROOT / "components").glob("*.md")):
+# Mã được dẫn phải có thật (trong catalog/, components/, known-issues/).
+for f in sorted([*(ROOT / "components").glob("*.md"), *(ROOT / "known-issues").glob("*.md")]):
     rel = f.relative_to(ROOT).as_posix()
     for i, ln in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
         for r in REF.finditer(ln):

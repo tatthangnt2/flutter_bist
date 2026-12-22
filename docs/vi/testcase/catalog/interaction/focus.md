@@ -54,13 +54,13 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | IFC-0401 | Phần tử đang focus bị ẩn | Phần tử đang focus sẽ ẩn theo điều kiện | 1. Làm điều kiện khiến phần tử ẩn | Focus chuyển sang phần tử hợp lý; không còn bàn phím mồ côi | P1 | Mọi | Tay, Widget | Liên quan IKB-0605 |
 | IFC-0402 | Mục đang focus bị xoá khỏi danh sách | Một mục danh sách đang focus | 1. Xoá mục đó | Focus sang mục kế / trước, hoặc về danh sách, đúng với thiết kế | P2 | Mọi | Tay | |
 | IFC-0403 | Phần tử đang focus bị vô hiệu | Ô / nút đang focus | 1. Làm điều kiện khiến nó vô hiệu (vd. đang gửi) | Không gõ / bấm được nữa; focus hợp lý | P2 | Mọi | Tay | |
-| IFC-0404 | Dữ liệu tải lại khi đang focus | Ô đang focus trong danh sách / biểu mẫu | 1. Để dữ liệu làm mới (kéo làm mới, đồng bộ) | Ô giữ focus và chữ đang gõ, hoặc đúng với thiết kế; không mất chữ | P1 | Mọi | Tay | Liên quan DST |
+| IFC-0404 | Dữ liệu tải lại khi đang focus | Ô đang focus trong danh sách / biểu mẫu | 1. Để dữ liệu làm mới (kéo làm mới, đồng bộ) | Ô giữ focus, chữ đang gõ và vị trí con trỏ còn nguyên | P1 | Mọi | Tay | Liên quan DST |
 
 ## 05. Mất focus, bỏ focus
 
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
 | IFC-0501 | Rời ô thì kiểm dữ liệu (nếu thiết kế) | Ô có kiểm dữ liệu khi rời ô | 1. Gõ giá trị sai 2. Chuyển sang ô khác | Lỗi hiện khi rời ô, không hiện từ ký tự đầu | P2 | Mọi | Tay, Widget | Liên quan DVL |
-| IFC-0502 | Bỏ focus khi chạm ra ngoài | Ô đang focus | 1. Chạm vùng trống | Đúng với thiết kế: ô mất focus và bàn phím đóng, hoặc giữ | P2 | Mọi | Tay | Liên quan IKB-0203 |
+| IFC-0502 | Bỏ focus khi chạm ra ngoài | Ô đang focus | 1. Chạm vùng trống | Ô mất focus, bàn phím ẩn; trừ các ngoại lệ ở cụm 12 của IKB | P2 | Mọi | Tay | Liên quan IKB-0203 |
 | IFC-0503 | Xuống nền rồi quay lại giữ focus | Ô đang focus | 1. Đưa app xuống nền 2. Quay lại | Ô vẫn focus hoặc mất focus đúng với thiết kế; không có bàn phím mà không ô nào focus | P1 | Android, iOS | Tay-máy thật | Liên quan IKB-0701, RLC |
 | IFC-0504 | Web: cửa sổ mất focus rồi lấy lại | Web, ô đang focus | 1. Chuyển sang tab / cửa sổ khác 2. Quay lại | Ô vẫn focus, con trỏ ở chỗ cũ | P3 | Web | Tay | |

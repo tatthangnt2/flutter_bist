@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Docs: file names follow the naming standard. The Vietnamese README moved to `docs/vi/README.md`, the Vietnamese skill guide to `docs/vi/skills/bist-mcp/SKILL.md`; images in `docs/images/` use snake_case (`bist_editor.png`); the test case scripts are `check-cases.py`, `update-catalog.py`, `bist-coverage.py` and print English messages.
+- **Test case library**: first known issue page, [the on-screen keyboard](docs/vi/testcase/known-issues/keyboard.md) (in
+  Vietnamese): why the keyboard stays up with no focused field on iOS 26 and later, what to look for in the code, how to fix it.
 
 ## 0.2.0 – 2026-12-17
 

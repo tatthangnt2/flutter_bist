@@ -18,6 +18,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | 05 | Làm mới, tải thêm |
 | 06 | Thanh cuộn, đầu trang ghim, nút về đầu |
 | 07 | Cuộn theo cỡ màn, hướng màn |
+| 08 | Dữ liệu đổi khi đang đọc: giữ chỗ hay cuộn theo |
 
 ## 01. Cuộn tới hết nội dung
 
@@ -56,7 +57,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | ISC-0401 | Quay lại từ chi tiết giữ vị trí | Đã cuộn xa trong danh sách | 1. Mở chi tiết một mục 2. Quay lại | Danh sách ở đúng vị trí cũ | P1 | Mọi | Tay | |
 | ISC-0402 | Đổi tab rồi quay lại giữ vị trí | Đã cuộn trong tab A | 1. Sang tab B 2. Về tab A | Tab A giữ vị trí (đúng với thiết kế) | P2 | Mọi | Tay | |
 | ISC-0403 | Chạm lại tab đang chọn về đầu | Đã cuộn trong tab đang chọn | 1. Chạm lại tab đó | Cuộn về đầu (đúng với thiết kế) | P3 | Mọi | Tay | |
-| ISC-0404 | Dữ liệu cập nhật không làm nhảy vị trí | Đang xem giữa danh sách | 1. Có mục mới thêm vào đầu (làm mới ngầm, thời gian thực) | Mục đang xem không bị đẩy đi đột ngột, hoặc có thông báo "có mục mới" | P2 | Mọi | Tay | Liên quan DIT |
+| ISC-0404 | Dữ liệu cập nhật không làm nhảy vị trí | Đang xem giữa danh sách | 1. Có mục mới thêm vào đầu (làm mới ngầm, thời gian thực) | Mục đang xem đứng yên; có dấu hiệu "có mục mới" | P2 | Mọi | Tay | Liên quan DIT |
 | ISC-0405 | Xuống nền, xoay màn giữ vị trí | Đã cuộn xa | 1. Đưa app xuống nền / xoay màn 2. Quay lại | Giữ vị trí (đúng với thiết kế) | P2 | Android, iOS | Tay | Liên quan RRS |
 
 ## 05. Làm mới, tải thêm
@@ -84,3 +85,19 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | ISC-0701 | Màn nhỏ vẫn cuộn tới mọi nút | Màn nhỏ nhất hỗ trợ / cửa sổ web thu nhỏ | 1. Mở màn 2. Cuộn | Mọi nút, tab bấm được; vùng không cuộn được không chứa nội dung bị khuất | P1 | Mọi | Tay | Liên quan CSZ |
 | ISC-0702 | Xoay ngang vẫn cuộn được | Điện thoại xoay ngang | 1. Xoay ngang 2. Cuộn | Cuộn tới mọi nút | P1 | Android, iOS | Tay | Liên quan COR |
 | ISC-0703 | Chữ hệ thống phóng to vẫn cuộn tới hết | Cỡ chữ hệ thống lớn nhất | 1. Mở màn 2. Cuộn | Nội dung dài ra vẫn cuộn tới hết, không bị cắt | P1 | Mọi | Tay | Liên quan UAC, CSY |
+
+## 08. Dữ liệu đổi khi đang đọc: giữ chỗ hay cuộn theo
+
+**Quy tắc chung:** dữ liệu tự đổi (mục mới, ảnh tải xong, mục bị xoá) thì chỗ đang đọc đứng yên.
+
+**Ngoại lệ, có cuộn:** màn chat đang ở cuối; người dùng tự gửi tin; người dùng tự đổi bộ lọc, sắp xếp, từ khoá.
+
+| Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
+|---|---|---|---|---|---|---|---|---|
+| ISC-0801 | Chat đang ở cuối thì cuộn theo tin mới | Màn chat, đang ở tin cuối | 1. Nhận 3 tin liên tiếp | Danh sách tự cuộn, luôn thấy tin mới nhất | P1 | Mọi | Tay, Widget | Ngoại lệ; liên quan IKB-1206 |
+| ISC-0802 | Chat đang đọc tin cũ thì không cuộn theo tin mới | Màn chat, đã kéo lên đọc tin cũ | 1. Nhận tin mới | Chỗ đang đọc đứng yên; có dấu hiệu tin mới, chạm vào thì tới tin mới | P1 | Mọi | Tay, Widget | Giáp ngoại lệ; liên quan ISC-0404 |
+| ISC-0803 | Tự gửi tin khi đang đọc tin cũ | Màn chat, đã kéo lên đọc tin cũ | 1. Gõ và gửi một tin | Cuộn tới tin vừa gửi | P1 | Mọi | Tay, Widget | Ngoại lệ |
+| ISC-0804 | Tải thêm ở phía trên giữ chỗ đang đọc | Danh sách tải thêm khi kéo lên đầu (tin cũ) | 1. Kéo lên đầu, chờ tải thêm | Mục đang xem đứng yên, mục cũ nối vào phía trên | P1 | Mọi | Tay, Widget | Quy tắc chung |
+| ISC-0805 | Ảnh phía trên tải xong không đẩy chỗ đang đọc | Danh sách có ảnh, mạng chậm | 1. Cuộn qua vùng ảnh chưa tải xong 2. Chờ ảnh tải xong | Mục đang xem đứng yên | P2 | Mọi | Tay | Quy tắc chung; liên quan ULY-0104 |
+| ISC-0806 | Xoá, ẩn một mục giữ chỗ đang đọc | Đang ở giữa danh sách dài | 1. Xoá hoặc ẩn một mục | Mục đó mất; danh sách không nhảy về đầu | P1 | Mọi | Tay | Quy tắc chung; liên quan FDL-0103 |
+| ISC-0807 | Đổi bộ lọc, sắp xếp, từ khoá thì về đầu danh sách | Đã cuộn sâu | 1. Đổi bộ lọc, cách sắp xếp hoặc từ khoá | Danh sách mới hiện từ mục đầu | P2 | Mọi | Tay, Widget | Ngoại lệ; liên quan FPG-0303 |

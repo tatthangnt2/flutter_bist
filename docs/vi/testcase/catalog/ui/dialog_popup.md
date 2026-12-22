@@ -17,6 +17,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | 04 | Bottom sheet |
 | 05 | Có ô nhập, bàn phím |
 | 06 | Cỡ màn, xoay, vòng đời |
+| 07 | Chạm nền, Back, vuốt: đóng hay giữ |
 
 ## 01. Mở
 
@@ -32,7 +33,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
 | UDG-0201 | Đóng bằng nút đóng / huỷ | Dialog đang mở | 1. Bấm ✕ / Huỷ | Lớp đóng, không thay đổi dữ liệu | P1 | Mọi | Tay, Widget | |
-| UDG-0202 | Đóng bằng chạm nền | Dialog đang mở | 1. Chạm nền mờ | Đúng với thiết kế: đóng, hoặc giữ (dialog bắt buộc chọn) | P1 | Mọi | Tay | Liên quan ITA-0602 |
+| UDG-0202 | Đóng bằng chạm nền | Dialog đang mở | 1. Chạm nền mờ | Dialog đóng, không chạy hành động nào; hộp bắt buộc chọn, đang nhập dở, đang xử lý thì theo cụm UDG-07 | P1 | Mọi | Tay | Liên quan ITA-0602 |
 | UDG-0203 | Back đóng lớp trên cùng | Dialog / sheet đang mở | 1. Nhấn Back / Esc | Chỉ lớp trên cùng đóng, màn phía sau giữ nguyên; dialog bắt buộc thì đúng thiết kế | P1 | Android, Web | Tay | Liên quan INV, IHW |
 | UDG-0204 | Đóng sau khi chọn hành động | Dialog xác nhận | 1. Chọn hành động | Hành động chạy một lần, lớp đóng, có kết quả (liên quan FNT) | P1 | Mọi | Tay | |
 | UDG-0205 | Không còn lớp phủ sau khi đóng | Đã đóng dialog | 1. Quan sát màn | Không còn nền mờ, không chặn chạm | P1 | Mọi | Tay | Liên quan IRP-0403 |
@@ -61,7 +62,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 |---|---|---|---|---|---|---|---|---|
 | UDG-0501 | Dialog có ô nhập không bị bàn phím che | Dialog / sheet có ô nhập | 1. Chạm ô | Lớp dịch lên, ô và nút hành động thấy được (chi tiết IKB-0503) | P0 | Mọi | Tay | |
 | UDG-0502 | Đóng lớp thì bàn phím đóng | Ô trong lớp đang focus | 1. Đóng lớp | Bàn phím đóng cùng (chi tiết IKB-0504) | P0 | Mọi | Tay | |
-| UDG-0503 | Đóng lớp có chữ đang gõ | Đã gõ trong dialog | 1. Đóng | Hỏi bỏ thay đổi, hoặc đúng thiết kế; không mất lặng lẽ nếu là nội dung dài | P2 | Mọi | Tay | Liên quan DST |
+| UDG-0503 | Đóng lớp có chữ đang gõ | Đã gõ trong dialog | 1. Đóng | Hỏi trước khi bỏ; chọn ở lại thì chữ còn nguyên | P2 | Mọi | Tay | Liên quan DST |
 
 ## 06. Cỡ màn, xoay, vòng đời
 
@@ -70,5 +71,23 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | UDG-0601 | Dialog trên màn rộng | Máy tính bảng / web màn rộng | 1. Mở dialog / sheet | Độ rộng hợp lý (không giãn hết màn), căn giữa, đúng thiết kế | P2 | Mọi | Tay | Liên quan URE |
 | UDG-0602 | Dialog trên màn nhỏ | Màn nhỏ nhất hỗ trợ | 1. Mở dialog | Hiện trọn, cuộn được, nút bấm được | P1 | Mọi | Tay | Liên quan CSZ |
 | UDG-0603 | Xoay màn khi dialog mở | Dialog đang mở | 1. Xoay máy | Dialog vẫn mở, bố cục đúng, dữ liệu đã nhập còn | P2 | Android, iOS | Tay | Liên quan COR |
-| UDG-0604 | Xuống nền khi dialog mở | Dialog đang mở | 1. Đưa app xuống nền 2. Quay lại | Dialog vẫn mở hoặc đóng đúng thiết kế; không mất lớp phủ lơ lửng | P2 | Android, iOS | Tay | Liên quan RLC |
+| UDG-0604 | Xuống nền khi dialog mở | Dialog đang mở | 1. Đưa app xuống nền 2. Quay lại | Dialog vẫn mở, nội dung còn; không còn lớp phủ lơ lửng | P2 | Android, iOS | Tay | Liên quan RLC |
 | UDG-0605 | Rời màn khi dialog còn mở | Dialog tự mở khi có sự kiện (thông báo đẩy mở màn khác) | 1. Mở màn khác bằng thông báo | Dialog của màn cũ không đè lên màn mới | P2 | Mọi | Tay | |
+
+## 07. Chạm nền, Back, vuốt: đóng hay giữ
+
+**Quy tắc chung:** hộp thoại, bottom sheet đang mở mà người dùng chạm nền, nhấn Back hoặc vuốt xuống thì lớp trên cùng đóng, và tính là Huỷ.
+
+**Ngoại lệ, không đóng ngay:** hộp bắt buộc chọn; lớp có nội dung đang nhập dở (hỏi trước); lớp đang xử lý. Hộp xác nhận kiểu iOS cũng không đóng khi chạm nền; app dùng kiểu này thì ghi vào thiết kế.
+
+| Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
+|---|---|---|---|---|---|---|---|---|
+| UDG-0701 | Hộp bắt buộc chọn chỉ đóng khi đã chọn | Hộp bắt buộc chọn (bắt cập nhật, chấp nhận điều khoản) | 1. Chạm nền 2. Nhấn Back / Esc 3. Vuốt xuống (nếu là sheet) | Hộp vẫn mở sau cả ba cách; chọn một nút thì hộp đóng | P1 | Mọi | Tay, Widget | Ngoại lệ; liên quan CAV-0201 |
+| UDG-0702 | Đóng không qua nút nào thì tính là Huỷ | Hộp xác nhận một hành động (xoá, gửi) | 1. Đóng bằng chạm nền, Back, Esc hoặc vuốt | Hành động không chạy, dữ liệu không đổi, giống bấm Huỷ | P1 | Mọi | Tay, Widget | Quy tắc chung; liên quan FDL-0102 |
+| UDG-0703 | Mọi cách đóng đều hỏi khi có nội dung đang nhập dở | Lớp có ô nhập, đã gõ hoặc đã thêm ảnh | 1. Đóng lần lượt bằng ✕, chạm nền, Back, vuốt xuống | Cách nào cũng hỏi trước khi bỏ; chọn ở lại thì nội dung còn đủ | P1 | Mọi | Tay | Mọi biến thể; liên quan UDG-0503 |
+| UDG-0704 | Đóng lớp khi đang xử lý | Đã bấm nút chính, máy chủ chưa trả lời | 1. Chạm nền / nhấn Back trong lúc chờ | Lớp giữ nguyên tới khi có kết quả; hành động không chạy hai lần | P1 | Mọi | Tay | Ngoại lệ; liên quan IRP-0305, IHW-0103 |
+| UDG-0705 | Hành động trong lớp bị lỗi thì lớp còn mở | Lớp có ô nhập, máy chủ trả lỗi hoặc mất mạng | 1. Bấm nút chính | Lớp còn mở, báo lỗi trong lớp, dữ liệu đã nhập còn, bấm lại được | P1 | Mọi | Tay, Widget | Lặp, chậm, lỗi; liên quan DST-0104 |
+| UDG-0706 | Chạm chỗ trống bên trong lớp không đóng | Lớp đang mở, có khoảng trống quanh chữ, nút | 1. Chạm chỗ trống bên trong lớp | Lớp vẫn mở | P2 | Mọi | Tay, Widget | Giáp ngoại lệ |
+| UDG-0707 | Bôi đen chữ rồi thả chuột ra ngoài không đóng | Lớp có ô nhập, dùng chuột | 1. Nhấn trong ô, kéo để chọn chữ 2. Thả chuột ở nền | Lớp vẫn mở, chữ được chọn | P2 | Web | Tay | Giáp ngoại lệ |
+| UDG-0708 | Hai lớp chồng nhau thì chạm nền chỉ đóng lớp trên | Dialog mở trên một sheet hoặc dialog khác | 1. Chạm nền một lần | Chỉ lớp trên cùng đóng, lớp dưới còn nguyên | P2 | Mọi | Tay, Widget | Giáp ngoại lệ; liên quan UDG-0203 |
+| UDG-0709 | Bấm nhanh hai lần vào nút mở thì lớp không tự đóng | Nút mở nằm ở chỗ mà nền sẽ phủ lên | 1. Bấm nút hai lần thật nhanh | Lớp mở và ở lại; lần chạm thứ hai không trúng nền làm đóng | P2 | Mọi | Tay | Lặp, chậm, lỗi; liên quan UDG-0102 |

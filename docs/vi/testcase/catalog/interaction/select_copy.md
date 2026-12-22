@@ -24,6 +24,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | ICP-0102 | Chọn tất cả | Ô có chữ dài | 1. Chọn "Chọn tất cả" / Ctrl+A | Chọn hết chữ trong ô (không chọn cả trang) | P2 | Mọi | Tay | |
 | ICP-0103 | Chọn chữ trong nội dung chỉ đọc | Nội dung bài, tin nhắn cho phép chọn | 1. Nhấn giữ | Chọn được (đúng thiết kế); nội dung không cho chọn thì không bôi đen | P2 | Mọi | Tay | |
 | ICP-0104 | Menu chọn chữ không bị che, đúng chỗ | Đang chọn chữ gần mép / gần bàn phím | 1. Chọn chữ ở đầu, cuối, sát mép màn | Menu hiện trọn, không bị che, không che chữ đang chọn | P2 | Mọi | Tay | |
+| ICP-0105 | Chạm ra ngoài thì bỏ vùng chọn | Đang bôi đen chữ, menu chép đang hiện | 1. Chạm chỗ khác | Vùng chọn và menu mất; chữ không đổi | P3 | Mọi | Tay | |
 
 ## 02. Sao chép, cắt, dán
 
