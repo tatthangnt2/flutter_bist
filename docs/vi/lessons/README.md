@@ -10,4 +10,4 @@ Bộ bài học này dạy bạn tự viết và chạy kịch bản kiểm th�
 
 Chữ in đậm trong bài là chữ đúng như trên màn hình BIST Editor và bảng BIST trong ứng dụng. Mọi kịch bản ví dụ nằm ở [`examples/`](examples) và được chạy thử trên ứng dụng demo mỗi lần mã nguồn thay đổi, nên chép vào là chạy được.
 
-Cần tra đủ mọi lệnh và tuỳ chọn, hoặc bạn là lập trình viên, QA Automation: xem tài liệu kỹ thuật [Viết kịch bản](../scripts.md), [Danh sách lệnh](../commands.md), [Cài đặt BIST](../install.md).
+Cần tra đủ mọi lệnh và tùy chọn, hoặc bạn là lập trình viên, QA Automation: xem tài liệu kỹ thuật [Viết kịch bản](../scripts.md), [Danh sách lệnh](../commands.md), [Cài đặt BIST](../install.md).

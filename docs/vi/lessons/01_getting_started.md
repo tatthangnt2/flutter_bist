@@ -19,17 +19,17 @@ Bạn không cần biết lập trình. Chỉ cần biết muốn kiểm gì, th
 
 ## 2. Mở BIST Editor và ứng dụng có BIST
 
-Bạn cần hai thứ: BIST Editor để viết kịch bản, và ứng dụng có BIST để chạy kịch bản. Thư mục flutter_bist nhận từ lập trình viên (hoặc tự tải theo [Bước 1. Cài đặt](../../../README.vi.md#bước-1-cài-đặt)) có sẵn cả hai.
+Bạn cần hai thứ: BIST Editor để viết kịch bản, và ứng dụng có BIST để chạy kịch bản. Thư mục flutter_bist nhận từ lập trình viên (hoặc tự tải theo [Bước 1. Cài đặt](../README.md#bước-1-cài-đặt)) có sẵn cả hai.
 
 1. Trong thư mục flutter_bist, bấm đúp tệp `bin/editor.html` để mở bằng Chrome hoặc Edge. Đó là BIST Editor, không cần cài gì thêm.
 2. Bấm **New project…**, gõ tên ứng dụng khi được hỏi **Project name (e.g. My App):**, vd. `Demo`. Editor tạo sẵn một kịch bản có bài **Test 1**. Bên trái là cây các bài kiểm thử (thẻ **Tests**), bên phải là mã của mục đang chọn, bên dưới là phần báo lỗi:
 
-   <img src="../../images/bist-editor.png" alt="BIST Editor: cây bài kiểm thử bên trái, mã bên phải, phần báo lỗi bên dưới" width="700">
+   <img src="../../images/bist_editor.png" alt="BIST Editor: cây bài kiểm thử bên trái, mã bên phải, phần báo lỗi bên dưới" width="700">
 
 3. Nhờ lập trình viên cài ứng dụng demo lên máy ảo hoặc điện thoại (họ chạy `cd example && flutter run`). Ứng dụng có BIST thì góc màn hình có nút nổi **BIST**.
 4. Chạm nút **BIST**: bảng BIST mở ra với ba mục **Test script** (kịch bản), **Test result** (kết quả), **Test data** (dữ liệu thử). Chạm **‹** để đóng.
 
-   <img src="../../images/bist-board.png" alt="Bảng BIST trong ứng dụng: Test data, Test script, Test result" width="220">
+   <img src="../../images/bist_board.png" alt="Bảng BIST trong ứng dụng: Test data, Test script, Test result" width="220">
 
 Ứng dụng thật của dự án chỉ có nút **BIST** ở bản dành cho kiểm thử; không thấy nút thì hỏi lập trình viên.
 
@@ -37,7 +37,7 @@ Bạn cần hai thứ: BIST Editor để viết kịch bản, và ứng dụng c
 
 Giờ chuyển bảng ở mục 1 thành bài kiểm thử. Trong Editor, chọn bài **Test 1** ở cây bên trái, bấm **⋯** rồi **Rename** để đặt tên `Bỏ trống mật khẩu`. Ở khung bên phải, xoá dòng `expect('Hello')` có sẵn và viết từng bước theo bảng, mỗi dòng một lệnh, kết thúc bằng dấu phẩy. Gõ đến đâu Editor gợi ý lệnh đến đó, gõ sai thì gạch đỏ và nói sai gì:
 
-<img src="../../images/bist-editor-errors.png" alt="BIST Editor gạch đỏ chỗ sai, danh sách lỗi kèm dòng, và gợi ý khi đang gõ tên lệnh" width="700">
+<img src="../../images/bist_editor_errors.png" alt="BIST Editor gạch đỏ chỗ sai, danh sách lỗi kèm dòng, và gợi ý khi đang gõ tên lệnh" width="700">
 
 Phần báo lỗi không còn dòng đỏ thì bấm **Save** để lưu tệp `.bist`. Cả tệp trông như sau (tệp mẫu [examples/lesson_login.bist](examples/lesson_login.bist)):
 
@@ -79,7 +79,7 @@ Các bước bên trong bài **Bỏ trống mật khẩu**:
 
 Chữ trong lệnh phải **giống hệt** chữ trên màn hình, kể cả hoa thường và dấu chấm cuối câu. Lập trình viên có gắn **mã nhận diện** (Key) cho phần tử thì nên tìm theo mã, vd. `tap(id: 'login-submit')`, vì mã không đổi khi đổi chữ hay đổi ngôn ngữ. Nút chỉ có biểu tượng thì tìm theo tên biểu tượng, vd. `tap(icon: 'add')`. Mỗi lệnh tự chờ phần tử tối đa 5 giây; ứng dụng chậm hơn thì thêm `timeout:` (mili giây), vd. `expect(route: '/orders', timeout: 15000)` chờ sang màn hình đơn hàng tối đa 15 giây.
 
-Các lệnh khác (quay lại, nhấn giữ, vuốt, kiểm phần tử biến mất…) và mọi tuỳ chọn: [Danh sách lệnh](../commands.md).
+Các lệnh khác (quay lại, nhấn giữ, vuốt, kiểm phần tử biến mất…) và mọi tùy chọn: [Danh sách lệnh](../commands.md).
 
 ## 4. Chạy và đọc kết quả
 
@@ -88,16 +88,16 @@ Các lệnh khác (quay lại, nhấn giữ, vuốt, kiểm phần tử biến m
 1. Trong Editor, bấm **JSON** ở góc trên bên phải rồi bấm **Copy**.
 2. Trên ứng dụng, chạm nút **BIST**, chạm **⚙** ở góc trên bên phải bảng, rồi chạm dòng đầu **BIST v…**. Danh sách nguồn kịch bản mở ra, ban đầu chỉ có **In the app (default)** (kịch bản có sẵn trong ứng dụng):
 
-   <img src="../../images/bist-sources.png" alt="Danh sách nguồn kịch bản trong Cài đặt" width="220">
+   <img src="../../images/bist_sources.png" alt="Danh sách nguồn kịch bản trong Cài đặt" width="220">
 
 3. Chạm **+ Add**. Điền **Name** (vd. `Bài học`), dán vào ô **URL or script JSON**, để nguyên dấu tick **Use it now**, chạm **Save**. Kịch bản có lỗi thì hộp báo chữ đỏ và chưa lưu:
 
-   <img src="../../images/bist-add.png" alt="Thêm nguồn kịch bản: Name, URL or script JSON, Use it now" width="220">
+   <img src="../../images/bist_add.png" alt="Thêm nguồn kịch bản: Name, URL or script JSON, Use it now" width="220">
 
 4. Chạm **‹** hai lần để về bảng BIST. Ở mục **Test script**, chạm **▶** trên dòng **Bỏ trống mật khẩu**.
 5. Hộp thoại hiện bài sẽ chạy. Giữ tick **Screenshot on failure** (chụp màn hình khi lỗi), chạm **Run**:
 
-   <img src="../../images/bist-run.png" alt="Hộp thoại chạy: Screenshot on failure, Cancel, Run" width="220">
+   <img src="../../images/bist_run.png" alt="Hộp thoại chạy: Screenshot on failure, Cancel, Run" width="220">
 
 6. Bảng BIST tự đóng, ứng dụng tự gõ, tự nhấn; đừng chạm màn hình khi đang chạy. Chạy xong, chạm lại nút **BIST**: mục **Test result** có một dòng cho lần chạy vừa rồi với số bài đạt, lỗi, bỏ qua và thời gian. Chạm dòng đó để xem từng bài, chạm một bài để xem từng bước.
 

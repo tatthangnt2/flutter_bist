@@ -83,7 +83,7 @@ main() => script(
 
 Trong Editor, chọn một bài ở cây rồi bấm **⋯** → **Add suite below** để thêm nhóm ngay dưới bài đó; chọn một nhóm thì mục này là **Add suite inside** (thêm vào trong nhóm). Thêm bài bằng **Add test below** hoặc **Add test inside** theo cùng cách. Muốn nhóm theo trình tự thì sửa chữ `suite(` thành `sequence(` trong mã. Chọn một nhóm, khung bên phải chỉ hiện mã của nhóm đó:
 
-<img src="../../images/bist-editor-suite.png" alt="BIST Editor khi chọn một nhóm: khung bên phải chỉ hiện mã của nhóm" width="700">
+<img src="../../images/bist_editor_suite.png" alt="BIST Editor khi chọn một nhóm: khung bên phải chỉ hiện mã của nhóm" width="700">
 
 Trên bảng BIST, mỗi nhóm là một dòng có **▶** riêng. Chạy riêng bài **Đăng xuất** thì BIST tự chạy bài **Đăng nhập quản trị** đứng trước nó.
 
@@ -276,7 +276,7 @@ Các bài trong nhóm **Đăng nhập đúng** thì giữ `nav('/login')` trong 
 
 `pre` của kịch bản không hiện trong cây của Editor: chọn kịch bản (dòng trên cùng), bấm **⋯** → **Add pre unit to the script code…** để thêm.
 
-**`pre` trong `sequence(…)`.** Nhóm **Đăng xuất, đổi tài khoản** phải bắt đầu khi tài khoản quản trị đang đăng nhập. Ở mục 2, bài **Đăng xuất** lần nào cũng đăng nhập lại từ đầu. Viết trong `pre` thì kiểm trước được, thiếu gì mới làm nấy:
+**`pre` trong `sequence(…)`.** Nhóm **Đăng xuất, đổi tài khoản** phải bắt đầu khi tài khoản quản trị đang đăng nhập. Ở mục 2, bài **Đăng xuất** lần nào cũng đăng nhập lại từ đầu. Viết trong `pre` thì kiểm trước được, thiếu gì mới làm thêm phần đó:
 
 1. Đã đăng nhập chưa? Chưa thì gọi bài đăng nhập.
 2. Tài khoản đang đăng nhập có đúng quyền không? Không đúng thì đăng xuất, rồi đăng nhập bằng tài khoản cần dùng.
