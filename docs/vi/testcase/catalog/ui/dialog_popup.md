@@ -1,5 +1,7 @@
 # Dialog, popup, bottom sheet
 
+[English](../../../../testcase/catalog/ui/dialog_popup.md) · *Tiếng Việt*
+
 Khía cạnh: Giao diện (U) · Mã: UDG · Liên quan: IKB (bàn phím), IFC (focus), INV (Back), ITA-0602 (chạm nền), IRP (mở lặp), URE (cỡ màn)
 Kiểm lớp hiện đè lên màn: hộp thoại, hộp xác nhận, popup, bottom sheet, màn toàn màn hình dạng modal. Mở, đóng, nội dung, nút hành động, bàn phím, cỡ màn.
 
@@ -34,7 +36,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 |---|---|---|---|---|---|---|---|---|
 | UDG-0201 | Đóng bằng nút đóng / huỷ | Dialog đang mở | 1. Bấm ✕ / Huỷ | Lớp đóng, không thay đổi dữ liệu | P1 | Mọi | Tay, Widget | |
 | UDG-0202 | Đóng bằng chạm nền | Dialog đang mở | 1. Chạm nền mờ | Dialog đóng, không chạy hành động nào; hộp bắt buộc chọn, đang nhập dở, đang xử lý thì theo cụm UDG-07 | P1 | Mọi | Tay | Liên quan ITA-0602 |
-| UDG-0203 | Back đóng lớp trên cùng | Dialog / sheet đang mở | 1. Nhấn Back / Esc | Chỉ lớp trên cùng đóng, màn phía sau giữ nguyên; dialog bắt buộc thì đúng thiết kế | P1 | Android, Web | Tay | Liên quan INV, IHW |
+| UDG-0203 | Back đóng lớp trên cùng | Dialog / sheet đang mở | 1. Nhấn Back / Esc | Chỉ lớp trên cùng đóng, màn phía sau giữ nguyên; dialog bắt buộc chọn thì không đóng (UDG-0701) | P1 | Android, Web | Tay | Liên quan INV, IHW |
 | UDG-0204 | Đóng sau khi chọn hành động | Dialog xác nhận | 1. Chọn hành động | Hành động chạy một lần, lớp đóng, có kết quả (liên quan FNT) | P1 | Mọi | Tay | |
 | UDG-0205 | Không còn lớp phủ sau khi đóng | Đã đóng dialog | 1. Quan sát màn | Không còn nền mờ, không chặn chạm | P1 | Mọi | Tay | Liên quan IRP-0403 |
 
@@ -54,7 +56,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | UDG-0401 | Vuốt xuống đóng sheet | Sheet đang mở | 1. Vuốt xuống từ thanh kéo / đầu sheet | Sheet đóng (đúng thiết kế) | P1 | Mọi | Tay | |
 | UDG-0402 | Kéo sheet đổi chiều cao | Sheet nhiều nấc chiều cao | 1. Kéo lên 2. Kéo xuống | Dừng ở nấc đúng; nội dung cuộn khi sheet đã cao nhất | P2 | Mọi | Tay | |
 | UDG-0403 | Cuộn nội dung sheet không đóng nhầm | Sheet có danh sách | 1. Cuộn danh sách lên xuống | Cuộn danh sách; chỉ đóng khi đã ở đầu danh sách và kéo xuống | P1 | Mọi | Tay | Liên quan ISC |
-| UDG-0404 | Sheet không bị thanh hệ thống che | Máy có home bar / thanh điều hướng | 1. Mở sheet | Nút cuối của sheet không bị home bar che | P1 | Android, iOS | Tay | Liên quan ULY |
+| UDG-0404 | Sheet không bị thanh hệ thống che | Máy có home bar / thanh điều hướng | 1. Mở sheet | Nút cuối của sheet không bị home bar hoặc thanh điều hướng che | P1 | Android, iOS | Tay | Liên quan ULY |
 
 ## 05. Có ô nhập, bàn phím
 
@@ -72,7 +74,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | UDG-0602 | Dialog trên màn nhỏ | Màn nhỏ nhất hỗ trợ | 1. Mở dialog | Hiện trọn, cuộn được, nút bấm được | P1 | Mọi | Tay | Liên quan CSZ |
 | UDG-0603 | Xoay màn khi dialog mở | Dialog đang mở | 1. Xoay máy | Dialog vẫn mở, bố cục đúng, dữ liệu đã nhập còn | P2 | Android, iOS | Tay | Liên quan COR |
 | UDG-0604 | Xuống nền khi dialog mở | Dialog đang mở | 1. Đưa app xuống nền 2. Quay lại | Dialog vẫn mở, nội dung còn; không còn lớp phủ lơ lửng | P2 | Android, iOS | Tay | Liên quan RLC |
-| UDG-0605 | Rời màn khi dialog còn mở | Dialog tự mở khi có sự kiện (thông báo đẩy mở màn khác) | 1. Mở màn khác bằng thông báo | Dialog của màn cũ không đè lên màn mới | P2 | Mọi | Tay | |
+| UDG-0605 | Rời màn khi dialog còn mở | Đang mở dialog, có thông báo đẩy dẫn tới màn khác | 1. Chạm thông báo để mở màn khác | Dialog của màn cũ không đè lên màn mới | P2 | Mọi | Tay | |
 
 ## 07. Chạm nền, Back, vuốt: đóng hay giữ
 

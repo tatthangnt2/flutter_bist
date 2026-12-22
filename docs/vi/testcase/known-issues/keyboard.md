@@ -1,5 +1,7 @@
 # Hồ sơ lỗi: bàn phím
 
+[English](../../../testcase/known-issues/keyboard.md) · *Tiếng Việt*
+
 Tệp gom mọi lỗi bàn phím ảo đã gặp: bàn phím không tắt, kẹt, tự bật lại, che ô nhập… Mỗi lỗi có mã `KB-<chữ>`: triệu chứng, cơ chế, cách soát code, cách phòng. Ca kiểm thử nằm trong kho (mã `IKB-…`), tệp này chỉ dẫn mã. Gặp lỗi bàn phím mới thì thêm vào đây, không tạo tệp khác.
 
 | Mã | Lỗi | Nền tảng |
@@ -61,14 +63,14 @@ Liên quan: Flutter issue #189051 (chuyển app nhanh), Flutter issue #189263 (�
 | Đóng trang bình thường (gửi xong, quay lại khi chưa gõ) | Ô bị huỷ, gửi một lần "ẩn" | Không | |
 | **Mở giao diện gốc của iOS** (chọn ảnh, camera, chọn tệp, chia sẻ, trình duyệt trong app, Quick Look, mở app khác: trình duyệt ngoài, Cài đặt, app xem tệp) khi ô đang focus | UIKit lấy rồi tự trả bàn phím; Flutter đã bỏ focus ô | **KB-A** (đã tái hiện trên iPhone và iOS 27.2 Simulator) | 6.1, 6.2 |
 | Đóng trang ngay sau hộp hỏi ("Bỏ", "Lưu bản nháp") | Hộp đóng thì trả focus về ô, bàn phím nhấp lên lúc trang đang đóng, rồi "ẩn" | Không kẹt (0/72 lần trên iOS 27.2 Simulator); chỉ nhấp lên một chút | 6.4 |
-| Mở dialog, bottom sheet, menu của Flutter | Là route nên lấy focus: mở thì bàn phím hạ, đóng thì bàn phím lên lại để gõ tiếp | Không | |
+| Mở dialog, bottom sheet, menu của Flutter | Là route nên lấy focus: mở thì bàn phím hạ, đóng thì Flutter trả focus về ô và bàn phím lên lại | Có, nếu để mặc định: đóng xong bàn phím phải để đóng tới khi chạm lại ô (IKB-0502, IKB-0507) | Bỏ focus trước khi mở, đóng xong không focus lại; riêng hộp hỏi trước khi rời trang thì chọn ở lại mới focus lại (6.4) |
 | Mở lớp phủ không phải route (gợi ý "@", bảng cảm xúc, thanh thông báo) | Không lấy focus, bàn phím giữ nguyên | Không (có chủ ý) | |
 | Chuyển sang app khác rồi quay lại nhanh; để app ở nền lâu | UIKit có thể tự trả bàn phím lên mà không ô nào giữ focus | KB-A (theo Flutter issue #189051, #189263) | 6.2 |
 | Ô trong WebView (trình duyệt trong app, cảnh 3D) | Bàn phím do trang web mở, Flutter không quản | Chưa gặp | 6.2 phải bỏ qua trường hợp này |
 
 ## 4. Ca kiểm thử
 
-Ca nằm trong kho: [Bàn phím (Keyboard)](../catalog/interaction/keyboard.md) và [Giao diện gốc của hệ điều hành (Native UI)](../catalog/interaction/native_ui.md). Lỗi KB-A chạy IKB-0901–IKB-0907, IKB-0701, IKB-0702, IKB-0804, IKB-1101–IKB-1110; lỗi KB-B chạy IKB-0203, IKB-0205, IKB-0206, IKB-0207, IKB-0402; lỗi KB-C chạy IKB-0909, IKB-1201–IKB-1206.
+Ca nằm trong kho: [Bàn phím (Keyboard)](../catalog/interaction/keyboard.md) và [Giao diện gốc của hệ điều hành (Native UI)](../catalog/interaction/native_ui.md). Lỗi KB-A chạy IKB-0901–IKB-0907, IKB-0701, IKB-0702, IKB-0804, IKB-1101–IKB-1110; lỗi KB-B chạy IKB-0203, IKB-0205, IKB-0206, IKB-0207, IKB-0402; lỗi KB-C chạy IKB-0909, IKB-1201–IKB-1206, IKB-1209.
 
 Chạy trên iPhone thật và iOS Simulator **iOS 27.2.x**; thêm một máy iOS 18 làm đối chứng nếu có. Simulator phải tắt bàn phím phần cứng (I/O > Keyboard > Connect Hardware Keyboard) để bàn phím ảo hiện. Sau mỗi ca, ở màn đích thử chạm vào chỗ trống và kéo danh sách. Chỗ hay sót: nút đính kèm ở ô chat, ô bình luận; đổi ảnh đại diện khi đang gõ ở form hồ sơ; nút mở Cài đặt để cấp quyền.
 
@@ -78,14 +80,25 @@ Test tự động (integration test trên iOS Simulator): IKB-0701, IKB-0702 ch�
 
 | Tìm gì | Lệnh / từ khoá | Nghi khi |
 |---|---|---|
-| Mở giao diện gốc | `grep -rnE "ImagePicker|pickImage|pickMultipleMedia|FilePicker|pickFiles|Share\.|launchUrl|SafariViewController|QuickLook|openFile" lib` | Gọi khi ô có thể đang focus mà trước đó không bỏ focus; tốt nhất mọi lần mở đều đi qua một hàm bọc dùng chung |
-| Hộp hỏi trước khi rời trang | `grep -rn "showDialog\|PopScope\|onPopInvoked" lib` | Sau `await` hộp hỏi là `pop` mà trước đó không `unfocus` (bàn phím nhấp lên, không kẹt) |
+| Mở giao diện gốc | Lệnh 1 dưới bảng | Gọi khi ô có thể đang focus mà trước đó không bỏ focus; tốt nhất mọi lần mở đều đi qua một hàm bọc dùng chung |
+| Hộp hỏi trước khi rời trang | Lệnh 2 dưới bảng | Sau `await` hộp hỏi là `pop` mà trước đó không `unfocus` (bàn phím nhấp lên, không kẹt) |
 | Widget dùng chung giữ trang khi có chữ (hỏi trước khi bỏ nội dung đang gõ) | Tên widget dùng chung của dự án | Một chỗ sửa phủ mọi màn dùng nó |
 | Danh sách chứa ô nhập | `grep -rn "keyboardDismissBehavior" lib`, so với danh sách tệp có `TextField(` | Tệp có ô nhập trong danh sách cuộn mà không đặt `onDrag`, và `ScrollBehavior` chung chưa đặt mặc định |
 | Ô nhiều dòng, ô số | `maxLines: null`, `minLines`, `TextInputType.number`, `TextInputType.phone` | Không có cách hạ bàn phím nào khác ngoài chạm chỗ trống |
-| Nút phải giữ bàn phím | `grep -rnE "TextFieldTapRegion|opaque: false|onTapOutside|onTapUpOutside" lib` | Nút Gửi, nút định dạng không nằm trong `TextFieldTapRegion`; hoặc giữa hai lớp có `MouseRegion(opaque: false)`, kể cả nằm trong widget bọc dùng chung |
+| Nút phải giữ bàn phím | Lệnh 3 dưới bảng | Nút Gửi, nút định dạng không nằm trong `TextFieldTapRegion`; hoặc giữa hai lớp có `MouseRegion(opaque: false)`, kể cả nằm trong widget bọc dùng chung |
 | Tự gọi focus | `requestFocus(`, `autofocus: true` | Gọi trong listener, `didChangeDependencies`, sau `await`, mà không kiểm trang còn đứng trên cùng |
 | Gọi thẳng kênh bàn phím | `TextInput.hide`, `TextInput.show`, `SystemChannels.textInput` | Gọi "show" khi không có ô focus |
+
+Lệnh 1, 2, 3 (để ngoài bảng vì dấu `|` trong ô bảng bị hiểu là hết ô):
+
+```bash
+# 1. Mở giao diện gốc
+grep -rnE "ImagePicker|pickImage|pickMultipleMedia|FilePicker|pickFiles|SharePlus|Share\.|launchUrl|SafariViewController|QuickLook|OpenFilex|openFile" lib
+# 2. Hộp hỏi trước khi rời trang
+grep -rnE "showDialog|PopScope|onPopInvoked" lib
+# 3. Nút phải giữ bàn phím
+grep -rnE "TextFieldTapRegion|opaque: false|onTapOutside|onTapUpOutside" lib
+```
 
 ## 6. Cách phòng và cách gỡ
 
@@ -96,15 +109,18 @@ Gom mọi lần mở giao diện gốc (chọn ảnh, camera, chọn tệp, chia
 ```dart
 Future<T> withNativeUi<T>(Future<T> Function() open) async {
   final field = FocusManager.instance.primaryFocus;
-  field?.unfocus();
-  await SystemChannels.textInput.invokeMethod<void>('TextInput.clearClient');
-  await SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
+  final typing = field?.context?.findAncestorStateOfType<EditableTextState>() != null;
+  if (typing) {
+    field!.unfocus();
+    await SystemChannels.textInput.invokeMethod<void>('TextInput.clearClient');
+    await SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
+  }
   try {
     return await open();
   } finally {
     // tuỳ màn: muốn gõ tiếp ngay thì gọi focus lại; framework mở kết nối
     // mới nên bàn phím lại do Flutter quản
-    // if (field != null && field.context != null) field.requestFocus();
+    // if (typing && field!.context != null) field.requestFocus();
   }
 }
 ```

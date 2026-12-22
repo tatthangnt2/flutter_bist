@@ -1,5 +1,7 @@
 # Kiểu chữ (Typography)
 
+[English](../../../../testcase/catalog/ui/typography.md) · *Tiếng Việt*
+
 Khía cạnh: Giao diện (U) · Mã: UTY · Liên quan: UTX (nội dung chữ), UAC-03 (cỡ chữ lớn), DUC (Unicode), CLC (ngôn ngữ)
 Kiểm phông, cỡ, độ đậm, chiều cao dòng; chữ tiếng Việt có dấu không bị cắt; phông dự phòng; phông web tải xong không làm nhảy bố cục.
 

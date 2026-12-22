@@ -1,5 +1,7 @@
 # Trùng lặp (Duplicate)
 
+[English](../../../../testcase/catalog/data/duplicate.md) · *Tiếng Việt*
+
 Khía cạnh: Dữ liệu (D) · Mã: DDU · Liên quan: IRP-01 (bấm nhiều lần), DSY-0202 (gửi lại), DVL-0206 (giá trị duy nhất), FPG (phân trang)
 Kiểm không tạo bản ghi trùng và không hiện mục trùng: khoá duy nhất, gửi lặp, danh sách tải thêm / làm mới, so sánh chữ có dấu.
 

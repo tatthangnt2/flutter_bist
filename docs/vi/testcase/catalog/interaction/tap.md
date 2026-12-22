@@ -1,5 +1,7 @@
 # Chạm (Tap)
 
+[English](../../../../testcase/catalog/interaction/tap.md) · *Tiếng Việt*
+
 Khía cạnh: Tương tác (I) · Mã: ITA · Liên quan: IDB (chạm hai lần), IRP (thao tác nhanh), UST (trạng thái), UAC (khả năng tiếp cận), USZ (kích thước)
 Kiểm chạm một lần vào phần tử bấm được: kích hoạt đúng, phản hồi, vùng chạm, huỷ chạm, chạm trúng lớp nào.
 

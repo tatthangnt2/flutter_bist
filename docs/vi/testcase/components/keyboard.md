@@ -1,5 +1,7 @@
 # Keyboard: bàn phím ảo khi gõ vào ô nhập
 
+[English](../../../testcase/components/keyboard.md) · *Tiếng Việt*
+
 Dùng khi: màn có ô nhập; bản đụng tới ô nhập, dialog, bottom sheet, trình chọn ảnh, camera; bản nâng framework hoặc có phiên bản iOS, Android mới.
 
 Nền tảng: Android, iOS, Web trên điện thoại · Cần máy thật: các ca ghi "Tay-máy thật" (vòng đời app, giao diện gốc của iOS, bàn phím kẹt); máy ảo không thay được
@@ -16,7 +18,6 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 - Chạm, kéo ngoài ô: mặc định ẩn bàn phím; ghi các nút, vùng là ngoại lệ phải giữ: <nút Gửi của chat | nút định dạng | …>
 - Phím Return: <xuống dòng | sang ô kế | Xong | Tìm | Gửi>
 - Loại bàn phím từng ô: <chữ | số | email | số điện thoại | …>
-- Quay lại màn sau khi mở màn khác: <mở lại bàn phím | để đóng>
 - Cách hạ bàn phím trên iOS ở ô số, ô nhiều dòng: <nút trên bàn phím | chạm ra ngoài | kéo>
 
 ## 1. Mở bàn phím, loại bàn phím
@@ -51,6 +52,7 @@ Quy tắc chung: thao tác ngoài ô thì bàn phím ẩn. Các ca dưới kiể
 - [IKB-1206. Danh sách tự cuộn không ẩn bàn phím](../catalog/interaction/keyboard.md#12-thao-tác-ngoài-ô-ẩn-hay-giữ-bàn-phím): màn chat
 - [IKB-1207. Màn chat: chạm, kéo ngoài khung soạn thì ẩn](../catalog/interaction/keyboard.md#12-thao-tác-ngoài-ô-ẩn-hay-giữ-bàn-phím): màn chat
 - [IKB-1208. Gửi khi bàn phím đang ẩn](../catalog/interaction/keyboard.md#12-thao-tác-ngoài-ô-ẩn-hay-giữ-bàn-phím): màn chat
+- [IKB-1209. Gửi bình luận xong vẫn giữ bàn phím](../catalog/interaction/keyboard.md#12-thao-tác-ngoài-ô-ẩn-hay-giữ-bàn-phím): khung bình luận, trả lời
 
 ## 3. Ô không bị che, cuộn khi đang gõ
 
@@ -66,7 +68,8 @@ Quy tắc chung: thao tác ngoài ô thì bàn phím ẩn. Các ca dưới kiể
 ## 4. Chuyển ô
 
 - [IKB-0601. Chuyển ô bằng phím Tiếp](../catalog/interaction/keyboard.md#06-nhiều-ô-nhập-chuyển-ô): màn có nhiều ô
-- [IKB-0602. Ô cuối nhấn Xong](../catalog/interaction/keyboard.md#06-nhiều-ô-nhập-chuyển-ô)
+- [IKB-0602. Ô cuối nhấn Xong](../catalog/interaction/keyboard.md#06-nhiều-ô-nhập-chuyển-ô): biểu mẫu dài
+- [IKB-0610. Biểu mẫu ngắn: nhấn Gửi ở ô cuối thì gửi](../catalog/interaction/keyboard.md#06-nhiều-ô-nhập-chuyển-ô): biểu mẫu một hai ô
 - [IKB-0603. Chạm từ ô này sang ô khác](../catalog/interaction/keyboard.md#06-nhiều-ô-nhập-chuyển-ô): màn có nhiều ô
 - [IKB-0604. Chuyển giữa ô chữ và ô số](../catalog/interaction/keyboard.md#06-nhiều-ô-nhập-chuyển-ô): màn có ô chữ và ô số
 - [IKB-0605. Ô bị ẩn / xoá khi đang focus](../catalog/interaction/keyboard.md#06-nhiều-ô-nhập-chuyển-ô): ô ẩn theo điều kiện
@@ -78,7 +81,7 @@ Quy tắc chung: thao tác ngoài ô thì bàn phím ẩn. Các ca dưới kiể
 
 - [IKB-0301. Mở màn mới khi đang gõ](../catalog/interaction/keyboard.md#03-điều-hướng-khi-đang-gõ): P0
 - [IKB-0302. Quay lại màn trước khi đang gõ](../catalog/interaction/keyboard.md#03-điều-hướng-khi-đang-gõ): P0
-- [IKB-0303. Mở màn mới rồi quay lại](../catalog/interaction/keyboard.md#03-điều-hướng-khi-đang-gõ): theo "Quay lại màn sau khi mở màn khác" ở trên
+- [IKB-0303. Mở màn mới rồi quay lại](../catalog/interaction/keyboard.md#03-điều-hướng-khi-đang-gõ)
 - [IKB-0305. Vuốt cạnh để quay lại khi đang gõ](../catalog/interaction/keyboard.md#03-điều-hướng-khi-đang-gõ)
 - [IKB-0307. Mở deep link, thông báo khi đang gõ](../catalog/interaction/keyboard.md#03-điều-hướng-khi-đang-gõ)
 - [IKB-0501. Mở dialog không có ô nhập khi đang gõ](../catalog/interaction/keyboard.md#05-dialog-bottom-sheet-menu)

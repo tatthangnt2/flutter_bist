@@ -1,5 +1,7 @@
 # Phân quyền (Authorization)
 
+[English](../../../../testcase/catalog/security/authorization.md) · *Tiếng Việt*
+
 Khía cạnh: Bảo mật (S) · Mã: SAZ · Liên quan: FIN-0104 (không đủ quyền), FUP-0204, FDL-0204 (sửa, xoá của người khác), FDT-0202 (xem bản ghi không có quyền), FRU-0301 (quy tắc theo vai trò), SAP (API)
 Kiểm người dùng chỉ làm được việc mình có quyền: theo vai trò, theo chủ sở hữu, theo trạng thái chặn / riêng tư; kiểm ở máy chủ, không chỉ ẩn nút.
 
@@ -24,7 +26,7 @@ Ca gọi thẳng API chỉ làm trên máy chủ DEV với tài khoản thử.
 | SAZ-0101 | Mỗi chức năng kiểm quyền ở máy chủ | Danh sách chức năng cần quyền | 1. Gọi API của chức năng bằng tài khoản không đủ quyền (DEV) | Bị từ chối (403), không chỉ dựa vào việc ẩn nút ở app | P0 | Mọi | Cần chuyên gia | |
 | SAZ-0102 | Ma trận vai trò × chức năng | Nhiều vai trò | 1. Đăng nhập từng vai trò 2. Thử từng chức năng | Đúng ma trận quyền trong tài liệu | P1 | Mọi | Tay | |
 | SAZ-0103 | Chức năng ẩn danh chỉ là chức năng công khai | Danh sách API không cần đăng nhập | 1. Rà danh sách 2. Gọi từng API không token (DEV) | Chỉ API công khai theo thiết kế trả dữ liệu; không lộ dữ liệu cá nhân, không có thao tác ghi / tốn chi phí | P0 | Mọi | Cần chuyên gia | |
-| SAZ-0104 | Mặc định là chặn | Endpoint mới chưa gắn quyền | 1. Gọi không token | Bị từ chối (máy chủ có chính sách mặc định yêu cầu đăng nhập) | P1 | Mọi | Cần chuyên gia | OWASP ASVS V4 |
+| SAZ-0104 | Mặc định là chặn | Endpoint mới chưa gắn quyền | 1. Gọi không token | Bị từ chối (máy chủ có chính sách mặc định yêu cầu đăng nhập) | P1 | Mọi | Cần chuyên gia | OWASP ASVS 4.0 V4 |
 
 ## 02. Truy cập dữ liệu của người khác
 

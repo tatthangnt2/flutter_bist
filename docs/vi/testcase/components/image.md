@@ -1,5 +1,7 @@
 # Image: ảnh hiển thị trên màn
 
+[English](../../../testcase/components/image.md) · *Tiếng Việt*
+
 Dùng khi: màn có ảnh từ dữ liệu hoặc ảnh có sẵn trong app (ảnh bài viết, ảnh đại diện, ảnh bìa, ảnh minh hoạ); bản đổi cách tải, nén, lưu tạm ảnh.
 
 Nền tảng: Android, iOS, Web · Cần máy thật: các ca ghi "Tay-máy thật" (màn mật độ cao, trình đọc màn hình; chụm hai ngón ở biến thể)
@@ -68,7 +70,7 @@ Chưa có. Mọi ca cần đều đã có trong kho; ca thiếu thì thêm vào 
 
 ## Không áp dụng
 
-- Biểu tượng (UIC-04, UIC-0502, UIC-0504): thuộc về [Icon](icon.md).
+- Biểu tượng (UIC-04, UIC-0504): thuộc về [Icon](icon.md); nhãn của nút chỉ có biểu tượng (UIC-0502): thuộc về [Button](button.md).
 - Chọn ảnh, chụp ảnh, tải ảnh lên (INU-01, INU-02, ULD-0301, DMD, DBV-04): thuộc về luồng đăng ảnh, kiểm ở workflow.
 - Nén, đổi cỡ ảnh trước khi gửi (DCV-0301, PPR-0101): kiểm ở workflow.
 - Quyền xem ảnh riêng tư (SAZ-0204), vị trí ghi trong ảnh (SIV-0204): phụ thuộc dữ liệu và máy chủ, kiểm ở workflow.

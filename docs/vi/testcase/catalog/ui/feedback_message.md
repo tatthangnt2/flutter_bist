@@ -1,5 +1,7 @@
 # Thông báo ngắn: snackbar, toast, banner (Feedback message)
 
+[English](../../../../testcase/catalog/ui/feedback_message.md) · *Tiếng Việt*
+
 Khía cạnh: Giao diện (U) · Mã: UFB · Liên quan: FNT (nội dung thông báo kết quả), UER (lỗi), UAC-0203 (trình đọc đọc thông báo), IKB (bàn phím che)
 Kiểm cách hiện thông báo ngắn: vị trí, thời gian hiện, nút hành động (Hoàn tác), nhiều thông báo liên tiếp, không lặp lại. Nội dung đúng nghiệp vụ để ở `function/result_message.md`.
 
@@ -21,7 +23,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 |---|---|---|---|---|---|---|---|---|
 | UFB-0101 | Hiện đúng chỗ thiết kế | Thao tác tạo thông báo | 1. Gây thông báo | Đúng vị trí (trên thanh dưới, trên bàn phím…), không lệch | P2 | Mọi | Tay | |
 | UFB-0102 | Không bị bàn phím, thanh dưới che | Bàn phím đang mở / màn có thanh dưới | 1. Gây thông báo | Thông báo thấy được trọn | P1 | Mọi | Tay | |
-| UFB-0103 | Không che nút cần bấm | Thông báo hiện trên vùng có nút | 1. Gây thông báo 2. Bấm nút phía dưới | Nút vẫn bấm được, hoặc thông báo đẩy nội dung lên (đúng thiết kế) | P2 | Mọi | Tay | |
+| UFB-0103 | Không che nút cần bấm | Thông báo hiện trên vùng có nút | 1. Gây thông báo 2. Bấm nút phía dưới | Thông báo hiện phía trên nút nổi và thanh dưới; nút vẫn bấm được | P2 | Mọi | Tay | |
 | UFB-0104 | Thời gian hiện đủ đọc | Thông báo tự ẩn | 1. Gây thông báo, đo thời gian | Đủ đọc (thường 4–10 giây tuỳ độ dài); vuốt bỏ được | P3 | Mọi | Tay | Liên quan UAC-0603 |
 | UFB-0105 | Thông báo theo màn hiện tại | Thông báo do màn trước gây ra | 1. Gây thông báo rồi rời màn ngay | Đúng thiết kế: vẫn hiện ở màn mới nếu liên quan, không hiện sai ngữ cảnh | P3 | Mọi | Tay | Liên quan IRP-0305 |
 

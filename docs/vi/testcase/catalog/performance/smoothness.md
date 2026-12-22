@@ -1,5 +1,7 @@
 # Cuộn, hiệu ứng mượt (Smoothness)
 
+[English](../../../../testcase/catalog/performance/smoothness.md) · *Tiếng Việt*
+
 Khía cạnh: Hiệu năng (P) · Mã: PSM · Liên quan: ISC-02 (cuộn quán tính), UAN (hiệu ứng), DLG-0101 (danh sách rất dài), UIC-0304 (danh sách nhiều ảnh)
 Đo độ mượt khi cuộn và chạy hiệu ứng: khung hình rớt, giật, màn tần số quét cao, máy yếu.
 
@@ -29,6 +31,6 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
-| PSM-0201 | Chuyển màn, mở dialog mượt | Bản profile | 1. Đo khung hình khi chuyển màn | Không có khung hình đứng (quá 700 ms) | P2 | Mọi | Công cụ | |
+| PSM-0201 | Chuyển màn, mở dialog mượt | Bản profile | 1. Đo khung hình khi chuyển màn và khi mở dialog | Không có khung hình đứng (quá 700 ms) | P2 | Mọi | Công cụ | |
 | PSM-0202 | Cảnh 3D, bản đồ, video | Màn đồ hoạ nặng | 1. Dùng 2 phút, đo khung hình | Đạt mức khung hình mục tiêu của thiết kế (vd. 30 / 60) | P2 | Mọi | Tay-máy thật, Công cụ | |
 | PSM-0203 | Hiệu ứng lần đầu không giật | Lần đầu sau khi cài | 1. Chạy các hiệu ứng | Không khựng (giật do biên dịch shader) | P3 | Android, iOS | Tay-máy thật | Flutter – UI performance |

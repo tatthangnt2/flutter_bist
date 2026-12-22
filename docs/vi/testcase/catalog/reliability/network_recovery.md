@@ -1,5 +1,7 @@
 # Mất mạng, có lại mạng, máy chủ lỗi (Network recovery)
 
+[English](../../../../testcase/catalog/reliability/network_recovery.md) · *Tiếng Việt*
+
 Khía cạnh: Ổn định và phục hồi (R) · Mã: RNW · Liên quan: DSY (đồng bộ offline), UER-02 (màn lỗi), CNW (loại mạng), ULD-04 (tải lâu)
 Kiểm app khi mạng mất, chập chờn, có lại; máy chủ trả lỗi, chậm, đứt kết nối giữa chừng.
 
@@ -30,7 +32,7 @@ Cách gây lỗi: chế độ máy bay, tắt Wi-Fi, giới hạn băng thông (
 
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
-| RNW-0201 | Có mạng tự tải lại / gửi lại | Đang ở màn lỗi mạng | 1. Bật mạng | Tự tải lại, hoặc nút thử lại hoạt động | P1 | Mọi | Tay | |
+| RNW-0201 | Có mạng lại thì tải lại được | Đang ở màn lỗi mạng | 1. Bật mạng | Tự tải lại, hoặc nút thử lại hoạt động | P1 | Mọi | Tay | |
 | RNW-0202 | Thời gian thực nối lại | Màn chat / trực tiếp | 1. Tắt mạng 2. Bật lại | Nối lại, nhận đủ dữ liệu bỏ lỡ (như DSY-0304) | P1 | Mọi | Tay | |
 | RNW-0203 | Phiên vẫn còn sau khi có mạng | Mất mạng lâu | 1. Bật mạng | Không bị đăng xuất vô lý | P2 | Mọi | Tay | Liên quan SSS |
 

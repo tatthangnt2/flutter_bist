@@ -1,5 +1,7 @@
 # Không có dữ liệu (Empty state)
 
+[English](../../../../testcase/catalog/ui/empty_state.md) · *Tiếng Việt*
+
 Khía cạnh: Giao diện (U) · Mã: UEM · Liên quan: DNL-03 (danh sách rỗng), UER (lỗi), ULD (đang tải), FSE (tìm kiếm), FDL (xoá)
 Kiểm màn khi không có dữ liệu: có giải thích và việc nên làm tiếp, khác với màn lỗi và màn đang tải.
 

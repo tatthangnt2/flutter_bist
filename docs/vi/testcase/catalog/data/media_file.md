@@ -1,5 +1,7 @@
 # Tệp, ảnh, âm thanh, video (Media file)
 
+[English](../../../../testcase/catalog/data/media_file.md) · *Tiếng Việt*
+
 Khía cạnh: Dữ liệu (D) · Mã: DMD · Liên quan: INU (chọn ảnh, tệp), DBV-04 (dung lượng), DCV-03 (chuyển định dạng), UIC (hiển thị ảnh), SIV-0202 (tệp giả loại)
 Kiểm dữ liệu tệp: loại cho phép, tệp hỏng, tệp 0 byte, định dạng đặc biệt, thông tin tệp (tên, dung lượng, thời lượng) đúng sau khi lưu, mở được trên mọi nền tảng.
 
@@ -38,4 +40,4 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | DMD-0301 | Dung lượng, thời lượng hiện đúng | Tệp đã gửi / bản nháp có tệp | 1. Xem thông tin tệp, mở lại nháp | Dung lượng, thời lượng đúng, không thành 0 | P2 | Mọi | Tay | |
 | DMD-0302 | Mở tệp đã gửi trên mọi nền tảng | Tệp gửi từ iOS, mở trên Android / web và ngược lại | 1. Mở | Mở / phát / tải về được | P1 | Mọi | Tay | |
 | DMD-0303 | Tải tệp về máy | Nút tải về | 1. Tải 2. Mở bằng app khác | Lưu đúng chỗ, mở được | P2 | Mọi | Tay-máy thật | Liên quan DIE-0206 |
-| DMD-0304 | Xem trước tệp | Tệp PDF, Office, ảnh | 1. Chạm tệp | Xem trước trong app hoặc mở bằng app phù hợp (đúng thiết kế) | P2 | Mọi | Tay | |
+| DMD-0304 | Xem trước tệp | Tệp PDF, Office, ảnh | 1. Chạm tệp | Xem được nội dung tệp, không lỗi | P2 | Mọi | Tay | |

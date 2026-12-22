@@ -1,5 +1,7 @@
 # Thời gian khởi động (Startup)
 
+[English](../../../../testcase/catalog/performance/startup.md) · *Tiếng Việt*
+
 Khía cạnh: Hiệu năng (P) · Mã: PST · Liên quan: RIN (khởi động đúng), DLG-0301 (tài khoản nhiều dữ liệu), PSZ (dung lượng bản web)
 Đo thời gian từ khi mở app tới khi dùng được: khởi động lạnh, ấm, nóng; web tải lần đầu và tải lại.
 

@@ -1,5 +1,7 @@
 # Thêm mới (Create)
 
+[English](../../../../testcase/catalog/function/create.md) · *Tiếng Việt*
+
 Khía cạnh: Chức năng (F) · Mã: FCR · Liên quan: DVL (hợp lệ), DNL (rỗng), DDU (trùng), IRP-0101 (gửi nhiều lần), DST-02 (bản nháp), FNT (thông báo)
 Kiểm tạo bản ghi mới: dữ liệu tối thiểu, dữ liệu đủ, hiện ở danh sách, lỗi khi tạo, thoát giữa chừng.
 

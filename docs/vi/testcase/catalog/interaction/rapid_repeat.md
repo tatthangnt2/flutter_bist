@@ -1,5 +1,7 @@
 # Thao tác nhanh, lặp, chồng nhau (Rapid repeat)
 
+[English](../../../../testcase/catalog/interaction/rapid_repeat.md) · *Tiếng Việt*
+
 Khía cạnh: Tương tác (I) · Mã: IRP · Liên quan: ITA (chạm), IDB (chạm hai lần), DDU (trùng lặp), INV (điều hướng), ULD (đang tải), RRP (lặp nhiều lần)
 Kiểm thao tác lặp hoặc chồng nhau trong vài giây: bấm nhiều lần, bấm hai nút gần như cùng lúc, bấm khi việc trước chưa xong. Lặp nhiều lần để tìm lỗi tích luỹ để ở RRP.
 
@@ -52,6 +54,6 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
-| IRP-0401 | Bật / tắt công tắc liên tục | Công tắc lưu lên máy chủ | 1. Bật tắt nhanh 5 lần | Trạng thái cuối được lưu đúng | P2 | Mọi | Tay | Liên quan IIP-0601 |
+| IRP-0401 | Bật / tắt công tắc liên tục | Công tắc lưu lên máy chủ | 1. Chạm nhanh 5 lần | Trạng thái lưu trên máy chủ đúng như trạng thái hiện sau lần chạm cuối | P2 | Mọi | Tay | Liên quan IIP-0601 |
 | IRP-0402 | Phát / tạm dừng liên tục | Trình phát âm thanh / video | 1. Bấm phát / tạm dừng nhanh nhiều lần | Trạng thái cuối đúng; không phát hai luồng chồng nhau | P1 | Mọi | Tay | Liên quan RAU |
 | IRP-0403 | Mở / đóng menu, sheet liên tục | Nút mở menu / sheet | 1. Mở rồi đóng nhanh nhiều lần | Không kẹt lớp phủ, không còn sheet mờ trên màn | P2 | Mọi | Tay | |

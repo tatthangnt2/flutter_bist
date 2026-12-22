@@ -1,5 +1,7 @@
 # Quyền của hệ điều hành (OS permission)
 
+[English](../../../../testcase/catalog/security/os_permission.md) · *Tiếng Việt*
+
 Khía cạnh: Bảo mật (S) · Mã: SOP · Liên quan: INU-0105 (quyền ảnh một phần), INU-0204 (camera bị từ chối), INU-0404 (mở Cài đặt), RIN-0104 (từ chối quyền ở lần đầu), FPU-0303 (tắt quyền thông báo), COV-0201 (quyền thông báo Android 13+), CBR-0204 (quyền trình duyệt)
 Kiểm xin và dùng quyền camera, micro, ảnh, vị trí, thông báo, danh bạ, Bluetooth: xin đúng lúc, giải thích trước, đủ các trạng thái cho / từ chối / một phần / một lần, thu hồi khi đang dùng.
 
@@ -30,8 +32,8 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | SOP-0201 | Cho phép | Hộp hỏi quyền | 1. Cho phép | Tính năng chạy ngay, không cần thao tác lại | P1 | Android, iOS | Tay-máy thật | |
 | SOP-0202 | Từ chối | Hộp hỏi quyền | 1. Từ chối | Tính năng báo rõ cần quyền, có nút mở Cài đặt; phần còn lại vẫn dùng được | P0 | Android, iOS | Tay-máy thật | |
 | SOP-0203 | Từ chối và không hỏi lại (Android) | Đã từ chối hai lần | 1. Dùng lại tính năng | Không lặp hộp hỏi vô ích; hướng dẫn mở Cài đặt | P1 | Android | Tay-máy thật | |
-| SOP-0204 | Quyền một lần, chỉ khi dùng app | Chọn "Chỉ lần này" / "Khi dùng app" | 1. Dùng 2. Thoát, mở lại | Lần sau hỏi lại đúng chuẩn; vị trí nền không dùng được nếu chỉ cấp khi dùng | P2 | Android, iOS | Tay-máy thật | |
-| SOP-0205 | Vị trí gần đúng | Cấp vị trí gần đúng | 1. Dùng tính năng vị trí | Chạy với độ chính xác thấp hoặc hỏi nâng độ chính xác (đúng thiết kế) | P3 | Android, iOS | Tay-máy thật | |
+| SOP-0204 | Quyền một lần, chỉ khi dùng app | Chọn "Chỉ lần này" / "Khi dùng app" | 1. Dùng 2. Thoát, mở lại | Chọn "Chỉ lần này": lần mở sau hỏi lại; chọn "Khi dùng app": không hỏi lại, nhưng không lấy được vị trí khi app ở nền | P2 | Android, iOS | Tay-máy thật | |
+| SOP-0205 | Vị trí gần đúng | Cấp vị trí gần đúng | 1. Dùng tính năng vị trí | Tính năng chạy với vị trí gần đúng; chỉ hỏi vị trí chính xác khi tính năng thật sự cần | P3 | Android, iOS | Tay-máy thật | |
 
 ## 03. Thu hồi, đổi quyền
 

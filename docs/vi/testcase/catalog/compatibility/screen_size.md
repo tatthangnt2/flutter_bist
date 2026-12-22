@@ -1,5 +1,7 @@
 # Cỡ màn, chia màn, máy gập (Screen size)
 
+[English](../../../../testcase/catalog/compatibility/screen_size.md) · *Tiếng Việt*
+
 Khía cạnh: Tương thích (C) · Mã: CSZ · Liên quan: URE (bố cục theo lớp cỡ), ISC-07 (cuộn theo cỡ màn), CDV (máy), COR (xoay)
 Kiểm app trên các cỡ màn thật: điện thoại nhỏ nhất, lớn nhất, máy tính bảng, chia đôi màn, máy gập. Ca bố cục chung theo lớp cỡ ở `ui/responsive.md`.
 
@@ -21,7 +23,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | CSZ-0101 | Điện thoại nhỏ nhất hỗ trợ | iPhone SE / Android 360 dp | 1. Duyệt mọi màn chính | Không cắt nội dung, mọi nút bấm được (như URE-0102) | P1 | Android, iOS | Tay | |
 | CSZ-0102 | Điện thoại lớn nhất | iPhone Pro Max / Android màn lớn | 1. Duyệt | Bố cục không thưa lạ, nút với tới được | P2 | Android, iOS | Tay | |
 | CSZ-0103 | Máy tính bảng dọc, ngang | iPad mini, iPad Pro 13, máy tính bảng Android | 1. Duyệt ở dọc, ngang | Bố cục theo cỡ (như URE-0103, URE-0104), không thiếu nội dung | P1 | Android, iOS | Tay | |
-| CSZ-0104 | Web giả lập cỡ máy | Trình duyệt, chế độ giả lập thiết bị | 1. Chọn từng cỡ phổ biến | Như trên | P2 | Web | Tay | |
+| CSZ-0104 | Web giả lập cỡ máy | Trình duyệt, chế độ giả lập thiết bị | 1. Chọn từng cỡ phổ biến | Ở từng cỡ máy: không cắt nội dung, mọi nút bấm được, bố cục đúng theo cỡ | P2 | Web | Tay | |
 
 ## 02. Chia màn, máy gập
 

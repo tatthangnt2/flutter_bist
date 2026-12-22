@@ -1,5 +1,7 @@
 # Lọc (Filter)
 
+[English](../../../../testcase/catalog/function/filter.md) · *Tiếng Việt*
+
 Khía cạnh: Chức năng (F) · Mã: FFL · Liên quan: FSE (tìm kiếm), FSO (sắp xếp), UEM-0202 (lọc không có kết quả), IRP-0302 (đổi bộ lọc nhanh), URE (thanh lọc trên màn nhỏ)
 Kiểm bộ lọc: đúng tập kết quả, kết hợp nhiều bộ lọc, bỏ lọc, nhớ bộ lọc, kết hợp với tìm kiếm và sắp xếp.
 
@@ -30,6 +32,6 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 |---|---|---|---|---|---|---|---|---|
 | FFL-0201 | Bỏ lọc về đầy đủ | Đang lọc | 1. Bỏ từng bộ lọc / xoá hết | Về danh sách đầy đủ | P1 | Mọi | Tay | |
 | FFL-0202 | Nhớ bộ lọc khi quay lại | Đang lọc | 1. Mở chi tiết 2. Quay lại | Bộ lọc còn (đúng thiết kế) | P2 | Mọi | Tay | |
-| FFL-0203 | Thấy rõ đang lọc gì | Đang lọc | 1. Xem | Bộ lọc đang chọn hiện rõ; có số lượng (đúng thiết kế) | P2 | Mọi | Tay | |
+| FFL-0203 | Thấy rõ đang lọc gì | Đang lọc | 1. Xem | Bộ lọc đang chọn hiện rõ; có số bộ lọc đang bật (đúng thiết kế) | P2 | Mọi | Tay | |
 | FFL-0204 | Thanh lọc dùng được trên màn nhỏ | Màn nhỏ / web thu hẹp | 1. Chọn bộ lọc cuối thanh | Cuộn / xuống dòng được, chọn được mọi bộ lọc | P1 | Mọi | Tay | |
 | FFL-0206 | Tạo hoặc sửa mục không khớp bộ lọc đang bật | Đang bật một bộ lọc | 1. Tạo hoặc sửa một mục để nó không khớp bộ lọc | Có báo đã lưu; mục không nằm lẫn trong danh sách đang lọc, bỏ lọc thì thấy | P2 | Mọi | Tay | Ngoại lệ; liên quan FCR-0103 |

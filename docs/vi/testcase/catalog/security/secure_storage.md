@@ -1,5 +1,7 @@
 # Lưu trữ an toàn trên máy (Secure storage)
 
+[English](../../../../testcase/catalog/security/secure_storage.md) · *Tiếng Việt*
+
 Khía cạnh: Bảo mật (S) · Mã: SSG · Liên quan: STK-01 (lưu token), DST-0303 (đăng xuất xoá dữ liệu), DCH-0103 (cache không lẫn tài khoản), SSD (dữ liệu nhạy cảm)
 Kiểm dữ liệu nhạy cảm lưu trên máy: được mã hoá / ở kho an toàn, không nằm trong bản sao lưu ngoài ý muốn, không đọc được từ ngoài app, bị xoá khi đăng xuất / xoá tài khoản. Token có tệp riêng `security/token.md`.
 

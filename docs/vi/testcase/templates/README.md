@@ -1,5 +1,7 @@
 # Mẫu tệp
 
+[English](../../../testcase/templates/README.md) · *Tiếng Việt*
+
 | Mẫu | Dùng để làm gì | Chép vào |
 |---|---|---|
 | [testcase.md](testcase.md) | Viết tệp ca cho một nhóm nhỏ mới: bảng cụm, bảng ca 9 cột, quy tắc cấp mã | `catalog/<khía cạnh>/<nhóm nhỏ>.md` |

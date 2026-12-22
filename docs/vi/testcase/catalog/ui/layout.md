@@ -1,5 +1,7 @@
 # Bố cục, căn chỉnh, vùng an toàn (Layout)
 
+[English](../../../../testcase/catalog/ui/layout.md) · *Tiếng Việt*
+
 Khía cạnh: Giao diện (U) · Mã: ULY · Liên quan: USZ (kích thước), URE (cỡ màn), UTX (chữ dài), CSZ (cỡ màn), COR (xoay)
 Kiểm vị trí và thứ tự thành phần: đúng thiết kế, thẳng hàng, không chồng, không bị vùng hệ thống che, không tràn khung.
 
@@ -21,7 +23,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 |---|---|---|---|---|---|---|---|---|
 | ULY-0101 | Bố cục đúng bản thiết kế | Có bản thiết kế | 1. So vị trí, thứ tự, căn lề các thành phần | Đúng với thiết kế | P1 | Mọi | Tay | |
 | ULY-0102 | Thành phần cùng hàng thẳng hàng | Hàng có nhiều thành phần (biểu tượng, chữ, nút) | 1. Quan sát căn dọc, căn ngang | Thẳng hàng theo thiết kế (căn giữa / căn đường chữ) | P2 | Mọi | Tay | |
-| ULY-0103 | Bố cục nhất quán giữa các màn cùng loại | Nhiều màn danh sách / chi tiết | 1. So | Cùng vị trí tiêu đề, nút chính, lề | P2 | Mọi | Tay | |
+| ULY-0103 | Bố cục nhất quán giữa các màn cùng loại | Nhiều màn danh sách / chi tiết | 1. So | Tiêu đề, nút chính cùng vị trí; lề bằng nhau | P2 | Mọi | Tay | |
 | ULY-0104 | Bố cục không nhảy khi tải xong | Màn tải dữ liệu / ảnh / phông | 1. Mở màn khi mạng chậm | Thành phần không dịch chỗ đột ngột | P2 | Mọi | Tay | Liên quan ULD-0201 |
 
 ## 02. Vùng an toàn, thanh hệ thống

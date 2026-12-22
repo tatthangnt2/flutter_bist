@@ -1,5 +1,7 @@
 # Cuộn (Scroll)
 
+[English](../../../../testcase/catalog/interaction/scroll.md) · *Tiếng Việt*
+
 Khía cạnh: Tương tác (I) · Mã: ISC · Liên quan: IPT (con trỏ, con lăn), IKB (bàn phím), FPG (tải thêm), PSM (mượt), RRS (khôi phục trạng thái), ULY (bố cục)
 Kiểm cuộn nội dung: tới hết nội dung, cuộn quán tính, cuộn lồng nhau, giữ vị trí, làm mới, tải thêm, thanh cuộn.
 
@@ -45,7 +47,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
 | ISC-0301 | Cuộn ngang trong vùng cuộn dọc | Hàng cuộn ngang nằm trong trang cuộn dọc | 1. Vuốt ngang trên hàng 2. Vuốt dọc trên hàng | Vuốt ngang chỉ cuộn hàng; vuốt dọc cuộn trang | P1 | Mọi | Tay | |
-| ISC-0302 | Danh sách con hết chỗ cuộn | Danh sách con nằm trong trang cuộn, đã tới cuối | 1. Cuộn tiếp trên danh sách con | Đúng với thiết kế: trang cha cuộn tiếp, hoặc không | P2 | Mọi | Tay | |
+| ISC-0302 | Danh sách con hết chỗ cuộn | Danh sách con nằm trong trang cuộn, đã tới cuối | 1. Cuộn tiếp trên danh sách con | Đúng với thiết kế: trang cha cuộn tiếp, hoặc không; dự án chưa ghi lựa chọn thì kết quả là "chưa kiểm" | P2 | Mọi | Tay | |
 | ISC-0303 | Trang có đầu co giãn và danh sách | Đầu trang co lại khi cuộn, bên dưới là danh sách / tab | 1. Cuộn lên xuống nhiều lần | Đầu co giãn mượt; danh sách không nhảy vị trí | P2 | Mọi | Tay | |
 | ISC-0304 | Bản đồ, ảnh phóng được trong trang cuộn | Thành phần có cử chỉ riêng nằm trong trang cuộn | 1. Kéo trên thành phần 2. Kéo ngoài thành phần | Kéo trên thành phần điều khiển thành phần (đúng thiết kế); kéo ngoài cuộn trang | P2 | Mọi | Tay | Liên quan IPN |
 | ISC-0305 | Cuộn đúng vùng khi có hai vùng cuộn cạnh nhau | Màn rộng có hai cột cuộn riêng | 1. Cuộn ở cột trái 2. Cuộn ở cột phải | Chỉ cột đang được thao tác cuộn | P1 | Web, iOS | Tay | Liên quan IPT |
@@ -58,7 +60,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | ISC-0402 | Đổi tab rồi quay lại giữ vị trí | Đã cuộn trong tab A | 1. Sang tab B 2. Về tab A | Tab A giữ vị trí (đúng với thiết kế) | P2 | Mọi | Tay | |
 | ISC-0403 | Chạm lại tab đang chọn về đầu | Đã cuộn trong tab đang chọn | 1. Chạm lại tab đó | Cuộn về đầu (đúng với thiết kế) | P3 | Mọi | Tay | |
 | ISC-0404 | Dữ liệu cập nhật không làm nhảy vị trí | Đang xem giữa danh sách | 1. Có mục mới thêm vào đầu (làm mới ngầm, thời gian thực) | Mục đang xem đứng yên; có dấu hiệu "có mục mới" | P2 | Mọi | Tay | Liên quan DIT |
-| ISC-0405 | Xuống nền, xoay màn giữ vị trí | Đã cuộn xa | 1. Đưa app xuống nền / xoay màn 2. Quay lại | Giữ vị trí (đúng với thiết kế) | P2 | Android, iOS | Tay | Liên quan RRS |
+| ISC-0405 | Xuống nền, xoay màn giữ vị trí | Đã cuộn xa | 1. Đưa app xuống nền rồi mở lại 2. Xoay màn, rồi xoay về | Cả hai lần đều giữ vị trí (đúng với thiết kế) | P2 | Android, iOS | Tay | Liên quan RRS |
 
 ## 05. Làm mới, tải thêm
 

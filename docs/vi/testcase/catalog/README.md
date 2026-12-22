@@ -1,12 +1,14 @@
 # Danh mục khía cạnh và nhóm nhỏ
 
+[English](../../../testcase/catalog/README.md) · *Tiếng Việt*
+
 Danh mục 8 khía cạnh kiểm thử, các nhóm, mã và số ca. Mã ca gồm 1 chữ khía cạnh, 2 chữ nhóm nhỏ, 2 số cụm, 2 số ca: `IKB-0201` là ca 01 của cụm 02, nhóm Bàn phím (KB), khía cạnh Tương tác (I). Mã đã cấp không đổi, không dùng lại.
 
 Số ca do `scripts/update-catalog.py` đếm, không sửa tay.
 
 | Khía cạnh | Mã | Thư mục | Số nhóm nhỏ | Số ca |
 |---|---|---|---|---|
-| Tương tác (Interaction) | I | `interaction/` | 17 | 423 |
+| Tương tác (Interaction) | I | `interaction/` | 17 | 424 |
 | Giao diện (UI) | U | `ui/` | 16 | 248 |
 | Dữ liệu (Data) | D | `data/` | 16 | 211 |
 | Ổn định và phục hồi (Reliability) | R | `reliability/` | 11 | 122 |
@@ -14,7 +16,7 @@ Số ca do `scripts/update-catalog.py` đếm, không sửa tay.
 | Tương thích (Compatibility) | C | `compatibility/` | 12 | 105 |
 | Bảo mật (Security) | S | `security/` | 14 | 150 |
 | Hiệu năng (Performance) | P | `performance/` | 13 | 85 |
-| **Tổng** | | | **115** | **1506** |
+| **Tổng** | | | **115** | **1507** |
 
 ## I – Tương tác (Interaction)
 
@@ -27,7 +29,7 @@ Số ca do `scripts/update-catalog.py` đếm, không sửa tay.
 | IDR | [`drag.md`](interaction/drag.md) | Kéo thả | 15 | Có |
 | ISC | [`scroll.md`](interaction/scroll.md) | Cuộn nội dung | 38 | Có |
 | IPN | [`pinch.md`](interaction/pinch.md) | Chụm, nhiều ngón: phóng to, thu nhỏ, xoay | 12 | Có |
-| IKB | [`keyboard.md`](interaction/keyboard.md) | Bàn phím ảo | 106 | Có |
+| IKB | [`keyboard.md`](interaction/keyboard.md) | Bàn phím ảo | 107 | Có |
 | IFC | [`focus.md`](interaction/focus.md) | Focus | 23 | Có |
 | INV | [`navigation.md`](interaction/navigation.md) | Điều hướng | 32 | Có |
 | IIP | [`input.md`](interaction/input.md) | Nhập liệu, chọn giá trị | 42 | Có |

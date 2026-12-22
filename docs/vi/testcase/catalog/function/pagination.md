@@ -1,5 +1,7 @@
 # Phân trang, tải thêm (Pagination)
 
+[English](../../../../testcase/catalog/function/pagination.md) · *Tiếng Việt*
+
 Khía cạnh: Chức năng (F) · Mã: FPG · Liên quan: ISC-05 (tải thêm khi cuộn), DDU-0201 (không lặp mục), FSO-0106 (giữ thứ tự), ULD-0204 (dấu hiệu tải ở cuối)
 Kiểm phân trang có số trang và tải thêm khi cuộn: số bản ghi quanh biên trang, hết dữ liệu, không trùng, không sót, lỗi khi tải thêm.
 

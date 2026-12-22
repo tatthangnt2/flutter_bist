@@ -1,5 +1,7 @@
 # Switch: công tắc bật / tắt một tuỳ chọn
 
+[English](../../../testcase/components/switch.md) · *Tiếng Việt*
+
 Dùng khi: màn có công tắc (cài đặt thông báo, quyền riêng tư, bật tính năng); bản đổi công tắc dùng chung hoặc đổi cách lưu cài đặt.
 
 Nền tảng: Android, iOS, Web · Cần máy thật: các ca ghi "Tay-máy thật" (phản hồi ngay khi chạm, trình đọc màn hình; rung ở biến thể)

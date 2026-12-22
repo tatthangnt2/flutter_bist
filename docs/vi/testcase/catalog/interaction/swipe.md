@@ -1,5 +1,7 @@
 # Vuốt trên một mục (Swipe)
 
+[English](../../../../testcase/catalog/interaction/swipe.md) · *Tiếng Việt*
+
 Khía cạnh: Tương tác (I) · Mã: ISW · Liên quan: ISC (cuộn), ISG (cử chỉ hệ thống), FDL (xoá), UAC (khả năng tiếp cận)
 Kiểm cử chỉ vuốt trên một mục hoặc vùng: vuốt mục để lộ nút / chạy hành động, vuốt chuyển trang (tab, ảnh), xung đột với cuộn và cử chỉ hệ thống.
 
@@ -22,7 +24,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 |---|---|---|---|---|---|---|---|---|
 | ISW-0101 | Vuốt ngang lộ nút hành động | Mục danh sách có hành động vuốt | 1. Vuốt ngang mục | Lộ các nút đúng thiết kế (xoá, đánh dấu đã đọc…), đúng chiều | P1 | Mọi | Tay | |
 | ISW-0102 | Vuốt chưa đủ xa thì bật về | Mục danh sách có hành động vuốt | 1. Vuốt một đoạn ngắn 2. Thả | Mục trượt về chỗ cũ, không chạy hành động | P2 | Mọi | Tay | |
-| ISW-0103 | Vuốt hết cỡ chạy hành động chính | Mục có hành động vuốt hết cỡ | 1. Vuốt hết cỡ | Chạy hành động chính một lần; hành động huỷ được / có xác nhận nếu là xoá | P1 | Mọi | Tay | Liên quan FDL |
+| ISW-0103 | Vuốt hết cỡ chạy hành động chính | Mục có hành động vuốt hết cỡ | 1. Vuốt hết cỡ | Chạy hành động chính một lần; hành động là xoá thì hỏi xác nhận trước, hoặc có Hoàn tác sau khi xoá | P1 | Mọi | Tay | Liên quan FDL |
 | ISW-0104 | Mở mục khác thì mục cũ đóng | Một mục đang lộ nút | 1. Vuốt mục khác | Mục cũ đóng lại | P2 | Mọi | Tay | |
 | ISW-0105 | Chạm ra ngoài đóng nút đã lộ | Một mục đang lộ nút | 1. Chạm chỗ khác / cuộn | Mục đóng; không chạy hành động ở chỗ chạm ngoài ý muốn | P2 | Mọi | Tay | |
 
@@ -31,7 +33,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
 | ISW-0201 | Vuốt chuyển tab / trang | Vùng có nhiều trang vuốt được | 1. Vuốt trái / phải | Chuyển đúng trang kế; chỉ báo trang (chấm, tab) cập nhật | P1 | Mọi | Tay | |
-| ISW-0202 | Trang đầu, trang cuối | Đang ở trang đầu / cuối | 1. Vuốt ra ngoài | Không vượt; có hiệu ứng cạnh, hoặc lặp vòng nếu thiết kế vậy | P2 | Mọi | Tay | |
+| ISW-0202 | Trang đầu, trang cuối | Đang ở trang đầu / cuối của dải không lặp vòng | 1. Vuốt ra ngoài | Không vượt; có hiệu ứng cạnh | P2 | Mọi | Tay | |
 | ISW-0203 | Vuốt để quay lại / đóng màn xem | Màn xem ảnh, video có vuốt để đóng / quay lại | 1. Vuốt xuống / sang phải | Đóng / quay lại đúng thiết kế | P1 | Mọi | Tay | |
 | ISW-0204 | Vuốt nhanh nhiều trang | Nhiều trang | 1. Vuốt liên tục thật nhanh | Mỗi lần vuốt sang một trang, không bỏ qua trang lạ, không kẹt giữa hai trang | P3 | Mọi | Tay | |
 
@@ -48,6 +50,6 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
-| ISW-0401 | Hành động vuốt có nút thay thế | Hành động chỉ làm bằng vuốt | 1. Tìm cách khác (nhấn giữ, nút ⋯, vào chi tiết) | Có cách làm bằng chạm | P2 | Mọi | Tay | WCAG 2.5.1 |
+| ISW-0401 | Hành động vuốt có nút thay thế | Hành động làm bằng vuốt | 1. Tìm cách khác (nhấn giữ, nút ⋯, vào chi tiết) | Có cách làm bằng chạm | P2 | Mọi | Tay | WCAG 2.5.1 |
 | ISW-0402 | Trình đọc màn hình có hành động vuốt | Bật VoiceOver / TalkBack | 1. Mở danh sách hành động của mục | Có các hành động tương ứng | P2 | Android, iOS | Tay-máy thật | Liên quan UAC |
 | ISW-0403 | Web: chuột kéo hoặc nút mũi tên chuyển trang | Web, vùng vuốt chuyển trang | 1. Kéo bằng chuột / bấm mũi tên | Chuyển trang được | P2 | Web | Tay | Liên quan IPT |

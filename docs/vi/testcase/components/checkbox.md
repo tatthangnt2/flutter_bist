@@ -1,5 +1,7 @@
 # Checkbox: ô đánh dấu để chọn hoặc bỏ chọn
 
+[English](../../../testcase/components/checkbox.md) · *Tiếng Việt*
+
 Dùng khi: màn có ô đánh dấu (đồng ý điều khoản, chọn nhiều mục, bật một tuỳ chọn trong biểu mẫu); bản đổi ô đánh dấu dùng chung.
 
 Nền tảng: Android, iOS, Web · Cần máy thật: các ca ghi "Tay-máy thật" (trình đọc màn hình)

@@ -1,5 +1,7 @@
 # Select: ô chọn giá trị từ danh sách thả xuống
 
+[English](../../../testcase/components/select.md) · *Tiếng Việt*
+
 Dùng khi: màn có ô chọn (tỉnh thành, danh mục, trạng thái, người phụ trách); bản đổi ô chọn dùng chung hoặc đổi nguồn danh sách.
 
 Nền tảng: Android, iOS, Web · Cần máy thật: các ca ghi "Tay-máy thật" (trình đọc màn hình)

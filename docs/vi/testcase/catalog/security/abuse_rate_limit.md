@@ -1,5 +1,7 @@
 # Chống lạm dụng, giới hạn tần suất (Abuse, rate limit)
 
+[English](../../../../testcase/catalog/security/abuse_rate_limit.md) · *Tiếng Việt*
+
 Khía cạnh: Bảo mật (S) · Mã: SAB · Liên quan: SAU-0103 (sai mật khẩu nhiều lần), SAU-0304, SAU-0305 (OTP), DBV-0304 (giới hạn theo thời gian), SAZ-0103 (chức năng ẩn danh), PLT (chịu tải)
 Kiểm chức năng có thể bị lạm dụng: gửi SMS / email / OTP, đăng ký, đăng bài, gửi tin hàng loạt, báo cáo, chặn; chức năng tốn chi phí chỉ gọi được khi đã xác thực và có giới hạn.
 

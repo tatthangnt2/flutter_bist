@@ -1,5 +1,7 @@
 # Scroll view: vùng nội dung cuộn được
 
+[English](../../../testcase/components/scroll_view.md) · *Tiếng Việt*
+
 Dùng khi: màn có nội dung dài hơn màn hình (chi tiết, biểu mẫu, điều khoản); bản đổi cấu trúc cuộn, thêm đầu trang co giãn, thêm vùng cuộn lồng nhau. Danh sách nhiều mục thì chạy [List](list.md).
 
 Nền tảng: Android, iOS, Web · Cần máy thật: các ca ghi "Tay-máy thật" (cuộn quán tính, chạm thanh trạng thái, home bar, cuộn trên máy yếu, trình đọc màn hình)
@@ -16,8 +18,7 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 - Phần cố định khi cuộn: <đầu trang | thanh dưới | nút nổi | không>
 - Hiệu ứng ở cạnh: <nảy | kéo giãn | không>
 - Kéo để làm mới: <có | không>
-- Quay lại màn: <giữ vị trí cuộn | về đầu>
-- Kéo khi bàn phím mở: <hạ bàn phím | giữ>
+- Vùng cuộn con hết chỗ cuộn: <trang cha cuộn tiếp | dừng> (ISC-0302)
 
 ## 1. Cuộn tới hết nội dung
 
@@ -47,21 +48,21 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 
 ## 4. Giữ vị trí
 
-- [ISC-0401. Quay lại từ chi tiết giữ vị trí](../catalog/interaction/scroll.md#04-giữ-vị-trí-cuộn): theo "Quay lại màn" ở trên
+- [ISC-0401. Quay lại từ chi tiết giữ vị trí](../catalog/interaction/scroll.md#04-giữ-vị-trí-cuộn)
 - [ISC-0405. Xuống nền, xoay màn giữ vị trí](../catalog/interaction/scroll.md#04-giữ-vị-trí-cuộn)
 - [ULY-0104. Bố cục không nhảy khi tải xong](../catalog/ui/layout.md#01-đúng-thiết-kế-thẳng-hàng): ảnh, dữ liệu tải xong không đẩy chỗ đang đọc
 
 ## 5. Khi đang gõ
 
 - [IKB-0401. Ô đang gõ không bị bàn phím che](../catalog/interaction/keyboard.md#04-cuộn-khi-đang-gõ): P0, vùng cuộn có ô nhập
-- [IKB-0402. Kéo danh sách khi đang gõ](../catalog/interaction/keyboard.md#04-cuộn-khi-đang-gõ): theo "Kéo khi bàn phím mở" ở trên
+- [IKB-0402. Kéo danh sách khi đang gõ](../catalog/interaction/keyboard.md#04-cuộn-khi-đang-gõ)
 - [IKB-0403. Cuộn tới nút cuối khi bàn phím mở](../catalog/interaction/keyboard.md#04-cuộn-khi-đang-gõ): vùng cuộn có ô nhập
 
 ## 6. Chuột, bàn phím, trình đọc màn hình
 
 - [IPT-0101. Con lăn cuộn đúng vùng dưới con trỏ](../catalog/interaction/pointer.md#01-con-lăn-bàn-di-cuộn): web
 - [IPT-0102. Cuộn đúng khi màn phóng to](../catalog/interaction/pointer.md#01-con-lăn-bàn-di-cuộn): web
-- [IPT-0105. Danh sách con hết chỗ cuộn](../catalog/interaction/pointer.md#01-con-lăn-bàn-di-cuộn): web
+- [IPT-0105. Lăn chuột khi danh sách con đã hết chỗ cuộn](../catalog/interaction/pointer.md#01-con-lăn-bàn-di-cuộn): web
 - [ISC-0601. Thanh cuộn đúng vị trí, chiều dài](../catalog/interaction/scroll.md#06-thanh-cuộn-đầu-trang-ghim-nút-về-đầu)
 - [ISC-0602. Kéo thanh cuộn](../catalog/interaction/scroll.md#06-thanh-cuộn-đầu-trang-ghim-nút-về-đầu): web
 - [UAC-0201. Thứ tự đọc hợp lý](../catalog/ui/accessibility.md#02-trình-đọc-màn-hình-thứ-tự-thông-báo-thao-tác): đọc được cả phần chưa cuộn tới

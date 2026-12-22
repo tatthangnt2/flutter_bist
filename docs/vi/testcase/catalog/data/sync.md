@@ -1,5 +1,7 @@
 # Đồng bộ, offline (Sync)
 
+[English](../../../../testcase/catalog/data/sync.md) · *Tiếng Việt*
+
 Khía cạnh: Dữ liệu (D) · Mã: DSY · Liên quan: DCF (xung đột), DDU (trùng), RNW (mất mạng), DCH (cache), DIT (nhất quán)
 Kiểm dữ liệu giữa máy và máy chủ, giữa các thiết bị: thao tác lúc mất mạng được giữ và gửi lại, không trùng, các máy / web thấy cùng dữ liệu.
 

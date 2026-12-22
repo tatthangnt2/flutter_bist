@@ -33,4 +33,5 @@ Quy tắc:
 - Cụm chia theo tình huống, không theo đối tượng.
 - Mỗi ca một mục tiêu; viết tổng quát: không nhắc tên màn, dự án, framework.
 - Ca liên quan nhiều nhóm: đặt ở một nhóm chính, ghi nhóm kia ở Ghi chú.
+- Tệp tiếng Anh có cùng dòng đó, cùng mã.
 -->

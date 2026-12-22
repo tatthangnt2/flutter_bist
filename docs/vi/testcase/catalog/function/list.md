@@ -1,5 +1,7 @@
 # Xem danh sách (List)
 
+[English](../../../../testcase/catalog/function/list.md) · *Tiếng Việt*
+
 Khía cạnh: Chức năng (F) · Mã: FLS · Liên quan: FPG (phân trang), FSO (sắp xếp), UEM (trống), ISC-05 (làm mới), SAZ (quyền xem)
 Kiểm danh sách: số mục 0 / 1 / nhiều, thứ tự mặc định, thông tin tóm tắt đúng, làm mới, chỉ thấy mục được phép thấy.
 

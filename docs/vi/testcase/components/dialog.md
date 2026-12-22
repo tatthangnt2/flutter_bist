@@ -1,5 +1,7 @@
 # Dialog: hộp thoại và bottom sheet hiện đè lên màn
 
+[English](../../../testcase/components/dialog.md) · *Tiếng Việt*
+
 Dùng khi: màn có hộp xác nhận, hộp thông báo, hộp có ô nhập hoặc bottom sheet; bản đổi dialog dùng chung, đổi cách mở và đóng.
 
 Nền tảng: Android, iOS, Web · Cần máy thật: các ca ghi "Tay-máy thật" (trình đọc màn hình; home bar ở biến thể bottom sheet)
@@ -16,9 +18,9 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 - Chạm ra ngoài: <đóng | không đóng>
 - Nút Back, phím Esc: <đóng | không đóng>
 - Thứ tự nút, nút chính: <Huỷ trước | Huỷ sau>; nút nguy hiểm: <màu …>
-- Đang xử lý sau khi bấm nút: <đóng ngay | giữ, vòng quay trong nút | giữ, khoá nút>
-- Xử lý lỗi: <báo trong dialog | đóng rồi báo ở màn>
-- Đóng khi đã nhập dở: <hỏi lại | bỏ luôn>
+- Đang xử lý sau khi bấm nút: <vòng quay trong nút | khoá nút>; dialog giữ nguyên tới khi có kết quả (UDG-0704)
+- Xử lý lỗi: báo trong dialog, dialog còn mở (UDG-0705); chỗ báo: <dưới ô nhập | đầu dialog>
+- Đóng khi đã nhập dở: luôn hỏi trước (UDG-0703); lựa chọn: <Bỏ, Ở lại | Bỏ, Lưu nháp, Ở lại>
 
 ## 1. Mở
 

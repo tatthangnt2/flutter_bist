@@ -1,5 +1,7 @@
 # Thông báo đẩy (Push notification)
 
+[English](../../../../testcase/catalog/function/push_notification.md) · *Tiếng Việt*
+
 Khía cạnh: Chức năng (F) · Mã: FPU · Liên quan: RLC-04 (sự kiện khi app ở nền), INV-04 (mở từ thông báo), SOP (quyền thông báo), UIC-0405 (huy hiệu), CDV (máy hãng tắt app nền)
 Kiểm nhận và mở thông báo đẩy: theo trạng thái app (trước, nền, đã tắt), nội dung, mở đúng màn, huy hiệu, bật / tắt, đăng xuất, nhiều máy.
 
@@ -24,7 +26,7 @@ Thông báo đẩy cần máy thật (iOS Simulator nhận được thông báo 
 |---|---|---|---|---|---|---|---|---|
 | FPU-0101 | App đang mở (trước) | App ở màn bất kỳ | 1. Gây sự kiện tạo thông báo | Đúng thiết kế: thông báo trong app / banner hệ thống; không trùng | P1 | Android, iOS, Web | Tay-máy thật | Firebase Cloud Messaging |
 | FPU-0102 | App ở nền | App ở nền | 1. Gây sự kiện | Thông báo hệ thống hiện | P0 | Android, iOS, Web | Tay-máy thật | |
-| FPU-0103 | App đã tắt hẳn | App tắt / máy khởi động lại | 1. Gây sự kiện | Thông báo hiện | P0 | Android, iOS | Tay-máy thật | Liên quan RCR-0104 |
+| FPU-0103 | App đã tắt hẳn | App đã bị vuốt tắt khỏi đa nhiệm / máy vừa khởi động lại | 1. Gây sự kiện | Thông báo hiện; riêng app bị Buộc dừng trong Cài đặt Android thì không nhận tới khi mở lại | P0 | Android, iOS | Tay-máy thật | Liên quan RCR-0104 |
 | FPU-0104 | Máy hãng tuỳ biến tiết kiệm pin | Xiaomi, Oppo… chế độ mặc định | 1. Để app ở nền lâu 2. Gây sự kiện | Thông báo tới (hoặc app hướng dẫn bật quyền chạy nền) | P2 | Android | Tay-máy thật | Liên quan CDV |
 | FPU-0105 | Web: tab đóng, trình duyệt mở | Web đã cấp quyền thông báo | 1. Đóng tab 2. Gây sự kiện | Thông báo hiện (đúng thiết kế) | P2 | Web | Tay | |
 

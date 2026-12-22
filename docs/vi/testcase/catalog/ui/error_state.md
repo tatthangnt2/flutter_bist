@@ -1,5 +1,7 @@
 # Hiển thị lỗi (Error state)
 
+[English](../../../../testcase/catalog/ui/error_state.md) · *Tiếng Việt*
+
 Khía cạnh: Giao diện (U) · Mã: UER · Liên quan: DVL-03 (báo lỗi nhập), UEM (trống), ULD-04 (tải lỗi), RNW (mất mạng), RER (ngoại lệ), SSD (lộ thông tin)
 Kiểm cách app hiện lỗi: lỗi ô nhập, lỗi toàn màn, lỗi một phần, lỗi từ máy chủ; câu chữ dễ hiểu, có cách khắc phục, không lộ chi tiết kỹ thuật.
 
@@ -38,6 +40,6 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
 | UER-0301 | Lỗi nói rõ chuyện gì và cách sửa | Các loại lỗi | 1. Gây lỗi, đọc thông báo | Ngôn ngữ người dùng, nói nguyên nhân (khi biết) và việc cần làm | P1 | Mọi | Tay | |
-| UER-0302 | Không lộ chi tiết kỹ thuật | Lỗi máy chủ, ngoại lệ | 1. Gây lỗi | Không hiện stack, mã lỗi thô, câu tiếng Anh của máy chủ, đường dẫn API | P1 | Mọi | Tay | Liên quan SSD, UTX-0105 |
+| UER-0302 | Không lộ chi tiết kỹ thuật | Lỗi máy chủ, ngoại lệ | 1. Gây lỗi | Không hiện stack, mã lỗi thô, câu báo lỗi gốc của máy chủ, đường dẫn API | P1 | Mọi | Tay | Liên quan SSD, UTX-0105 |
 | UER-0303 | Lỗi đúng ngôn ngữ người dùng | App nhiều ngôn ngữ | 1. Đổi ngôn ngữ 2. Gây lỗi | Thông báo đúng ngôn ngữ | P2 | Mọi | Tay | Liên quan CLC |
 | UER-0304 | Lỗi không đổ lỗi cho người dùng | Các thông báo lỗi | 1. Đọc | Câu chữ lịch sự, không đổ lỗi | P3 | Mọi | Tay | |

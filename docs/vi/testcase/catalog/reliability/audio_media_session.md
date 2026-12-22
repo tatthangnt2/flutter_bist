@@ -1,5 +1,7 @@
 # Phiên âm thanh, video (Audio, media session)
 
+[English](../../../../testcase/catalog/reliability/audio_media_session.md) · *Tiếng Việt*
+
 Khía cạnh: Ổn định và phục hồi (R) · Mã: RAU · Liên quan: RLC (xuống nền, khoá máy), RIR (cuộc gọi, tai nghe), IHW-0201 (nút âm lượng), IRP-0402 (phát / dừng nhanh)
 Kiểm phát âm thanh, video trong mọi hoàn cảnh: phát nền, màn khoá, app khác phát, tai nghe, im lặng, rời màn, đồng bộ trạng thái phát giữa các màn.
 
@@ -20,9 +22,9 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
-| RAU-0101 | Xuống nền khi đang phát | Đang phát âm thanh | 1. Xuống nền | Video, bản nghe thử dừng; âm thanh được phép nghe nền thì theo RAU-0402 | P1 | Android, iOS | Tay-máy thật | |
+| RAU-0101 | Xuống nền khi đang phát | Đang phát video, bản nghe thử hoặc âm thanh | 1. Xuống nền | Video, bản nghe thử dừng; âm thanh được phép nghe nền thì theo RAU-0402 | P1 | Android, iOS | Tay-máy thật | |
 | RAU-0102 | Điều khiển trên màn khoá, trung tâm điều khiển | Phát nền | 1. Khoá máy 2. Dùng nút phát / dừng / tua trên màn khoá | Hoạt động đúng; tên, ảnh bài hiện đúng | P2 | Android, iOS | Tay-máy thật | |
-| RAU-0103 | Phát qua đêm / lâu | Phát danh sách dài ở nền | 1. Để phát 1 giờ | Không dừng bất thường, không hao pin bất thường | P3 | Android, iOS | Tay-máy thật | Liên quan PBT |
+| RAU-0103 | Phát lâu ở nền | Phát danh sách dài ở nền | 1. Để phát ít nhất 1 giờ | Không dừng bất thường, không hao pin bất thường | P3 | Android, iOS | Tay-máy thật | Liên quan PBT |
 
 ## 02. Tranh chấp âm thanh
 

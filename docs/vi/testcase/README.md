@@ -1,5 +1,7 @@
 # Kho ca kiểm thử
 
+[English](../../testcase/README.md) · *Tiếng Việt*
+
 Tổng quát các tình huống cần kiểm của web, app (iOS, Android) theo 3 mức:
 
 - **[Khía cạnh (Catalog)](catalog/README.md)**: toàn bộ ca, chia theo 8 khía cạnh → nhóm nhỏ → ca.
@@ -45,3 +47,4 @@ testcase/
 - **"Đúng với thiết kế"** ở cột Kết quả mong đợi nghĩa là hành vi do từng sản phẩm chọn; đối chiếu với thiết kế của sản phẩm đó.
 - **Nội dung ca** viết tổng quát, không nhắc tên màn hay tên dự án. Dùng dữ liệu thử, không dùng dữ liệu người dùng thật.
 - **Hồ sơ lỗi** chỉ nói theo framework, nền tảng (iOS, Swift, Android, Flutter…), không nhắc tên dự án; dẫn ca bằng mã trong kho.
+- **Hai ngôn ngữ:** kho có bản tiếng Anh (`docs/testcase/`) và tiếng Việt (`docs/vi/testcase/`), cùng tệp, cùng mã ca. Sửa ca nào thì sửa cả hai bản cùng lúc.

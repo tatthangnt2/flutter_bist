@@ -1,5 +1,7 @@
 # Tốc độ xử lý (Processing)
 
+[English](../../../../testcase/catalog/performance/processing.md) · *Tiếng Việt*
+
 Khía cạnh: Hiệu năng (P) · Mã: PPR · Liên quan: PRS-0201 (xử lý chạy nền), ULD-03 (tiến trình), DIE-0205 (xuất nhiều dữ liệu), DCV-0301 (nén ảnh)
 Đo thời gian các xử lý nặng trên máy và máy chủ: nén, đổi cỡ ảnh / video, mã hoá, nhập / xuất tệp, tính toán lớn.
 
