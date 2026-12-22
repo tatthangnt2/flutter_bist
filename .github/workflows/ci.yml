@@ -22,8 +22,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      # lesson examples for testers (docs/vi/examples) must run on the demo app: example/test/lessons_test.dart
-      - run: node bin/bist.mjs docs/vi/examples example/build/lessons
+      # lesson examples for testers (docs/examples, docs/vi/examples) must run on the demo app: example/test/lessons_test.dart
+      - run: node bin/bist.mjs docs/examples example/build/lessons/en
+      - run: node bin/bist.mjs docs/vi/examples example/build/lessons/vi
       - run: flutter pub get && flutter test
         working-directory: example
 

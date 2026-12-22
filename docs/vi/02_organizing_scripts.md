@@ -1,5 +1,7 @@
 # Bài 2. Tổ chức kịch bản
 
+[English](../02_organizing_scripts.md) · *Tiếng Việt*
+
 Kịch bản thường có tiền điều kiện (pre-condition) và nhiều thao tác lặp lại. Để kịch bản gọn và dễ sửa, chúng ta có thể gom các bài cùng chức năng, chạy các bài phụ thuộc nhau theo đúng thứ tự, gọi lại bài có sẵn thay vì chép lại, dùng chung dữ liệu, chuẩn bị trước và dọn dẹp sau.
 
 Bài này lấy kịch bản đăng nhập ở [Bài 1. Bắt đầu](01_getting_started.md) và bổ sung dần, mỗi mục thêm một phần, tới khi kiểm đủ màn hình đăng nhập của ứng dụng demo: đăng nhập sai, đăng nhập đúng, đăng xuất, đổi tài khoản. Kịch bản hoàn chỉnh ở [examples/lesson_organize.bist](examples/lesson_organize.bist), chép vào là chạy được.

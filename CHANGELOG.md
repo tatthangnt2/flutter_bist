@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Lessons for testers** (in Vietnamese): [Bài 1](docs/vi/01_getting_started.md), [Bài 2](docs/vi/02_organizing_scripts.md), [Bài 3](docs/vi/03_managing_scripts.md) teach writing, running and organizing a script in BIST Editor on the demo app; their examples (`docs/vi/examples/`) run in CI.
+- **Lessons for testers**, in English and Vietnamese: [Lesson 1](docs/01_getting_started.md), [Lesson 2](docs/02_organizing_scripts.md), [Lesson 3](docs/03_managing_scripts.md) ([Tiếng Việt](docs/vi/01_getting_started.md)) teach writing, running and organizing a script in BIST Editor on the demo app; their examples (`docs/examples/`, `docs/vi/examples/`) run in CI.
 - Docs: the technical pages moved to `docs/references/` and `docs/vi/references/` (`scripts.md`, `install.md`, `mcp.md`). The command list (`commands.md`) is now section 5 of `scripts.md`, and BIST Editor's **See** link opens it there.
 - Docs: file names follow the naming standard. The Vietnamese README moved to `docs/vi/README.md`, the Vietnamese skill guide to `docs/vi/skills/bist-mcp/SKILL.md`; images in `docs/images/` use snake_case (`bist_editor.png`); the test case scripts are `check-cases.py`, `update-catalog.py`, `bist-coverage.py` and print English messages.
 - **Test case library**: first known issue page, [the on-screen keyboard](docs/vi/testcase/known-issues/keyboard.md) (in

@@ -1,5 +1,7 @@
 # Bài 3. Quản lý kịch bản và thói quen tốt
 
+[English](../03_managing_scripts.md) · *Tiếng Việt*
+
 Bài cuối dạy cách lưu kịch bản, đưa vào ứng dụng, chia sẻ, chia thành nhiều tệp khi kịch bản dài, và các thói quen giúp kịch bản chạy lại được lâu dài qua nhiều bản ứng dụng. Kịch bản ví dụ là [examples/lesson_habits.bist](examples/lesson_habits.bist). Học xong [Bài 2. Tổ chức kịch bản](02_organizing_scripts.md) rồi mới đọc bài này.
 
 ## 1. Lưu, đưa vào ứng dụng, chia sẻ

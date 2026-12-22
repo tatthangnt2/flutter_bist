@@ -1,5 +1,7 @@
 # Bài 1. Bắt đầu
 
+[English](../01_getting_started.md) · *Tiếng Việt*
+
 Bài này dẫn bạn từ chỗ chưa biết gì tới khi tự viết, chạy và đọc kết quả bài kiểm thử đầu tiên, khoảng 20–30 phút. Ứng dụng dùng để tập là bản demo trong thư mục `example/` của flutter_bist: một màn hình đăng nhập (ô **Username**, ô **Password**, nút **SIGN IN**) và một danh sách đơn hàng. Chữ in đậm trong bài là chữ đúng như trên màn hình.
 
 ## 1. Kịch bản kiểm thử là gì

@@ -1,0 +1,23 @@
+// Lesson 1 – the first test: sign in with an empty password (the demo app in example/)
+main() => script(
+  'Login', // script name, shown in the BIST box
+  id: 'lesson_login', // script id, the same as the file name
+  locale: 'en', // language of the screen texts the steps look for
+  appIds: { // which app and version the script is written for
+    'android:com.example.flutter_bist_example': '1.0.0', // Android build
+    'ios:com.example.flutterBistExample': '1.0.0', // iOS build
+  },
+  units: [ // the list of tests
+    test(
+      'Empty password', // test name
+      id: 'lesson_login.empty_password', // test id, not used by any other test
+      steps: [ // the steps, run from top to bottom
+        nav('/login'), // open the login screen
+        input('alice', text: 'Username'), // type alice into the Username field
+        input('', text: 'Password'), // leave the Password field empty
+        tap('SIGN IN', type: WidgetType.button), // tap the SIGN IN button
+        expect('Please enter your username and password.'), // this message must show
+      ],
+    ),
+  ],
+);

@@ -1,0 +1,154 @@
+// Lesson 2 – the complete script of the login screen: groups, calling tests again, shared data, pre and after
+main() => script(
+  'Login screen',
+  id: 'lesson_organize',
+  locale: 'en',
+  appIds: {
+    'android:com.example.flutter_bist_example': '1.0.0',
+    'ios:com.example.flutterBistExample': '1.0.0',
+  },
+  data: { // data shared by every test
+    'admin': 'bob', // admin account
+    'staff': 'alice', // staff account
+  },
+  settings: [ // asked before every run
+    BistSetting.choice(
+      'staff', // the data key it replaces
+      'Staff account', // label in the run popup
+      ['alice', 'carol'], // the values to choose from
+      'alice', // default value
+    ),
+  ],
+  pre: [ // runs once, before all tests
+    test(
+      'Open the login screen',
+      id: 'lesson_organize.start',
+      steps: [
+        nav('/login'),
+        expect('SIGN IN'),
+      ],
+    ),
+  ],
+  units: [
+    suite( // independent tests
+      'Wrong sign-in',
+      id: 'lesson_organize.wrong',
+      pre: [ // runs before each test of the group
+        nav('/login'),
+      ],
+      units: [
+        test(
+          'Empty password',
+          id: 'lesson_organize.wrong.empty_password',
+          steps: [
+            input(dataValue('staff'), text: 'Username'),
+            input('', text: 'Password'),
+            tap('SIGN IN', type: WidgetType.button),
+            expect('Please enter your username and password.'),
+          ],
+        ),
+        test(
+          'Wrong password',
+          id: 'lesson_organize.wrong.password',
+          steps: [
+            input(dataValue('staff'), text: 'Username'),
+            input('x', text: 'Password'),
+            tap('SIGN IN', type: WidgetType.button),
+            expect('Wrong password.'),
+          ],
+        ),
+      ],
+    ),
+    suite(
+      'Correct sign-in',
+      id: 'lesson_organize.sign_in',
+      units: [
+        test(
+          'Sign in as admin',
+          id: 'lesson_organize.sign_in.admin', // other tests call it by this id
+          steps: [
+            nav('/login'), // kept in steps because other tests call this one
+            input(dataValue('admin'), text: 'Username'),
+            input('secret', text: 'Password'), // demo app; a real app takes the password from tc()
+            tap('SIGN IN', type: WidgetType.button),
+            expect('(Admin)', match: TextMatch.contains),
+          ],
+        ),
+        test(
+          'Sign in as staff',
+          id: 'lesson_organize.sign_in.staff',
+          steps: [
+            nav('/login'),
+            input(dataValue('staff'), text: 'Username'),
+            input('secret', text: 'Password'),
+            tap('SIGN IN', type: WidgetType.button),
+            expect('(Staff)', match: TextMatch.contains),
+          ],
+        ),
+      ],
+    ),
+    sequence( // tests that must run in order
+      'Sign out, switch account',
+      id: 'lesson_organize.sign_out',
+      pre: [ // runs once, before the first test of the group
+        // 1. Signed in? If not, sign in
+        expect(
+          'Signed in as',
+          match: TextMatch.contains,
+          timeout: 2000,
+          onError: [
+            runTest('lesson_organize.sign_in.admin'),
+          ],
+        ),
+        // 2. The admin account? If not, sign out and sign in again
+        expect(
+          '(Admin)',
+          match: TextMatch.contains,
+          timeout: 2000,
+          onError: [
+            tap(icon: 'logout'),
+            runTest('lesson_organize.sign_in.admin'),
+          ],
+        ),
+        // 3. On the start screen? If not, open it
+        expect(
+          route: '/orders',
+          timeout: 2000,
+          onError: [
+            nav('/orders'),
+          ],
+        ),
+      ],
+      after: [ // runs once, after the last test of the group
+        tap(icon: 'logout'),
+      ],
+      units: [
+        test(
+          'Sign out',
+          id: 'lesson_organize.sign_out.logout',
+          steps: [
+            tap(icon: 'logout'),
+            expect('SIGN IN'),
+          ],
+        ),
+        test(
+          'Sign in with another account',
+          id: 'lesson_organize.sign_out.switch',
+          steps: [
+            runTest('lesson_organize.sign_in.staff'),
+            notExpect('(Admin)', match: TextMatch.contains),
+          ],
+        ),
+      ],
+    ),
+  ],
+  after: [ // runs once, after all tests
+    test(
+      'Back to the login screen',
+      id: 'lesson_organize.end',
+      steps: [
+        nav('/login'),
+      ],
+    ),
+  ],
+);
