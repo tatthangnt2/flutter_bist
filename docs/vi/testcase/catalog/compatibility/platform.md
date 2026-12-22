@@ -1,5 +1,7 @@
 # Nền tảng (Platform)
 
+[English](../../../../testcase/catalog/compatibility/platform.md) · *Tiếng Việt*
+
 Khía cạnh: Tương thích (C) · Mã: CPL · Liên quan: COV (phiên bản hệ điều hành), CBR (trình duyệt), mọi nhóm có cột Nền tảng
 Kiểm cùng tính năng chạy đúng trên Android, iOS, web (và app máy tính nếu có); khác biệt có chủ ý; tính năng riêng nền tảng.
 
@@ -23,7 +25,7 @@ Ma trận nền tảng cần chạy ghi ở bộ kiểm thử; kho không nhân 
 | CPL-0101 | Luồng chính chạy trên mọi nền tảng | Bản Android, iOS, web | 1. Chạy ca P0 của luồng chính trên từng nền tảng | Đạt trên mọi nền tảng | P0 | Mọi | Tay | |
 | CPL-0102 | Dữ liệu tạo trên nền tảng này xem đúng trên nền tảng kia | Tạo bài, tin, tệp trên iOS | 1. Xem trên Android, web | Hiện đủ, đúng (chữ, ảnh, tệp, âm thanh) | P1 | Mọi | Tay | Liên quan DMD-0302 |
 | CPL-0103 | Khác biệt có chủ ý ghi trong thiết kế | Tính năng khác nhau giữa nền tảng | 1. So với tài liệu | Mọi khác biệt có trong tài liệu, không khác biệt ngoài ý muốn | P2 | Mọi | Tay | |
-| CPL-0104 | Giao diện theo chuẩn nền tảng (nếu thiết kế) | Thành phần có kiểu theo nền tảng (công tắc, bộ chọn ngày, dialog) | 1. So trên Android, iOS | Đúng thiết kế (theo nền tảng hoặc thống nhất) | P3 | Android, iOS | Tay | |
+| CPL-0104 | Giao diện theo chuẩn nền tảng (nếu thiết kế) | Thành phần có kiểu theo nền tảng (công tắc, bộ chọn ngày, dialog) | 1. So trên Android, iOS | Đúng thiết kế (theo nền tảng hoặc thống nhất); dự án chưa ghi lựa chọn thì kết quả là "chưa kiểm" | P3 | Android, iOS | Tay | |
 
 ## 02. Tính năng riêng nền tảng
 

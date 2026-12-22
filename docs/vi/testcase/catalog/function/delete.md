@@ -1,6 +1,8 @@
 # Xoá (Delete)
 
-Khía cạnh: Chức năng (F) · Mã: FDL · Liên quan: DIT-02 (bản ghi liên quan), UEM-0301 (xoá mục cuối), UFB-0201 (hoàn tác), ISW-0103 (vuốt để xoá), SAZ (quyền xoá)
+[English](../../../../testcase/catalog/function/delete.md) · *Tiếng Việt*
+
+Khía cạnh: Chức năng (F) · Mã: FDL · Liên quan: DIT-02 (bản ghi liên quan), UEM-0301 (xoá mục cuối), UFB-0201 (hoàn tác), ISW-0103 (vuốt hết cỡ để xoá), SAZ (quyền xoá)
 Kiểm xoá bản ghi: xác nhận, huỷ xác nhận, biến mất khỏi mọi nơi, hoàn tác, xoá nhiều, quyền xoá.
 
 Cột "Ưu tiên": P0 (chặn phát hành), P1 (quan trọng), P2 (nên có), P3 (hiếm gặp).
@@ -21,7 +23,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | FDL-0101 | Xoá có xác nhận | Bản ghi của mình | 1. Bấm xoá 2. Xác nhận | Xoá; thông báo đã xoá | P0 | Mọi | Tay, BIST | |
 | FDL-0102 | Huỷ ở bước xác nhận | Bản ghi của mình | 1. Bấm xoá 2. Huỷ | Không xoá | P1 | Mọi | Tay, BIST | |
 | FDL-0103 | Biến mất khỏi mọi nơi | Bản ghi hiện ở danh sách, tab khác, kết quả tìm, bộ đếm, xem trước | 1. Xoá 2. Xem các nơi | Không còn ở đâu; bộ đếm giảm | P1 | Mọi | Tay | Liên quan DIT |
-| FDL-0105 | Thông báo sau khi xoá đúng | Bản ghi của mình | 1. Đọc thông báo | Nội dung đúng hành động, đúng vị trí | P3 | Mọi | Tay | |
+| FDL-0105 | Thông báo sau khi xoá đúng | Bản ghi của mình | 1. Xoá một bản ghi 2. Đọc thông báo | Thông báo nói đúng việc vừa xoá, hiện đúng chỗ thiết kế (như UFB-0101) | P3 | Mọi | Tay | |
 
 ## 02. Xoá nhiều, hoàn tác, quyền
 

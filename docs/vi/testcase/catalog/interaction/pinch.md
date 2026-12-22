@@ -1,7 +1,9 @@
 # Chụm, nhiều ngón (Pinch)
 
+[English](../../../../testcase/catalog/interaction/pinch.md) · *Tiếng Việt*
+
 Khía cạnh: Tương tác (I) · Mã: IPN · Liên quan: IDB-0104 (chạm hai lần phóng to), ISC-0304 (cử chỉ trong trang cuộn), ISW (vuốt), UAC (khả năng tiếp cận)
-Kiểm cử chỉ nhiều ngón: chụm / mở để phóng to, thu nhỏ; xoay hai ngón; kéo khi đang phóng to; giới hạn mức phóng; cách thay thế.
+Kiểm cử chỉ nhiều ngón: mở hai ngón để phóng to, chụm lại để thu nhỏ; xoay hai ngón; kéo khi đang phóng to; giới hạn mức phóng; cách thay thế.
 
 Cột "Ưu tiên": P0 (chặn phát hành), P1 (quan trọng), P2 (nên có), P3 (hiếm gặp).
 Cột "Nền tảng": Mọi, Android, iOS, Web, hoặc kèm phiên bản.

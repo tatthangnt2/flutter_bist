@@ -1,5 +1,7 @@
 # Progress: dấu hiệu đang tải và thanh tiến trình
 
+[English](../../../testcase/components/progress.md) · *Tiếng Việt*
+
 Dùng khi: màn có vòng quay, thanh tiến trình, khung giữ chỗ; bản đổi cách báo đang tải, thêm tải lên / tải xuống tệp.
 
 Nền tảng: Android, iOS, Web · Cần máy thật: các ca ghi "Tay-máy thật" (trình đọc màn hình; xuống nền khi đang tải ở biến thể)
@@ -74,7 +76,7 @@ Ca chỉ đúng với một biến thể. Chưa tạo tệp biến thể; khi t�
 - Thanh có phần trăm khi tải tệp lên: thêm ULD-0301, RNW-0102, RLC-0302, RCN-0201.
 - Thanh có phần trăm khi tải tệp xuống: thêm ULD-0302, RCN-0202.
 - Nhiều tệp cùng lúc: thêm ULD-0303.
-- Nhiều bước (nén, tải, xử lý): thêm ULD-0304.
+- Nhiều bước (nén, tải lên, xử lý): thêm ULD-0304.
 - Có nút huỷ: thêm ULD-0404, RCN-0101, RCN-0102, RCN-0104.
 - Tải thêm ở cuối danh sách: thêm ULD-0204.
 - Còn dữ liệu cũ khi làm mới: thêm ULD-0203.

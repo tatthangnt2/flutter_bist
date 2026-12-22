@@ -1,5 +1,7 @@
 # Kiểm đầu vào (Input validation)
 
+[English](../../../../testcase/catalog/security/input_validation.md) · *Tiếng Việt*
+
 Khía cạnh: Bảo mật (S) · Mã: SIV · Liên quan: DVL (hợp lệ dữ liệu), DMD-0203 (đuôi tệp sai), DUC-03 (ký tự lạ), FSE-0203 (ký tự đặc biệt khi tìm), INV-04 (deep link)
 Kiểm đầu vào độc không gây hại: chuỗi script / HTML, chuỗi SQL, đường dẫn tệp, tệp giả loại, deep link có tham số lạ, nội dung trong WebView.
 
@@ -31,7 +33,7 @@ Chỉ thử trên máy chủ DEV. Dữ liệu thử: Big List of Naughty Strings
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
 | SIV-0201 | Đường dẫn tệp có `../` bị từ chối | API tải / đọc tệp nhận đường dẫn | 1. Gửi đường dẫn `../` (DEV) | Bị từ chối, không đọc được tệp ngoài thư mục cho phép | P0 | Mọi | Cần chuyên gia | |
-| SIV-0202 | Tệp tải lên kiểm nội dung thật | Tải lên tệp đổi đuôi (script thành .jpg) | 1. Tải lên 2. Mở link tệp | Bị từ chối; hoặc trả về với kiểu nội dung an toàn, không chạy | P1 | Mọi | Cần chuyên gia | Liên quan DMD-0203 |
+| SIV-0202 | Tệp tải lên kiểm nội dung thật | Tệp đã đổi đuôi (script thành .jpg) | 1. Tải lên 2. Mở link tệp | Bị từ chối; hoặc trả về với kiểu nội dung an toàn, không chạy | P1 | Mọi | Cần chuyên gia | Liên quan DMD-0203 |
 | SIV-0203 | Tên tệp có ký tự đặc biệt | Tên tệp chứa `../`, ký tự điều khiển | 1. Tải lên | Tên được làm sạch, không ghi ra ngoài thư mục | P1 | Mọi | Cần chuyên gia | |
 | SIV-0204 | Ảnh chứa siêu dữ liệu vị trí | Ảnh có GPS | 1. Tải lên ảnh công khai 2. Tải về | Siêu dữ liệu vị trí bị xoá (đúng thiết kế) | P2 | Mọi | Tay | Liên quan SPV |
 

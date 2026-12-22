@@ -1,5 +1,7 @@
 # Màu, giao diện sáng / tối (Color)
 
+[English](../../../../testcase/catalog/ui/color.md) · *Tiếng Việt*
+
 Khía cạnh: Giao diện (U) · Mã: UCO · Liên quan: UAC-04 (tương phản), UST (trạng thái), UIC-0501 (ảnh ở chế độ tối), CSY (cài đặt hệ thống)
 Kiểm màu đúng thiết kế, đúng vai trò; chế độ sáng / tối; đổi chế độ khi đang dùng; không chỉ dùng màu.
 
@@ -35,6 +37,6 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
-| UCO-0301 | Đổi chế độ máy khi app đang mở | App mở ở chế độ sáng | 1. Đổi máy sang tối (trung tâm điều khiển) 2. Quay lại app | App đổi ngay, không cần mở lại; không mất dữ liệu đang nhập | P2 | Android, iOS | Tay | Liên quan RRS |
-| UCO-0302 | Tự đổi theo giờ (tự động) | Máy đặt chế độ tối tự động | 1. Để qua giờ chuyển | App đổi theo | P3 | Android, iOS | Tay | |
+| UCO-0301 | Đổi chế độ máy khi app đang mở | App mở ở chế độ sáng | 1. Đổi máy sang tối (iOS: Trung tâm điều khiển; Android: Cài đặt nhanh) 2. Quay lại app | App đổi ngay, không cần mở lại; không mất dữ liệu đang nhập | P2 | Android, iOS | Tay | Liên quan RRS |
+| UCO-0302 | Tự đổi theo giờ trong ngày | Máy đặt chế độ tối tự động | 1. Để qua giờ chuyển | App đổi theo | P3 | Android, iOS | Tay | |
 | UCO-0303 | Web theo chế độ của hệ điều hành | Web | 1. Đổi chế độ của hệ điều hành / trình duyệt | Trang đổi theo (đúng thiết kế) | P3 | Web | Tay | |

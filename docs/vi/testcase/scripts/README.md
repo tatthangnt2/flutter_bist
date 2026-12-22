@@ -1,5 +1,7 @@
 # Script
 
+[English](../../../testcase/scripts/README.md) · *Tiếng Việt*
+
 Cần Python 3.8 trở lên, không cần cài thêm gói. Chạy ở thư mục `testcase/`.
 
 | Script | Dùng để làm gì | Cách chạy |

@@ -1,7 +1,9 @@
 # Tìm kiếm (Search)
 
+[English](../../../../testcase/catalog/function/search.md) · *Tiếng Việt*
+
 Khía cạnh: Chức năng (F) · Mã: FSE · Liên quan: DUC-0103 (có / không dấu), IRP-0303 (gõ nhanh), UEM-0201 (không thấy), FFL (lọc), SAZ (kết quả theo quyền)
-Kiểm tìm kiếm: đúng kết quả, không thấy, chữ có dấu / hoa thường / ký tự đặc biệt, tìm một phần, nhiều tiêu chí, lịch sử tìm, gợi ý.
+Kiểm tìm kiếm: đúng kết quả, không thấy, chữ có dấu / hoa thường / ký tự đặc biệt, tìm một phần, nhiều tiêu chí, lịch sử tìm. Gợi ý khi gõ ở IIP-0704.
 
 Cột "Ưu tiên": P0 (chặn phát hành), P1 (quan trọng), P2 (nên có), P3 (hiếm gặp).
 Cột "Nền tảng": Mọi, Android, iOS, Web, hoặc kèm phiên bản.
@@ -13,7 +15,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 |---|---|
 | 01 | Kết quả tìm |
 | 02 | Từ khoá đặc biệt |
-| 03 | Lịch sử, gợi ý, xoá từ khoá |
+| 03 | Lịch sử, xoá từ khoá, quay lại kết quả |
 
 ## 01. Kết quả tìm
 
@@ -33,7 +35,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | FSE-0203 | Ký tự đặc biệt | Từ khoá có %, _, ', ", <, emoji | 1. Tìm | Không lỗi; tìm theo nghĩa chữ (không bị hiểu là ký tự đại diện) | P1 | Mọi | Tay | Liên quan SIV |
 | FSE-0204 | Từ khoá rất dài / chỉ khoảng trắng | Ô tìm | 1. Tìm chuỗi rất dài 2. Chỉ khoảng trắng | Không lỗi; chỉ khoảng trắng thì không tìm / báo nhập từ khoá | P2 | Mọi | Tay | |
 
-## 03. Lịch sử, gợi ý, xoá từ khoá
+## 03. Lịch sử, xoá từ khoá, quay lại kết quả
 
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|

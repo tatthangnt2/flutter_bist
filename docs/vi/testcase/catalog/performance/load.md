@@ -1,5 +1,7 @@
 # Chịu tải, tải cao (Load)
 
+[English](../../../../testcase/catalog/performance/load.md) · *Tiếng Việt*
+
 Khía cạnh: Hiệu năng (P) · Mã: PLT · Liên quan: SAB (giới hạn tần suất), DDU-0103 (tạo trùng cùng lúc), SAP-0203 (giới hạn cỡ trang)
 Kiểm máy chủ khi nhiều người dùng cùng lúc: tải thường, tăng đột ngột, quá tải; app xử lý đúng khi máy chủ chậm hoặc từ chối vì quá tải.
 

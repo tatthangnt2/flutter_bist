@@ -1,5 +1,7 @@
 # Slider: thanh trượt chọn giá trị trong khoảng
 
+[English](../../../testcase/components/slider.md) · *Tiếng Việt*
+
 Dùng khi: màn có thanh trượt (âm lượng, độ sáng, khoảng giá, tiến trình phát); bản đổi thanh trượt dùng chung.
 
 Nền tảng: Android, iOS, Web · Cần máy thật: các ca ghi "Tay-máy thật" (núm đi theo tay, cử chỉ quay lại của hệ thống, trình đọc màn hình)

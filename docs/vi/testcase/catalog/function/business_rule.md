@@ -1,5 +1,7 @@
 # Điều kiện, quy tắc nghiệp vụ (Business rule)
 
+[English](../../../../testcase/catalog/function/business_rule.md) · *Tiếng Việt*
+
 Khía cạnh: Chức năng (F) · Mã: FRU · Liên quan: DVL-04 (ràng buộc giữa trường), DBV-0304 (giới hạn theo thời gian), DTZ-04 (hết hạn), SAZ (quyền), DCF-0202 (trạng thái đã đổi)
 Ca khung để kiểm mọi quy tắc nghiệp vụ: mỗi quy tắc có ca thoả / không thoả, tổ hợp điều kiện (bảng quyết định), chuyển trạng thái, giới hạn theo vai trò và thời gian. Nội dung quy tắc cụ thể là ca riêng của bộ kiểm thử luồng.
 
@@ -13,7 +15,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 |---|---|
 | 01 | Thoả / không thoả, tổ hợp điều kiện |
 | 02 | Chuyển trạng thái |
-| 03 | Vai trò, thời gian, giới hạn |
+| 03 | Vai trò, thời gian, cấu hình |
 
 ## 01. Thoả / không thoả, tổ hợp điều kiện
 
@@ -33,7 +35,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | FRU-0202 | Chuyển trạng thái không hợp lệ bị chặn | Bản ghi có vòng đời (nháp → chờ duyệt → đã đăng → đóng) | 1. Thử chuyển bỏ qua bước / quay ngược không cho phép | Bị chặn | P1 | Mọi | Tay | |
 | FRU-0203 | Hành động theo trạng thái | Mỗi trạng thái | 1. Xem hành động có thể làm | Đúng tài liệu (vd. đã đóng thì không sửa) | P2 | Mọi | Tay | |
 
-## 03. Vai trò, thời gian, giới hạn
+## 03. Vai trò, thời gian, cấu hình
 
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|

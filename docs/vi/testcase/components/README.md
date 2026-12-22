@@ -1,5 +1,7 @@
 # Bộ kiểm thành phần
 
+[English](../../../testcase/components/README.md) · *Tiếng Việt*
+
 Mỗi tệp gom các ca cần chạy cho một thành phần giao diện, dẫn bằng mã ca trong [catalog](../catalog/README.md). Dùng khi thêm thành phần mới, đổi giao diện hoặc sửa thành phần dùng chung.
 
 | Thành phần | Dùng để làm gì | Số ca dẫn |
@@ -18,6 +20,6 @@ Mỗi tệp gom các ca cần chạy cho một thành phần giao diện, dẫn 
 | [List](list.md) | Danh sách nhiều mục. Kiểm trống, một và nhiều trang, tải thêm, làm mới, mục trùng, chạm mục, độ mượt | 50 |
 | [Dialog](dialog.md) | Hộp thoại và bottom sheet. Kiểm mở, đóng, nút, bấm nhiều lần, màn nhỏ, xoay màn, focus | 35 |
 | [Progress](progress.md) | Dấu hiệu đang tải và thanh tiến trình. Kiểm hiện và mất đúng lúc, tải quá lâu, tải lỗi, trình đọc màn hình | 20 |
-| [Keyboard](keyboard.md) | Bàn phím ảo khi gõ. Kiểm mở, đóng, che ô nhập, chuyển ô, mở màn khác, vòng đời app, rời app rồi quay về, bàn phím kẹt, ẩn hay giữ bàn phím khi chạm ra ngoài, bộ gõ tiếng Việt | 82 |
+| [Keyboard](keyboard.md) | Bàn phím ảo khi gõ. Kiểm mở, đóng, che ô nhập, chuyển ô, mở màn khác, vòng đời app, rời app rồi quay về, bàn phím kẹt, ẩn hay giữ bàn phím khi chạm ra ngoài, bộ gõ tiếng Việt | 84 |
 
 Thêm thành phần: chép [mẫu component](../templates/component.md) thành `<tên>.md` (chữ thường, vd. `scroll_view.md`), rồi thêm một dòng vào bảng trên.

@@ -1,5 +1,7 @@
 # Mã hoá, kết nối an toàn (Encryption)
 
+[English](../../../../testcase/catalog/security/encryption.md) · *Tiếng Việt*
+
 Khía cạnh: Bảo mật (S) · Mã: SEN · Liên quan: SSG (lưu an toàn), STK (token), SAU-0105 (mật khẩu khi gửi), CNW-0202 (VPN, proxy)
 Kiểm kết nối luôn an toàn (HTTPS, chứng chỉ) và tính năng mã hoá đầu cuối (nếu có): khoá thiết bị, đăng nhập máy mới, khôi phục khoá, mã an toàn.
 

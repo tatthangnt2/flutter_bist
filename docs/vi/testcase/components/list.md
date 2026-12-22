@@ -1,5 +1,7 @@
 # List: danh sách nhiều mục cùng kiểu
 
+[English](../../../testcase/components/list.md) · *Tiếng Việt*
+
 Dùng khi: màn có danh sách (bảng tin, tin nhắn, thông báo, kết quả tìm, danh sách quản trị); bản đổi mục danh sách, đổi cách tải thêm, làm mới. Phần cuộn chung thì chạy kèm [Scroll view](scroll_view.md).
 
 Nền tảng: Android, iOS, Web · Cần máy thật: các ca ghi "Tay-máy thật" (cuộn mượt, thời gian tải, trình đọc màn hình)
@@ -80,7 +82,7 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 ## 7. Hiệu năng
 
 - [PSM-0101. Cuộn danh sách có ảnh, video](../catalog/performance/smoothness.md#01-cuộn)
-- [PLD-0101. Trang đầu danh sách trên mạng tốt](../catalog/performance/data_load.md#01-tải-danh-sách-chi-tiết)
+- [PLD-0101. Trang đầu danh sách trên mạng tốt](../catalog/performance/data_load.md#01-tải-danh-sách-gọi-api)
 - [PLD-0202. Tải thêm không khựng](../catalog/performance/data_load.md#02-tải-ảnh-tải-thêm)
 - [PRS-0203. Hiệu ứng nhấn không trễ khi danh sách nặng](../catalog/performance/response.md#02-luồng-giao-diện-không-bị-chặn)
 - [UIC-0304. Danh sách nhiều ảnh cuộn nhanh](../catalog/ui/image_icon.md#03-ảnh-theo-dữ-liệu-bất-thường): mục có ảnh

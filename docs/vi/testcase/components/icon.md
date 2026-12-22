@@ -1,5 +1,7 @@
 # Icon: biểu tượng trên màn
 
+[English](../../../testcase/components/icon.md) · *Tiếng Việt*
+
 Dùng khi: màn có biểu tượng (trên nút, cạnh chữ, trạng thái, thanh tab); bản đổi bộ biểu tượng, đổi màu, thêm chế độ tối.
 
 Nền tảng: Android, iOS, Web · Cần máy thật: các ca ghi "Tay-máy thật" (trình đọc màn hình)

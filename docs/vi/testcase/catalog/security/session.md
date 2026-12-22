@@ -1,5 +1,7 @@
 # Phiên đăng nhập (Session)
 
+[English](../../../../testcase/catalog/security/session.md) · *Tiếng Việt*
+
 Khía cạnh: Bảo mật (S) · Mã: SSS · Liên quan: STK (token), SAU-0204 (đổi mật khẩu huỷ phiên), INV-0106 (Back sau khi đăng xuất), RIN-0301 (phiên hết hạn khi mở app), FPU-0304 (không nhận thông báo sau khi đăng xuất)
 Kiểm vòng đời phiên: đăng xuất, hết hạn, làm mới, nhiều máy, tài khoản bị khoá / xoá khi đang đăng nhập.
 
@@ -19,12 +21,12 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
-| SSS-0101 | Đăng xuất huỷ phiên trên máy chủ | Đã đăng nhập, lưu token cũ (DEV) | 1. Đăng xuất 2. Gọi API bằng token cũ | Token cũ bị từ chối | P0 | Mọi | Cần chuyên gia | OWASP ASVS V3 |
+| SSS-0101 | Đăng xuất huỷ phiên trên máy chủ | Đã đăng nhập, lưu token cũ (DEV) | 1. Đăng xuất 2. Gọi API bằng token cũ | Token cũ bị từ chối | P0 | Mọi | Cần chuyên gia | OWASP ASVS 4.0 V3 |
 | SSS-0102 | Đăng xuất xoá dữ liệu trên máy | Có dữ liệu cache, nháp | 1. Đăng xuất 2. Mở app | Về màn đăng nhập; không còn dữ liệu tài khoản cũ | P0 | Mọi | Tay | Liên quan DST-0303 |
 | SSS-0103 | Đăng xuất khi mất mạng | Tắt mạng | 1. Đăng xuất | Trên máy vẫn đăng xuất; máy chủ huỷ phiên khi có mạng / phiên hết hạn (đúng thiết kế) | P2 | Mọi | Tay | |
 | SSS-0104 | Web: đăng xuất ở một tab | Hai tab cùng phiên | 1. Đăng xuất ở tab A 2. Thao tác ở tab B | Tab B bị đăng xuất / báo phiên hết | P2 | Web | Tay | |
 | SSS-0105 | Đăng xuất khi còn việc chưa gửi | Còn bản nháp hoặc thao tác chờ gửi | 1. Bấm Đăng xuất | Báo trước là sẽ mất, cho quay lại; không xoá lặng lẽ | P1 | Mọi | Tay | Ngoại lệ; liên quan DSY-0102 |
-| SSS-0106 | Đăng xuất dừng mọi việc đang chạy | Đang phát nhạc, tải tệp lên, giữ kết nối thời gian thực | 1. Đăng xuất | Mọi việc dừng; không còn tiếng, không còn tiến trình, không nhận tin của tài khoản cũ | P1 | Mọi | Tay | Lặp, chậm, lỗi; liên quan FPU-0304 |
+| SSS-0106 | Đăng xuất dừng mọi việc đang chạy | Đang phát nhạc, tải tệp lên, giữ kết nối thời gian thực | 1. Đăng xuất | Mọi việc dừng; không còn tiếng, không còn tải tệp lên, không nhận tin của tài khoản cũ | P1 | Mọi | Tay | Lặp, chậm, lỗi; liên quan FPU-0304 |
 
 ## 02. Hết hạn, làm mới phiên
 

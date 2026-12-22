@@ -1,5 +1,7 @@
 # Cử chỉ hệ thống (System gesture)
 
+[English](../../../../testcase/catalog/interaction/system_gesture.md) · *Tiếng Việt*
+
 Khía cạnh: Tương tác (I) · Mã: ISG · Liên quan: INV (Back), ISW-0303 (vuốt cạnh), RLC (xuống nền), ITA-0203 (chạm sát mép)
 Kiểm cử chỉ của hệ điều hành không bị app chặn hay kích hoạt nhầm: vuốt cạnh quay lại, vuốt từ đáy về màn chính / chuyển app, kéo trung tâm thông báo / điều khiển.
 
@@ -29,7 +31,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 |---|---|---|---|---|---|---|---|---|
 | ISG-0201 | Vuốt từ đáy về màn chính | App đang mở | 1. Vuốt lên từ đáy | Về màn chính của máy; nút / thanh dưới của app không bị kích hoạt | P1 | Android, iOS | Tay-máy thật | Liên quan RLC |
 | ISG-0202 | Vuốt ngang ở đáy chuyển app | App đang mở | 1. Vuốt ngang ở thanh đáy | Chuyển sang app trước; quay lại app đúng trạng thái | P2 | Android, iOS | Tay-máy thật | Liên quan IKB-0704 |
-| ISG-0203 | Thanh dưới của app không chồng home bar | Máy có home bar | 1. Chạm nút sát đáy | Nút nằm trên vùng an toàn; chạm không kích hoạt cử chỉ hệ thống | P1 | iOS | Tay-máy thật | Liên quan ULY |
+| ISG-0203 | Thanh dưới của app không chồng home bar | Máy có home bar | 1. Chạm nút sát đáy | Nút nằm trong vùng an toàn; chạm không kích hoạt cử chỉ hệ thống | P1 | iOS | Tay-máy thật | Liên quan ULY |
 
 ## 03. Trung tâm thông báo, điều khiển
 

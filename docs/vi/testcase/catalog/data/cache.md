@@ -1,5 +1,7 @@
 # Cache, dữ liệu tạm (Cache)
 
+[English](../../../../testcase/catalog/data/cache.md) · *Tiếng Việt*
+
 Khía cạnh: Dữ liệu (D) · Mã: DCH · Liên quan: ULD-0203 (hiện dữ liệu đã lưu trước), UIC-0205 (ảnh cache), CAV (bản mới), DST (lưu), PSZ (dung lượng)
 Kiểm dữ liệu tạm trên máy: hiện nhanh rồi làm mới, không hiện mãi bản cũ, bản web mới triển khai, xoá cache.
 
@@ -37,6 +39,6 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
 | DCH-0301 | Xoá cache trong app | Cài đặt có "Xoá bộ nhớ đệm" | 1. Xoá 2. Dùng lại | Dung lượng giảm; app chạy đúng, tải lại dữ liệu | P2 | Mọi | Tay | Liên quan PSZ |
-| DCH-0302 | Hệ điều hành xoá cache | Xoá cache app trong cài đặt máy (Android) | 1. Xoá 2. Mở app | Không lỗi, không mất dữ liệu quan trọng (không phải cache) | P2 | Android | Tay | |
-| DCH-0303 | Cache có giới hạn | Dùng lâu, xem nhiều ảnh, video | 1. Xem dung lượng | Không tăng mãi (đúng thiết kế) | P3 | Mọi | Tay | Liên quan DLG-0302 |
+| DCH-0302 | Cache bị xoá từ cài đặt của máy | App đã có cache | 1. Xoá cache của app trong cài đặt máy 2. Mở app | Không lỗi, không mất dữ liệu quan trọng (không phải cache) | P2 | Android | Tay | |
+| DCH-0303 | Cache tự dọn khi đầy | Cache có giới hạn dung lượng, đã xem nhiều ảnh, video tới gần giới hạn | 1. Xem thêm ảnh, video 2. Xem dung lượng cache | Dữ liệu cũ bị dọn, dung lượng không vượt giới hạn (đúng thiết kế) | P3 | Mọi | Tay | Liên quan DLG-0302 |
 | DCH-0304 | Trang dung lượng đúng nền tảng | Màn quản lý dung lượng | 1. Xem trên web và app | Chỉ hiện tuỳ chọn áp dụng cho nền tảng đó | P3 | Mọi | Tay | |

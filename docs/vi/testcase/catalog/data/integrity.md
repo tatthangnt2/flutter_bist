@@ -1,5 +1,7 @@
 # Toàn vẹn, nhất quán (Integrity)
 
+[English](../../../../testcase/catalog/data/integrity.md) · *Tiếng Việt*
+
 Khía cạnh: Dữ liệu (D) · Mã: DIT · Liên quan: FUP (sửa), FDL (xoá), DSY (đồng bộ), UST-0404 (trạng thái giữa các màn), RER (lỗi giữa chừng)
 Kiểm cùng một dữ liệu hiện ở nhiều chỗ thì khớp nhau; bản ghi liên quan được xử lý đúng khi bản ghi chính đổi; thao tác lỗi giữa chừng không để dữ liệu nửa vời.
 

@@ -1,5 +1,7 @@
 # Radio: nút chọn một trong nhóm
 
+[English](../../../testcase/components/radio.md) · *Tiếng Việt*
+
 Dùng khi: màn có nhóm nút chọn (giới tính, cách thanh toán, lý do báo cáo, ngôn ngữ); bản đổi nút chọn dùng chung.
 
 Nền tảng: Android, iOS, Web · Cần máy thật: các ca ghi "Tay-máy thật" (trình đọc màn hình)

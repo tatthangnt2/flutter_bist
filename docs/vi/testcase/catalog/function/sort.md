@@ -1,5 +1,7 @@
 # Sắp xếp (Sort)
 
+[English](../../../../testcase/catalog/function/sort.md) · *Tiếng Việt*
+
 Khía cạnh: Chức năng (F) · Mã: FSO · Liên quan: FLS-0103 (thứ tự mặc định), DUC-0104 (bảng chữ cái tiếng Việt), FPG (phân trang), FFL (lọc)
 Kiểm sắp xếp: tăng / giảm theo từng tiêu chí, mục bằng nhau, chữ tiếng Việt, giữ thứ tự khi tải thêm và lọc.
 

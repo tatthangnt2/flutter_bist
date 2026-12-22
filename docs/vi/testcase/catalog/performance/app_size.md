@@ -1,5 +1,7 @@
 # Dung lượng app, bản build web, dữ liệu trên máy (App size)
 
+[English](../../../../testcase/catalog/performance/app_size.md) · *Tiếng Việt*
+
 Khía cạnh: Hiệu năng (P) · Mã: PSZ · Liên quan: PST-0201 (web tải lần đầu), DCH-03 (xoá cache, giới hạn), DLG-0302 (dữ liệu tăng lâu ngày)
 Đo dung lượng: gói tải trên store, bản build web, dữ liệu app lưu trên máy theo thời gian.
 
@@ -28,5 +30,5 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
 | PSZ-0201 | Dung lượng app hiện đúng | Màn quản lý dung lượng trong app | 1. So với dung lượng hệ điều hành báo | Gần đúng | P3 | Android, iOS | Tay | |
-| PSZ-0202 | Cache có giới hạn | Dùng nhiều ngày, xem nhiều ảnh / video | 1. Theo dõi dung lượng | Không tăng mãi; xoá được | P2 | Android, iOS | Tay | |
+| PSZ-0202 | Dung lượng cache sau nhiều ngày dùng | Dùng nhiều ngày, xem nhiều ảnh / video | 1. Theo dõi dung lượng | Không tăng mãi; xoá được | P2 | Android, iOS | Tay | |
 | PSZ-0203 | Tệp tạm được dọn | Đã gửi ảnh, video, ghi âm | 1. Xem thư mục tạm (bản thử) | Tệp tạm sau khi gửi được xoá | P3 | Android, iOS | Cần chuyên gia | |

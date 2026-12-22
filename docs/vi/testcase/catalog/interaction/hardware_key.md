@@ -1,5 +1,7 @@
 # Nút cứng, bàn phím rời (Hardware key)
 
+[English](../../../../testcase/catalog/interaction/hardware_key.md) · *Tiếng Việt*
+
 Khía cạnh: Tương tác (I) · Mã: IHW · Liên quan: INV (Back), IFC (focus), IKB-1005 (bàn phím rời), RAU (âm thanh), RLC (khoá máy), CPH (ngoại vi)
 Kiểm nút vật lý và bàn phím rời: Back cứng của Android, nút âm lượng, nút nguồn, phím Tab / Enter / Esc / mũi tên / phím tắt.
 

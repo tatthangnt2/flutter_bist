@@ -1,5 +1,7 @@
 # Chữ Unicode (Text, Unicode)
 
+[English](../../../../testcase/catalog/data/text_unicode.md) · *Tiếng Việt*
+
 Khía cạnh: Dữ liệu (D) · Mã: DUC · Liên quan: IKB-10 (bộ gõ), UTY-02 (hiển thị chữ có dấu), DBV-0104 (đếm độ dài), DDU-03 (so trùng), FSE (tìm kiếm)
 Kiểm dữ liệu chữ đặc biệt: tiếng Việt có dấu (dựng sẵn / tổ hợp), emoji, ký tự vô hình, chữ viết phải sang trái, định dạng chữ.
 

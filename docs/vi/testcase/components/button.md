@@ -1,5 +1,7 @@
 # Button: nút bấm để chạy một hành động
 
+[English](../../../testcase/components/button.md) · *Tiếng Việt*
+
 Dùng khi: màn có nút (nút chính, nút phụ, nút chữ, nút chỉ có biểu tượng, nút nổi); bản đổi giao diện nút, đổi thành phần nút dùng chung, hoặc thêm nút gọi máy chủ.
 
 Nền tảng: Android, iOS, Web · Cần máy thật: các ca ghi "Tay-máy thật" (rung, cử chỉ hệ thống)

@@ -1,5 +1,7 @@
 # Giao diện gốc của hệ điều hành (Native UI)
 
+[English](../../../../testcase/catalog/interaction/native_ui.md) · *Tiếng Việt*
+
 Khía cạnh: Tương tác (I) · Mã: INU · Liên quan: IKB-09 (bàn phím khi mở giao diện gốc), SOP (quyền), DMD (tệp), FSH (chia sẻ), RLC (vòng đời)
 Kiểm các màn của hệ điều hành mà app gọi ra: trình chọn ảnh, camera, chọn tệp, bảng chia sẻ, trình duyệt trong app, hộp hỏi quyền, mở Cài đặt, mở app khác (bản đồ, gọi điện, email). Chọn, huỷ, quay về đúng trạng thái.
 
@@ -24,7 +26,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | INU-0101 | Chọn một ảnh | Nút chọn ảnh | 1. Mở trình chọn 2. Chọn ảnh, xác nhận | Ảnh vào app đúng, đúng chiều | P0 | Mọi | Tay-máy thật | Liên quan UIC-0105 |
 | INU-0102 | Huỷ trình chọn | Nút chọn ảnh | 1. Mở 2. Huỷ | Về app, không thay đổi gì, không lỗi | P1 | Mọi | Tay-máy thật | |
 | INU-0104 | Ảnh trên iCloud / Google Photos chưa tải về | Ảnh chỉ có trên đám mây | 1. Chọn ảnh đó | Có tiến trình tải; xong thì vào app; lỗi thì báo | P2 | Android, iOS | Tay-máy thật | |
-| INU-0105 | Quyền ảnh "chọn một phần" | iOS 14+ / Android 14+ cấp quyền ảnh một phần | 1. Mở trình chọn của app | Chỉ thấy ảnh được cấp; có cách chọn thêm ảnh | P2 | Android, iOS | Tay-máy thật | Liên quan SOP |
+| INU-0105 | Quyền ảnh chỉ cho một số ảnh | iOS 14+ / Android 14+ cấp quyền ảnh một phần | 1. Mở trình chọn của app | Chỉ thấy ảnh được cấp; có cách chọn thêm ảnh | P2 | Android, iOS | Tay-máy thật | Liên quan SOP |
 | INU-0106 | Chọn video dài, ảnh động | Thư viện có video dài, Live Photo, GIF | 1. Chọn | Xử lý đúng (cắt, báo giới hạn, lấy ảnh tĩnh), không treo | P2 | Mọi | Tay-máy thật | Liên quan DMD |
 
 ## 02. Camera
@@ -33,7 +35,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 |---|---|---|---|---|---|---|---|---|
 | INU-0201 | Chụp ảnh, dùng ảnh | Nút camera | 1. Mở 2. Chụp 3. Dùng ảnh | Ảnh vào app đúng chiều | P1 | Android, iOS | Tay-máy thật | |
 | INU-0202 | Chụp lại, huỷ | Nút camera | 1. Chụp 2. Chụp lại 3. Huỷ | Về app không có ảnh, không lỗi | P2 | Android, iOS | Tay-máy thật | |
-| INU-0203 | Quay video, dùng | Camera quay video | 1. Quay 2. Dùng | Video vào app; không crash khi bấm OK | P1 | Android, iOS | Tay-máy thật | |
+| INU-0203 | Quay video, dùng | Camera quay video | 1. Quay 2. Bấm nút dùng video (OK / Dùng video) | Video vào app; không crash | P1 | Android, iOS | Tay-máy thật | |
 | INU-0204 | Máy không có camera / bị từ chối quyền | Máy ảo không camera / quyền bị từ chối | 1. Bấm nút camera | Báo rõ, có nút mở Cài đặt; không crash | P1 | Mọi | Tay | Liên quan SOP |
 
 ## 03. Chọn tệp
@@ -41,8 +43,8 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
 | INU-0301 | Chọn tệp từ máy / đám mây | Nút đính kèm tệp | 1. Mở 2. Chọn tệp ở bộ nhớ máy, Drive, iCloud | Tệp vào app đúng tên, đúng dung lượng | P1 | Mọi | Tay-máy thật | |
-| INU-0302 | Lọc loại tệp | App chỉ nhận một số loại | 1. Mở trình chọn | Chỉ chọn được loại cho phép, hoặc báo khi chọn sai (đúng thiết kế) | P2 | Mọi | Tay | Liên quan DMD |
-| INU-0303 | Hộp chọn tệp trên web | Web | 1. Bấm đính kèm 2. Chọn / huỷ | Đúng như trên; huỷ không lỗi | P1 | Web | Tay | |
+| INU-0302 | Lọc loại tệp | App chỉ nhận một số loại | 1. Mở trình chọn | Trình chọn chỉ cho chọn loại tệp cho phép | P2 | Mọi | Tay | Liên quan DMD |
+| INU-0303 | Hộp chọn tệp trên web | Web | 1. Bấm đính kèm 2. Chọn / huỷ | Tệp vào app đúng tên, đúng dung lượng, chỉ chọn được loại cho phép; huỷ không lỗi | P1 | Web | Tay | |
 
 ## 04. Chia sẻ, trình duyệt trong app, mở app khác
 

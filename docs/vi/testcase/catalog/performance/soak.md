@@ -1,5 +1,7 @@
 # Chạy lâu (Soak)
 
+[English](../../../../testcase/catalog/performance/soak.md) · *Tiếng Việt*
+
 Khía cạnh: Hiệu năng (P) · Mã: PSK · Liên quan: PME-02 (rò bộ nhớ), RRP (lặp nhiều lần), RAU-0103 (phát lâu), RNW-0202 (kết nối thời gian thực)
 Kiểm app và máy chủ khi chạy liên tục nhiều giờ: không chậm dần, không rò tài nguyên, kết nối vẫn sống.
 

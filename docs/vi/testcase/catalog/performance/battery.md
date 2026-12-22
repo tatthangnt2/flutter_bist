@@ -1,5 +1,7 @@
 # Pin (Battery)
 
+[English](../../../../testcase/catalog/performance/battery.md) · *Tiếng Việt*
+
 Khía cạnh: Hiệu năng (P) · Mã: PBT · Liên quan: PCP (CPU), RLC-0403 (tác vụ nền), RAU-0103 (phát lâu), RRL-03 (tiết kiệm pin)
 Đo mức hao pin: app ở nền, dùng tính năng chính, dùng GPS / camera / màn sáng; không giữ phần cứng khi không cần.
 

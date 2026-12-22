@@ -1,5 +1,7 @@
 # Dữ liệu lớn (Large data)
 
+[English](../../../../testcase/catalog/data/large_data.md) · *Tiếng Việt*
+
 Khía cạnh: Dữ liệu (D) · Mã: DLG · Liên quan: PSM (mượt), PME (bộ nhớ), PLD (tốc độ tải), DBV (biên), FPG (phân trang)
 Kiểm app với lượng dữ liệu lớn: danh sách rất dài, nội dung rất dài, tài khoản dùng lâu, tệp lớn.
 
@@ -37,6 +39,6 @@ Chuẩn bị: dữ liệu thử trên máy chủ DEV (tài khoản có hàng ngh
 
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
-| DLG-0301 | Mở app với tài khoản nhiều dữ liệu | Tài khoản dùng lâu | 1. Mở app | Khởi động trong ngưỡng (liên quan PST) | P2 | Mọi | Tay-máy thật | |
-| DLG-0302 | Dữ liệu lưu trên máy tăng lâu ngày | Dùng lâu, nhiều cache | 1. Xem dung lượng app | Có giới hạn / xoá được (liên quan PSZ, DCH) | P3 | Android, iOS | Tay | |
-| DLG-0303 | Tải lên, tải xuống tệp lớn | Tệp gần giới hạn dung lượng | 1. Tải lên 2. Tải xuống | Có tiến trình, hoàn tất được, huỷ được (liên quan ULD-03) | P1 | Mọi | Tay | |
+| DLG-0301 | Mở app với tài khoản nhiều dữ liệu | Tài khoản dùng lâu | 1. Mở app | Khởi động trong ngưỡng của dự án | P2 | Mọi | Tay-máy thật | Liên quan PST |
+| DLG-0302 | Dữ liệu lưu trên máy tăng lâu ngày | Dùng lâu, nhiều cache | 1. Xem dung lượng app | Có giới hạn / xoá được | P3 | Android, iOS | Tay | Liên quan PSZ, DCH |
+| DLG-0303 | Tải lên, tải xuống tệp lớn | Tệp gần giới hạn dung lượng | 1. Tải lên 2. Tải xuống | Có tiến trình, hoàn tất được, huỷ được | P1 | Mọi | Tay | Liên quan ULD-03 |
