@@ -4,8 +4,8 @@ import 'package:flutter_bist/flutter_bist.dart' hide expect;
 import 'package:flutter_bist_example/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Runs every lesson example (docs/vi/lessons/examples/*.bist) against the demo app.
-/// Export them first: node bin/bist.mjs docs/vi/lessons/examples example/build/lessons
+/// Runs every lesson example (docs/vi/examples/*.bist) against the demo app.
+/// Export them first: node bin/bist.mjs docs/vi/examples example/build/lessons
 void main() {
   final dir = Directory('build/lessons');
   final files = dir.existsSync()

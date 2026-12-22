@@ -22,11 +22,11 @@ Bài **Xoá đơn (chưa viết xong)** trong kịch bản ví dụ có `export:
 
 Kịch bản dài thì nên tách mỗi chức năng một tệp. Bấm **Open folder…** để mở cả thư mục; nút **Folder** phía trên cây cho xem theo tệp: mỗi tệp có mấy bài, tệp nào chưa lưu. Trong **⋯** của một mục, **Move to its own file…** tách mục ra tệp riêng, **Merge into the file that uses it** gộp lại; **Save** ghi mọi tệp đã đổi.
 
-<img src="../../images/bist_editor_folder.png" alt="BIST Editor ở kiểu xem Folder: các tệp, số bài trong mỗi tệp" width="700">
+<img src="../images/bist_editor_folder.png" alt="BIST Editor ở kiểu xem Folder: các tệp, số bài trong mỗi tệp" width="700">
 
 Khi ứng dụng đổi chữ trên một nút, dùng thẻ **Search** (Ctrl/Cmd + Shift + F) để sửa mọi chỗ một lần: gõ chữ cũ, gõ chữ mới vào ô **Replace** để xem trước từng chỗ sẽ đổi, rồi **Replace All**.
 
-<img src="../../images/bist_editor_search.png" alt="BIST Editor ở kiểu xem Search: thay Username bằng Email, xem trước từng chỗ" width="700">
+<img src="../images/bist_editor_search.png" alt="BIST Editor ở kiểu xem Search: thay Username bằng Email, xem trước từng chỗ" width="700">
 
 Trong ứng dụng chỉ nạp kịch bản chung hoặc các tệp con, không nạp cả hai, vì các bài trùng `id`.
 
@@ -89,8 +89,8 @@ Ngoài các lỗi khi chạy ở [5. Khi bài kiểm thử thất bại](01_gett
 | Bài bị từ chối trên Production | Bài có `writes: true` | Đúng như mong muốn; chạy trên máy chủ thử nghiệm |
 | `runTest` báo không có bài | Sai `id`, hoặc bài đó đã bỏ dấu **Include in the app's JSON** | Sửa `id`, hoặc bật lại dấu |
 
-Học tiếp: mọi lệnh và tùy chọn (vòng lặp, số ngẫu nhiên, hỏi người chạy nhập mã OTP, giả lập mất mạng…) ở [Danh sách lệnh](../commands.md); viết kịch bản bằng TypeScript, Dart, dòng lệnh, định dạng JSON ở [Viết kịch bản](../scripts.md); trợ lý AI trong Editor (không bắt buộc) viết hoặc sửa bước giúp bạn, cách bật ở [4.1. BIST Editor (không cần cài)](../scripts.md#41-bist-editor-không-cần-cài).
+Học tiếp: mọi lệnh và tùy chọn (vòng lặp, số ngẫu nhiên, hỏi người chạy nhập mã OTP, giả lập mất mạng…) ở [Danh sách lệnh](references/commands.md); viết kịch bản bằng TypeScript, Dart, dòng lệnh, định dạng JSON ở [Viết kịch bản](references/scripts.md); trợ lý AI trong Editor (không bắt buộc) viết hoặc sửa bước giúp bạn, cách bật ở [4.1. BIST Editor (không cần cài)](references/scripts.md#41-bist-editor-không-cần-cài).
 
 ---
 
-Bạn đã học xong bộ bài học. Quay lại [Bài học BIST cho kiểm thử viên](README.md).
+Bạn đã học xong bộ bài học. Quay lại [Tài liệu](README.md#tài-liệu).

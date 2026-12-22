@@ -1,6 +1,6 @@
 # flutter_bist
 
-*English* · [Tiếng Việt](docs/vi/README.md) &emsp;&emsp;&emsp;&emsp; **Overview** &emsp; [Scripts](docs/scripts.md) &emsp; [Commands](docs/commands.md) &emsp; [Install](docs/install.md) &emsp; [MCP](docs/mcp.md)  
+*English* · [Tiếng Việt](docs/vi/README.md) &emsp;&emsp;&emsp;&emsp; **Overview** &emsp; [Scripts](docs/references/scripts.md) &emsp; [Commands](docs/references/commands.md) &emsp; [Install](docs/references/install.md) &emsp; [MCP](docs/references/mcp.md)  
 
 **BIST** (**B**uilt-**I**n **S**elf-**T**est): test scripts that run *inside* the app – on a real device, in a Debug,
 Profile or Release build. They use the screen and check what it shows from start to finish (E2E), the way a user does.
@@ -21,10 +21,10 @@ Profile or Release build. They use the screen and check what it shows from start
 | Document | For | What is in it |
 |---|---|---|
 | **Overview** (this page) | Everyone | What BIST is, Quick start in 4 steps, running scripts and reading results on the app |
-| [Scripts](docs/scripts.md) | Testers, developers | How a script is built, finding things on the screen, the BIST Editor, TypeScript and Dart |
-| [Commands](docs/commands.md) | Script writers | Every command and option (`tap`, `input`, `expect`, `snapshot`, `toggle`, `mockApi`…) |
-| [Install](docs/install.md) | Developers | Integrate and set up BIST in the app: the BIST button for testers, script sources, `BistProvider` |
-| [MCP](docs/mcp.md) | Developers, AI agents | The MCP Server in the app, the MCP Bridge on the computer, every tool |
+| [Scripts](docs/references/scripts.md) | Testers, developers | How a script is built, finding things on the screen, the BIST Editor, TypeScript and Dart |
+| [Commands](docs/references/commands.md) | Script writers | Every command and option (`tap`, `input`, `expect`, `snapshot`, `toggle`, `mockApi`…) |
+| [Install](docs/references/install.md) | Developers | Integrate and set up BIST in the app: the BIST button for testers, script sources, `BistProvider` |
+| [MCP](docs/references/mcp.md) | Developers, AI agents | The MCP Server in the app, the MCP Bridge on the computer, every tool |
 | [Test case library](docs/vi/testcase/README.md) (in Vietnamese) | Testers, developers | 1,506 general test cases for web and apps in 8 areas, checklists for 15 UI components; put a case code in the `tags` of a script |
 
 ## Quick start
@@ -44,8 +44,8 @@ tests them (`cd example && flutter run`, or `flutter test` to run the script in 
 ### Step 2. Write a script
 
 Open `bin/editor.html` from the cloned folder in Chrome or Edge (double-click it). Create a script (it says which app it is for), add a test, and write
-its steps – the editor completes the commands and shows mistakes as you type. Every command: [Commands](docs/commands.md);
-more on scripts: [Scripts](docs/scripts.md).
+its steps – the editor completes the commands and shows mistakes as you type. Every command: [Commands](docs/references/commands.md);
+more on scripts: [Scripts](docs/references/scripts.md).
 
 A short example – log in with an empty form and check the error message:
 
@@ -109,7 +109,7 @@ sources, and a URL keeps working offline from its saved copy.
 - Settings also has the switches the developer added for features being tried.
 
 The same run is also printed as `BIST|{...}` lines in the console and saved in a result folder on the device, so a
-developer or an AI agent can read it later ([Install, step 6](docs/install.md#6-run-from-the-command-line-or-an-agent)).
+developer or an AI agent can read it later ([Install, step 6](docs/references/install.md#6-run-from-the-command-line-or-an-agent)).
 
 ### Step 4. Configure and integrate
 
@@ -140,10 +140,10 @@ Future<void> main() async {
 
 The button shows in debug and profile builds; a release build for testers shows it with `showBistOverlay: true` or
 `--dart-define=SHOW_BIST_OVERLAY=true`. Never ship it in a store build. To connect your router, HTTP client, test
-accounts and custom widgets, extend `BistProvider`. Full guide: [Install BIST](docs/install.md).
+accounts and custom widgets, extend `BistProvider`. Full guide: [Install BIST](docs/references/install.md).
 
 To let an AI agent test the app, start the MCP Server in the app (`--dart-define=BIST_MCP_PORT=7357`) and add the MCP
-Bridge to the agent (`claude mcp add bist -- dart run flutter_bist:bist_mcp`): [MCP](docs/mcp.md).
+Bridge to the agent (`claude mcp add bist -- dart run flutter_bist:bist_mcp`): [MCP](docs/references/mcp.md).
 
 ## Limits
 

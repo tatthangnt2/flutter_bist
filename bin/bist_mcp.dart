@@ -1,5 +1,5 @@
 // BIST MCP bridge: the agent starts it as a stdio MCP server; it forwards every message to the MCP server inside the app
-// (`Bist.serveMcp` / `--dart-define=BIST_MCP_PORT=7357`, see docs/mcp.md) and runs `adb forward` for Android itself.
+// (`Bist.serveMcp` / `--dart-define=BIST_MCP_PORT=7357`, see docs/references/mcp.md) and runs `adb forward` for Android itself.
 //
 //   claude mcp add bist -- dart run flutter_bist:bist_mcp            (in the app project, which depends on flutter_bist)
 //   dart run flutter_bist:bist_mcp --device emulator-5554 --port 7357

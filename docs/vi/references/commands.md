@@ -1,6 +1,6 @@
 # Danh sách lệnh
 
-[English](../commands.md) · *Tiếng Việt* &emsp;&emsp;&emsp;&emsp; [Tổng quan](README.md) &emsp; [Kịch bản](scripts.md) &emsp; **Tập lệnh** &emsp; [Cài đặt](install.md) &emsp; [MCP](mcp.md)  
+[English](../../references/commands.md) · *Tiếng Việt* &emsp;&emsp;&emsp;&emsp; [Tổng quan](../README.md) &emsp; [Kịch bản](scripts.md) &emsp; **Tập lệnh** &emsp; [Cài đặt](install.md) &emsp; [MCP](mcp.md)  
 
 Trang này liệt kê mọi lệnh dùng được trong kịch bản, kèm các tùy chọn của từng lệnh. Muốn biết kịch bản gồm những gì và cách viết, hãy đọc trang [Kịch bản](scripts.md) trước.
 

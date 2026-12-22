@@ -83,7 +83,7 @@ main() => script(
 
 Trong Editor, chọn một bài ở cây rồi bấm **⋯** → **Add suite below** để thêm nhóm ngay dưới bài đó; chọn một nhóm thì mục này là **Add suite inside** (thêm vào trong nhóm). Thêm bài bằng **Add test below** hoặc **Add test inside** theo cùng cách. Muốn nhóm theo trình tự thì sửa chữ `suite(` thành `sequence(` trong mã. Chọn một nhóm, khung bên phải chỉ hiện mã của nhóm đó:
 
-<img src="../../images/bist_editor_suite.png" alt="BIST Editor khi chọn một nhóm: khung bên phải chỉ hiện mã của nhóm" width="700">
+<img src="../images/bist_editor_suite.png" alt="BIST Editor khi chọn một nhóm: khung bên phải chỉ hiện mã của nhóm" width="700">
 
 Trên bảng BIST, mỗi nhóm là một dòng có **▶** riêng. Chạy riêng bài **Đăng xuất** thì BIST tự chạy bài **Đăng nhập quản trị** đứng trước nó.
 
@@ -339,7 +339,7 @@ main() => script(
 );
 ```
 
-Cách này cần màn hình có chữ cho biết tài khoản và quyền. Ứng dụng của bạn hiện chúng ở màn hình khác, vd. trang cá nhân, thì thêm `nav(…)` tới màn hình đó ở đầu `pre`. Không hiện ở đâu cả thì nhờ lập trình viên cho BIST đọc được tài khoản đang đăng nhập, rồi kiểm bằng lệnh `getEnv` (xem [Danh sách lệnh](../commands.md)).
+Cách này cần màn hình có chữ cho biết tài khoản và quyền. Ứng dụng của bạn hiện chúng ở màn hình khác, vd. trang cá nhân, thì thêm `nav(…)` tới màn hình đó ở đầu `pre`. Không hiện ở đâu cả thì nhờ lập trình viên cho BIST đọc được tài khoản đang đăng nhập, rồi kiểm bằng lệnh `getEnv` (xem [Danh sách lệnh](references/commands.md)).
 
 ## 5. Dọn dẹp sau kiểm thử
 
@@ -384,4 +384,4 @@ Vậy là kịch bản đăng nhập đã đủ: hai bài đăng nhập sai, hai
 
 ---
 
-Tiếp theo: [Bài 3. Quản lý kịch bản và thói quen tốt](03_managing_scripts.md). Chi tiết kỹ thuật: [Viết kịch bản](../scripts.md).
+Tiếp theo: [Bài 3. Quản lý kịch bản và thói quen tốt](03_managing_scripts.md). Chi tiết kỹ thuật: [Viết kịch bản](references/scripts.md).

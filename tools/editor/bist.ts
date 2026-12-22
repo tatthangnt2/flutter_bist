@@ -3201,10 +3201,10 @@ export function bistSignatureLines(name: string): { name: string; type: string; 
   ];
 }
 
-/** Anchor of a function in docs/commands.md (each has an `<a id="…">` there; a test checks it) */
+/** Anchor of a function in docs/references/commands.md (each has an `<a id="…">` there; a test checks it) */
 export const bistDocAnchor = (name: string): string => name.split('.')[0].toLowerCase();
 /** The page about a function on GitHub, at its row */
-export const bistDocUrl = (name: string): string => (BIST_SIGNATURES[name] ? `${REPO_URL}/blob/main/docs/commands.md#${bistDocAnchor(name)}` : '');
+export const bistDocUrl = (name: string): string => (BIST_SIGNATURES[name] ? `${REPO_URL}/blob/main/docs/references/commands.md#${bistDocAnchor(name)}` : '');
 
 /**
  * Suggestions at [offset] of a .bist text (or of the code of one item when [o.sections] is given): commands and helpers in a

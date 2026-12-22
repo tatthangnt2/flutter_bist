@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Lessons for testers** (in Vietnamese): [Bài 1](docs/vi/01_getting_started.md), [Bài 2](docs/vi/02_organizing_scripts.md), [Bài 3](docs/vi/03_managing_scripts.md) teach writing, running and organizing a script in BIST Editor on the demo app; their examples (`docs/vi/examples/`) run in CI.
+- Docs: the technical pages moved to `docs/references/` and `docs/vi/references/` (`scripts.md`, `commands.md`, `install.md`, `mcp.md`); the old paths keep a one-line page pointing there. BIST Editor's **See** link opens `docs/references/commands.md`.
 - Docs: file names follow the naming standard. The Vietnamese README moved to `docs/vi/README.md`, the Vietnamese skill guide to `docs/vi/skills/bist-mcp/SKILL.md`; images in `docs/images/` use snake_case (`bist_editor.png`); the test case scripts are `check-cases.py`, `update-catalog.py`, `bist-coverage.py` and print English messages.
 - **Test case library**: first known issue page, [the on-screen keyboard](docs/vi/testcase/known-issues/keyboard.md) (in
   Vietnamese): why the keyboard stays up with no focused field on iOS 26 and later, what to look for in the code, how to fix it.
@@ -19,7 +21,7 @@ With BIST Editor 0.4.0. It writes the new format `"bist": "1.0"`.
    this before step 1: 0.1.0 can not read the new files.
 
 - **Breaking for apps not updated yet – the BIST JSON format has a version of its own: `"bist": "1.0"`** at the root, instead
-  of `"schema": 5`. It is not the version of `flutter_bist`, nor the one of BIST Editor ([three versions](docs/scripts.md#versions)).
+  of `"schema": 5`. It is not the version of `flutter_bist`, nor the one of BIST Editor ([three versions](docs/references/scripts.md#versions)).
   - This version still reads `"schema": 5` (no warning) and `"schema": 4` ("old format" warning).
   - **An app with an older `flutter_bist` can not read JSON that BIST Editor, `bin/bist.mjs` or `toRootJson` write from now
     on** ("schema must be 5"): update the library in the app first, then the scripts. Scripts already in the app keep working.

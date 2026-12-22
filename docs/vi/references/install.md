@@ -1,6 +1,6 @@
 # Cài đặt BIST
 
-[English](../install.md) · *Tiếng Việt* &emsp;&emsp;&emsp;&emsp; [Tổng quan](README.md) &emsp; [Kịch bản](scripts.md) &emsp; [Tập lệnh](commands.md) &emsp; **Cài đặt** &emsp; [MCP](mcp.md)  
+[English](../../references/install.md) · *Tiếng Việt* &emsp;&emsp;&emsp;&emsp; [Tổng quan](../README.md) &emsp; [Kịch bản](scripts.md) &emsp; [Tập lệnh](commands.md) &emsp; **Cài đặt** &emsp; [MCP](mcp.md)  
 
 Trang này dành cho lập trình viên thêm BIST vào một ứng dụng Flutter: ghi gì vào `pubspec.yaml` và `main()`, làm sao để
 kiểm thử viên thấy nút BIST, kịch bản lấy từ đâu, và cách cho BIST biết router, HTTP client, widget riêng của ứng dụng.
@@ -71,7 +71,7 @@ bản có `appIds` chỉ gồm ứng dụng khác thì hiện "Not applicable" v
 
 `builder: BistView.overlay` đặt một nút tròn **BIST** kéo được lên trên ứng dụng. Chạm vào nút thì bảng BIST mở ra trên
 nền ứng dụng làm mờ: thanh tiêu đề (‹ · "BIST v…" kèm nguồn kịch bản và máy chủ ở dòng dưới · ⚙), rồi tới các mục
-**Test data**, **Test script** và **Test result** (tiếng Việt: Dữ liệu thử, Kịch bản, Kết quả). Cách kiểm thử viên dùng: [Tổng quan, Bước 3](README.md#bước-3-chạy-trên-ứng-dụng).
+**Test data**, **Test script** và **Test result** (tiếng Việt: Dữ liệu thử, Kịch bản, Kết quả). Cách kiểm thử viên dùng: [Tổng quan, Bước 3](../README.md#bước-3-chạy-trên-ứng-dụng).
 
 | Muốn | Làm |
 |---|---|
@@ -97,7 +97,7 @@ còn lại là JSON kịch bản. Nguồn được kiểm như asset trước kh
 thì dùng bản đã lưu ("saved copy from HH:mm"). Trên web, nguồn lưu trong `localStorage` của trình duyệt, URL do trình
 duyệt tải: máy chủ phải cho phép origin của trang (CORS), không thì báo lỗi.
 
-<img src="../images/bist_settings.png" alt="Cài đặt BIST: nguồn kịch bản và công tắc tính năng thử" width="260">
+<img src="../../images/bist_settings.png" alt="Cài đặt BIST: nguồn kịch bản và công tắc tính năng thử" width="260">
 
 Làm bằng mã:
 

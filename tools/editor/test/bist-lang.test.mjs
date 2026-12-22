@@ -359,15 +359,15 @@ describe('editor help', () => {
     for (const name of Object.keys(BIST_SIGNATURES)) for (const p of m.bistSignatureLines(name)) assert.ok(p.type && !['str', 'num', 'enum'].includes(p.type), `${name}.${p.name}: ${p.type}`);
     assert.deepEqual(m.bistSignatureLines('nothing'), []);
   });
-  test('every function has its place in docs/commands.md, in both languages', () => {
-    for (const file of ['docs/commands.md', 'docs/vi/commands.md']) {
+  test('every function has its place in docs/references/commands.md, in both languages', () => {
+    for (const file of ['docs/references/commands.md', 'docs/vi/references/commands.md']) {
       const text = fs.readFileSync(path.join(root, file), 'utf8');
       const ids = [...text.matchAll(/<a id="([^"]+)"><\/a>/g)].map((x) => x[1]);
       const heads = [...text.matchAll(/^#+ (.+)$/gm)].map((x) => x[1].toLowerCase().replace(/[^\p{L}\p{N}\- ]/gu, '').replace(/ /g, '-'));
       assert.equal(new Set([...ids, ...heads]).size, ids.length + heads.length, `${file}: an anchor is there twice`);
       for (const name of Object.keys(BIST_SIGNATURES)) assert.ok(ids.includes(m.bistDocAnchor(name)), `${file}: no <a id="${m.bistDocAnchor(name)}"> for ${name}`);
     }
-    assert.equal(m.bistDocUrl('tapLong'), `${m.REPO_URL}/blob/main/docs/commands.md#taplong`);
+    assert.equal(m.bistDocUrl('tapLong'), `${m.REPO_URL}/blob/main/docs/references/commands.md#taplong`);
     assert.equal(m.bistDocUrl('nothing'), '');
   });
   test('signature of the call at the cursor', () => {
