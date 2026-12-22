@@ -1,6 +1,6 @@
 # flutter_bist
 
-*English* · [Tiếng Việt](README.vi.md) &emsp;&emsp;&emsp;&emsp; **Overview** &emsp; [Scripts](docs/scripts.md) &emsp; [Commands](docs/commands.md) &emsp; [Install](docs/install.md) &emsp; [MCP](docs/mcp.md)  
+*English* · [Tiếng Việt](docs/vi/README.md) &emsp;&emsp;&emsp;&emsp; **Overview** &emsp; [Scripts](docs/scripts.md) &emsp; [Commands](docs/commands.md) &emsp; [Install](docs/install.md) &emsp; [MCP](docs/mcp.md)  
 
 **BIST** (**B**uilt-**I**n **S**elf-**T**est): test scripts that run *inside* the app – on a real device, in a Debug,
 Profile or Release build. They use the screen and check what it shows from start to finish (E2E), the way a user does.
@@ -25,7 +25,7 @@ Profile or Release build. They use the screen and check what it shows from start
 | [Commands](docs/commands.md) | Script writers | Every command and option (`tap`, `input`, `expect`, `snapshot`, `toggle`, `mockApi`…) |
 | [Install](docs/install.md) | Developers | Integrate and set up BIST in the app: the BIST button for testers, script sources, `BistProvider` |
 | [MCP](docs/mcp.md) | Developers, AI agents | The MCP Server in the app, the MCP Bridge on the computer, every tool |
-| [Test case library](docs/vi/testcase/README.md) (in Vietnamese) | Testers, developers | 1,413 general test cases for web and apps in 8 areas, checklists for 15 UI components; put a case code in the `tags` of a script |
+| [Test case library](docs/vi/testcase/README.md) (in Vietnamese) | Testers, developers | 1,506 general test cases for web and apps in 8 areas, checklists for 15 UI components; put a case code in the `tags` of a script |
 
 ## Quick start
 
@@ -63,15 +63,15 @@ main() => script('Login', id: 'login', locale: 'en', appIds: {'android:com.examp
 
 Save it as a `.bist` file, then **Save JSON for the app…** for the app's `assets/bist/` (or `node bin/bist.mjs <folder> <app>/assets/bist`), or use **View JSON for the app** to copy the JSON and paste it in the app (Step 3).
 
-<img src="docs/images/bist-editor.png" alt="BIST Editor: the suite tree on the left, the .bist code on the right (the whole script when the script is selected) and the analysis below" width="800">
+<img src="docs/images/bist_editor.png" alt="BIST Editor: the suite tree on the left, the .bist code on the right (the whole script when the script is selected) and the analysis below" width="800">
 
 ### Step 3. Run on the app
 
 <p>
-  <img src="docs/images/bist-board.png" alt="BIST box: Test data, Test script, Test result" width="200">
-  <img src="docs/images/bist-sources.png" alt="Script sources in Settings" width="200">
-  <img src="docs/images/bist-add.png" alt="Add a script source: name and URL or script JSON" width="200">
-  <img src="docs/images/bist-run.png" alt="Run popup: what will run, the run settings (Sign in as), Screenshot on failure, Cancel / Run" width="200">
+  <img src="docs/images/bist_board.png" alt="BIST box: Test data, Test script, Test result" width="200">
+  <img src="docs/images/bist_sources.png" alt="Script sources in Settings" width="200">
+  <img src="docs/images/bist_add.png" alt="Add a script source: name and URL or script JSON" width="200">
+  <img src="docs/images/bist_run.png" alt="Run popup: what will run, the run settings (Sign in as), Screenshot on failure, Cancel / Run" width="200">
 </p>
 
 **Put the script in the app.** Skip this part when the script is already in the app's `assets/bist/`.

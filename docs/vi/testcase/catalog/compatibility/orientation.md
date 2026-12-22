@@ -32,6 +32,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | COR-0202 | Xoay liên tục nhanh | Màn có dữ liệu | 1. Xoay qua lại nhanh 5 lần | Không giật, không crash, bố cục cuối đúng | P3 | Android, iOS | Tay | |
 | COR-0203 | Xoay khi đang chạy hiệu ứng / tải | Đang chuyển màn / đang tải | 1. Xoay giữa chừng | Không lỗi, kết thúc đúng | P3 | Android, iOS | Tay | |
 | COR-0204 | Cảnh 3D, bản đồ, camera khi xoay | Màn cảnh 3D / camera | 1. Xoay | Khung hình đúng tỉ lệ, điều khiển đúng hướng | P2 | Android, iOS | Tay-máy thật | |
+| COR-0205 | Thoát toàn màn thì trả lại hướng cũ | Máy cầm dọc, đang xem video toàn màn ngang | 1. Thoát toàn màn | Về hướng dọc; thanh hệ thống hiện lại, bố cục đúng | P1 | Android, iOS | Tay | Ngoại lệ; liên quan COR-0201 |
 
 ## Chạy lại trên ma trận máy
 

@@ -31,6 +31,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 |---|---|---|---|---|---|---|---|---|
 | UFB-0201 | Hoàn tác chạy đúng | Thông báo có nút "Hoàn tác" (sau xoá / bỏ chặn) | 1. Bấm Hoàn tác | Khôi phục đúng trạng thái trước | P1 | Mọi | Tay | Liên quan FDL |
 | UFB-0202 | Nút trong thông báo đủ lớn, đủ thời gian | Thông báo có nút "Hoàn tác" (sau xoá / bỏ chặn) | 1. Bấm nút khi thông báo sắp ẩn | Bấm được; vùng chạm đủ lớn | P2 | Mọi | Tay | |
+| UFB-0203 | Rời màn khi nút Hoàn tác còn hiện | Vừa xoá một mục, còn nút Hoàn tác | 1. Rời màn hoặc tắt app, không bấm Hoàn tác 2. Mở lại | Mục đã xoá thật, không hiện lại | P2 | Mọi | Tay | Lặp, chậm, lỗi; liên quan FDL-0202 |
 
 ## 03. Nhiều thông báo, lặp lại
 

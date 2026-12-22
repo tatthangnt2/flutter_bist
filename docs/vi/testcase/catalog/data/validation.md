@@ -45,9 +45,10 @@ Cách chọn dữ liệu: chia giá trị thành vùng hợp lệ và các vùng
 |---|---|---|---|---|---|---|---|---|
 | DVL-0301 | Không báo lỗi ngay ký tự đầu | Trường có kiểm dạng | 1. Bắt đầu gõ | Lỗi chưa hiện khi đang gõ dở; hiện khi rời ô hoặc khi gửi (đúng thiết kế) | P2 | Mọi | Tay, Widget | Liên quan IFC-0501 |
 | DVL-0302 | Lỗi hiện cạnh trường, nói cách sửa | Trường sai | 1. Gửi | Lỗi ngay dưới / cạnh trường, câu chữ nói cần sửa gì | P1 | Mọi | Tay | Liên quan UER |
-| DVL-0303 | Lỗi mất khi sửa đúng | Đang có lỗi | 1. Sửa đúng | Lỗi mất (khi gõ hoặc khi rời ô, đúng thiết kế) | P1 | Mọi | Tay, Widget | |
+| DVL-0303 | Lỗi mất khi sửa đúng | Đang có lỗi | 1. Sửa đúng | Lỗi mất ngay khi giá trị đúng, không phải bấm gửi lại | P1 | Mọi | Tay, Widget | |
 | DVL-0304 | Nhiều trường sai cùng lúc | Biểu mẫu nhiều trường sai | 1. Gửi | Báo đủ các lỗi; focus / cuộn tới trường sai đầu tiên | P1 | Mọi | Tay | Liên quan IFC |
 | DVL-0305 | Dữ liệu đã nhập không mất khi có lỗi | Biểu mẫu có lỗi | 1. Gửi 2. Xem lại | Mọi giá trị đã nhập còn nguyên | P1 | Mọi | Tay | |
+| DVL-0306 | Đang có lỗi vẫn huỷ, quay lại được | Biểu mẫu có trường sai | 1. Bấm Huỷ hoặc Back | Rời màn được; không bị bắt sửa hết lỗi trước | P2 | Mọi | Tay, Widget | Giáp ngoại lệ |
 
 ## 04. Ràng buộc giữa nhiều trường
 

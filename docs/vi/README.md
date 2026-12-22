@@ -1,6 +1,6 @@
 # flutter_bist
 
-[English](README.md) · *Tiếng Việt* &emsp;&emsp;&emsp;&emsp; **Tổng quan** &emsp; [Kịch bản](docs/vi/scripts.md) &emsp; [Tập lệnh](docs/vi/commands.md) &emsp; [Cài đặt](docs/vi/install.md) &emsp; [MCP](docs/vi/mcp.md)  
+[English](../../README.md) · *Tiếng Việt* &emsp;&emsp;&emsp;&emsp; **Tổng quan** &emsp; [Kịch bản](scripts.md) &emsp; [Tập lệnh](commands.md) &emsp; [Cài đặt](install.md) &emsp; [MCP](mcp.md)  
 
 **BIST** (**B**uilt-**I**n **S**elf-**T**est - Tự kiểm thử tích hợp sẵn): Kịch bản kiểm thử chạy *ngay bên trong* ứng dụng – trên thiết bị
 thật, môi trường Debug/Profile/Release. Thao tác và kiểm tra nội dung trên màn hình từ đầu tới cuối (E2E) như người dùng.
@@ -16,11 +16,11 @@ thật, môi trường Debug/Profile/Release. Thao tác và kiểm tra nội dun
 | Tài liệu | Dành cho | Nội dung |
 |---|---|---|
 | **Tổng quan** (trang này) | Mọi người | BIST là gì, bắt đầu nhanh trong 4 bước, chạy kịch bản và đọc kết quả trên ứng dụng |
-| [Kịch bản](docs/vi/scripts.md) | Kiểm thử viên, lập trình viên | Kịch bản gồm những gì, cách tìm phần tử trên màn, BIST Editor, TypeScript và Dart |
-| [Tập lệnh](docs/vi/commands.md) | Người viết kịch bản | Mọi lệnh và tùy chọn (`tap`, `input`, `expect`, `snapshot`, `toggle`, `mockApi`…) |
-| [Cài đặt](docs/vi/install.md) | Lập trình viên | Tích hợp và cấu hình BIST trong ứng dụng: nút BIST cho kiểm thử viên, nguồn kịch bản, `BistProvider` |
-| [MCP](docs/vi/mcp.md) | Lập trình viên, AI Agent | MCP Server trong ứng dụng, MCP Bridge trên máy tính, danh sách công cụ |
-| [Kho ca kiểm thử](docs/vi/testcase/README.md) | Kiểm thử viên, lập trình viên | 1.413 ca tổng quát cho web và ứng dụng theo 8 khía cạnh, bộ kiểm cho 15 thành phần giao diện; ghi mã ca vào `tags` của kịch bản |
+| [Kịch bản](scripts.md) | Kiểm thử viên, lập trình viên | Kịch bản gồm những gì, cách tìm phần tử trên màn, BIST Editor, TypeScript và Dart |
+| [Tập lệnh](commands.md) | Người viết kịch bản | Mọi lệnh và tùy chọn (`tap`, `input`, `expect`, `snapshot`, `toggle`, `mockApi`…) |
+| [Cài đặt](install.md) | Lập trình viên | Tích hợp và cấu hình BIST trong ứng dụng: nút BIST cho kiểm thử viên, nguồn kịch bản, `BistProvider` |
+| [MCP](mcp.md) | Lập trình viên, AI Agent | MCP Server trong ứng dụng, MCP Bridge trên máy tính, danh sách công cụ |
+| [Kho ca kiểm thử](testcase/README.md) | Kiểm thử viên, lập trình viên | 1.506 ca tổng quát cho web và ứng dụng theo 8 khía cạnh, bộ kiểm cho 15 thành phần giao diện; ghi mã ca vào `tags` của kịch bản |
 
 ## Bắt đầu nhanh
 
@@ -33,14 +33,14 @@ git clone https://github.com/tatthangnt2/flutter_bist.git
 ```
 
 Ứng dụng cần kiểm phải có sẵn BIST (lập trình viên thêm một lần: [Bước 4](#bước-4-cấu-hình-và-tích-hợp)). Muốn thử BIST mà
-chưa có ứng dụng riêng, chạy bản demo trong [`example/`](example): một màn đăng nhập và một danh sách đơn hàng, kèm kịch bản
+chưa có ứng dụng riêng, chạy bản demo trong [`example/`](../../example): một màn đăng nhập và một danh sách đơn hàng, kèm kịch bản
 kiểm thử chúng (`cd example && flutter run`, hoặc `flutter test` để chạy kịch bản trong một bài test).
 
 ### Bước 2. Viết kịch bản
 
 Mở `bin/editor.html` trong thư mục vừa tải bằng Chrome hoặc Edge (bấm đúp). Tạo một kịch bản (ghi kịch bản dành cho ứng dụng nào), thêm một bài kiểm thử, rồi viết
-các bước – editor gợi ý lệnh và báo lỗi ngay khi gõ. Mọi lệnh: [Tập lệnh](docs/vi/commands.md); thêm về kịch bản:
-[Kịch bản](docs/vi/scripts.md).
+các bước – editor gợi ý lệnh và báo lỗi ngay khi gõ. Mọi lệnh: [Tập lệnh](commands.md); thêm về kịch bản:
+[Kịch bản](scripts.md).
 
 Ví dụ ngắn – đăng nhập với ô trống và kiểm tra thông báo lỗi:
 
@@ -58,15 +58,15 @@ main() => script('Login', id: 'login', locale: 'en', appIds: {'android:com.examp
 
 Lưu thành tệp `.bist`, rồi chọn **Save JSON for the app…** để có tệp cho `assets/bist/` của ứng dụng (hoặc `node bin/bist.mjs <thư mục> <app>/assets/bist`), hoặc dùng **View JSON for the app** để sao chép JSON rồi dán vào ứng dụng (Bước 3).
 
-<img src="docs/images/bist-editor.png" alt="BIST Editor: cây bộ kiểm thử bên trái, mã .bist bên phải (cả kịch bản khi chọn kịch bản) và phần phân tích bên dưới" width="800">
+<img src="../images/bist_editor.png" alt="BIST Editor: cây bộ kiểm thử bên trái, mã .bist bên phải (cả kịch bản khi chọn kịch bản) và phần phân tích bên dưới" width="800">
 
 ### Bước 3. Chạy trên ứng dụng
 
 <p>
-  <img src="docs/images/bist-board.png" alt="Bảng BIST: Test data, Test script, Test result" width="200">
-  <img src="docs/images/bist-sources.png" alt="Nguồn kịch bản trong Cài đặt" width="200">
-  <img src="docs/images/bist-add.png" alt="Thêm nguồn kịch bản: tên và URL hoặc JSON kịch bản" width="200">
-  <img src="docs/images/bist-run.png" alt="Hộp thoại chạy: những gì sẽ chạy, cài đặt lần chạy (Sign in as), Screenshot on failure, Cancel / Run" width="200">
+  <img src="../images/bist_board.png" alt="Bảng BIST: Test data, Test script, Test result" width="200">
+  <img src="../images/bist_sources.png" alt="Nguồn kịch bản trong Cài đặt" width="200">
+  <img src="../images/bist_add.png" alt="Thêm nguồn kịch bản: tên và URL hoặc JSON kịch bản" width="200">
+  <img src="../images/bist_run.png" alt="Hộp thoại chạy: những gì sẽ chạy, cài đặt lần chạy (Sign in as), Screenshot on failure, Cancel / Run" width="200">
 </p>
 
 Chữ dưới đây là chữ trên ứng dụng; trong ngoặc là chữ khi ứng dụng dùng tiếng Việt (`BistLocalizationVi`).
@@ -106,7 +106,7 @@ nguồn URL vẫn dùng được khi mất mạng nhờ bản đã lưu.
 - Cài đặt còn có các công tắc lập trình viên thêm cho tính năng đang thử.
 
 Mỗi lần chạy cũng được in ra console thành các dòng `BIST|{...}` và lưu vào thư mục kết quả trên thiết bị, để lập trình
-viên hoặc AI Agent đọc lại ([Cài đặt, bước 6](docs/vi/install.md#6-chạy-từ-dòng-lệnh-hoặc-ai-agent)).
+viên hoặc AI Agent đọc lại ([Cài đặt, bước 6](install.md#6-chạy-từ-dòng-lệnh-hoặc-ai-agent)).
 
 ### Bước 4. Cấu hình và tích hợp
 
@@ -137,10 +137,10 @@ Future<void> main() async {
 
 Nút hiện ở bản debug và profile; bản Release cho kiểm thử viên hiện nút khi có `showBistOverlay: true` hoặc
 `--dart-define=SHOW_BIST_OVERLAY=true`. Không đưa nút vào bản phát hành lên store. Muốn nối router, HTTP client, tài
-khoản kiểm thử và widget riêng thì kế thừa `BistProvider`. Hướng dẫn đầy đủ: [Cài đặt BIST](docs/vi/install.md).
+khoản kiểm thử và widget riêng thì kế thừa `BistProvider`. Hướng dẫn đầy đủ: [Cài đặt BIST](install.md).
 
 Để AI Agent kiểm thử ứng dụng, bật MCP Server trong ứng dụng (`--dart-define=BIST_MCP_PORT=7357`) và thêm MCP Bridge vào
-AI Agent (`claude mcp add bist -- dart run flutter_bist:bist_mcp`): [MCP](docs/vi/mcp.md).
+AI Agent (`claude mcp add bist -- dart run flutter_bist:bist_mcp`): [MCP](mcp.md).
 
 ## Giới hạn
 
@@ -177,4 +177,4 @@ Các nhánh: `main` là mã đã phát hành (ứng dụng lấy bằng `ref: ma
 
 ## Giấy phép
 
-MIT – xem [LICENSE](LICENSE).
+MIT – xem [LICENSE](../../LICENSE).

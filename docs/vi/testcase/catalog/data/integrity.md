@@ -24,6 +24,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | DIT-0103 | Tổng khớp chi tiết | Màn có tổng (tiền, điểm) | 1. Cộng các dòng chi tiết | Bằng tổng hiển thị | P1 | Mọi | Tay | |
 | DIT-0104 | Xem trước khớp nội dung | Danh sách có xem trước (tin cuối, tóm tắt) | 1. Sửa / xoá / thu hồi nội dung gốc | Xem trước cập nhật đúng | P2 | Mọi | Tay | |
 | DIT-0105 | Tên hiển thị đổi thì mọi nơi đổi | Người dùng đổi tên / ảnh | 1. Đổi 2. Xem bài, bình luận, danh sách cũ | Đúng thiết kế (mọi nơi cập nhật) | P2 | Mọi | Tay | |
+| DIT-0106 | Dữ liệu chốt tại thời điểm không đổi theo | Đơn hàng, hoá đơn, lịch sử đã ghi giá, tên lúc đó | 1. Sửa giá hoặc tên ở bản gốc 2. Xem lại đơn cũ | Đơn cũ giữ giá trị lúc chốt | P1 | Mọi | Tay | Ngoại lệ; liên quan DIT-0101 |
 
 ## 02. Bản ghi liên quan
 

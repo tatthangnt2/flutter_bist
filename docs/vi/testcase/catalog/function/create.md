@@ -24,6 +24,9 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | FCR-0103 | Bản ghi mới hiện đúng chỗ | Vừa tạo | 1. Về danh sách | Bản ghi hiện đúng vị trí (đầu / theo sắp xếp), đúng dữ liệu; bộ đếm tăng | P1 | Mọi | Tay | Liên quan DIT |
 | FCR-0104 | Người liên quan thấy bản ghi mới | Bản ghi chia sẻ / gửi cho người khác | 1. Tạo 2. Xem bằng tài khoản người nhận | Người nhận thấy (và nhận thông báo, nếu thiết kế) | P1 | Mọi | Tay | Liên quan FPU |
 | FCR-0105 | Tạo ở trạng thái chờ duyệt | Bản ghi cần duyệt | 1. Tạo | Báo đang chờ duyệt; chỉ người tạo / người duyệt thấy (đúng thiết kế) | P2 | Mọi | Tay | |
+| FCR-0106 | Lưu và thêm tiếp | Màn tạo có nút "Lưu và thêm tiếp" | 1. Nhập, bấm "Lưu và thêm tiếp" | Bản ghi được lưu; vẫn ở màn tạo, ô trống, sẵn sàng nhập bản kế | P2 | Mọi | Tay | Ngoại lệ; liên quan INV-0303 |
+| FCR-0107 | Tạo bản thứ hai không còn dữ liệu bản trước | Vừa tạo xong một bản ghi có ảnh, có lựa chọn | 1. Mở lại màn tạo | Mọi trường, ảnh, lựa chọn về mặc định | P1 | Mọi | Tay | Lặp, chậm, lỗi; liên quan DST-0204, FCA-0105 |
+| FCR-0108 | Tạo nhanh từ ô chọn thì mục mới được chọn sẵn | Ô chọn có lối "Thêm mới" | 1. Thêm một mục mới từ ô chọn 2. Lưu | Về biểu mẫu cũ, mục mới đã được chọn, dữ liệu khác còn | P2 | Mọi | Tay | Ngoại lệ |
 
 ## 02. Tạo không thành công
 

@@ -49,6 +49,7 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 - [IRP-0102. Bấm nút mở màn hai lần](../catalog/interaction/rapid_repeat.md#01-bấm-một-nút-nhiều-lần-nhanh): nút mở màn
 - [IRP-0103. Bấm nút mở dialog hai lần](../catalog/interaction/rapid_repeat.md#01-bấm-một-nút-nhiều-lần-nhanh): nút mở dialog, bottom sheet
 - [IRP-0301. Nút bị chặn khi đang xử lý](../catalog/interaction/rapid_repeat.md#03-thao-tác-khi-việc-trước-chưa-xong): theo "Đang xử lý" ở trên
+- [IRP-0107. Nút dùng lại được sau khi lỗi](../catalog/interaction/rapid_repeat.md#01-bấm-một-nút-nhiều-lần-nhanh): nút gọi máy chủ
 - [UST-0106. Trạng thái đang xử lý](../catalog/ui/state.md#01-đủ-các-trạng-thái-hiển-thị)
 - [ITA-0502. Chạm khi đang tải](../catalog/interaction/tap.md#05-chạm-khi-phần-tử-không-sẵn-sàng)
 
@@ -92,7 +93,7 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 
 ## Ca riêng
 
-Chưa có. Mọi ca nút cần đều đã có trong kho; ca thiếu thì thêm vào tệp nhóm trong `catalog/` trước (cấp mã mới) rồi dẫn link ở trên.
+Chưa có. Mọi ca nút cần đều đã có trong kho; ca thiếu thì thêm vào tệp nhóm nhỏ trong `catalog/` trước (cấp mã mới) rồi dẫn link ở trên.
 
 ## Không áp dụng
 
@@ -110,7 +111,7 @@ Ca chỉ đúng với một biến thể. Chưa tạo tệp biến thể; khi t�
 - Nút chỉ có biểu tượng (`IconButton`): ITA-0201, UIC-0502, IPT-0303 thành bắt buộc (P1).
 - Nút gọi máy chủ (Lưu, Gửi, Thanh toán): thêm IRP-0105 (thao tác tốn tiền), IRP-0202 (bấm Lưu rồi Back), RNW-0102 (mất mạng khi gửi), RLC-0301 (xuống nền khi đang gửi).
 - Nút bật / tắt (Thích, Theo dõi): thêm IRP-0104, UAC-0103 (đọc trạng thái bật / tắt).
-- Nút giữ để lặp (+ / −): thêm ILP-0205.
+- Nút cần bấm lặp (+ / −, tua, xoá lùi): thêm IRP-0106; có giữ để lặp thì thêm ILP-0205.
 - Nút nguy hiểm (Xoá): thêm xác nhận trước khi xoá (FDL-0101, FDL-0102).
 - Nút trong dialog: thêm UDG-0302, UDG-0303 (nhãn rõ nghĩa, thứ tự nút theo chuẩn nền tảng).
 - Nút nổi (`FloatingActionButton`): ISG-0203, UFB-0103 thành bắt buộc; thêm kiểm nút không che mục cuối danh sách khi cuộn (ISC-0101).

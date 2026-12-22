@@ -32,3 +32,5 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | FST-0203 | Khôi phục mặc định | Có nút khôi phục | 1. Bấm | Về đúng giá trị mặc định tài liệu | P3 | Mọi | Tay | Liên quan FIN-0201 |
 | FST-0204 | Chỉ hiện cài đặt áp dụng cho nền tảng | Cài đặt chỉ có ý nghĩa trên app (lưu trên máy, rung) | 1. Mở cài đặt trên web | Không hiện / vô hiệu tuỳ chọn không áp dụng | P3 | Web | Tay | |
 | FST-0205 | Tìm được mục cài đặt | Mục cài đặt cần dùng | 1. Tìm trong màn cài đặt | Có ở chỗ hợp lý; không thiếu mục tài liệu nói có | P2 | Mọi | Tay | |
+| FST-0206 | Cài đặt của tài khoản này không áp sang tài khoản khác | Hai tài khoản dùng chung một máy | 1. Tài khoản A đổi cài đặt cá nhân 2. Đăng nhập tài khoản B | B giữ cài đặt của B | P1 | Mọi | Tay | Giáp ngoại lệ |
+| FST-0207 | Cài đặt của máy còn sau khi đăng xuất | Đã chọn ngôn ngữ, chế độ sáng tối | 1. Đăng xuất | Màn đăng nhập vẫn dùng ngôn ngữ, chế độ đã chọn | P2 | Mọi | Tay | Ngoại lệ; liên quan SSS-0102 |

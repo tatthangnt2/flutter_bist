@@ -1,6 +1,6 @@
 # BIST qua MCP – để AI Agent điều khiển ứng dụng
 
-[English](../mcp.md) · *Tiếng Việt* &emsp;&emsp;&emsp;&emsp; [Tổng quan](../../README.vi.md) &emsp; [Kịch bản](scripts.md) &emsp; [Tập lệnh](commands.md) &emsp; [Cài đặt](install.md) &emsp; **MCP**  
+[English](../mcp.md) · *Tiếng Việt* &emsp;&emsp;&emsp;&emsp; [Tổng quan](README.md) &emsp; [Kịch bản](scripts.md) &emsp; [Tập lệnh](commands.md) &emsp; [Cài đặt](install.md) &emsp; **MCP**  
 
 Một AI Agent như Claude Code, Cursor hay Codex có thể kiểm thử ứng dụng có BIST theo đúng cách một kiểm thử viên vẫn làm:
 liệt kê và chạy kịch bản, chạy các bước do chính nó viết ngay lúc đó, đọc nội dung màn hình dưới dạng chữ, đọc kết quả,
@@ -34,7 +34,7 @@ Hai bên chia việc như sau:
 - Các công cụ có tên bắt đầu bằng `device_` chạy ngay trên máy tính, nên dùng được cả khi ứng dụng chưa chạy.
 - Cầu nối chỉ dùng `dart:io`. Ngoài flutter_bist ra, bạn không phải cài thêm gì.
 
-Skill [skills/bist-mcp](../../skills/bist-mcp/SKILL.vi.md) hướng dẫn AI Agent cách kiểm thử cho tốt bằng các công cụ này.
+Skill [skills/bist-mcp](skills/bist-mcp/SKILL.md) hướng dẫn AI Agent cách kiểm thử cho tốt bằng các công cụ này.
 
 ## 1. MCP Server (trong ứng dụng)
 

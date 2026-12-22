@@ -5,7 +5,7 @@ description: Kiểm thử một tính năng hoặc một luồng nhiều bước
 
 # bist-mcp – kiểm thử ứng dụng Flutter qua cầu nối BIST
 
-[English](SKILL.md) · Tiếng Việt
+[English](../../../../skills/bist-mcp/SKILL.md) · Tiếng Việt
 
 Hướng dẫn và danh sách công cụ: `docs/vi/mcp.md` của flutter_bist (MCP Server trong ứng dụng, MCP Bridge trên máy tính). Cài đặt: chép thư mục này vào `.claude/skills/` của dự án (hoặc thư mục skill của AI Agent đang dùng). Muốn AI Agent dùng bản tiếng Việt thì đổi tên tệp này thành `SKILL.md` (thay cho bản tiếng Anh).
 
