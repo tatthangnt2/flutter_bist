@@ -1,6 +1,6 @@
 # Install BIST
 
-*English* · [Tiếng Việt](vi/install.md) &emsp;&emsp;&emsp;&emsp; [Overview](../README.md) &emsp; [Scripts](scripts.md) &emsp; [Commands](commands.md) &emsp; **Install** &emsp; [MCP](mcp.md)  
+*English* · [Tiếng Việt](../vi/references/install.md) &emsp;&emsp;&emsp;&emsp; [Overview](../../README.md) &emsp; [Scripts](scripts.md) &emsp; **Install** &emsp; [MCP](mcp.md)  
 
 This page is for the developer who adds BIST to a Flutter app: what to put in `pubspec.yaml` and `main()`, how testers
 get the BIST button, where the scripts come from, and how to teach BIST about your router, HTTP client and widgets.
@@ -72,7 +72,7 @@ source whose scripts are all for other apps is refused. For this, return the pac
 
 `builder: BistView.overlay` puts a draggable round **BIST** button above the app. A tap opens the BIST box over the dimmed
 app: a title bar (‹ · "BIST v…" with the script source and server under it · ⚙), then **Test data**, **Test script** and
-**Test result**. How testers use it: [Overview, Step 3](../README.md#step-3-run-on-the-app).
+**Test result**. How testers use it: [Overview, Step 3](../../README.md#step-3-run-on-the-app).
 
 | You want | Do |
 |---|---|
@@ -99,7 +99,7 @@ again at start and its saved copy is used offline ("saved copy from HH:mm"). On 
 browser's `localStorage`, and a URL is fetched by the browser: the server must allow the page's origin (CORS), else the
 error says so.
 
-<img src="images/bist_settings.png" alt="BIST Settings: script source and test toggles" width="260">
+<img src="../images/bist_settings.png" alt="BIST Settings: script source and test toggles" width="260">
 
 The same from code:
 

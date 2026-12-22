@@ -1,6 +1,6 @@
 # BIST over MCP – let an AI agent drive the app
 
-*English* · [Tiếng Việt](vi/mcp.md) &emsp;&emsp;&emsp;&emsp; [Overview](../README.md) &emsp; [Scripts](scripts.md) &emsp; [Commands](commands.md) &emsp; [Install](install.md) &emsp; **MCP**  
+*English* · [Tiếng Việt](../vi/references/mcp.md) &emsp;&emsp;&emsp;&emsp; [Overview](../../README.md) &emsp; [Scripts](scripts.md) &emsp; [Install](install.md) &emsp; **MCP**  
 
 An AI agent such as Claude Code, Cursor or Codex can test an app that has BIST the same way a tester does. It can list
 the scripts and run them, run steps it writes on the spot, read what is on the screen as text, and read results, logs
@@ -34,7 +34,7 @@ How the work is split:
 - Tools whose name starts with `device_` run on the computer, so they work even before the app starts.
 - The bridge uses only `dart:io`. Apart from flutter_bist itself, there is nothing to install.
 
-The agent skill [skills/bist-mcp](../skills/bist-mcp/SKILL.md) tells an agent how to test well with these tools.
+The agent skill [skills/bist-mcp](../../skills/bist-mcp/SKILL.md) tells an agent how to test well with these tools.
 
 ## 1. MCP Server (in the app)
 

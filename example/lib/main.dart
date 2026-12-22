@@ -16,6 +16,12 @@ Future<void> main() async {
 /// step `{"cmd":"toggle","id":"order-count","on":true}`
 final orderCount = ValueNotifier(false);
 
+/// Who is signed in (`null`: nobody) – shown above the orders with the role, so that a script can check the account first
+String? signedInUser;
+
+/// `bob` is the admin, any other name is staff
+String get signedInRole => signedInUser == 'bob' ? 'Admin' : 'Staff';
+
 class DemoProvider extends BistProvider {
   /// Compared with the version in the scripts' appIds (another version: a warning). An app with package_info_plus also
   /// gives `appPackage` (then scripts for other apps are "Not applicable").
@@ -53,6 +59,7 @@ class _LoginPageState extends State<LoginPage> {
   void _login() {
     if (_user.text.isEmpty || _pass.text.isEmpty) return setState(() => _error = 'Please enter your username and password.');
     if (_pass.text != 'secret') return setState(() => _error = 'Wrong password.');
+    signedInUser = _user.text;
     Navigator.of(context).pushReplacementNamed('/orders');
   }
 
@@ -89,17 +96,23 @@ class OrdersPage extends StatefulWidget {
 class _OrdersPageState extends State<OrdersPage> {
   final _orders = <String>['Order 1', 'Order 2'];
 
+  void _logout() {
+    signedInUser = null;
+    Navigator.of(context).pushReplacementNamed('/login');
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: const Text('Orders'),
-      actions: [IconButton(tooltip: 'Log out', icon: const Icon(Icons.logout), onPressed: () => Navigator.of(context).pushReplacementNamed('/login'))],
+      actions: [IconButton(tooltip: 'Log out', icon: const Icon(Icons.logout), onPressed: _logout)],
     ),
     floatingActionButton: FloatingActionButton(onPressed: () => setState(() => _orders.add('Order ${_orders.length + 1}')), child: const Icon(Icons.add)),
     body: ValueListenableBuilder(
       valueListenable: orderCount,
       builder: (context, count, _) => ListView(
         children: [
+          if (signedInUser != null) ListTile(leading: const Icon(Icons.person), title: Text('Signed in as $signedInUser ($signedInRole)')),
           if (count)
             ListTile(
               title: Text('${_orders.length} orders', style: const TextStyle(fontWeight: FontWeight.bold)),

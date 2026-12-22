@@ -3585,10 +3585,10 @@ export function bistSignatureLines(name) {
         ...Object.entries(s.named).filter(([k]) => !s.pos.some(([p]) => p === k) && !(s.text && k === 'text')).map(([k, t]) => ({ name: k, type: typeName(t, k) })),
     ];
 }
-/** Anchor of a function in docs/commands.md (each has an `<a id="…">` there; a test checks it) */
+/** Anchor of a function in docs/references/scripts.md (each has an `<a id="…">` there; a test checks it) */
 export const bistDocAnchor = (name) => name.split('.')[0].toLowerCase();
 /** The page about a function on GitHub, at its row */
-export const bistDocUrl = (name) => (BIST_SIGNATURES[name] ? `${REPO_URL}/blob/main/docs/commands.md#${bistDocAnchor(name)}` : '');
+export const bistDocUrl = (name) => (BIST_SIGNATURES[name] ? `${REPO_URL}/blob/main/docs/references/scripts.md#${bistDocAnchor(name)}` : '');
 /**
  * Suggestions at [offset] of a .bist text (or of the code of one item when [o.sections] is given): commands and helpers in a
  * list of steps, test / suite / sequence in units, parameter names inside a call, constants (WidgetType.button), true /

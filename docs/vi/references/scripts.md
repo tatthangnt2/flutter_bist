@@ -1,17 +1,17 @@
 # Viết kịch bản
 
-[English](../scripts.md) · *Tiếng Việt* &emsp;&emsp;&emsp;&emsp; [Tổng quan](README.md) &emsp; **Kịch bản** &emsp; [Tập lệnh](commands.md) &emsp; [Cài đặt](install.md) &emsp; [MCP](mcp.md)  
+[English](../../references/scripts.md) · *Tiếng Việt* &emsp;&emsp;&emsp;&emsp; [Tổng quan](../README.md) &emsp; **Kịch bản** &emsp; [Cài đặt](install.md) &emsp; [MCP](mcp.md)  
 
 Kịch bản BIST ghi lại, thành danh sách các bước, những việc kiểm thử viên làm trên ứng dụng: mở một màn hình, gõ chữ,
 chạm, rồi kiểm tra điều hiện ra. Kịch bản là dữ liệu (JSON), không phải mã chương trình. Ứng dụng đọc kịch bản rồi tự
 làm lần lượt từng bước trên màn hình của mình, giống như người dùng thật.
 
-Trang này giải thích kịch bản gồm những gì và ba cách để viết. Danh sách đầy đủ các lệnh và tùy chọn nằm ở trang
-[Tập lệnh](commands.md).
+Trang này giải thích kịch bản gồm những gì, bước tìm widget ra sao, mọi lệnh kèm tùy chọn, và ba cách để viết
+kịch bản.
 
 ## 1. Kịch bản gồm những gì
 
-Mỗi tệp kịch bản chứa một **`BistScript`**. Phần này cho biết kịch bản dành cho ứng dụng nào và chứa các bài kiểm thử.
+<a id="script"></a>Mỗi tệp kịch bản chứa một **`BistScript`**. Phần này cho biết kịch bản dành cho ứng dụng nào và chứa các bài kiểm thử.
 Các trường gồm:
 
 | Trường | Là gì |
@@ -26,24 +26,26 @@ Các trường gồm:
 
 | Nút | Dùng cho |
 |---|---|
-| **`BistCase`** | Một bài kiểm thử: một danh sách `steps` (các bước). Ví dụ "đăng nhập sai mật khẩu và thấy báo lỗi" |
-| **`BistSuite`** | Một nhóm bài không phụ thuộc nhau: một bài hỏng thì các bài khác vẫn chạy. Các bước trong `pre` và `after` của nhóm chạy trước và sau **từng** bài con (ví dụ để mở màn hình đăng nhập mỗi lần) |
-| **`BistSequence`** | Các bài phụ thuộc nhau, phải chạy theo thứ tự, ví dụ đăng nhập, rồi thêm đơn, rồi xoá đơn. Một bài hỏng thì các bài sau bị bỏ qua |
+| <a id="test"></a>**`BistCase`** | Một bài kiểm thử: một danh sách `steps` (các bước), kèm `pre` / `after` riêng của bài. Ví dụ "đăng nhập sai mật khẩu và thấy báo lỗi" |
+| <a id="suite"></a>**`BistSuite`** | Một nhóm bài không phụ thuộc nhau: một bài hỏng thì các bài khác vẫn chạy. Các bước trong `pre` và `after` của nhóm chạy trước và sau **từng** bài con (ví dụ để mở màn hình đăng nhập mỗi lần) |
+| <a id="sequence"></a>**`BistSequence`** | Các bài phụ thuộc nhau, phải chạy theo thứ tự, ví dụ đăng nhập, rồi thêm đơn, rồi xoá đơn. Một bài hỏng thì các bài sau bị bỏ qua. Các bài con dùng chung `{{now}}` và các biến; chạy riêng một bài con thì các bài đứng trước nó được chạy trước. `pre` / `after` chỉ chạy một lần |
 
-Nút nào cũng có thể có thêm:
+Mọi nút (`BistUnit` là class gốc chung của ba loại trên) đều có các thuộc tính sau:
 
-- `name`: tên kiểm thử viên nhìn thấy;
-- `id`: để chạy nút theo tên, hoặc để bài khác gọi lại bằng `runTest`;
-- `data`: giá trị cho các bước bên trong;
-- `locale`: ngôn ngữ của chữ dùng trong các bước;
-- `writes`: đánh dấu nút có tạo hoặc sửa dữ liệu, nên sẽ bị từ chối khi chạy trên máy chủ Production;
-- `manual`: đánh dấu bước kiểm thử viên phải tự làm bằng tay;
-- `tags`;
-- `export: false` (chỉ có trong tệp `.bist`, dùng được cho cả kịch bản): nút vẫn nằm trong tệp nhưng không có trong JSON
-  của ứng dụng, kể cả mọi thứ bên trong nó. Dùng cho bài chưa viết xong.
+| Thuộc tính | Ý nghĩa |
+|---|---|
+| `name` | Tên hiển thị. |
+| `id` | Mã định danh không trùng lặp, chỉ gồm các ký tự `[A-Za-z0-9._-]`. `runTest` và `BIST_RUN_IDS` dùng mã này để gọi tới node. |
+| `data` | Các giá trị mà bước đọc qua `{{data.khoá}}`. Giá trị được gộp từ kịch bản xuống bộ rồi tới bài, giá trị ở node gần nhất được ưu tiên. Không để thông tin bí mật ở đây, hãy dùng `tc()`. |
+| `manual` | Lý do bài kiểm thử không tự động hóa được. Kết quả hiện "Needs a tester" và không bị tính là lỗi. |
+| `writes` | Đánh dấu bài kiểm thử có tạo mới hoặc thay đổi dữ liệu. Những bài này bị từ chối chạy trên máy chủ Production. |
+| `locale` | Ngôn ngữ mà các bước được viết theo, ví dụ `vi`, `en-US`. Trước bước đầu tiên (trước cả `pre` của bộ), ứng dụng được chuyển sang ngôn ngữ này bằng `BistProvider.switchLocale`, chạy xong node thì chuyển lại như cũ. Node con kế thừa thuộc tính này. Nếu ứng dụng chưa cài `switchLocale` nhưng đang ở đúng ngôn ngữ đó thì vẫn chạy bình thường; nếu đang ở ngôn ngữ khác thì node báo lỗi ngay trước bước đầu và không chạy bước nào. |
+| `tags` | Danh sách nhãn, ví dụ mã ca kiểm thử mà bài này phủ trong kho ca (`DN-001`) hoặc tên nhóm (`smoke`). Node con kế thừa nhãn của node cha. `--dart-define=BIST_RUN_TAGS=smoke` chạy mọi bài kiểm thử có một trong các nhãn được nêu. Nhãn được ghi vào `junit.xml`. Mỗi nhãn không được chứa khoảng trắng hoặc dấu phẩy. |
+| `export: false` | Chỉ có trong tệp `.bist`, dùng được cho cả kịch bản: nút vẫn nằm trong tệp nhưng không có trong JSON của ứng dụng, kể cả mọi thứ bên trong nó. Dùng cho bài chưa viết xong. |
 
-Nút không còn khoảng phiên bản (`minVersion` / `maxVersion`) nữa. Bài nào cần điều kiện riêng, như máy chủ, tài khoản
-hay ngôn ngữ, thì kiểm ngay từ đầu (trong `pre`) và sửa ở đó (xem mục 5).
+Nút không còn khoảng phiên bản nữa: `minVersion` / `maxVersion` đã bị bỏ sau schema 4, tệp cũ còn hai thuộc tính này
+vẫn nạp được kèm cảnh báo. Bài nào cần điều kiện riêng, như máy chủ, tài khoản hay ngôn ngữ, thì kiểm ngay từ đầu
+(trong `pre`) và sửa ở đó (xem mục 6).
 
 ```ts
 import { BistScript, BistCase, BistSetting, WidgetType, dataValue, expect, input, tap, tc, printJson } from 'flutter_bist';
@@ -96,25 +98,24 @@ cách:
 Nếu bộ gốc cũ có các bước `pre` / `after` (chạy quanh từng bài con) thì bộ đó trở thành unit duy nhất của kịch bản
 mới, nên các bài bên trong được đánh số `1.x`. `id` của các bài giữ nguyên.
 
-## 2. Tìm phần tử trên màn hình
+## 2. Tìm kiếm widget
 
-Phần lớn các bước phải tìm một widget trên màn hình trước. Widget phải khớp với **tất cả** các thuộc tính bạn ghi:
+Phần lớn các bước phải tìm một widget trên màn hình trước. Mọi lệnh cần tìm widget đều nhận các thuộc tính dưới đây,
+và widget phải khớp với **tất cả** thuộc tính bạn đưa vào.
 
-- `id`: `Key` của widget (`ValueKey('login-submit')`). Đây là cách nên dùng nhất, vì Key không đổi theo ngôn ngữ hay
-  câu chữ. Hãy nhờ lập trình viên thêm Key cho các nút và ô nhập bạn cần kiểm.
-- `text`: chữ trên widget, có thể là chữ hiển thị, nhãn hoặc gợi ý của ô nhập, hoặc tooltip. Chữ thay đổi theo ngôn ngữ
-  của ứng dụng, nên bộ nào tìm theo chữ thì cần đặt `locale`. Khi đó BIST chuyển ứng dụng sang ngôn ngữ ấy trước, hoặc
-  cảnh báo bạn.
-- Các thuộc tính khác:
-  - `type`: loại widget, gồm `button`, `input`, `text`, `image`, `checkbox`, `radio`, `dropdown`;
-  - `icon`: tên biểu tượng, như `add`, `close`; biểu tượng lấy từ tệp ảnh thì dùng tên rút gọn (`ic_save.svg` thành
-    `save`);
-  - `route`: chỉ tìm trên màn hình đó;
-  - `inside`: nằm bên trong thẻ hoặc dòng có chữ hoặc Key đó;
-  - `match`: cách so chữ, gồm `exact` (khớp đúng), `contains` (có chứa), `regex` (biểu thức chính quy).
+| Thuộc tính | Ý nghĩa |
+|---|---|
+| `text` | Chữ hiển thị trên màn hình, nhãn hoặc gợi ý của ô nhập, tooltip, hoặc nhãn Semantics (kể cả nội dung mà `BistProvider.textsOf` trả về). |
+| `match` | Cách so `text` và `value`: `exact` (mặc định), `contains` hoặc `regex`. Khi lệnh kiểm (`expect` / `notExpect`) chỉ có `route`, `match` quyết định cách so route. Khi có `id` mà không có `text`, `match` quyết định cách so Key, tiện cho các Key có chứa mã dữ liệu: `id: "lab-job-", match: "contains"` hoặc `id: "^lab-job-\\d+$", match: "regex"` (cách tìm này không tự cuộn). |
+| `id` | `ValueKey` của widget. Khi đi cùng `text`, lệnh tìm chữ nằm ở bất kỳ đâu bên trong phần tử mang Key đó, hoặc nhãn đã gộp như trên dòng snapshot của phần tử (`id: "me-card", text: "Demo Review", match: "contains"`). |
+| `type` | Loại widget: `button`, `input`, `text`, `image`, `checkbox` (tính cả switch), `radio` hoặc `dropdown`. |
+| `icon` | Biểu tượng của nút không có chữ. Dùng tên Material icon (`add`, `close`, `delete`, `edit`, `logout`, `menu`, `more_vert`, `search`, `send`, `settings`, …) hoặc tên tệp ảnh / SVG của icon, bỏ thư mục, phần đuôi tệp và tiền tố `ic_`: `assets/icons/ic_save.svg` thành `save`. Icon SVG chỉ tìm được khi provider của ứng dụng hỗ trợ qua `BistProvider.iconOf`. |
+| `route` | Chỉ tìm trong màn hình có route này. |
+| `inside` | Chỉ tìm bên trong phần tử mang `Key` này (cả cây con của nó), hoặc bên trong khối gần nhất bao quanh đúng đoạn chữ này: một `Card`, một `ListTile`, một dòng trong danh sách, một dialog hoặc bottom sheet, hoặc một nút chứa thêm nội dung khác ngoài đoạn chữ đó (thẻ bấm được). Nút nằm ngoài khối đó, ví dụ tiêu đề danh sách, không được tính. |
 
-BIST chờ widget xuất hiện (tối đa bằng `timeout`, mặc định 5 giây). Nếu cần, BIST tự cuộn danh sách để tới widget, và
-đóng bàn phím khi bàn phím che mất widget. Bảng đầy đủ ở [Lệnh – Tìm phần tử](commands.md#tìm-kiếm-widget).
+BIST chờ widget tối đa `timeout` (không đặt thì là 5000 ms). Khi bước tìm bằng `id` hoặc bằng `text` khớp đúng mà widget chưa có trên màn hình, BIST tự cuộn danh sách lớn nhất còn cuộn được. Bước dùng `contains` hoặc `regex`, hoặc chỉ có `type`, hoặc chỉ có `icon` thì không tự cuộn. Nếu vẫn không thấy, danh sách được cuộn về vị trí cũ rồi mới báo lỗi. Cả bước, gồm chờ, cuộn và cuộn trả về, kết thúc trong khoảng `timeout` cộng 0,5 giây, vì BIST chỉ bắt đầu một lần vuốt khi còn đủ thời gian để vuốt xong. Vì vậy với phần tử ở cuối một trang dài (Key chưa được dựng), hãy đặt `timeout` dài hơn. Nếu bàn phím đang che widget, BIST tự đóng bàn phím. `type: button` khớp cả nút đang bị tắt, kể cả `InkWell` / `GestureDetector` không có `onTap`.
+
+Nên tìm bằng `id` (Key) thay vì `text`, vì chữ thay đổi theo ngôn ngữ của máy hoặc của ứng dụng. Bộ hoặc bài có bước chỉ tìm bằng `text` (không có `id`) mà không đặt `locale` sẽ nhận cảnh báo, không bị chặn chạy. Cảnh báo hiện khi ứng dụng nạp kịch bản, trong `check_scripts` của MCP, và từ `bin/bist.mjs` hoặc trình soạn kịch bản, ví dụ: `1 "Wrong code" step 2: finds by text but no locale is set – add id or locale`. Khi một bước tìm theo chữ bị lỗi trong lúc ứng dụng đang ở ngôn ngữ khác với `locale` của kịch bản, thông báo lỗi sẽ nói rõ điều đó. Hãy nhờ lập trình viên thêm Key cho các nút và ô nhập bạn cần kiểm.
 
 Chưa rõ màn hình có những gì? Hãy thêm bước `snapshot()`. Bước này lưu mọi phần tử đang có trên màn hình (loại, chữ,
 Key, trạng thái) vào một tệp chữ trong thư mục kết quả. AI Agent lấy được cùng danh sách này qua công cụ MCP `snapshot`
@@ -131,7 +132,7 @@ bộ, rồi xuống bài. Cùng một khoá mà được đặt ở nhiều tầ
 - `data` được lưu dạng chữ thường trong tệp kịch bản, nên **không bao giờ để mật khẩu, mã xác thực hay token trong
   đó**. Những giá trị này lấy từ ứng dụng bằng `tc('<nhóm>', '<trường>')`.
 
-**`settings`** là các lựa chọn kiểm thử viên đưa ra trước khi chạy. Mỗi cài đặt có `id`, `label` (nhãn), `default`
+<a id="bistsetting"></a>**`settings`** là các lựa chọn kiểm thử viên đưa ra trước khi chạy. Mỗi cài đặt có `id`, `label` (nhãn), `default`
 (giá trị mặc định) và một trong ba kiểu: `text` (chữ), `bool` (bật / tắt) hoặc `choice` (chọn một trong `options`):
 
 ```ts
@@ -141,6 +142,10 @@ settings: [
   BistSetting.text('customer', 'Customer name', 'BIST shop'),
 ]
 ```
+
+Trong JSON, mỗi cài đặt viết dạng `{ id, label, type: 'text' | 'bool' | 'choice', default, options (với choice), hint }`;
+hàm dựng tương ứng là `BistSetting.text(id, label, default)`, `BistSetting.toggle(id, label, default)` và
+`BistSetting.choice(id, label, options, default)`.
 
 Mọi lần chạy từ bảng BIST đều mở hộp thoại chạy có các ô này trước, dù bạn bấm ▶ trên một dòng, chạm vào một bài, giữ
 lâu hay bấm ▶ Run all. Chỉ khi chạm **Run** thì lần chạy mới bắt đầu. Giá trị đã chọn được nhớ cho tới khi đóng ứng
@@ -200,7 +205,7 @@ main() => script('Đăng nhập', id: 'login', locale: 'vi',
 ```
 
 - Lệnh nhận giá trị chính trước (`tap('ĐĂNG NHẬP')`, `wait(500)`, `nav('/login')`), sau đó là tuỳ chọn có tên
-  (`type:`, `id:`, `timeout:`…). Mọi lệnh và tuỳ chọn: [Lệnh](commands.md).
+  (`type:`, `id:`, `timeout:`…). Mọi lệnh và tùy chọn: [mục 5](#5-danh-sách-lệnh).
 - Unit: `script(...)` là gốc; `suite(...)`, `sequence(...)`, `test(...)` đặt trong `units:`, `pre:`, `after:`. Cài đặt
   lần chạy: `BistSetting.choice(...)` / `BistSetting.toggle(...)`; dữ liệu: `dataValue('user')`; dữ liệu thử:
   `tc('account', 'pass')`.
@@ -213,7 +218,7 @@ main() => script('Đăng nhập', id: 'login', locale: 'vi',
 - Cách xuống dòng giống Dart: có dấu phẩy sau phần tử cuối của danh sách hoặc tham số thì mỗi phần tử một dòng; không có
   thì **Format** (Ctrl+Alt+L, hoặc `bin/bist.mjs --format <tệp hoặc thư mục>`) giữ trên một dòng khi còn vừa.
 
-Tải tệp [`bin/editor.html`](../../bin/editor.html) về rồi bấm đúp để mở bằng Chrome hoặc Edge. Không cần cài gì, nhưng
+Tải tệp [`bin/editor.html`](../../../bin/editor.html) về rồi bấm đúp để mở bằng Chrome hoặc Edge. Không cần cài gì, nhưng
 máy cần có mạng, vì phần soạn mã được tải từ CDN (máy chủ thư viện công khai trên mạng).
 
 **Cho kiểm thử viên không dùng git, không có mạng:** gửi họ tệp `bist-editor-<phiên bản>-<commit>.zip`. Trong tệp có:
@@ -266,13 +271,13 @@ Những gì có trong editor:
 - **Menu** có **New project…**, **Open project…**, **Save**, **Save as…** và **Save JSON for the app…**. Đặt tệp JSON vào
   thư mục `assets/bist/` của ứng dụng, hoặc đưa lên một máy chủ web rồi gửi URL cho kiểm thử viên.
 - **View JSON for the app** hiện JSON của kịch bản. Sao chép rồi dán vào ứng dụng ở ⚙ Cài đặt → Add
-  ([Tổng quan, Bước 3](README.md#bước-3-chạy-trên-ứng-dụng)) để thử kịch bản mà không cần build lại.
+  ([Tổng quan, Bước 3](../README.md#bước-3-chạy-trên-ứng-dụng)) để thử kịch bản mà không cần build lại.
 
-<img src="../images/bist_editor_suite.png" alt="BIST Editor khi chọn bộ Login: khung giữa chỉ hiện mã của bộ đó, suite('Login', id: 'login', pre: [nav('/login')], units: [ … ])" width="800">
+<img src="../../images/bist_editor_suite.png" alt="BIST Editor khi chọn bộ Login: khung giữa chỉ hiện mã của bộ đó, suite('Login', id: 'login', pre: [nav('/login')], units: [ … ])" width="800">
 
-<img src="../images/bist_editor_search.png" alt="BIST Editor ở kiểu xem Search: thay Username bằng Email, mỗi kết quả hiện chữ cũ và chữ mới, bài chứa kết quả đang chọn được mở và bôi chọn đúng chỗ" width="800">
+<img src="../../images/bist_editor_search.png" alt="BIST Editor ở kiểu xem Search: thay Username bằng Email, mỗi kết quả hiện chữ cũ và chữ mới, bài chứa kết quả đang chọn được mở và bôi chọn đúng chỗ" width="800">
 
-<img src="../images/bist_editor_errors.png" alt="BIST Editor: một bài kiểm thử có ba chỗ sai gạch đỏ, danh sách lỗi kèm dòng bên dưới, và danh sách gợi ý khi đang gõ tên lệnh" width="800">
+<img src="../../images/bist_editor_errors.png" alt="BIST Editor: một bài kiểm thử có ba chỗ sai gạch đỏ, danh sách lỗi kèm dòng bên dưới, và danh sách gợi ý khi đang gõ tên lệnh" width="800">
 
 **Trong VS Code.** Chạy `npm run vsix` trong `tools/editor` để đóng gói editor thành extension VS Code
 (`tools/editor/out/bist-editor-vscode-<phiên bản>.vsix`; cài bằng **Extensions → ⋯ → Install from VSIX…**). Khi đó tệp
@@ -282,7 +287,7 @@ Editor (JSON script)**. Mọi sửa đổi đi vào tài liệu của VS Code, n
 mà kịch bản dùng được đọc từ thư mục của nó; mở một tệp trong số đó thì có thẻ riêng. Đổi tên
 hoặc chuyển tệp `.bist`, thư mục trong Explorer của VS Code thì các dòng `import` trỏ tới nó được sửa theo.
 
-<img src="../images/bist_vscode.png" alt="VS Code mở demo.bist bằng BIST Editor, giao diện tối: cây và mã cạnh nhau" width="800">
+<img src="../../images/bist_vscode.png" alt="VS Code mở demo.bist bằng BIST Editor, giao diện tối: cây và mã cạnh nhau" width="800">
 
 **App máy tính (Windows, macOS).** `tools/editor/desktop` là BIST Editor thành một app riêng (Tauri 2; cùng trang
 editor, không cần mạng). Mỗi kịch bản một cửa sổ (tệp mà nó dùng mở ngay trong cửa sổ đó, Save ghi cả các tệp ấy): **File → Open…**, **Open Folder…**, **Save**, **Save As…** và **Save JSON for the App…** dùng
@@ -300,7 +305,7 @@ cửa sổ); từ dòng lệnh, chạy chương trình kèm đường dẫn tệ
   `xattr -dr com.apple.quarantine "/Applications/BIST Editor.app"`.
 - Phiên bản của app lấy theo extension VS Code (`tools/editor/vscode/package.json`).
 
-<img src="../images/bist_desktop.png" alt="App máy tính BIST Editor trên macOS mở demo.bist, đang chọn bộ Login" width="800">
+<img src="../../images/bist_desktop.png" alt="App máy tính BIST Editor trên macOS mở demo.bist, đang chọn bộ Login" width="800">
 
 Mã nguồn của editor là `tools/editor/editor.html` và `tools/editor/bist.ts` (bộ đọc `.bist`, bộ chuyển đổi và lệnh dòng
 lệnh). `bin/editor.html` là bản đã build, có sẵn thư viện kịch bản bên trong; chạy `npm run build` trong `tools/editor`
@@ -334,11 +339,11 @@ node <flutter_bist>/bin/bist.mjs --format <tệp hoặc thư mục> [tệp khác
 
 Tệp `.ts` cần package typescript (một lần: `cd <flutter_bist>/tools/editor && npm install`). Với tệp `.ts`, lệnh còn tạo
 `tsconfig.json` trỏ tới `bin/bist.d.ts`, nhờ đó VS Code gợi ý được lệnh khi bạn gõ. Ví dụ:
-[`example/assets/bist/demo.bist`](../../example/assets/bist/demo.bist),
-[`example/scripts/demo.ts`](../../example/scripts/demo.ts).
+[`example/assets/bist/demo.bist`](../../../example/assets/bist/demo.bist),
+[`example/scripts/demo.ts`](../../../example/scripts/demo.ts).
 
-Ví dụ lớn hơn, gồm nhiều tệp, là [`example/bist/`](../../example/bist/editor.bist): dùng BIST để kiểm chính BIST Editor.
-Ứng dụng [`example/lib/bist_editor.dart`](../../example/lib/bist_editor.dart) mở trình soạn thảo trong một trang web và đặt
+Ví dụ lớn hơn, gồm nhiều tệp, là [`example/bist/`](../../../example/bist/editor.bist): dùng BIST để kiểm chính BIST Editor.
+Ứng dụng [`example/lib/bist_editor.dart`](../../../example/lib/bist_editor.dart) mở trình soạn thảo trong một trang web và đặt
 một widget trong suốt lên từng nút, từng dòng, từng ô nhập, nhờ đó kịch bản tìm được chúng theo id. Trong `tools/editor`:
 
 - `npm run example` chuẩn bị ví dụ; sau đó chạy `flutter run -d chrome -t lib/bist_editor.dart` trong `example`;
@@ -392,7 +397,7 @@ Dòng `import` trỏ tới tệp vừa chuyển được sửa theo, id của k�
 báo tệp nào còn dùng nó. Chưa bấm **Save** thì trên đĩa chưa đổi gì và vẫn hoàn tác được; app máy tính chuyển tệp bị xoá
 vào thùng rác. Trong VS Code thì dùng Explorer sẵn có.
 
-<img src="../images/bist_editor_folder.png" alt="BIST Editor ở kiểu xem Folder: thư mục login có reset.bist (1 test) và shared.bist (functions), demo.bist kèm các bài của nó, và mã của bài Missing fields" width="800">
+<img src="../../images/bist_editor_folder.png" alt="BIST Editor ở kiểu xem Folder: thư mục login có reset.bist (1 test) và shared.bist (functions), demo.bist kèm các bài của nó, và mã của bài Missing fields" width="800">
 
 Bằng dòng lệnh:
 
@@ -405,7 +410,138 @@ node <flutter_bist>/bin/bist.mjs --merge main.bist login.bist                   
 
 Trong ứng dụng chỉ nạp kịch bản chung hoặc các tệp con, không nạp cả hai, vì các bài có cùng id.
 
-## 5. Thói quen tốt
+## 5. Danh sách lệnh
+
+Bạn cũng có thể viết kịch bản bằng code. Các hàm dựng (builder) có cùng tên với lệnh. Trong TypeScript, nạp bằng `import … from 'flutter_bist'` và truyền tùy chọn trong một object: `tap({ text: 'Send' })`. Trong Dart, nạp `package:flutter_bist/flutter_bist.dart` và truyền tham số có tên (named parameters): `tap(text: 'Send')`. Trong tệp kịch bản `.bist` (Dart rút gọn, [mục 4.1](#41-bist-editor-không-cần-cài)) giá trị chính đứng trước, còn lại là tham số có tên: `tap('Send', type: WidgetType.button)`.
+
+Trong Dart, mỗi lệnh là một class kế thừa `BistAction`, đặt tên theo mẫu `<Command>BistAction` (`TapBistAction`, `InputBistAction`, …). Tên lệnh chính là hàm khởi tạo của class đó: `final tap = TapBistAction.new;`, nên viết `tap(...)` hay `TapBistAction(...)` đều như nhau.
+
+**Tùy chọn dùng được cho mọi bước:**
+
+| Tùy chọn | Ý nghĩa |
+|---|---|
+| `timeout` | Thời gian chờ tối đa, tính bằng mili giây. |
+| `note` | Ghi chú, hiện trong kết quả kiểm thử và trong log. |
+| `shot` | Chụp ảnh màn hình ngay cả khi bước chạy đạt. |
+| `onError` | Các hành động chạy khi bước thất bại. Nếu các hành động này chạy đạt, bước được tính là đạt. Chỉ cho phép một cấp (không lồng `onError` trong `onError`). `onError: []` nghĩa là không có hành động nào. |
+
+### 5.1. Chạm và nhập liệu
+
+| Lệnh | Ý nghĩa |
+|---|---|
+| <a id="tap"></a>`tap(find)` | Chạm vào widget. |
+| <a id="taplong"></a>`tapLong(find)` | Nhấn giữ widget trong 700 ms. |
+| <a id="tapdouble"></a>`tapDouble(find)` | Chạm đúp vào widget. |
+| <a id="hover"></a>`hover(find)` | Đưa chuột lên widget, dùng trên web và máy tính. Dùng để kiểm tooltip, menu hiện ra khi rê chuột, hoặc màu đổi khi rê chuột. |
+| <a id="input"></a>`input(value, find)` | Thay nội dung của ô nhập bằng `value` (`''` để xóa trắng). Ở lệnh này, `text` có thể là nhãn hoặc gợi ý của ô, hoặc dòng chữ nằm ngay phía trên hay phía trước ô. Nếu không đưa thuộc tính tìm kiếm nào, lệnh nhập vào ô đang được focus. Với dropdown, lệnh chọn mục có giá trị là `value`. |
+| <a id="inputdate"></a>`inputDate(value, find)` | Nhập ngày vào ô ngày, dạng `dd/MM/yyyy` hoặc chỗ thay như `{{date:+1}}`. Widget chọn ngày riêng của ứng dụng cần có `BistProvider.inputDate`; với ô nhập chữ thông thường, BIST gõ ngày vào như gõ chữ. |
+| <a id="inputdaterange"></a>`inputDateRange(start, end, find)` | Nhập ngày bắt đầu và ngày kết thúc, cùng định dạng và cùng quy tắc như `inputDate`. |
+| <a id="pickfile"></a>`pickFile(url, {name})` | Lần tới ứng dụng mở trình chọn tệp hoặc chọn ảnh, trình chọn sẽ trả về tệp này. Cần provider của ứng dụng hỗ trợ. |
+
+### 5.2. Kiểm tra điều kiện
+
+| Lệnh | Ý nghĩa |
+|---|---|
+| <a id="expect"></a>`expect(find, state)` | Chờ đến khi widget hiện ra. Nếu chỉ đưa `route`, lệnh chờ đến khi màn hình đó được mở; với `match: contains` hoặc `regex` thì chỉ so một phần route, ví dụ `/sounds/`. |
+| <a id="notexpect"></a>`notExpect(find, state)` | Chờ đến khi widget biến mất. Nếu có thêm điều kiện trạng thái, lệnh đạt khi widget vẫn còn nhưng không thỏa các điều kiện đó. |
+
+**Các điều kiện trạng thái (`state`):**
+
+| Điều kiện | Ý nghĩa |
+|---|---|
+| `enabled: true` | Widget đang bật, bấm được (`enabled: false`: đang bị tắt). |
+| `value` | Giá trị hiện tại của ô nhập, so theo `match`. |
+| `focused` | Widget đang được focus. |
+| `obscured` | Nội dung đang bị che, như ô nhập mật khẩu. |
+| `maxLength` | Độ dài tối đa ô nhập cho phép. |
+| `count` | Số widget khớp đang có trên màn hình. |
+| `checked` | Checkbox, switch hoặc radio đang được chọn. |
+| `selected` | Tab, chip hoặc mục trong danh sách đang được chọn. |
+
+### 5.3. Điều hướng và chờ
+
+| Lệnh | Ý nghĩa |
+|---|---|
+| <a id="back"></a>`back()` | Đóng dialog hoặc màn hình trên cùng. |
+| <a id="swipe"></a>`swipe(direction, find?)` | Vuốt theo hướng đã chọn: `up` để xem phần nội dung bên dưới, `down` để kéo nội dung xuống. Nếu có đưa widget, BIST vuốt trong vùng cuộn chứa widget đó; nếu không, vuốt trong vùng cuộn lớn nhất. |
+| <a id="wait"></a>`wait(ms)` | Chờ một khoảng thời gian cố định. Chỉ dùng khi không có gì để `expect` thay thế. |
+| <a id="runtest"></a>`runTest(id)` | Chạy một node khác (ví dụ bài đăng nhập) ngay bên trong node hiện tại, lồng tối đa 5 cấp (ví dụ bài kiểm thử → mở trang cá nhân → đăng nhập → đăng xuất). `id` có thể chứa `{{data.…}}`: `runTest('login.{{data.account}}')` chạy bài đăng nhập ứng với cài đặt lần chạy đã chọn ([mục 3](#3-dữ-liệu-và-cài-đặt-lần-chạy)). `id` được tìm trong kịch bản đang chạy trước, rồi mới tới các kịch bản khác đã nạp. |
+| <a id="nav"></a>`nav(path)` | Mở thẳng một route. Nếu ứng dụng chuyển hướng route đó (`/m/12` → `/sounds/12`), bước vẫn đạt khi ứng dụng dừng ở một route khác route trước đó và không phải trang lỗi; log ghi `redirected to …`. |
+| <a id="server"></a>`server(name)` | Chuyển sang máy chủ khác (thông qua provider). |
+| <a id="locale"></a>`locale(code)` | Chuyển ngôn ngữ của ứng dụng (`vi`, `en-US`) bằng `BistProvider.switchLocale` rồi chờ màn hình dựng lại. Khác với `locale` của bộ hoặc bài, lệnh này không tự chuyển lại sau khi chạy. |
+| <a id="toggle"></a>`toggle(id, on)` | Bật hoặc tắt một công tắc tính năng thử của ứng dụng (`BistProvider.toggles`; kiểm thử viên cũng bật tắt được trong ⚙ Cài đặt của BIST): `{"cmd":"toggle","id":"new-checkout","on":true}`. Công tắc không tự trả về như cũ. Nếu `id` không tồn tại, bước báo lỗi và liệt kê các công tắc hiện có. |
+
+### 5.4. Vòng lặp, dữ liệu và biến
+
+| Lệnh | Ý nghĩa |
+|---|---|
+| <a id="loop"></a>`loop(from, to, steps)` | Lặp các bước với `{{i}}` đếm từ `from` đến `to`, tối đa 200 lần. |
+| <a id="loopwhile"></a>`loopWhile(condition, steps, {max})` | Lặp các bước khi điều kiện (một `expect(...)` hoặc `notExpect(...)`) còn đúng. Không đặt `max` thì dừng sau 20 lần. |
+| <a id="randint"></a>`randInt(name, min, max, {format})` | Tạo một số nguyên ngẫu nhiên và lưu vào `{{name}}`. |
+| <a id="randtext"></a>`randText(name, minLength, maxLength, {chars, format})` | Tạo một chuỗi chữ ngẫu nhiên và lưu vào `{{name}}`. |
+| <a id="gettext"></a>`getText(name, find)` | Đọc chữ của một widget hoặc ô nhập và lưu vào `{{name}}`. |
+| <a id="getlog"></a>`getLog(name, tag, {path, level})` | Đọc một giá trị từ log mới nhất của ứng dụng và lưu vào `{{name}}`. |
+| <a id="getenv"></a>`getEnv(name, key, {value})` | Đọc một giá trị môi trường và lưu vào `{{name}}`. Khi có `value`, bước thất bại (và chạy `onError`) nếu giá trị đọc được khác `value`, không phân biệt chữ hoa chữ thường. Ví dụ dùng để chỉ đăng nhập khi ứng dụng chưa đăng nhập đúng người dùng đó. |
+
+Với `randInt` và `randText`, `format` dùng để định dạng giá trị được lưu, ví dụ `format: 'Order {value}'`.
+
+**Chỗ thay (placeholder) dùng được trong mọi chuỗi:**
+
+| Chỗ thay | Ý nghĩa |
+|---|---|
+| `{{now}}` | Thời điểm bắt đầu lần chạy, dạng `HHmmss`. Dùng để tạo nội dung không trùng, nhờ đó tìm lại được dữ liệu mà lần chạy này đã tạo. |
+| `{{date}}` | Ngày hôm nay, dạng `dd/MM/yyyy`. |
+| `{{date:+1}}` | Ngày hôm nay cộng thêm 1 ngày. |
+| `{{date:+days}}` | Ngày hôm nay cộng thêm số ngày đang lưu trong biến `days`. |
+| `{{i}}` | Số đếm hiện tại của vòng lặp. |
+| <a id="env"></a>`{{env:key}}` | Giá trị môi trường có khoá `key`. |
+| <a id="tc"></a>`{{tc:group.field}}` | Dữ liệu kiểm thử: trường `field` của nhóm `group`. |
+| <a id="datavalue"></a>`{{data.key}}` | Giá trị `key` trong `data` (và trong cài đặt lần chạy); `{{data.user.name}}` đọc giá trị nằm bên trong một object. Hàm dựng tương ứng là `dataValue('key')`. |
+| `{{name}}` | Giá trị của biến `name`. |
+
+Chỗ thay được thay bằng giá trị thật trước khi bước chạy, và log ghi giá trị đã thay (`tap id "text-size-xlarge"`); giá trị lấy từ `tc()` được hiện thành `••••`.
+
+**Định dạng ngày:**
+
+Thêm ký tự `|` và định dạng sau chỗ thay ngày:
+
+- `{{date:+1|d}}`: chỉ lấy số ngày trong tháng.
+- `{{date|dd-MM-yyyy}}`: ngày theo dạng `dd-MM-yyyy`.
+
+Các ký hiệu định dạng được hỗ trợ: `yyyy`, `MM`, `M`, `dd`, `d`.
+
+Để mỗi lần chạy dùng một ngày khác nhau, hãy kết hợp ngày với một biến. Trước tiên tạo số ngày ngẫu nhiên:
+
+```ts
+randInt('days', 30, 300)
+```
+
+Sau đó dùng:
+
+```text
+{{date:+days}}
+```
+
+Nhờ vậy các biểu mẫu không bị nhập lặp lại cùng một ngày qua mỗi lần kiểm thử.
+
+**Bảo mật:** khoá và đường dẫn trông giống thông tin bí mật (`token`, `password`, `cookie`, `authorization`, …) sẽ bị từ chối.
+
+### 5.5. Ghi log, hỏi kiểm thử viên và công cụ cho lập trình viên
+
+| Lệnh | Ý nghĩa |
+|---|---|
+| <a id="log"></a>`log(message)` | Ghi thông điệp vào log của bước và vào dòng console `BIST|`. |
+| <a id="snapshot"></a>`snapshot()` | Lưu danh sách mọi phần tử trên màn hình, giống tệp mà lệnh `snapshot` của MCP ghi ra (`button "Save" #save disabled`, giá trị ô mật khẩu được ẩn), vào tệp `snapshot_<phase>_<step>.txt` trong thư mục kết quả của bài, cạnh các ảnh chụp, để kiểm thử viên gửi kèm khi báo lỗi. |
+| <a id="toast"></a>`toast(message)` | Hiện một thông báo ngắn trên màn hình. |
+| <a id="confirm"></a>`confirm(message, {yes, no})` | Hỏi kiểm thử viên xác nhận. Nếu kiểm thử viên chọn "no", bước thất bại. |
+| <a id="ask"></a>`ask(name, message, {initial, hint})` | Hỏi kiểm thử viên nhập một giá trị (ví dụ mã OTP) rồi lưu vào `{{name}}`. |
+| <a id="expectlog"></a>`expectLog(tag, {level, since})` | Chờ một log mới của ứng dụng. Mặc định "mới" nghĩa là từ lúc bước liền trước bắt đầu; `since` đổi mốc này thành `'case'` (từ đầu bài kiểm thử), `'run'` (từ đầu lần chạy) hoặc một số bước (`3`: từ bước 3). Dùng `since` khi giữa thao tác và lệnh kiểm có một bước không chắc xảy ra, ví dụ một hộp thoại lúc hiện lúc không. |
+| <a id="mockapi"></a>`mockApi(api, {status, body, delay, times, method, keep})` | Trả về phản hồi giả cho các request có URL chứa chuỗi `api`. `body` có thể là chuỗi JSON, hoặc Map / List (tự chuyển thành JSON khi gửi). |
+| <a id="offline"></a>`offline({on, keep})` | Bật hoặc tắt chế độ ngoại tuyến. Khi bật, mọi request đều thất bại như lúc mất mạng, và mỗi request bị chặn được ghi thành một dòng log `BIST offline GET /đường-dẫn` (mức `warn`; request đang được giả lập thì ghi `BIST mockApi 404 GET /đường-dẫn`). |
+| <a id="resetapi"></a>`resetApi()` | Xóa mọi phản hồi giả và chế độ ngoại tuyến, kể cả những cái đặt với `keep`. Không có `keep`, chúng tự bị xóa khi lần chạy kết thúc; có `keep: true` thì được giữ cho các lần chạy sau (ví dụ nhiều lượt `run_steps` của MCP) cho tới khi gọi `resetApi` hoặc `offline({on: false})`. Lệnh `app_info` của MCP liệt kê chúng ở mục `network`. |
+| <a id="perf"></a>`perf('start')` … `perf('stop', {budgetMs, maxSlowPercent, maxP90Ms})` | Đo thời gian khung hình của các bước nằm giữa hai lệnh, đo được cả trong bản Release. Kết quả gồm số khung hình, thời gian dựng (build) và vẽ (raster) ở mức p50 / p90 / p99, số khung hình chậm và khung hình chậm nhất, được ghi vào log của bước và vào biến `{{perf}}`. Bước thất bại với lỗi "Too slow" khi vượt một trong các ngưỡng. Số đo trên máy ảo hoặc bản Debug chỉ nên dùng để so sánh trước và sau khi sửa. |
+
+## 6. Thói quen tốt
 
 Cách dựng kịch bản để kiểm thử viên chạy lại được nhiều lần:
 
