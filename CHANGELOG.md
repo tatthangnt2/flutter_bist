@@ -3,7 +3,7 @@
 ## Unreleased
 
 - **Lessons for testers** (in Vietnamese): [Bài 1](docs/vi/01_getting_started.md), [Bài 2](docs/vi/02_organizing_scripts.md), [Bài 3](docs/vi/03_managing_scripts.md) teach writing, running and organizing a script in BIST Editor on the demo app; their examples (`docs/vi/examples/`) run in CI.
-- Docs: the technical pages moved to `docs/references/` and `docs/vi/references/` (`scripts.md`, `commands.md`, `install.md`, `mcp.md`); the old paths keep a one-line page pointing there. BIST Editor's **See** link opens `docs/references/commands.md`.
+- Docs: the technical pages moved to `docs/references/` and `docs/vi/references/` (`scripts.md`, `commands.md`, `install.md`, `mcp.md`). BIST Editor's **See** link opens `docs/references/commands.md`.
 - Docs: file names follow the naming standard. The Vietnamese README moved to `docs/vi/README.md`, the Vietnamese skill guide to `docs/vi/skills/bist-mcp/SKILL.md`; images in `docs/images/` use snake_case (`bist_editor.png`); the test case scripts are `check-cases.py`, `update-catalog.py`, `bist-coverage.py` and print English messages.
 - **Test case library**: first known issue page, [the on-screen keyboard](docs/vi/testcase/known-issues/keyboard.md) (in
   Vietnamese): why the keyboard stays up with no focused field on iOS 26 and later, what to look for in the code, how to fix it.
