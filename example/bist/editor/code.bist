@@ -119,7 +119,7 @@ main() => script('Code', id: 'code', locale: 'en', units: [
     tap(id: 'row:Second'),
     input('tap(', id: 'mouse-over'),
     expect(id: 'tip', text: 'tap( [text: string], id: string, type: WidgetType,', match: TextMatch.contains),
-    expect(id: 'state:link', text: 'https://github.com/tatthangnt2/flutter_bist/blob/main/docs/commands.md#tap'),
+    expect(id: 'state:link', text: 'https://github.com/tatthangnt2/flutter_bist/blob/main/docs/references/scripts.md#tap'),
     tap(id: 'tip'),
     tap(id: 'key:Ctrl+A'),
     expect(id: 'state:selection', text: 'See: https://github.com', match: TextMatch.contains),

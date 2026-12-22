@@ -339,7 +339,7 @@ main() => script(
 );
 ```
 
-Cách này cần màn hình có chữ cho biết tài khoản và quyền. Ứng dụng của bạn hiện chúng ở màn hình khác, vd. trang cá nhân, thì thêm `nav(…)` tới màn hình đó ở đầu `pre`. Không hiện ở đâu cả thì nhờ lập trình viên cho BIST đọc được tài khoản đang đăng nhập, rồi kiểm bằng lệnh `getEnv` (xem [Danh sách lệnh](references/commands.md)).
+Cách này cần màn hình có chữ cho biết tài khoản và quyền. Ứng dụng của bạn hiện chúng ở màn hình khác, vd. trang cá nhân, thì thêm `nav(…)` tới màn hình đó ở đầu `pre`. Không hiện ở đâu cả thì nhờ lập trình viên cho BIST đọc được tài khoản đang đăng nhập, rồi kiểm bằng lệnh `getEnv` (xem [Danh sách lệnh](references/scripts.md#5-danh-sách-lệnh)).
 
 ## 5. Dọn dẹp sau kiểm thử
 

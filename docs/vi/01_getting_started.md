@@ -79,7 +79,7 @@ Các bước bên trong bài **Bỏ trống mật khẩu**:
 
 Chữ trong lệnh phải **giống hệt** chữ trên màn hình, kể cả hoa thường và dấu chấm cuối câu. Lập trình viên có gắn **mã nhận diện** (Key) cho phần tử thì nên tìm theo mã, vd. `tap(id: 'login-submit')`, vì mã không đổi khi đổi chữ hay đổi ngôn ngữ. Nút chỉ có biểu tượng thì tìm theo tên biểu tượng, vd. `tap(icon: 'add')`. Mỗi lệnh tự chờ phần tử tối đa 5 giây; ứng dụng chậm hơn thì thêm `timeout:` (mili giây), vd. `expect(route: '/orders', timeout: 15000)` chờ sang màn hình đơn hàng tối đa 15 giây.
 
-Các lệnh khác (quay lại, nhấn giữ, vuốt, kiểm phần tử biến mất…) và mọi tùy chọn: [Danh sách lệnh](references/commands.md).
+Các lệnh khác (quay lại, nhấn giữ, vuốt, kiểm phần tử biến mất…) và mọi tùy chọn: [Danh sách lệnh](references/scripts.md#5-danh-sách-lệnh).
 
 ## 4. Chạy và đọc kết quả
 

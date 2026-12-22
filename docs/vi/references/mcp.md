@@ -1,6 +1,6 @@
 # BIST qua MCP – để AI Agent điều khiển ứng dụng
 
-[English](../../references/mcp.md) · *Tiếng Việt* &emsp;&emsp;&emsp;&emsp; [Tổng quan](../README.md) &emsp; [Kịch bản](scripts.md) &emsp; [Tập lệnh](commands.md) &emsp; [Cài đặt](install.md) &emsp; **MCP**  
+[English](../../references/mcp.md) · *Tiếng Việt* &emsp;&emsp;&emsp;&emsp; [Tổng quan](../README.md) &emsp; [Kịch bản](scripts.md) &emsp; [Cài đặt](install.md) &emsp; **MCP**  
 
 Một AI Agent như Claude Code, Cursor hay Codex có thể kiểm thử ứng dụng có BIST theo đúng cách một kiểm thử viên vẫn làm:
 liệt kê và chạy kịch bản, chạy các bước do chính nó viết ngay lúc đó, đọc nội dung màn hình dưới dạng chữ, đọc kết quả,

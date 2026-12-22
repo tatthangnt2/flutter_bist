@@ -1,6 +1,6 @@
 # flutter_bist
 
-[English](../../README.md) · *Tiếng Việt* &emsp;&emsp;&emsp;&emsp; **Tổng quan** &emsp; [Kịch bản](references/scripts.md) &emsp; [Tập lệnh](references/commands.md) &emsp; [Cài đặt](references/install.md) &emsp; [MCP](references/mcp.md)  
+[English](../../README.md) · *Tiếng Việt* &emsp;&emsp;&emsp;&emsp; **Tổng quan** &emsp; [Kịch bản](references/scripts.md) &emsp; [Cài đặt](references/install.md) &emsp; [MCP](references/mcp.md)  
 
 **BIST** (**B**uilt-**I**n **S**elf-**T**est - Tự kiểm thử tích hợp sẵn): Kịch bản kiểm thử chạy *ngay bên trong* ứng dụng – trên thiết bị
 thật, môi trường Debug/Profile/Release. Thao tác và kiểm tra nội dung trên màn hình từ đầu tới cuối (E2E) như người dùng.
@@ -19,8 +19,7 @@ thật, môi trường Debug/Profile/Release. Thao tác và kiểm tra nội dun
 | [Bài 1. Bắt đầu](01_getting_started.md) | Kiểm thử viên mới | Kịch bản kiểm thử là gì; mở BIST Editor và ứng dụng; viết bài kiểm thử đầu tiên và hiểu từng lệnh; chạy, đọc kết quả, xử lý khi bài thất bại |
 | [Bài 2. Tổ chức kịch bản](02_organizing_scripts.md) | Kiểm thử viên | Bổ sung dần kịch bản đăng nhập của Bài 1: nhóm kịch bản và nhóm theo trình tự, gọi lại bài kiểm thử, dữ liệu dùng chung, kiểm tra và chuẩn bị trước, dọn dẹp sau |
 | [Bài 3. Quản lý kịch bản và thói quen tốt](03_managing_scripts.md) | Kiểm thử viên | Lưu, đưa vào ứng dụng, chia sẻ, nhiều tệp, mười thói quen tốt, lỗi thường gặp |
-| [Kịch bản](references/scripts.md) | Kiểm thử viên, lập trình viên | Kịch bản gồm những gì, cách tìm phần tử trên màn, BIST Editor, TypeScript và Dart |
-| [Tập lệnh](references/commands.md) | Người viết kịch bản | Mọi lệnh và tùy chọn (`tap`, `input`, `expect`, `snapshot`, `toggle`, `mockApi`…) |
+| [Kịch bản](references/scripts.md) | Kiểm thử viên, lập trình viên | Kịch bản gồm những gì, cách tìm widget, mọi lệnh và tùy chọn (`tap`, `input`, `expect`, `snapshot`, `mockApi`…), BIST Editor, TypeScript và Dart |
 | [Cài đặt](references/install.md) | Lập trình viên | Tích hợp và cấu hình BIST trong ứng dụng: nút BIST cho kiểm thử viên, nguồn kịch bản, `BistProvider` |
 | [MCP](references/mcp.md) | Lập trình viên, AI Agent | MCP Server trong ứng dụng, MCP Bridge trên máy tính, danh sách công cụ |
 | [Kho ca kiểm thử](testcase/README.md) | Kiểm thử viên, lập trình viên | 1.506 ca tổng quát cho web và ứng dụng theo 8 khía cạnh, bộ kiểm cho 15 thành phần giao diện; ghi mã ca vào `tags` của kịch bản |
@@ -44,7 +43,7 @@ kiểm thử chúng (`cd example && flutter run`, hoặc `flutter test` để ch
 ### Bước 2. Viết kịch bản
 
 Mở `bin/editor.html` trong thư mục vừa tải bằng Chrome hoặc Edge (bấm đúp). Tạo một kịch bản (ghi kịch bản dành cho ứng dụng nào), thêm một bài kiểm thử, rồi viết
-các bước – editor gợi ý lệnh và báo lỗi ngay khi gõ. Mọi lệnh: [Tập lệnh](references/commands.md); thêm về kịch bản:
+các bước – editor gợi ý lệnh và báo lỗi ngay khi gõ. Mọi lệnh: [Kịch bản – Danh sách lệnh](references/scripts.md#5-danh-sách-lệnh); thêm về kịch bản:
 [Kịch bản](references/scripts.md).
 
 Ví dụ ngắn – đăng nhập với ô trống và kiểm tra thông báo lỗi:

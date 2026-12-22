@@ -778,7 +778,7 @@ export declare function bistSignatureLines(name: string): {
     type: string;
     optional?: boolean;
 }[];
-/** Anchor of a function in docs/references/commands.md (each has an `<a id="…">` there; a test checks it) */
+/** Anchor of a function in docs/references/scripts.md (each has an `<a id="…">` there; a test checks it) */
 export declare const bistDocAnchor: (name: string) => string;
 /** The page about a function on GitHub, at its row */
 export declare const bistDocUrl: (name: string) => string;

@@ -89,7 +89,7 @@ Ngoài các lỗi khi chạy ở [5. Khi bài kiểm thử thất bại](01_gett
 | Bài bị từ chối trên Production | Bài có `writes: true` | Đúng như mong muốn; chạy trên máy chủ thử nghiệm |
 | `runTest` báo không có bài | Sai `id`, hoặc bài đó đã bỏ dấu **Include in the app's JSON** | Sửa `id`, hoặc bật lại dấu |
 
-Học tiếp: mọi lệnh và tùy chọn (vòng lặp, số ngẫu nhiên, hỏi người chạy nhập mã OTP, giả lập mất mạng…) ở [Danh sách lệnh](references/commands.md); viết kịch bản bằng TypeScript, Dart, dòng lệnh, định dạng JSON ở [Viết kịch bản](references/scripts.md); trợ lý AI trong Editor (không bắt buộc) viết hoặc sửa bước giúp bạn, cách bật ở [4.1. BIST Editor (không cần cài)](references/scripts.md#41-bist-editor-không-cần-cài).
+Học tiếp: mọi lệnh và tùy chọn (vòng lặp, số ngẫu nhiên, hỏi người chạy nhập mã OTP, giả lập mất mạng…) ở [Danh sách lệnh](references/scripts.md#5-danh-sách-lệnh); viết kịch bản bằng TypeScript, Dart, dòng lệnh, định dạng JSON ở [Viết kịch bản](references/scripts.md); trợ lý AI trong Editor (không bắt buộc) viết hoặc sửa bước giúp bạn, cách bật ở [4.1. BIST Editor (không cần cài)](references/scripts.md#41-bist-editor-không-cần-cài).
 
 ---
 
