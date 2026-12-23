@@ -115,6 +115,9 @@ Làm bằng mã:
 Màn Cài đặt còn hiện các **công tắc tính năng thử** của ứng dụng, khai báo trong `BistProvider.toggles`
 ([bên dưới](#công-tắc-tính-năng-thử-toggle--cài-đặt)).
 
+Và **mục riêng** của ứng dụng (`BistProvider.settingItems`), nằm trên các công tắc: ví dụ chọn máy chủ, hay công tắc ẩn nút
+BIST ([bên dưới](#mục-riêng-trong--cài-đặt)).
+
 ## 6. Chạy từ dòng lệnh hoặc AI Agent
 
 - `flutter run --dart-define=BIST_RUN_IDS=login,orders.add` chạy các kịch bản này (id hoặc số như `1.2`) khi ứng dụng sẵn
@@ -244,6 +247,27 @@ List<BistToggle> get toggles => [
 ];
 ```
 
+### Mục riêng trong ⚙ Cài đặt
+
+| Phương thức | Mặc định |
+|---|---|
+| `settingItems(context)` | Không có. |
+
+Ứng dụng tự thêm dòng vào màn ⚙ Cài đặt của BIST, thường là `BistSettingItem`. Bảng BIST che ứng dụng, nên dòng nào mở hộp thoại hay màn hình của ứng dụng thì gọi `BistOwnUi.closeAll()` trước và dùng `context` của ứng dụng. Đặt `Bist.instance.showOverlay` thì nút BIST hiện hoặc ẩn ngay; muốn nhớ lựa chọn qua lần mở sau thì ứng dụng tự lưu rồi truyền lại vào `Bist.init(showBistOverlay:)`:
+
+```dart
+@override
+List<Widget> settingItems(BuildContext context) => [
+  BistSettingItem(
+    'BIST button',
+    trailing: Switch(value: Bist.instance.showOverlay, onChanged: (on) => Bist.instance.showOverlay = on),
+  ),
+  BistSettingItem('Server', subtitle: serverName ?? '', onPressed: () {
+    BistOwnUi.closeAll(); // the BIST box covers the app
+    showServerDialog(navigatorKey.currentContext!);
+  }),
+];
+```
 
 ### Dữ liệu kiểm thử và log
 

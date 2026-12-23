@@ -160,6 +160,13 @@ class BistProvider {
   /// Test toggles the app declares ([BistToggle]): a switch each in the BIST Settings screen, the `toggle` command
   List<BistToggle> get toggles => const [];
 
+  /// The app's own rows in the BIST ⚙ Settings screen, above the [toggles]: usually [BistSettingItem]s, e.g. the server
+  /// to use, or a switch for [Bist.showOverlay]. Asked again on every change of [Bist.instance].
+  ///
+  /// The BIST box covers the app: a row that opens a dialog or a screen of the app calls [BistOwnUi.closeAll] first and
+  /// uses a context of the app (its navigator), [context] is gone once the box is closed.
+  List<Widget> settingItems(BuildContext context) => const [];
+
   // ── Navigation ──
 
   /// Route of the screen on top, e.g. `/orders/detail` (default: [Bist.navigatorObserver])

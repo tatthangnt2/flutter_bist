@@ -145,9 +145,10 @@ class BistView extends StatefulWidget {
 
   /// For `MaterialApp.builder`: the app plus a draggable "BIST" button; tapping it opens [BistView] in a box over the app
   /// (like the TLT popup), running a script closes it. Shown when [enabled]; default: [Bist.showOverlay] (debug / profile
-  /// builds, or every build with `Bist.init(showBistOverlay: true)` / `--dart-define=SHOW_BIST_OVERLAY=true`).
+  /// builds, or every build with `Bist.init(showBistOverlay: true)` / `--dart-define=SHOW_BIST_OVERLAY=true`), followed
+  /// while the app runs: setting it shows / hides the button without rebuilding the app under it.
   static Widget overlay(BuildContext context, Widget? child, {bool? enabled, BistLocalizations? localizations}) =>
-      _BistOverlay(enabled: enabled ?? Bist.instance.showOverlay, text: localizations, child: child);
+      _BistOverlay(enabled: enabled, text: localizations, child: child);
 
   @override
   State<BistView> createState() => _BistViewState();
@@ -1067,7 +1068,8 @@ Widget _statusLine(BistStatus s, String text, TextStyle style) => Row(
 );
 
 class _BistOverlay extends StatefulWidget {
-  final bool enabled;
+  /// `null`: follows [Bist.showOverlay]
+  final bool? enabled;
   final BistLocalizations? text;
   final Widget? child;
 
@@ -1082,23 +1084,58 @@ class _BistOverlay extends StatefulWidget {
 class _BistOverlayState extends State<_BistOverlay> {
   bool _open = false;
   Offset? _pos;
-  late final _entry = OverlayEntry(builder: (context) => _layer(context));
+  late OverlayEntry _entry = _newEntry();
+
+  late bool _shown = _enabled;
+
+  OverlayEntry _newEntry() => OverlayEntry(builder: (context) => _layer(context));
+
+  bool get _enabled => widget.enabled ?? Bist.instance.showOverlay;
+
+  @override
+  void initState() {
+    super.initState();
+    Bist.instance.addListener(_follow);
+  }
+
+  @override
+  void didUpdateWidget(_BistOverlay old) {
+    super.didUpdateWidget(old);
+    _apply();
+  }
+
+  @override
+  void dispose() {
+    Bist.instance.removeListener(_follow);
+    super.dispose();
+  }
+
+  void _follow() {
+    if (_enabled != _shown) setState(_apply);
+  }
+
+  void _apply() {
+    if (_enabled == _shown) return;
+    _shown = _enabled;
+    if (_shown) _entry = _newEntry(); // an entry never moves to the new Overlay
+    if (!_shown) _open = false; // shown again: the button, not the box
+  }
 
   @override
   void setState(VoidCallback fn) {
     super.setState(fn);
-    _entry.markNeedsBuild();
+    if (_shown) _entry.markNeedsBuild();
   }
 
   @override
   Widget build(BuildContext context) {
-    final child = widget.child ?? const SizedBox.shrink();
-    if (!widget.enabled) return child;
+    // Always the same Stack around the app: showing / hiding the button never rebuilds the app from scratch.
     // MaterialApp.builder sits above the Navigator: give BIST its own Overlay (the run dialog, tooltips, dragging need one)
     return Stack(
+      fit: StackFit.passthrough,
       children: [
-        child,
-        Positioned.fill(child: _themed(Overlay(initialEntries: [_entry]))),
+        widget.child ?? const SizedBox.shrink(),
+        if (_shown) Positioned.fill(child: _themed(Overlay(initialEntries: [_entry]))),
       ],
     );
   }
@@ -1275,7 +1312,7 @@ class _CheckDialog extends StatelessWidget {
 BistLocalizations _textOf(BuildContext context) => _BistPages._of(context)?.text ?? BistLocalizations.of(context);
 
 /// ⚙ Settings, inside the same box, like the TLT settings: one [BistSettingItem] per row – "BIST v…" with the script
-/// source in use (tap: the list of sources), then the app's test toggles. Rows lead to sub-screens ([BistView.open]).
+/// source in use (tap: the list of sources), the app's own rows ([BistProvider.settingItems]), then its test toggles. Rows lead to sub-screens ([BistView.open]).
 class _SettingsPage extends StatefulWidget {
   const _SettingsPage();
 
@@ -1292,6 +1329,7 @@ class _SettingsPageState extends State<_SettingsPage> {
       listenable: bist,
       builder: (context, _) {
         final toggles = bist.provider.toggles;
+        final items = bist.provider.settingItems(context);
         return ListView(
           padding: EdgeInsets.zero,
           children: [
@@ -1305,7 +1343,8 @@ class _SettingsPageState extends State<_SettingsPage> {
                 child: Icon(Icons.chevron_right, color: Colors.grey),
               ),
             ),
-            if (toggles.isEmpty) BistSettingItem(text.togglesTitle, subtitle: text.noToggles),
+            ...items,
+            if (toggles.isEmpty && items.isEmpty) BistSettingItem(text.togglesTitle, subtitle: text.noToggles),
             for (final t in toggles)
               BistSettingItem(
                 key: ValueKey('bist-toggle-${t.id}'),

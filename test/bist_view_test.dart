@@ -21,6 +21,13 @@ class _SettingsProvider extends BistProvider {
   List<BistToggle> get toggles => [BistToggle('new-ui', 'New UI', read: () => newUi, write: (on) => newUi = on)];
 }
 
+class _RowsProvider extends _SettingsProvider {
+  int taps = 0;
+
+  @override
+  List<Widget> settingItems(BuildContext context) => [BistSettingItem('Server', onPressed: () => taps++)];
+}
+
 void main() {
   var gid = 0;
 
@@ -104,6 +111,56 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Test script ('), findsNothing);
     expect(find.text('App'), findsOneWidget);
+  });
+
+  testWidgets('Bist.showOverlay shows / hides the button while the app runs, the app under it keeps its state', (tester) async {
+    addTearDown(() => Bist.instance.showOverlay = true);
+    Bist.instance.showOverlay = false;
+    await tester.pumpWidget(
+      const MaterialApp(
+        builder: BistView.overlay,
+        home: Scaffold(body: TextField()),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), 'typed');
+    expect(find.byType(FloatingActionButton), findsNothing);
+
+    Bist.instance.showOverlay = true;
+    await tester.pumpAndSettle();
+    expect(find.byType(FloatingActionButton), findsOneWidget);
+    expect(find.text('typed'), findsOneWidget);
+
+    // hidden with the box open: the box goes too, and it is the button that comes back
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(BistView), findsOneWidget);
+    Bist.instance.showOverlay = false;
+    await tester.pumpAndSettle();
+    expect(find.byType(BistView), findsNothing);
+    expect(find.byType(FloatingActionButton), findsNothing);
+    Bist.instance.showOverlay = true;
+    await tester.pumpAndSettle();
+    expect(find.byType(BistView), findsNothing);
+    expect(find.byType(FloatingActionButton), findsOneWidget);
+    expect(find.text('typed'), findsOneWidget);
+  });
+
+  testWidgets('enabled: given to BistView.overlay wins over Bist.showOverlay', (tester) async {
+    await tester.pumpWidget(MaterialApp(builder: (c, child) => BistView.overlay(c, child, enabled: false), home: const Text('App')));
+    expect(Bist.instance.showOverlay, isTrue);
+    expect(find.byType(FloatingActionButton), findsNothing);
+  });
+
+  testWidgets('⚙ Settings shows the rows of BistProvider.settingItems above the toggles', (tester) async {
+    final provider = _RowsProvider();
+    await Bist.init(provider: provider, dartDefine: false);
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: BistView())));
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Server'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('Server')).dy, lessThan(tester.getTopLeft(find.text('New UI')).dy));
+    await tester.tap(find.text('Server'));
+    expect(provider.taps, 1);
   });
 
   testWidgets('texts come from BistLocalizations', (tester) async {
