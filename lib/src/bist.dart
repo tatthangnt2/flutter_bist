@@ -121,8 +121,15 @@ class Bist extends ChangeNotifier {
     return count;
   }
 
-  /// [BistView.overlay] shows its floating button (set by [init] from `showBistOverlay` / `SHOW_BIST_OVERLAY`)
-  bool showOverlay = !kReleaseMode;
+  /// [BistView.overlay] shows its floating button (set by [init] from `showBistOverlay` / `SHOW_BIST_OVERLAY`). Setting
+  /// it shows / hides the button at once (an open box closes with it); the app remembers the choice if it wants to.
+  bool get showOverlay => _showOverlay;
+  bool _showOverlay = !kReleaseMode;
+  set showOverlay(bool on) {
+    if (on == _showOverlay) return;
+    _showOverlay = on;
+    notifyListeners();
+  }
 
   /// Whether the floating button shows: [flag] when given, else in every build with [define]
   /// (`SHOW_BIST_OVERLAY=true`), else only when not [release]

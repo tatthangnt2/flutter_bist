@@ -117,6 +117,9 @@ The same from code:
 The Settings screen also shows the app's **test toggles** – switches for features being tried, declared in
 `BistProvider.toggles` ([below](#test-toggles-toggle--settings)).
 
+And the app's **own rows** (`BistProvider.settingItems`), above the toggles: for example the server to use, or a switch
+that hides the BIST button ([below](#own-rows-in--settings)).
+
 ## 6. Run from the command line or an agent
 
 - `flutter run --dart-define=BIST_RUN_IDS=login,orders.add` runs these scripts (ids or numbers like `1.2`) once the app
@@ -245,6 +248,31 @@ List<BistToggle> get toggles => [
 ```
 
 `write` may be async (the step waits for it); the step fails when `read()` still differs afterwards.
+
+### Own rows in ⚙ Settings
+
+| Method | Default |
+|---|---|
+| `settingItems(context)` | none |
+
+Rows the app adds to the BIST ⚙ Settings screen, usually `BistSettingItem`. The BIST box covers the app, so a row that
+opens a dialog or a screen of the app calls `BistOwnUi.closeAll()` first and uses a context of the app. Setting
+`Bist.instance.showOverlay` shows or hides the BIST button at once; to remember it for the next start, the app saves it and
+gives it back to `Bist.init(showBistOverlay:)`:
+
+```dart
+@override
+List<Widget> settingItems(BuildContext context) => [
+  BistSettingItem(
+    'BIST button',
+    trailing: Switch(value: Bist.instance.showOverlay, onChanged: (on) => Bist.instance.showOverlay = on),
+  ),
+  BistSettingItem('Server', subtitle: serverName ?? '', onPressed: () {
+    BistOwnUi.closeAll(); // the BIST box covers the app
+    showServerDialog(navigatorKey.currentContext!);
+  }),
+];
+```
 
 ### Test data, logs
 
