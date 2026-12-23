@@ -59,7 +59,8 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 
 - [UST-0201. Vô hiệu nhìn rõ là vô hiệu](../catalog/ui/state.md#02-vô-hiệu)
 - [ITA-0501. Chạm phần tử vô hiệu](../catalog/interaction/tap.md#05-chạm-khi-phần-tử-không-sẵn-sàng)
-- [UST-0203. Hết vô hiệu khi đủ điều kiện](../catalog/ui/state.md#02-vô-hiệu): theo "Chưa đủ điều kiện" ở trên
+- [UST-0203. Hết vô hiệu khi đủ điều kiện](../catalog/ui/state.md#02-vô-hiệu): khi "Chưa đủ điều kiện" ở trên là "vô hiệu"
+- [DNL-0106. Nút gửi khi biểu mẫu trống](../catalog/data/empty_null.md#01-ô-nhập-rỗng-chỉ-khoảng-trắng): khi "Chưa đủ điều kiện" ở trên là "bấm được rồi báo thiếu"
 - [IFC-0403. Phần tử đang focus bị vô hiệu](../catalog/interaction/focus.md#04-phần-tử-đang-focus-thay-đổi): nút bị vô hiệu ngay sau khi bấm
 
 ## 5. Nhãn, chữ, biểu tượng

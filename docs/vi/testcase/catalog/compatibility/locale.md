@@ -20,7 +20,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
-| CLC-0101 | Đổi ngôn ngữ trong app | App nhiều ngôn ngữ | 1. Đổi ngôn ngữ trong cài đặt app | Mọi chữ đổi ngay, không phải mở lại app; lựa chọn được lưu | P1 | Mọi | Tay, Widget | |
+| CLC-0101 | Đổi ngôn ngữ trong app | App nhiều ngôn ngữ | 1. Đổi ngôn ngữ trong cài đặt app 2. Xem các màn 3. Tắt hẳn app, mở lại | Mọi chữ đổi ngay, không phải mở lại app; mở lại app vẫn là ngôn ngữ đã chọn | P1 | Mọi | Tay, Widget | |
 | CLC-0102 | Ngôn ngữ mặc định theo máy | Cài mới, máy đặt ngôn ngữ app hỗ trợ | 1. Mở app | App dùng ngôn ngữ của máy (đúng thiết kế) | P2 | Mọi | Tay | |
 | CLC-0103 | Máy đặt ngôn ngữ app chưa hỗ trợ | Máy đặt tiếng Pháp, app không có | 1. Mở app | Dùng ngôn ngữ dự phòng (đúng thiết kế), không lẫn hai ngôn ngữ | P2 | Mọi | Tay | |
 | CLC-0104 | Mỗi ngôn ngữ đủ bản dịch | App có danh sách ngôn ngữ | 1. Kiểm tệp dịch đủ khoá cho từng ngôn ngữ | Không thiếu khoá; không khoá thừa | P1 | Mọi | Widget, Công cụ | |
@@ -35,6 +35,8 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | CLC-0202 | Ngày theo khu vực | Đổi khu vực máy (Việt Nam, Mỹ, Đức); app hiện ngày theo khu vực máy | 1. Xem ngày | Thứ tự ngày / tháng / năm đúng khu vực của máy | P2 | Mọi | Tay | |
 | CLC-0203 | Số nhiều theo ngôn ngữ | Ngôn ngữ có quy tắc số nhiều (tiếng Anh, tiếng Nga) | 1. Xem bộ đếm 0, 1, 2, 5 | Đúng dạng số ít / số nhiều | P3 | Mọi | Tay | Unicode CLDR – plural rules |
 | CLC-0204 | Khu vực ảnh hưởng nội dung | Tính năng theo vùng (giá, nội dung, pháp lý) | 1. Đổi vùng tài khoản / máy | Nội dung theo vùng đúng thiết kế | P3 | Mọi | Tay | |
+| CLC-0205 | Số, tiền khi app chỉ dùng một định dạng | Đổi khu vực máy (Việt Nam, Mỹ, Đức); app chỉ dùng một định dạng số, tiền | 1. Xem số lớn, số thập phân, tiền | Dấu phân cách theo định dạng của app, không đổi theo khu vực của máy | P2 | Mọi | Tay | Liên quan CLC-0201 |
+| CLC-0206 | Ngày khi app chỉ dùng một định dạng | Đổi khu vực máy (Việt Nam, Mỹ, Đức); app chỉ dùng một định dạng ngày | 1. Xem ngày | Thứ tự ngày / tháng / năm theo định dạng của app, không đổi theo khu vực của máy | P2 | Mọi | Tay | Liên quan CLC-0202 |
 
 ## Chạy lại trên ma trận máy
 

@@ -8,15 +8,15 @@ The number of cases is counted by `scripts/update-catalog.py`; do not edit it by
 
 | Aspect | Code | Folder | Subgroups | Cases |
 |---|---|---|---|---|
-| Interaction | I | `interaction/` | 17 | 424 |
+| Interaction | I | `interaction/` | 17 | 428 |
 | UI | U | `ui/` | 16 | 248 |
 | Data | D | `data/` | 16 | 211 |
 | Reliability | R | `reliability/` | 11 | 122 |
-| Function | F | `function/` | 16 | 162 |
-| Compatibility | C | `compatibility/` | 12 | 105 |
+| Function | F | `function/` | 16 | 163 |
+| Compatibility | C | `compatibility/` | 12 | 107 |
 | Security | S | `security/` | 14 | 150 |
 | Performance | P | `performance/` | 13 | 85 |
-| **Total** | | | **115** | **1507** |
+| **Total** | | | **115** | **1514** |
 
 ## I – Interaction
 
@@ -24,16 +24,16 @@ The number of cases is counted by `scripts/update-catalog.py`; do not edit it by
 |---|---|---|---|---|
 | ITA | [`tap.md`](interaction/tap.md) | Tap | 23 | Available |
 | IDB | [`double_tap.md`](interaction/double_tap.md) | Double tap | 13 | Available |
-| ILP | [`long_press.md`](interaction/long_press.md) | Long press | 19 | Available |
-| ISW | [`swipe.md`](interaction/swipe.md) | Swipe on an item | 16 | Available |
+| ILP | [`long_press.md`](interaction/long_press.md) | Long press | 20 | Available |
+| ISW | [`swipe.md`](interaction/swipe.md) | Swipe on an item | 17 | Available |
 | IDR | [`drag.md`](interaction/drag.md) | Drag and drop | 15 | Available |
 | ISC | [`scroll.md`](interaction/scroll.md) | Scrolling content | 38 | Available |
 | IPN | [`pinch.md`](interaction/pinch.md) | Pinch and multi-finger gestures: zoom in, zoom out, rotate | 12 | Available |
-| IKB | [`keyboard.md`](interaction/keyboard.md) | On-screen keyboard | 107 | Available |
+| IKB | [`keyboard.md`](interaction/keyboard.md) | On-screen keyboard | 108 | Available |
 | IFC | [`focus.md`](interaction/focus.md) | Focus | 23 | Available |
 | INV | [`navigation.md`](interaction/navigation.md) | Navigation | 32 | Available |
 | IIP | [`input.md`](interaction/input.md) | Input and value selection | 42 | Available |
-| ICP | [`select_copy.md`](interaction/select_copy.md) | Selecting, copying and pasting text | 16 | Available |
+| ICP | [`select_copy.md`](interaction/select_copy.md) | Selecting, copying and pasting text | 17 | Available |
 | IHW | [`hardware_key.md`](interaction/hardware_key.md) | Hardware buttons and physical keyboard | 9 | Available |
 | ISG | [`system_gesture.md`](interaction/system_gesture.md) | System gestures | 9 | Available |
 | INU | [`native_ui.md`](interaction/native_ui.md) | Native OS UI | 19 | Available |
@@ -116,7 +116,7 @@ The number of cases is counted by `scripts/update-catalog.py`; do not edit it by
 | FNT | [`result_message.md`](function/result_message.md) | Result messages | 6 | Available |
 | FCA | [`cancel.md`](function/cancel.md) | Cancel an action | 7 | Available |
 | FPU | [`push_notification.md`](function/push_notification.md) | Push notifications, opening the app from a notification | 25 | Available |
-| FST | [`settings.md`](function/settings.md) | User settings: on / off, applied at once, saved | 11 | Available |
+| FST | [`settings.md`](function/settings.md) | User settings: on / off, applied at once, saved | 12 | Available |
 | FSH | [`share.md`](function/share.md) | Sharing out, opening shared links | 5 | Available |
 
 ## C – Compatibility
@@ -132,7 +132,7 @@ The number of cases is counted by `scripts/update-catalog.py`; do not edit it by
 | CBR | [`browser.md`](compatibility/browser.md) | Browsers | 13 | Available |
 | CAV | [`app_upgrade.md`](compatibility/app_upgrade.md) | App versions, in-place updates, minimum version | 10 | Available |
 | CNW | [`network_type.md`](compatibility/network_type.md) | Network types | 8 | Available |
-| CLC | [`locale.md`](compatibility/locale.md) | Language and region | 10 | Available |
+| CLC | [`locale.md`](compatibility/locale.md) | Language and region | 12 | Available |
 | CSY | [`system_settings.md`](compatibility/system_settings.md) | System settings | 9 | Available |
 | CPH | [`peripheral.md`](compatibility/peripheral.md) | Peripherals | 8 | Available |
 

@@ -43,7 +43,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 |---|---|---|---|---|---|---|---|---|
 | IDR-0301 | Kéo tệp từ máy vào vùng thả | Web / máy tính, vùng nhận tệp | 1. Kéo tệp từ thư mục vào | Vùng thả sáng lên khi kéo qua; thả thì nhận tệp như chọn tệp | P2 | Web | Tay | Liên quan DMD |
 | IDR-0302 | Kéo nhiều tệp, tệp không cho phép | Web / máy tính, vùng nhận tệp | 1. Kéo nhiều tệp, có tệp sai loại | Nhận tệp hợp lệ, báo tệp không hợp lệ | P2 | Web | Tay | |
-| IDR-0303 | Kéo danh sách / ảnh bằng chuột | Web, danh sách ngang / dải ảnh | 1. Nhấn giữ chuột và kéo | Có cách cuộn bằng chuột: kéo, con lăn hoặc nút mũi tên | P2 | Web | Tay | Liên quan IPT |
+| IDR-0303 | Kéo danh sách / ảnh bằng chuột | Web, danh sách ngang / dải ảnh | 1. Nhấn giữ chuột và kéo 2. Lăn con lăn 3. Bấm nút mũi tên nếu có | Có ít nhất một cách cuộn bằng chuột: kéo, con lăn hoặc nút mũi tên | P2 | Web | Tay | Liên quan IPT |
 | IDR-0304 | Kéo thả giữa các app (iPad, Android) | Máy tính bảng hỗ trợ kéo giữa app | 1. Kéo ảnh / chữ từ app khác vào | Nhận đúng (nếu hỗ trợ), hoặc không làm gì; không lỗi | P3 | Android, iOS | Tay-máy thật | |
 
 ## 04. Cách thay thế

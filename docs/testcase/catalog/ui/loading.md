@@ -45,7 +45,7 @@ Tip: use a slow network (limit the bandwidth in Developer options or with the br
 |---|---|---|---|---|---|---|---|---|
 | ULD-0301 | File upload progress | Uploading a large file | 1. Choose the file, send it | A percentage / progress bar shows and grows in line with the real progress; it does not stay at 99% for too long | P1 | All | Manual | Related: RCN |
 | ULD-0302 | Download progress | Downloading a large file | 1. Tap download | The progress shows; when it finishes, a message says so and the file can be opened | P2 | All | Manual | |
-| ULD-0303 | Several progress indicators at the same time | Uploading several files | 1. Choose several files | It is clear which tasks are still running and which ones failed | P2 | All | Manual | |
+| ULD-0303 | Several progress indicators at the same time | Uploading several files, one of which will fail while uploading (e.g. larger than the server accepts) | 1. Choose several files 2. Wait until the uploads finish | It is clear which tasks are still running and which ones failed | P2 | All | Manual | |
 | ULD-0304 | Progress of an action with several steps | An action with several steps (compressing, uploading, processing) | 1. Send | The current step shows (as designed); the user knows what they are still waiting for | P3 | All | Manual | |
 
 ## 04. Long loading, failed loading, canceling

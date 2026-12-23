@@ -46,6 +46,7 @@ Checks selecting, copying, cutting, pasting and sharing text: in text fields and
 | ICP-0303 | Pasting several lines into a single-line field | Text with several lines has been copied | 1. Paste it into a single-line field | The line breaks are dropped / replaced with spaces, as designed | P2 | All | Manual | |
 | ICP-0304 | Pasting an image or file | The clipboard has an image | 1. Paste it into the message / post composer | The image is accepted as an attachment (if supported), or nothing happens; no error | P2 | All | Manual | Related: DMD |
 | ICP-0305 | Pasting an OTP code | An OTP code has been copied | 1. Paste it into an OTP input made of several fields | The code fills all the fields | P2 | All | Manual | Related: IIP-0703 |
+| ICP-0306 | Pasting formatted text into a plain text field | A plain text field with no formatting support; text with bold, italic, links and color copied from the web / Word | 1. Paste it into the field | Only the plain text is accepted, without formatting; no strange characters appear | P2 | All | Manual | Related: ICP-0301 |
 
 ## 04. Blocking copying
 

@@ -30,7 +30,7 @@ Checks the app when the device is short of resources: low memory, nearly full di
 | Code | Name | Precondition | Steps | Expected result | Priority | Platform | Method | Notes |
 |---|---|---|---|---|---|---|---|---|
 | RRL-0201 | The main flow on a device with little RAM | A low-end device (2–3 GB RAM) | 1. Go through the main flow, view many photos and videos | No crash; the operating system does not kill the app while it is in use | P1 | Android | Real device | Related: CDV, PME |
-| RRL-0202 | Many other apps are running | Many heavy apps are open at the same time | 1. Come back to the app | No crash; the app returns to the correct screen, and the data being entered is still there | P2 | Android, iOS | Real device | |
+| RRL-0202 | Many other apps are running | On a child screen with unfinished input; many heavy apps are open at the same time | 1. Come back to the app | No crash; the app returns to the correct screen, and the data being entered is still there | P2 | Android, iOS | Real device | |
 
 ## 03. Low battery, saving modes
 

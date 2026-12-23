@@ -17,10 +17,10 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 - Loại dữ liệu: <chữ | số | email | số điện thoại | mật khẩu | …>
 - Bắt buộc: <có | không | theo điều kiện …>
 - Độ dài tối thiểu, tối đa: <… | không giới hạn>; quá tối đa thì chặn gõ, dán thì cắt và báo (IIP-0201, IIP-0202)
-- Ký tự không cho phép: <… | không có>
+- Ký tự không cho phép: <… | không có>; gặp thì: <chặn, không cho vào ô (IIP-0204) | báo lỗi (DVL-0204)>
 - Lúc báo lỗi: <khi rời ô | khi gửi>; không báo khi đang gõ (DVL-0301), lỗi mất ngay khi giá trị đúng (DVL-0303)
 - Khoảng trắng đầu, cuối: <tự cắt | giữ>
-- Có nút xoá nhanh, bộ đếm ký tự: <có | không>
+- Có nút xoá nhanh: <có | không>; ô có độ dài tối đa thì phải có bộ đếm ký tự (IIP-0201)
 
 ## 1. Nhận focus, gõ, sửa
 
@@ -37,7 +37,7 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 - [IIP-0201. Gõ tới giới hạn độ dài](../catalog/interaction/input.md#02-giới-hạn-độ-dài-ký-tự): theo "Độ dài tối thiểu, tối đa" ở trên
 - [IIP-0202. Dán chuỗi dài hơn giới hạn](../catalog/interaction/input.md#02-giới-hạn-độ-dài-ký-tự)
 - [IIP-0203. Bộ đếm ký tự cập nhật](../catalog/interaction/input.md#02-giới-hạn-độ-dài-ký-tự): ô có bộ đếm
-- [IIP-0204. Ô chặn ký tự không cho phép](../catalog/interaction/input.md#02-giới-hạn-độ-dài-ký-tự): theo "Ký tự không cho phép" ở trên
+- [IIP-0204. Ô chặn ký tự không cho phép](../catalog/interaction/input.md#02-giới-hạn-độ-dài-ký-tự): ô chặn ký tự; theo "Ký tự không cho phép" ở trên
 - [DBV-0101. Đúng độ dài tối đa](../catalog/data/boundary.md#01-độ-dài-chuỗi)
 - [DBV-0103. Đúng và dưới độ dài tối thiểu](../catalog/data/boundary.md#01-độ-dài-chuỗi): ô có độ dài tối thiểu
 - [DBV-0104. Độ dài tính theo ký tự người thấy](../catalog/data/boundary.md#01-độ-dài-chuỗi)
@@ -51,7 +51,7 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 - [DVL-0101. Giá trị hợp lệ điển hình được chấp nhận](../catalog/data/validation.md#01-giá-trị-hợp-lệ): P0
 - [DVL-0104. Khoảng trắng đầu cuối được cắt](../catalog/data/validation.md#01-giá-trị-hợp-lệ): theo "Khoảng trắng đầu, cuối" ở trên
 - [DVL-0202. Sai dạng](../catalog/data/validation.md#02-giá-trị-không-hợp-lệ): ô có định dạng (email, số điện thoại, mã)
-- [DVL-0204. Ký tự đặc biệt](../catalog/data/validation.md#02-giá-trị-không-hợp-lệ)
+- [DVL-0204. Ký tự đặc biệt](../catalog/data/validation.md#02-giá-trị-không-hợp-lệ): theo "Ký tự không cho phép" ở trên
 - [DVL-0301. Không báo lỗi ngay ký tự đầu](../catalog/data/validation.md#03-thời-điểm-và-cách-báo-lỗi): theo "Lúc báo lỗi" ở trên
 - [DVL-0302. Lỗi hiện cạnh trường, nói cách sửa](../catalog/data/validation.md#03-thời-điểm-và-cách-báo-lỗi)
 - [DVL-0303. Lỗi mất khi sửa đúng](../catalog/data/validation.md#03-thời-điểm-và-cách-báo-lỗi)
@@ -66,11 +66,12 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 - [ICP-0201. Sao chép rồi dán](../catalog/interaction/select_copy.md#02-sao-chép-cắt-dán)
 - [ICP-0203. Dán thay vùng đang chọn](../catalog/interaction/select_copy.md#02-sao-chép-cắt-dán)
 - [ICP-0303. Dán nhiều dòng vào ô một dòng](../catalog/interaction/select_copy.md#03-dán-nội-dung-đặc-biệt): ô một dòng
+- [ICP-0306. Dán chữ có định dạng vào ô chữ thường](../catalog/interaction/select_copy.md#03-dán-nội-dung-đặc-biệt): ô chữ thường
 
 ## 5. Giữ nội dung đang nhập
 
 - [IIP-0106. Giá trị gõ được giữ khi chưa lưu](../catalog/interaction/input.md#01-gõ-sửa-xoá-chữ)
-- [IFC-0503. Xuống nền rồi quay lại giữ focus](../catalog/interaction/focus.md#05-mất-focus-bỏ-focus)
+- [IFC-0503. Xuống nền rồi quay lại khi đang gõ](../catalog/interaction/focus.md#05-mất-focus-bỏ-focus)
 - [RRS-0201. Xoay màn khi đang nhập / có dialog](../catalog/reliability/state_restore.md#02-đổi-cấu-hình)
 
 ## 6. Trạng thái hiển thị, chế độ màn

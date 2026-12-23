@@ -24,6 +24,7 @@ Checks the settings that users change themselves: applied at once in every relat
 | FST-0102 | Settings that apply to notifications and the server | A setting that affects the server side (receiving notifications, privacy) | 1. Change it 2. Check from another account / with a notification | It is applied correctly on the server side | P1 | All | Manual | Related: FPU, SPV |
 | FST-0103 | Settings that depend on each other | A child setting that has an effect only when its parent setting is on | 1. Turn the parent off | The child setting is disabled / hidden, as designed | P2 | All | Manual | |
 | FST-0104 | Error while saving a setting | The server has an error | 1. Change the setting | An error is shown, and the state goes back to what it was (as in UST-0401) | P2 | All | Manual | |
+| FST-0105 | A setting applies when Save is tapped | A settings screen with a Save button | 1. Change a setting, leave the screen and choose to discard the change, look at the related screens 2. Change it again, tap Save, look at the related screens | Nothing is applied before Save is tapped; after Save is tapped, the setting applies at once on every related screen | P1 | All | Manual | Related: FST-0101 |
 
 ## 02. Saving, restoring, platforms
 

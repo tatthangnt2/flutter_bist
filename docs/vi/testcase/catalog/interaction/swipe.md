@@ -36,6 +36,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | ISW-0202 | Trang đầu, trang cuối | Đang ở trang đầu / cuối của dải không lặp vòng | 1. Vuốt ra ngoài | Không vượt; có hiệu ứng cạnh | P2 | Mọi | Tay | |
 | ISW-0203 | Vuốt để quay lại / đóng màn xem | Màn xem ảnh, video có vuốt để đóng / quay lại | 1. Vuốt xuống / sang phải | Đóng / quay lại đúng thiết kế | P1 | Mọi | Tay | |
 | ISW-0204 | Vuốt nhanh nhiều trang | Nhiều trang | 1. Vuốt liên tục thật nhanh | Mỗi lần vuốt sang một trang, không bỏ qua trang lạ, không kẹt giữa hai trang | P3 | Mọi | Tay | |
+| ISW-0205 | Dải lặp vòng: qua trang đầu, trang cuối | Dải trang / ảnh lặp vòng | 1. Ở trang cuối, vuốt sang trang kế 2. Ở trang đầu, vuốt về trang trước | Từ trang cuối sang trang đầu, từ trang đầu về trang cuối; chỉ báo trang cập nhật đúng | P2 | Mọi | Tay | Liên quan ISW-0202 |
 
 ## 03. Xung đột với cuộn, cử chỉ khác
 

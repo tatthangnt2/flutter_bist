@@ -74,4 +74,4 @@ Cases that apply to one variant only. There are no variant files yet; a variant 
 - Slider with two thumbs (price range, age range): add IDR-0201, IDR-0202, FFL-0105.
 - Music or video playback progress: add IDR-0204, RAU-0303.
 - Volume: add IHW-0201, RAU-0301.
-- Settings that are saved (font size, brightness): add FST-0101, FST-0201.
+- Settings that are saved (font size, brightness): add FST-0101 (applies at once) or FST-0105 (has a Save button), FST-0201.

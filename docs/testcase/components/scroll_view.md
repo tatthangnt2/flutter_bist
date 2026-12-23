@@ -18,7 +18,7 @@ Record the points below before testing; a case that says "as designed" is checke
 - Fixed parts while scrolling: <header | bottom bar | floating button | none>
 - Edge effect: <bounce | stretch | none>
 - Pull to refresh: <yes | no>
-- A child scroll area cannot scroll any further: <the parent page goes on scrolling | it stops> (ISC-0302)
+- A child scroll area cannot scroll any further: <the parent page goes on scrolling | it stops> (ISC-0302, IPT-0105)
 
 ## 1. Scrolling to the end of the content
 
@@ -42,7 +42,7 @@ Record the points below before testing; a case that says "as designed" is checke
 ## 3. Nested scroll areas, pinned parts
 
 - [ISC-0301. Horizontal scrolling inside a vertical scroll area](../catalog/interaction/scroll.md#03-nested-scrolling): pages with a horizontally scrolling row
-- [ISC-0302. A child list that cannot scroll any further](../catalog/interaction/scroll.md#03-nested-scrolling): pages with a child list that scrolls separately
+- [ISC-0302. A child list that cannot scroll any further](../catalog/interaction/scroll.md#03-nested-scrolling): pages with a child list that scrolls separately; per "A child scroll area cannot scroll any further" above
 - [ISC-0304. A map or zoomable image inside a scrolling page](../catalog/interaction/scroll.md#03-nested-scrolling): pages with a map or a zoomable image
 - [ISC-0603. The pinned header while scrolling](../catalog/interaction/scroll.md#06-scrollbar-pinned-header-back-to-top-button): pages with a pinned part
 
@@ -62,7 +62,7 @@ Record the points below before testing; a case that says "as designed" is checke
 
 - [IPT-0101. The scroll wheel scrolls the area under the pointer](../catalog/interaction/pointer.md#01-scroll-wheel-trackpad-scrolling): web
 - [IPT-0102. Scrolling is correct when the screen is zoomed in](../catalog/interaction/pointer.md#01-scroll-wheel-trackpad-scrolling): web
-- [IPT-0105. Rolling the wheel when a child list cannot scroll any further](../catalog/interaction/pointer.md#01-scroll-wheel-trackpad-scrolling): web
+- [IPT-0105. Rolling the wheel when a child list cannot scroll any further](../catalog/interaction/pointer.md#01-scroll-wheel-trackpad-scrolling): web; per "A child scroll area cannot scroll any further" above
 - [ISC-0601. The scrollbar has the correct position and length](../catalog/interaction/scroll.md#06-scrollbar-pinned-header-back-to-top-button)
 - [ISC-0602. Dragging the scrollbar](../catalog/interaction/scroll.md#06-scrollbar-pinned-header-back-to-top-button): web
 - [UAC-0201. The reading order makes sense](../catalog/ui/accessibility.md#02-screen-reader-order-messages-actions): the parts not scrolled to yet can be read too
@@ -84,7 +84,7 @@ None yet. Every case needed is already in the library; add a missing case to its
 Cases that apply to one variant only. There are no variant files yet; a variant file inherits this checklist, then adds or removes cases.
 
 - Horizontal scrolling (a row of cards, filters): add ISC-0103, IPT-0103 (web), IPT-0201 (web), ISW-0303.
-- Moving one page at a time (`PageView`): add ISC-0205, ISW-0201, ISW-0202, ISW-0204, ISW-0403 (web).
+- Moving one page at a time (`PageView`): add ISC-0205, ISW-0201, ISW-0202, ISW-0204, ISW-0403 (web); if it loops, use ISW-0205 instead of ISW-0202.
 - Collapsing header (`SliverAppBar`, `NestedScrollView`): add ISC-0303; if there is a text field, add IKB-0409.
 - Pull to refresh: add ISC-0501, ISC-0502.
 - Scroll area in a dialog or sheet: add ISC-0104, UDG-0403.

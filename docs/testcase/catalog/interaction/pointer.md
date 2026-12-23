@@ -25,7 +25,7 @@ Checks actions with a mouse, trackpad and scroll wheel on the web, on computers 
 | IPT-0102 | Scrolling is correct when the screen is zoomed in | Windows scaled to 125% / a Retina display / the browser zoomed in | 1. Turn the wheel over the areas | Only the area under the pointer scrolls at every zoom level; the scrolling does not shift to the area next to it | P1 | Web | Manual | Related: CDP |
 | IPT-0103 | Horizontal scrolling with Shift + scroll wheel and with two fingers on the trackpad | A horizontal list | 1. Shift + scroll wheel 2. Swipe sideways with two fingers on the trackpad | The horizontal list scrolls | P1 | Web | Manual | |
 | IPT-0104 | The scroll wheel in a drop-down list or small panel | A date select, an emoji panel | 1. Turn the wheel inside the list | The list can be scrolled | P1 | Web | Manual | |
-| IPT-0105 | Rolling the wheel when a child list cannot scroll any further | The child list is already at its end | 1. Keep turning the wheel | As designed (whether or not the parent page scrolls along) | P2 | Web | Manual | |
+| IPT-0105 | Rolling the wheel when a child list cannot scroll any further | The child list is already at its end | 1. Keep turning the wheel | As designed (whether or not the parent page scrolls along); if the project has not recorded its choice, the result is "not tested" | P2 | Web | Manual | |
 
 ## 02. Dragging with the mouse
 

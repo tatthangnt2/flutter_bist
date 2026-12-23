@@ -27,7 +27,7 @@ Profile or Release build. They use the screen and check what it shows from start
 | [Scripts](docs/references/scripts.md) | Testers, developers | How a script is built, finding widgets, every command and option (`tap`, `input`, `expect`, `snapshot`, `mockApi`…), the BIST Editor, TypeScript and Dart |
 | [Install](docs/references/install.md) | Developers | Integrate and set up BIST in the app: the BIST button for testers, script sources, `BistProvider` |
 | [MCP](docs/references/mcp.md) | Developers, AI agents | The MCP Server in the app, the MCP Bridge on the computer, every tool |
-| [Test case library](docs/testcase/README.md) | Testers, developers | 1,507 general test cases for web and apps in 8 areas, checklists for 15 UI components; put a case code in the `tags` of a script |
+| [Test case library](docs/testcase/README.md) | Testers, developers | 1,514 general test cases for web and apps in 8 areas, checklists for 15 UI components; put a case code in the `tags` of a script |
 
 Testers new to BIST: take Lessons 1, 2 and 3 in order, trying each part on the demo app as you read; no programming needed. Words in bold in the lessons are exactly what BIST Editor and the BIST box show. Every example script of the lessons is in [`docs/examples/`](docs/examples) and is run on the demo app every time the code changes. The pages in [`docs/references/`](docs/references) are the technical reference, for when you need every command and option.
 

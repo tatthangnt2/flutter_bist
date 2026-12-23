@@ -39,6 +39,7 @@ Checks the on-screen keyboard: opening, closing, keyboard type, covering content
 | IKB-0107 | The Return key label matches the action | A field with a Return key (Search, Send, Next, Done) | 1. Tap the field 2. Look at the Return key | The key label matches the action of the field | P2 | Android, iOS | Manual | |
 | IKB-0108 | Emoji keyboard | A field that allows emoji | 1. Open the emoji keyboard 2. Choose a few emoji | The emoji go into the field at the cursor; if the field does not limit emoji, they are not blocked | P2 | Android, iOS | Manual | Related: DUC |
 | IKB-0109 | A read-only field does not open the keyboard | A read-only / disabled field | 1. Tap the field | The keyboard does not open; text can be selected if the design allows it | P2 | All | Manual, Widget | |
+| IKB-0110 | A form screen does not open the keyboard by itself | A form screen with several fields | 1. Open the screen | No field gets focus by itself; the keyboard does not open | P2 | All | Manual, Widget | Related: IKB-0102, IFC-0104 |
 
 ## 02. Closing with basic actions
 
@@ -98,7 +99,7 @@ Checks the on-screen keyboard: opening, closing, keyboard type, covering content
 | Code | Name | Precondition | Steps | Expected result | Priority | Platform | Method | Notes |
 |---|---|---|---|---|---|---|---|---|
 | IKB-0601 | Moving to the next field with the Next key | A form with several fields | 1. Type in the first field 2. Press Next | Focus moves to the next field in a sensible order; the keyboard type changes to match the new field | P1 | All | Manual | Related: IFC |
-| IKB-0602 | Pressing Done in the last field | A long form (3 fields or more), the last field has focus | 1. Press Done / Send | The keyboard closes; the form is not submitted yet | P1 | All | Manual | |
+| IKB-0602 | Pressing Done in the last field | A long form (3 fields or more), the last field has focus | 1. Press Done | The keyboard closes; the form is not submitted yet | P1 | All | Manual | |
 | IKB-0603 | Tapping from one field to another | The keyboard is open for field A | 1. Tap field B | Focus moves to B; the keyboard does not close and open again (no flicker) | P1 | All | Manual | |
 | IKB-0604 | Switching between a text field and a number field | Field A is for text, field B is for numbers | 1. Tap A 2. Tap B | The keyboard type changes at once, without closing and opening | P2 | Android, iOS | Manual | |
 | IKB-0605 | A field is hidden / deleted while it has focus | The focused field is one that hides under some condition | 1. Make that condition true so the field hides | The keyboard closes; it is not stuck | P1 | All | Manual, Widget | Related: IFC |
@@ -106,7 +107,7 @@ Checks the on-screen keyboard: opening, closing, keyboard type, covering content
 | IKB-0607 | Tapping the clear button in a field | A field with a clear button (×), text is being typed | 1. Tap × | All the text is cleared; the field keeps focus, the keyboard stays open, typing can continue | P1 | All | Manual | Exceptions of cluster 12 |
 | IKB-0608 | The app moves or clears focus by itself | A screen where the app moves focus by itself (after scanning a code, after choosing an item) | 1. Do the action that makes focus move | The keyboard follows the new field correctly; if focus is cleared, the keyboard closes | P1 | All | Widget, Manual | |
 | IKB-0609 | Tapping Send on a form while typing | A form with a field being typed in | 1. Tap Send with valid data 2. Tap Send with invalid data | The keyboard closes; when an error is shown it does not open again by itself, unless the design moves focus to the field with the error | P1 | All | Manual | Related: IFC |
-| IKB-0610 | Short form: pressing Send in the last field submits it | A form with one or two fields (sign in, search), the last field has focus | 1. Press Done / Send on the keyboard | The form is submitted as if the main button had been tapped; the keyboard closes | P1 | All | Manual | Related: IKB-0602, IKB-0107 |
+| IKB-0610 | Short form: pressing Send in the last field submits it | A form with one or two fields (sign in, search), the last field has focus | 1. Press Send / Search on the keyboard | The form is submitted as if the main button had been tapped; the keyboard closes | P1 | All | Manual | Related: IKB-0602, IKB-0107 |
 
 ## 07. App lifecycle
 

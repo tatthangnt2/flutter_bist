@@ -40,7 +40,7 @@ Checks moving between screens: Back, switching tabs, opening / closing screens, 
 | INV-0201 | Each tab opens the correct screen | A tab bar at the bottom / top | 1. Tap each tab | The correct screen opens and the correct tab is highlighted | P0 | All | Manual, BIST | |
 | INV-0202 | Each tab keeps its own state | You are several screens deep in tab A | 1. Go to tab B 2. Go back to tab A | Tab A shows the same screen at the same position as before (as designed) | P2 | All | Manual | Related: ISC-0402 |
 | INV-0203 | Tapping the selected tab again | A child screen is open / the content is scrolled in the tab | 1. Tap that tab again | The tab goes to its root screen / scrolls to the top, as designed | P3 | All | Manual | Related: ISC-0403 |
-| INV-0204 | Back after switching tabs | You have switched from tab A to tab B | 1. Press Back (Android) | The app goes back to tab A (the first tab); only pressing Back once more exits the app | P2 | Android | Manual | |
+| INV-0204 | Back after switching tabs | You have switched from tab A to tab B | 1. Press Back (Android) 2. Press Back again | The app goes back to tab A (the first tab); only pressing Back once more exits the app | P2 | Android | Manual | |
 
 ## 03. Opening and closing screens
 

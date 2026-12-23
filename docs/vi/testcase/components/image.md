@@ -86,6 +86,6 @@ Ca chỉ đúng với một biến thể. Chưa tạo tệp biến thể; khi t�
 - Ảnh đại diện: thêm UIC-0203.
 - Ảnh bấm được (mở chi tiết): thêm ITA-0101, ITA-0102, UAC-0101.
 - Ảnh xem phóng to: thêm UIC-0106, IPN-0101, IPN-0102, IPN-0103, IPN-0104, IPN-0105, IPN-0201, IPN-0303, IDB-0104; web thêm IPN-0304.
-- Dải ảnh vuốt ngang: thêm ISW-0201, ISW-0202, IPN-0301, ISW-0403 (web), DLG-0203.
+- Dải ảnh vuốt ngang: thêm ISW-0201, ISW-0202, IPN-0301, ISW-0403 (web), DLG-0203; dải lặp vòng thì thay ISW-0202 bằng ISW-0205.
 - Ảnh trong danh sách dài: thêm UIC-0304, PSM-0101.
 - Ảnh động, băng chuyền tự chạy: thêm UAC-0604, UAN-0202.

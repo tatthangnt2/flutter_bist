@@ -42,7 +42,7 @@ How to cause the errors: airplane mode, turning Wi-Fi off, limiting the bandwidt
 |---|---|---|---|---|---|---|---|---|
 | RNW-0301 | Turning the network on and off repeatedly | The app is in use | 1. Turn the network on / off many times within 30 seconds | No crash, no duplicate data, no flood of error messages | P2 | All | Manual | Related: UER-0205 |
 | RNW-0302 | Very slow network | Low bandwidth, high latency | 1. Go through the main flow | A loading indicator shows, a message shows when the wait times out, no hang | P1 | All | Manual | |
-| RNW-0303 | Switching from Wi-Fi to mobile data partway | Loading / sending is in progress | 1. Move out of Wi-Fi range | It continues or can be retried (as in CNW) | P2 | Android, iOS | Real device | |
+| RNW-0303 | Switching from Wi-Fi to mobile data partway | Loading / sending is in progress | 1. Move out of Wi-Fi range | Loading / sending does not have to start over from the beginning; no data is lost | P2 | Android, iOS | Real device | Related: CNW-0103 |
 
 ## 04. Server errors
 

@@ -46,6 +46,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | ICP-0303 | Dán nhiều dòng vào ô một dòng | Chép chữ nhiều dòng | 1. Dán vào ô một dòng | Xuống dòng bị bỏ / thay bằng khoảng trắng, đúng thiết kế | P2 | Mọi | Tay | |
 | ICP-0304 | Dán ảnh, tệp | Bộ nhớ tạm có ảnh | 1. Dán vào ô soạn tin / bài | Nhận ảnh như đính kèm (nếu hỗ trợ), hoặc không làm gì; không lỗi | P2 | Mọi | Tay | Liên quan DMD |
 | ICP-0305 | Dán mã OTP | Đã chép mã OTP | 1. Dán vào ô OTP nhiều ô | Mã điền đủ các ô | P2 | Mọi | Tay | Liên quan IIP-0703 |
+| ICP-0306 | Dán chữ có định dạng vào ô chữ thường | Ô chữ thường, không hỗ trợ định dạng; chép đoạn có đậm, nghiêng, link, màu từ web / Word | 1. Dán vào ô | Chỉ nhận chữ, không kèm định dạng; không sinh ký tự lạ | P2 | Mọi | Tay | Liên quan ICP-0301 |
 
 ## 04. Chặn sao chép
 

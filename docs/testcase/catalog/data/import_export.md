@@ -33,7 +33,7 @@ Checks importing data from a file (Excel, CSV) and exporting data to a file: tem
 | Code | Name | Precondition | Steps | Expected result | Priority | Platform | Method | Notes |
 |---|---|---|---|---|---|---|---|---|
 | DIE-0201 | The exported file can be opened | A list with data | 1. Export it 2. Open the file with Excel / a viewer app | It opens, with the correct file name and the correct format | P1 | All | Manual | |
-| DIE-0202 | The export has all the data that the filter shows | A filter is on | 1. Export | Exactly the filtered rows (or all rows, as designed), with all the columns; if the project has not recorded its choice, the result is "not tested" | P1 | All | Manual | Related: FFL |
+| DIE-0202 | The export has all the data that the filter shows | A filter is on | 1. Look at the export button 2. Export, open the file | The export button states its scope; the file has exactly the filtered rows (or all rows, as designed), with all the columns; if the project has not recorded its choice, the result is "not tested" | P1 | All | Manual | Related: FFL |
 | DIE-0203 | Vietnamese text, numbers and dates in the exported file | Data with diacritics, amounts of money, dates | 1. Export 2. Open the file with Excel | No garbled characters, numbers are real numbers (they can be added up), dates are in the correct format | P1 | All | Manual | |
 | DIE-0204 | Exporting an empty list | There is no data | 1. Export | The file has the column header row and no data rows | P3 | All | Manual | |
 | DIE-0205 | Exporting a lot of data | Tens of thousands of rows | 1. Export | It finishes, shows progress and does not hang | P2 | All | Manual | Related: PPR |

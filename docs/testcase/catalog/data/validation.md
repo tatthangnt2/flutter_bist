@@ -45,7 +45,7 @@ How to choose data: divide the values into a valid partition and the invalid par
 
 | Code | Name | Precondition | Steps | Expected result | Priority | Platform | Method | Notes |
 |---|---|---|---|---|---|---|---|---|
-| DVL-0301 | No error appears when the first character is typed | A field whose format is checked | 1. Start typing | The error does not appear while typing is unfinished; it appears when leaving the field or when tapping the submit button | P2 | All | Manual, Widget | Related: IFC-0501 |
+| DVL-0301 | No error appears when the first character is typed | A field whose format is checked | 1. Type a few characters in the wrong format 2. Leave the field, then tap the submit button | The error does not appear while typing is unfinished; it appears when leaving the field or when tapping the submit button | P2 | All | Manual, Widget | Related: IFC-0501 |
 | DVL-0302 | The error is next to the field and says how to fix it | A field with a wrong value | 1. Submit | The error is directly below / next to the field, and its text says what to fix | P1 | All | Manual | Related: UER |
 | DVL-0303 | The error goes away when the value is corrected | An error is shown | 1. Correct the value | The error goes away as soon as the value is correct, without tapping submit again | P1 | All | Manual, Widget | |
 | DVL-0304 | Several invalid fields at the same time | A form with several invalid fields | 1. Submit | All the errors are shown; focus moves / the screen scrolls to the first invalid field | P1 | All | Manual | Related: IFC |
@@ -57,7 +57,7 @@ How to choose data: divide the values into a valid partition and the invalid par
 | Code | Name | Precondition | Steps | Expected result | Priority | Platform | Method | Notes |
 |---|---|---|---|---|---|---|---|---|
 | DVL-0401 | The password confirmation must match | A form with a confirmation field | 1. Enter different values in the two fields 2. Submit | A message says they do not match | P1 | All | Manual, BIST | |
-| DVL-0402 | The start date must not be after the end date | A date range | 1. Select a start date that is after the end date | An error is shown, or it is blocked | P1 | All | Manual | Related: IIP-0404, DTZ |
+| DVL-0402 | The start date must not be after the end date | A date range | 1. Select a start date that is after the end date | The range is not accepted; the user knows which date to choose again | P1 | All | Manual | Related: IIP-0404, DTZ |
 | DVL-0403 | A field that is required only under a condition | A field that is required only when an option is selected | 1. Select the option 2. Leave the field empty 3. Clear the option | Required when the condition is met; no longer required when the option is cleared | P2 | All | Manual | Related: FRU |
 | DVL-0404 | Changing one field makes a dependent field invalid | Two fields that depend on each other (province → commune) | 1. Choose a province and a commune 2. Change the province | The old commune is cleared / a message asks to choose again | P2 | All | Manual | |
 

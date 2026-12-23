@@ -17,10 +17,10 @@ Record the points below before testing; a case that says "as designed" is checke
 - Data type: <text | number | email | phone number | password | …>
 - Required: <yes | no | only when …>
 - Minimum and maximum length: <… | no limit>; past the maximum, typing is blocked, pasted text is truncated with a message (IIP-0201, IIP-0202)
-- Characters not allowed: <… | none>
+- Characters not allowed: <… | none>; when entered: <blocked, they do not get into the field (IIP-0204) | an error is shown (DVL-0204)>
 - When errors appear: <on leaving the field | on submitting>; no error while typing (DVL-0301), the error goes away as soon as the value is correct (DVL-0303)
 - Leading and trailing spaces: <trimmed automatically | kept>
-- Has a clear button, a character counter: <yes | no>
+- Has a clear button: <yes | no>; a field with a maximum length must have a character counter (IIP-0201)
 
 ## 1. Getting focus, typing, editing
 
@@ -37,7 +37,7 @@ Record the points below before testing; a case that says "as designed" is checke
 - [IIP-0201. Typing up to the length limit](../catalog/interaction/input.md#02-length-and-character-limits): per "Minimum and maximum length" above
 - [IIP-0202. Pasting text longer than the limit](../catalog/interaction/input.md#02-length-and-character-limits)
 - [IIP-0203. The character counter updates](../catalog/interaction/input.md#02-length-and-character-limits): fields with a counter
-- [IIP-0204. The field blocks characters that are not allowed](../catalog/interaction/input.md#02-length-and-character-limits): per "Characters not allowed" above
+- [IIP-0204. The field blocks characters that are not allowed](../catalog/interaction/input.md#02-length-and-character-limits): fields that block characters; per "Characters not allowed" above
 - [DBV-0101. Text of exactly the maximum length](../catalog/data/boundary.md#01-string-length)
 - [DBV-0103. Text at and below the minimum length](../catalog/data/boundary.md#01-string-length): fields with a minimum length
 - [DBV-0104. Length is counted in characters as people see them](../catalog/data/boundary.md#01-string-length)
@@ -51,7 +51,7 @@ Record the points below before testing; a case that says "as designed" is checke
 - [DVL-0101. Typical valid values are accepted](../catalog/data/validation.md#01-valid-values): P0
 - [DVL-0104. Spaces at the start and end are trimmed](../catalog/data/validation.md#01-valid-values): per "Leading and trailing spaces" above
 - [DVL-0202. A value in the wrong format](../catalog/data/validation.md#02-invalid-values): fields with a format (email, phone number, code)
-- [DVL-0204. Special characters](../catalog/data/validation.md#02-invalid-values)
+- [DVL-0204. Special characters](../catalog/data/validation.md#02-invalid-values): per "Characters not allowed" above
 - [DVL-0301. No error appears when the first character is typed](../catalog/data/validation.md#03-when-and-how-errors-are-shown): per "When errors appear" above
 - [DVL-0302. The error is next to the field and says how to fix it](../catalog/data/validation.md#03-when-and-how-errors-are-shown)
 - [DVL-0303. The error goes away when the value is corrected](../catalog/data/validation.md#03-when-and-how-errors-are-shown)
@@ -66,11 +66,12 @@ Record the points below before testing; a case that says "as designed" is checke
 - [ICP-0201. Copying text, then pasting it](../catalog/interaction/select_copy.md#02-copying-cutting-pasting)
 - [ICP-0203. Pasting replaces the selection](../catalog/interaction/select_copy.md#02-copying-cutting-pasting)
 - [ICP-0303. Pasting several lines into a single-line field](../catalog/interaction/select_copy.md#03-pasting-special-content): single-line fields
+- [ICP-0306. Pasting formatted text into a plain text field](../catalog/interaction/select_copy.md#03-pasting-special-content): plain text fields
 
 ## 5. Keeping the content being entered
 
 - [IIP-0106. A typed value is kept while it is not saved yet](../catalog/interaction/input.md#01-typing-editing-deleting-text)
-- [IFC-0503. Focus is kept after going to the background and coming back](../catalog/interaction/focus.md#05-losing-focus-clearing-focus)
+- [IFC-0503. Going to the background and coming back while typing](../catalog/interaction/focus.md#05-losing-focus-clearing-focus)
 - [RRS-0201. Rotating the screen while entering data / with a dialog open](../catalog/reliability/state_restore.md#02-configuration-changes)
 
 ## 6. Visual states, display mode

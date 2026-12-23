@@ -30,7 +30,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
 | RRL-0201 | Máy ít RAM dùng luồng chính | Máy cấu hình thấp (2–3 GB RAM) | 1. Dùng luồng chính, xem nhiều ảnh, video | Không crash; hệ điều hành không tắt app khi đang dùng | P1 | Android | Tay-máy thật | Liên quan CDV, PME |
-| RRL-0202 | Nhiều app khác đang chạy | Mở nhiều app nặng song song | 1. Quay lại app | Không crash; về đúng màn và dữ liệu đang nhập | P2 | Android, iOS | Tay-máy thật | |
+| RRL-0202 | Nhiều app khác đang chạy | Đang ở màn con, đang nhập dở; mở nhiều app nặng song song | 1. Quay lại app | Không crash; về đúng màn và dữ liệu đang nhập | P2 | Android, iOS | Tay-máy thật | |
 
 ## 03. Pin yếu, chế độ tiết kiệm
 

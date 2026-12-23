@@ -43,7 +43,7 @@ Checks dragging an element to another place: reordering, dragging handles (trimm
 |---|---|---|---|---|---|---|---|---|
 | IDR-0301 | Dragging a file from the computer to the drop area | Web / computer, an area that accepts files | 1. Drag a file in from a folder | The drop area lights up while the file is dragged over it; dropping the file adds it the same way as choosing a file | P2 | Web | Manual | Related: DMD |
 | IDR-0302 | Dragging several files, some of them not allowed | Web / computer, an area that accepts files | 1. Drag several files, some of the wrong type | The valid files are accepted; the invalid files are reported | P2 | Web | Manual | |
-| IDR-0303 | Dragging a list / images with the mouse | Web, a horizontal list / row of images | 1. Hold the mouse button and drag | There is a way to scroll with the mouse: dragging, the scroll wheel or arrow buttons | P2 | Web | Manual | Related: IPT |
+| IDR-0303 | Dragging a list / images with the mouse | Web, a horizontal list / row of images | 1. Hold the mouse button and drag 2. Turn the scroll wheel 3. Click the arrow buttons, if there are any | There is at least one way to scroll with the mouse: dragging, the scroll wheel or arrow buttons | P2 | Web | Manual | Related: IPT |
 | IDR-0304 | Drag and drop between apps (iPad, Android) | A tablet that supports dragging between apps | 1. Drag an image / text in from another app | It is received correctly (if supported), or nothing happens; no error | P3 | Android, iOS | Real device | |
 
 ## 04. Alternatives

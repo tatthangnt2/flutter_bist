@@ -39,6 +39,7 @@ Cột "Cách kiểm": Tay (tester trên app), Tay-máy thật (bắt buộc máy
 | IKB-0107 | Nhãn phím Return đúng việc | Ô có phím Return (Tìm, Gửi, Tiếp, Xong) | 1. Chạm ô 2. Xem phím Return | Nhãn phím đúng với hành động của ô | P2 | Android, iOS | Tay | |
 | IKB-0108 | Bàn phím emoji | Ô cho phép emoji | 1. Mở bàn phím emoji 2. Chọn vài emoji | Emoji vào ô đúng chỗ con trỏ; ô không giới hạn emoji thì không bị chặn | P2 | Android, iOS | Tay | Liên quan DUC |
 | IKB-0109 | Ô chỉ đọc không mở bàn phím | Ô ở trạng thái chỉ đọc / vô hiệu | 1. Chạm ô | Bàn phím không mở; chọn chữ được nếu thiết kế cho phép | P2 | Mọi | Tay, Widget | |
+| IKB-0110 | Màn biểu mẫu không tự mở bàn phím | Màn biểu mẫu có nhiều ô | 1. Mở màn | Không ô nào tự focus; bàn phím không mở | P2 | Mọi | Tay, Widget | Liên quan IKB-0102, IFC-0104 |
 
 ## 02. Đóng bằng thao tác cơ bản
 
@@ -98,7 +99,7 @@ Cột "Cách kiểm": Tay (tester trên app), Tay-máy thật (bắt buộc máy
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
 | IKB-0601 | Chuyển ô bằng phím Tiếp | Biểu mẫu nhiều ô | 1. Gõ ô đầu 2. Nhấn Tiếp | Focus sang ô kế theo thứ tự hợp lý; bàn phím đổi loại theo ô mới | P1 | Mọi | Tay | Liên quan IFC |
-| IKB-0602 | Ô cuối nhấn Xong | Biểu mẫu dài (từ 3 ô), đang ở ô cuối | 1. Nhấn Xong / Gửi | Bàn phím đóng; biểu mẫu chưa gửi | P1 | Mọi | Tay | |
+| IKB-0602 | Ô cuối nhấn Xong | Biểu mẫu dài (từ 3 ô), đang ở ô cuối | 1. Nhấn Xong | Bàn phím đóng; biểu mẫu chưa gửi | P1 | Mọi | Tay | |
 | IKB-0603 | Chạm từ ô này sang ô khác | Bàn phím đang mở ở ô A | 1. Chạm ô B | Focus sang B; bàn phím không đóng rồi mở lại (không nhấp nháy) | P1 | Mọi | Tay | |
 | IKB-0604 | Chuyển giữa ô chữ và ô số | Ô A chữ, ô B số | 1. Chạm A 2. Chạm B | Bàn phím đổi loại ngay, không đóng mở | P2 | Android, iOS | Tay | |
 | IKB-0605 | Ô bị ẩn / xoá khi đang focus | Ô đang focus sẽ ẩn theo điều kiện | 1. Làm điều kiện khiến ô ẩn | Bàn phím đóng; không kẹt | P1 | Mọi | Tay, Widget | Liên quan IFC |
@@ -106,7 +107,7 @@ Cột "Cách kiểm": Tay (tester trên app), Tay-máy thật (bắt buộc máy
 | IKB-0607 | Bấm nút xoá nhanh trong ô | Ô có nút xoá (×), đang gõ | 1. Bấm × | Chữ xoá hết; ô giữ focus, bàn phím vẫn mở, gõ tiếp được | P1 | Mọi | Tay | Ngoại lệ của cụm 12 |
 | IKB-0608 | App tự chuyển hoặc bỏ focus | Màn có chỗ app tự chuyển focus (sau khi quét mã, sau khi chọn mục) | 1. Làm thao tác gây chuyển focus | Bàn phím theo đúng ô mới; bỏ focus thì bàn phím đóng | P1 | Mọi | Widget, Tay | |
 | IKB-0609 | Bấm Gửi form khi đang gõ | Form có ô đang gõ | 1. Bấm Gửi với dữ liệu hợp lệ 2. Bấm Gửi với dữ liệu lỗi | Bàn phím đóng; khi báo lỗi không tự mở lại, trừ khi thiết kế đưa focus tới ô lỗi | P1 | Mọi | Tay | Liên quan IFC |
-| IKB-0610 | Biểu mẫu ngắn: nhấn Gửi ở ô cuối thì gửi | Biểu mẫu một hai ô (đăng nhập, tìm kiếm), đang ở ô cuối | 1. Nhấn Xong / Gửi trên bàn phím | Biểu mẫu được gửi như bấm nút chính; bàn phím đóng | P1 | Mọi | Tay | Liên quan IKB-0602, IKB-0107 |
+| IKB-0610 | Biểu mẫu ngắn: nhấn Gửi ở ô cuối thì gửi | Biểu mẫu một hai ô (đăng nhập, tìm kiếm), đang ở ô cuối | 1. Nhấn Gửi / Tìm trên bàn phím | Biểu mẫu được gửi như bấm nút chính; bàn phím đóng | P1 | Mọi | Tay | Liên quan IKB-0602, IKB-0107 |
 
 ## 07. Vòng đời app
 

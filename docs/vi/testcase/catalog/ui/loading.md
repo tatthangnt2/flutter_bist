@@ -45,7 +45,7 @@ Mẹo: dùng mạng chậm (giới hạn băng thông trong tuỳ chọn nhà ph
 |---|---|---|---|---|---|---|---|---|
 | ULD-0301 | Tiến trình tải tệp lên | Tải lên tệp lớn | 1. Chọn tệp, gửi | Hiện phần trăm / thanh tiến trình tăng dần đúng thực tế; không đứng ở 99 % quá lâu | P1 | Mọi | Tay | Liên quan RCN |
 | ULD-0302 | Tiến trình tải xuống | Tải xuống tệp lớn | 1. Bấm tải | Hiện tiến trình; xong thì báo, mở được tệp | P2 | Mọi | Tay | |
-| ULD-0303 | Nhiều tiến trình cùng lúc | Tải lên nhiều tệp | 1. Chọn nhiều tệp | Biết việc nào còn chạy, việc nào lỗi | P2 | Mọi | Tay | |
+| ULD-0303 | Nhiều tiến trình cùng lúc | Tải lên nhiều tệp, trong đó một tệp sẽ lỗi khi tải (vd. quá dung lượng máy chủ nhận) | 1. Chọn nhiều tệp 2. Chờ tải xong | Biết việc nào còn chạy, việc nào lỗi | P2 | Mọi | Tay | |
 | ULD-0304 | Tiến trình nhiều bước | Thao tác nhiều bước (nén, tải lên, xử lý) | 1. Gửi | Hiện bước đang làm (đúng thiết kế); người dùng biết còn chờ gì | P3 | Mọi | Tay | |
 
 ## 04. Tải lâu, tải lỗi, huỷ

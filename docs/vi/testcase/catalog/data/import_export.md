@@ -33,7 +33,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
 | DIE-0201 | Xuất tệp mở được | Danh sách có dữ liệu | 1. Xuất 2. Mở bằng Excel / ứng dụng xem | Mở được, đúng tên tệp, đúng định dạng | P1 | Mọi | Tay | |
-| DIE-0202 | Xuất đủ dữ liệu theo bộ lọc | Đang lọc | 1. Xuất | Đúng các dòng đang lọc (hoặc tất cả, đúng thiết kế), đủ cột; dự án chưa ghi lựa chọn thì kết quả là "chưa kiểm" | P1 | Mọi | Tay | Liên quan FFL |
+| DIE-0202 | Xuất đủ dữ liệu theo bộ lọc | Đang lọc | 1. Xem nút xuất 2. Xuất, mở tệp | Nút xuất nói rõ phạm vi; tệp có đúng các dòng đang lọc (hoặc tất cả, đúng thiết kế), đủ cột; dự án chưa ghi lựa chọn thì kết quả là "chưa kiểm" | P1 | Mọi | Tay | Liên quan FFL |
 | DIE-0203 | Tiếng Việt, số, ngày trong tệp xuất | Dữ liệu có dấu, số tiền, ngày | 1. Xuất 2. Mở bằng Excel | Không lỗi phông, số là số (cộng được), ngày đúng định dạng | P1 | Mọi | Tay | |
 | DIE-0204 | Xuất danh sách rỗng | Không có dữ liệu | 1. Xuất | Tệp có dòng tiêu đề cột, không có dòng dữ liệu | P3 | Mọi | Tay | |
 | DIE-0205 | Xuất nhiều dữ liệu | Hàng chục nghìn dòng | 1. Xuất | Hoàn tất, có tiến trình, không treo | P2 | Mọi | Tay | Liên quan PPR |

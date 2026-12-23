@@ -74,4 +74,4 @@ Ca chỉ đúng với một biến thể. Chưa tạo tệp biến thể; khi t�
 - Thanh hai núm (khoảng giá, khoảng tuổi): thêm IDR-0201, IDR-0202, FFL-0105.
 - Tiến trình phát nhạc, video: thêm IDR-0204, RAU-0303.
 - Âm lượng: thêm IHW-0201, RAU-0301.
-- Cài đặt lưu lại (cỡ chữ, độ sáng): thêm FST-0101, FST-0201.
+- Cài đặt lưu lại (cỡ chữ, độ sáng): thêm FST-0101 (áp dụng ngay) hoặc FST-0105 (có nút Lưu), FST-0201.

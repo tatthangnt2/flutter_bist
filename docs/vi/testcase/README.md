@@ -44,7 +44,7 @@ testcase/
 - **Mã ca** cấp một lần, không đổi, không dùng lại. Cụm có thể thiếu số ở giữa vì ca trùng đã được bỏ; không điền lại các số đó.
 - **Ưu tiên:** P0 chặn phát hành, P1 quan trọng, P2 nên có, P3 hiếm gặp.
 - **Cách kiểm:** Tay, Tay-máy thật (bắt buộc máy thật), Widget (widget test), BIST, Công cụ (cần công cụ đo), Cần chuyên gia.
-- **"Đúng với thiết kế"** ở cột Kết quả mong đợi nghĩa là hành vi do từng sản phẩm chọn; đối chiếu với thiết kế của sản phẩm đó.
+- **"Đúng với thiết kế"** ở cột Kết quả mong đợi nghĩa là hành vi do từng sản phẩm chọn; đối chiếu với thiết kế của sản phẩm đó. Dự án chưa ghi lựa chọn thì kết quả là "chưa kiểm", không tính là đạt. Các lựa chọn hay gặp liệt kê ở phần "Thiết kế cần ghi trước khi kiểm" của từng thành phần và ở cuối trang [components](components/README.md).
 - **Nội dung ca** viết tổng quát, không nhắc tên màn hay tên dự án. Dùng dữ liệu thử, không dùng dữ liệu người dùng thật.
 - **Hồ sơ lỗi** chỉ nói theo framework, nền tảng (iOS, Swift, Android, Flutter…), không nhắc tên dự án; dẫn ca bằng mã trong kho.
 - **Hai ngôn ngữ:** kho có bản tiếng Anh (`docs/testcase/`) và tiếng Việt (`docs/vi/testcase/`), cùng tệp, cùng mã ca. Sửa ca nào thì sửa cả hai bản cùng lúc.

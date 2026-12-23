@@ -26,7 +26,7 @@ How to make the system kill the app: on Android, run `adb shell am kill <app ID>
 | RRS-0101 | The app is killed while a screen several levels deep is open | A child screen several levels deep is open | 1. Send the app to the background and make the system kill it 2. Come back | The app returns to the correct screen, and Back follows the correct order | P1 | Android | Real device | Android – Saved state |
 | RRS-0102 | The app is killed while data is being entered | A form is being filled in | 1. Send the app to the background and make the system kill it 2. Come back | The data being entered is still there (as designed) | P1 | Android | Real device | |
 | RRS-0103 | The app is killed while a task is unfinished | An upload / sending is in progress | 1. Send the app to the background and make the system kill it 2. Come back | The task continues / its result is reported, with nothing lost and nothing duplicated | P2 | Android | Real device | Related: RCN |
-| RRS-0104 | iOS ends the app in the background | The app has been in the background for a long time, on a device with many apps | 1. Come back | The app reopens on a sensible screen; the saved data is still there | P2 | iOS | Real device | |
+| RRS-0104 | iOS ends the app in the background | The app has been in the background for a long time, on a device with many apps | 1. Come back | The app reopens on the screen that was being viewed; the saved data is still there | P2 | iOS | Real device | Related: RLC-0102 |
 
 ## 02. Configuration changes
 
@@ -41,6 +41,6 @@ How to make the system kill the app: on Android, run `adb shell am kill <app ID>
 
 | Code | Name | Precondition | Steps | Expected result | Priority | Platform | Method | Notes |
 |---|---|---|---|---|---|---|---|---|
-| RRS-0301 | Reopening the app after closing it | The app has been force-quit | 1. Reopen it | It opens on the app's start screen and does not restore the old screen | P2 | All | Manual | |
+| RRS-0301 | Reopening the app after closing it | The app was force-quit while on a child screen | 1. Reopen it | It opens on the app's start screen and does not restore the old screen | P2 | All | Manual | |
 | RRS-0302 | Web: reloading the page with unsaved data | Web, data is being entered | 1. Reload the page | If there is unsaved data, the browser asks before reloading | P2 | Web | Manual | Related: INV-0503 |
 | RRS-0303 | The playback state is restored | You are in the middle of listening to something | 1. Close the app 2. Reopen it | The listening position is remembered (as designed) | P3 | All | Manual | Related: RAU |

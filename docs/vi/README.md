@@ -22,7 +22,7 @@ thật, môi trường Debug/Profile/Release. Thao tác và kiểm tra nội dun
 | [Kịch bản](references/scripts.md) | Kiểm thử viên, lập trình viên | Kịch bản gồm những gì, cách tìm widget, mọi lệnh và tùy chọn (`tap`, `input`, `expect`, `snapshot`, `mockApi`…), BIST Editor, TypeScript và Dart |
 | [Cài đặt](references/install.md) | Lập trình viên | Tích hợp và cấu hình BIST trong ứng dụng: nút BIST cho kiểm thử viên, nguồn kịch bản, `BistProvider` |
 | [MCP](references/mcp.md) | Lập trình viên, AI Agent | MCP Server trong ứng dụng, MCP Bridge trên máy tính, danh sách công cụ |
-| [Kho ca kiểm thử](testcase/README.md) | Kiểm thử viên, lập trình viên | 1.507 ca tổng quát cho web và ứng dụng theo 8 khía cạnh, bộ kiểm cho 15 thành phần giao diện; ghi mã ca vào `tags` của kịch bản |
+| [Kho ca kiểm thử](testcase/README.md) | Kiểm thử viên, lập trình viên | 1.514 ca tổng quát cho web và ứng dụng theo 8 khía cạnh, bộ kiểm cho 15 thành phần giao diện; ghi mã ca vào `tags` của kịch bản |
 
 Kiểm thử viên chưa dùng BIST: học Bài 1, 2, 3 theo thứ tự, đọc đến đâu làm thử đến đó trên ứng dụng demo, không cần biết lập trình. Chữ in đậm trong bài là chữ đúng như trên BIST Editor và bảng BIST. Mọi kịch bản ví dụ của bài học nằm ở [`examples/`](examples) và được chạy thử trên ứng dụng demo mỗi lần mã nguồn thay đổi. Tài liệu trong [`references/`](references) là tài liệu kỹ thuật, tra khi cần đủ mọi lệnh và tùy chọn.
 

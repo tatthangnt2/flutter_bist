@@ -18,7 +18,7 @@ Cột "Cách kiểm": Tay (tester trên app), Tay-máy thật (bắt buộc máy
 
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
-| <XYY>-0101 | <tên ngắn, một mục tiêu> | <trạng thái trước khi làm> | 1. <bước> 2. <bước> | <kết quả kiểm được; hành vi tuỳ sản phẩm thì "Đúng với thiết kế"> | P1 | Mọi | Tay | <mã liên quan, số tiêu chí của chuẩn; bỏ trống nếu không có> |
+| \<XYY>-0101 | <tên ngắn, một mục tiêu> | <trạng thái trước khi làm> | 1. <bước> 2. <bước> | <kết quả kiểm được; hành vi tuỳ sản phẩm thì "Đúng với thiết kế", kèm các lựa chọn và câu: dự án chưa ghi lựa chọn thì kết quả là "chưa kiểm"> | P1 | Mọi | Tay | <mã liên quan, số tiêu chí của chuẩn; bỏ trống nếu không có> |
 
 ## 02. <Tình huống của cụm 02>
 
@@ -32,6 +32,7 @@ Quy tắc:
 - Ca mới lấy số kế tiếp trong cụm; cụm mới lấy số cụm kế tiếp.
 - Cụm chia theo tình huống, không theo đối tượng.
 - Mỗi ca một mục tiêu; viết tổng quát: không nhắc tên màn, dự án, framework.
+- Mỗi ca một kết quả, không viết "hoặc". Thiết kế có thể khác nhau thì tách thành từng ca, ghi thiết kế ở Điều kiện trước; thật sự tuỳ sản phẩm mới ghi "Đúng với thiết kế".
 - Ca liên quan nhiều nhóm: đặt ở một nhóm chính, ghi nhóm kia ở Ghi chú.
 - Tệp tiếng Anh có cùng dòng đó, cùng mã.
 -->
