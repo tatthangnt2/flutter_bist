@@ -20,10 +20,10 @@ Checks what happens when two devices / two users edit the same data, when delete
 
 | Code | Name | Precondition | Steps | Expected result | Priority | Platform | Method | Notes |
 |---|---|---|---|---|---|---|---|---|
-| DCF-0101 | Two devices edit the same record | The edit screen of the same record is open on devices A and B | 1. Save on A 2. Then save on B | B is told that the data has changed and chooses which version to keep; A's data is not lost without a message | P1 | All | Manual | |
+| DCF-0101 | Two devices edit the same record | The edit screen of the same record is open on devices A and B, and both edit the same field | 1. Save on A 2. Then save on B | B is told that the data has changed and chooses which version to keep; A's data is not lost without a message | P1 | All | Manual | |
 | DCF-0102 | The conflict message is easy to understand | Devices A and B are editing the same record, and A has already saved | 1. Save on B | It says clearly who made the change / when it was made, and there is a way to reload without losing what B entered | P2 | All | Manual | Related: UER-0301 |
 | DCF-0103 | Two users edit different fields | Two users edit two different fields of the same record | 1. Have both users save | As designed (merged, or a conflict is reported); the other user's field is not lost silently; if the project has not recorded its choice, the result is "not tested" | P2 | All | Manual | |
-| DCF-0104 | Editing offline when the server data has changed | Edited while offline; in the meantime the version on the server was edited | 1. Go back online | As designed (a conflict is reported / an overwrite rule applies); the user knows the result | P2 | All | Manual | Related: DSY |
+| DCF-0104 | Editing offline when the server data has changed | Edited while offline; in the meantime the version on the server was edited | 1. Go back online | As designed (a conflict is reported / an overwrite rule applies); the user knows the result; if the project has not recorded its choice, the result is "not tested" | P2 | All | Manual | Related: DSY |
 
 ## 02. Editing data whose status has changed
 

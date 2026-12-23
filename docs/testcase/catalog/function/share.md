@@ -22,7 +22,7 @@ Checks sharing content outside the app and opening shared links: correct content
 |---|---|---|---|---|---|---|---|---|
 | FSH-0101 | The shared content and link are correct | A share button | 1. Share through an app (messaging, social network) | The content and link are correct; the link preview (title, image) is correct | P1 | All | Real device | |
 | FSH-0102 | The share options fit the type of content | Sharing a photo, a video, a text post | 1. Open the share menu of each type | Only the options that apply are there (no "Save photo" for a video) | P2 | All | Manual | |
-| FSH-0104 | Sharing private content | Private content / a private group | 1. Try to share it | People without permission cannot view the content | P1 | All | Manual | Related: SAZ |
+| FSH-0104 | Sharing private content | Private content / a private group that the app allows sharing; an account that has no permission to view it | 1. Share the content 2. Open what was shared with the account that has no permission | People without permission cannot view the content | P1 | All | Manual | Related: SAZ |
 | FSH-0106 | Receiving content shared from another app | The app accepts shared content (photos, links) | 1. Share to the app from another app | The correct compose screen opens with the received content | P2 | Android, iOS | Real device | |
 
 ## 02. Opening shared links

@@ -86,4 +86,4 @@ Ca chỉ đúng với một biến thể. Chưa tạo tệp biến thể; khi t�
 - Nút chọn dạng thanh chia ô (`SegmentedButton`), thẻ lọc chọn một: thêm ISC-0103 (cuộn ngang tới hết), UTX-0403.
 - Lưu ngay khi chạm: thêm UST-0401.
 - Mục "Khác" kèm ô nhập: thêm DVL-0403, IFC-0401.
-- Chọn ngôn ngữ, chế độ sáng / tối: thêm FST-0101, FST-0201.
+- Chọn ngôn ngữ, chế độ sáng / tối: thêm FST-0101 (lưu ngay khi chạm) hoặc FST-0105 (có nút Lưu), FST-0201.

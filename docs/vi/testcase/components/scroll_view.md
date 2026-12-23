@@ -18,7 +18,7 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 - Phần cố định khi cuộn: <đầu trang | thanh dưới | nút nổi | không>
 - Hiệu ứng ở cạnh: <nảy | kéo giãn | không>
 - Kéo để làm mới: <có | không>
-- Vùng cuộn con hết chỗ cuộn: <trang cha cuộn tiếp | dừng> (ISC-0302)
+- Vùng cuộn con hết chỗ cuộn: <trang cha cuộn tiếp | dừng> (ISC-0302, IPT-0105)
 
 ## 1. Cuộn tới hết nội dung
 
@@ -42,7 +42,7 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 ## 3. Vùng cuộn lồng nhau, phần ghim
 
 - [ISC-0301. Cuộn ngang trong vùng cuộn dọc](../catalog/interaction/scroll.md#03-cuộn-lồng-nhau): trang có hàng cuộn ngang
-- [ISC-0302. Danh sách con hết chỗ cuộn](../catalog/interaction/scroll.md#03-cuộn-lồng-nhau): trang có danh sách con cuộn riêng
+- [ISC-0302. Danh sách con hết chỗ cuộn](../catalog/interaction/scroll.md#03-cuộn-lồng-nhau): trang có danh sách con cuộn riêng; theo "Vùng cuộn con hết chỗ cuộn" ở trên
 - [ISC-0304. Bản đồ, ảnh phóng được trong trang cuộn](../catalog/interaction/scroll.md#03-cuộn-lồng-nhau): trang có bản đồ, ảnh phóng được
 - [ISC-0603. Đầu trang ghim khi cuộn](../catalog/interaction/scroll.md#06-thanh-cuộn-đầu-trang-ghim-nút-về-đầu): trang có phần ghim
 
@@ -62,7 +62,7 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 
 - [IPT-0101. Con lăn cuộn đúng vùng dưới con trỏ](../catalog/interaction/pointer.md#01-con-lăn-bàn-di-cuộn): web
 - [IPT-0102. Cuộn đúng khi màn phóng to](../catalog/interaction/pointer.md#01-con-lăn-bàn-di-cuộn): web
-- [IPT-0105. Lăn chuột khi danh sách con đã hết chỗ cuộn](../catalog/interaction/pointer.md#01-con-lăn-bàn-di-cuộn): web
+- [IPT-0105. Lăn chuột khi danh sách con đã hết chỗ cuộn](../catalog/interaction/pointer.md#01-con-lăn-bàn-di-cuộn): web; theo "Vùng cuộn con hết chỗ cuộn" ở trên
 - [ISC-0601. Thanh cuộn đúng vị trí, chiều dài](../catalog/interaction/scroll.md#06-thanh-cuộn-đầu-trang-ghim-nút-về-đầu)
 - [ISC-0602. Kéo thanh cuộn](../catalog/interaction/scroll.md#06-thanh-cuộn-đầu-trang-ghim-nút-về-đầu): web
 - [UAC-0201. Thứ tự đọc hợp lý](../catalog/ui/accessibility.md#02-trình-đọc-màn-hình-thứ-tự-thông-báo-thao-tác): đọc được cả phần chưa cuộn tới
@@ -84,7 +84,7 @@ Chưa có. Mọi ca cần đều đã có trong kho; ca thiếu thì thêm vào 
 Ca chỉ đúng với một biến thể. Chưa tạo tệp biến thể; khi tạo thì biến thể kế thừa bộ này rồi thêm hoặc bỏ ca.
 
 - Cuộn ngang (dải thẻ, bộ lọc): thêm ISC-0103, IPT-0103 (web), IPT-0201 (web), ISW-0303.
-- Lướt từng trang (`PageView`): thêm ISC-0205, ISW-0201, ISW-0202, ISW-0204, ISW-0403 (web).
+- Lướt từng trang (`PageView`): thêm ISC-0205, ISW-0201, ISW-0202, ISW-0204, ISW-0403 (web); dải lặp vòng thì thay ISW-0202 bằng ISW-0205.
 - Đầu trang co giãn (`SliverAppBar`, `NestedScrollView`): thêm ISC-0303; có ô nhập thì thêm IKB-0409.
 - Kéo để làm mới: thêm ISC-0501, ISC-0502.
 - Vùng cuộn trong dialog, sheet: thêm ISC-0104, UDG-0403.

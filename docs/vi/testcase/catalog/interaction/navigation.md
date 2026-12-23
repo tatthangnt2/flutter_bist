@@ -40,7 +40,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | INV-0201 | Chuyển tab đúng màn | Thanh tab dưới / trên | 1. Chạm từng tab | Mở đúng màn, tab sáng đúng | P0 | Mọi | Tay, BIST | |
 | INV-0202 | Mỗi tab giữ trạng thái riêng | Đã đi sâu trong tab A | 1. Sang tab B 2. Về tab A | Tab A ở đúng màn, đúng vị trí cũ (đúng thiết kế) | P2 | Mọi | Tay | Liên quan ISC-0402 |
 | INV-0203 | Chạm lại tab đang chọn | Đang ở màn con / đã cuộn trong tab | 1. Chạm lại tab đó | Về màn gốc của tab / cuộn về đầu, đúng thiết kế | P3 | Mọi | Tay | Liên quan ISC-0403 |
-| INV-0204 | Back sau khi chuyển tab | Đã chuyển từ tab A sang B | 1. Nhấn Back (Android) | Về tab A (tab đầu); nhấn Back lần nữa mới thoát app | P2 | Android | Tay | |
+| INV-0204 | Back sau khi chuyển tab | Đã chuyển từ tab A sang B | 1. Nhấn Back (Android) 2. Nhấn Back lần nữa | Về tab A (tab đầu); nhấn Back lần nữa mới thoát app | P2 | Android | Tay | |
 
 ## 03. Mở, đóng màn
 

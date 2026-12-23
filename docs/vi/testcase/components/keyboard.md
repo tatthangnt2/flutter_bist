@@ -14,7 +14,7 @@ Bộ này chỉ gồm ca chung cho mọi màn có ô nhập. Mỗi dòng dẫn t
 
 Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết kế" thì đối chiếu với các điểm này.
 
-- Vào màn: <tự focus ô đầu | không>
+- Vào màn: <màn một việc chính, ô chính tự focus (IKB-0102) | màn biểu mẫu, không ô nào tự focus (IKB-0110)>
 - Chạm, kéo ngoài ô: mặc định ẩn bàn phím; ghi các nút, vùng là ngoại lệ phải giữ: <nút Gửi của chat | nút định dạng | …>
 - Phím Return: <xuống dòng | sang ô kế | Xong | Tìm | Gửi>
 - Loại bàn phím từng ô: <chữ | số | email | số điện thoại | …>
@@ -23,11 +23,12 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 ## 1. Mở bàn phím, loại bàn phím
 
 - [IKB-0101. Chạm ô thì bàn phím mở ngay lần đầu](../catalog/interaction/keyboard.md#01-mở-bàn-phím-loại-bàn-phím): P0, chạy cho mọi ô trên màn
-- [IKB-0102. Ô tự focus khi mở màn](../catalog/interaction/keyboard.md#01-mở-bàn-phím-loại-bàn-phím): theo "Vào màn" ở trên
+- [IKB-0102. Ô tự focus khi mở màn](../catalog/interaction/keyboard.md#01-mở-bàn-phím-loại-bàn-phím): màn một việc chính; theo "Vào màn" ở trên
 - [IKB-0103. Bàn phím số cho ô số](../catalog/interaction/keyboard.md#01-mở-bàn-phím-loại-bàn-phím): ô số, OTP, PIN
 - [IKB-0104. Bàn phím đúng loại cho email, URL, số điện thoại](../catalog/interaction/keyboard.md#01-mở-bàn-phím-loại-bàn-phím): theo "Loại bàn phím từng ô" ở trên
 - [IKB-0107. Nhãn phím Return đúng việc](../catalog/interaction/keyboard.md#01-mở-bàn-phím-loại-bàn-phím): theo "Phím Return" ở trên
 - [IKB-0109. Ô chỉ đọc không mở bàn phím](../catalog/interaction/keyboard.md#01-mở-bàn-phím-loại-bàn-phím): màn có ô chỉ đọc
+- [IKB-0110. Màn biểu mẫu không tự mở bàn phím](../catalog/interaction/keyboard.md#01-mở-bàn-phím-loại-bàn-phím): màn biểu mẫu; theo "Vào màn" ở trên
 
 ## 2. Đóng bàn phím
 

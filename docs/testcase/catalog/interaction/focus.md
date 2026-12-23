@@ -54,7 +54,7 @@ Checks which element receives input: getting focus, the focus indicator, focus o
 | Code | Name | Precondition | Steps | Expected result | Priority | Platform | Method | Notes |
 |---|---|---|---|---|---|---|---|---|
 | IFC-0401 | The focused element is hidden | The focused element is one that hides under some condition | 1. Make that condition true so the element hides | Focus moves to a sensible element; no orphaned keyboard is left | P1 | All | Manual, Widget | Related: IKB-0605 |
-| IFC-0402 | The focused item is deleted from the list | A list item has focus | 1. Delete that item | Focus moves to the next item; if it was the last one, to the previous item | P2 | All | Manual | |
+| IFC-0402 | The focused item is deleted from the list | A list of 3 or more items; one item has focus | 1. Delete an item in the middle while it has focus 2. Delete the last item while it has focus | Focus moves to the next item; if it was the last one, to the previous item | P2 | All | Manual | |
 | IFC-0403 | The focused element is disabled | A field / button has focus | 1. Make true the condition that disables it (e.g. while sending) | It can no longer be typed in / tapped; focus is in a sensible place | P2 | All | Manual | |
 | IFC-0404 | Data reloads while a field has focus | A field in a list / form has focus | 1. Let the data refresh (pull to refresh, sync) | The field keeps focus; the typed text and the cursor position are unchanged | P1 | All | Manual | Related: DST |
 
@@ -64,5 +64,5 @@ Checks which element receives input: getting focus, the focus indicator, focus o
 |---|---|---|---|---|---|---|---|---|
 | IFC-0501 | Data is checked when leaving the field (if designed) | A field that is checked when it loses focus | 1. Type a wrong value 2. Move to another field | The error appears when leaving the field, not from the first character | P2 | All | Manual, Widget | Related: DVL |
 | IFC-0502 | Tapping outside clears focus | A field has focus | 1. Tap an empty area | The field loses focus and the keyboard hides, except for the exceptions in cluster 12 of IKB | P2 | All | Manual | Related: IKB-0203 |
-| IFC-0503 | Focus is kept after going to the background and coming back | A field has focus | 1. Send the app to the background 2. Come back | The keyboard is never open with no field focused; the typed text is still there | P1 | Android, iOS | Real device | Related: IKB-0701, RLC |
+| IFC-0503 | Going to the background and coming back while typing | A field has focus and some text has been typed | 1. Send the app to the background 2. Come back | The keyboard is never open with no field focused; the typed text is still there | P1 | Android, iOS | Real device | Related: IKB-0701, RLC |
 | IFC-0504 | Web: the window loses focus and gets it back | Web, a field has focus | 1. Switch to another tab / window 2. Come back | The field still has focus, with the cursor in the same place | P3 | Web | Manual | |

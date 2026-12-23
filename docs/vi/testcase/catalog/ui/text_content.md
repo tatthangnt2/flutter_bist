@@ -45,7 +45,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 |---|---|---|---|---|---|---|---|---|
 | UTX-0301 | Trường rỗng không để lại khoảng trống lạ | Dữ liệu thiếu trường không bắt buộc | 1. Xem bản ghi thiếu trường | Ẩn dòng đó, hoặc hiện "Chưa có", đúng thiết kế; không để nhãn trơ trọi, không có "null"; dự án chưa ghi lựa chọn thì kết quả là "chưa kiểm" | P1 | Mọi | Tay | Liên quan DNL |
 | UTX-0302 | Chữ giữ chỗ (placeholder) đúng | Ô nhập trống | 1. Xem ô | Chữ gợi ý đúng, đủ tương phản, không bị nhầm là giá trị | P2 | Mọi | Tay | |
-| UTX-0303 | Số 0, danh sách 0 mục | Bộ đếm bằng 0 | 1. Xem bộ đếm | Hiện "0" hoặc ẩn, đúng thiết kế; số ít / số nhiều đúng (1 bình luận, 2 bình luận); dự án chưa ghi lựa chọn thì kết quả là "chưa kiểm" | P2 | Mọi | Tay | |
+| UTX-0303 | Số 0, danh sách 0 mục | Bộ đếm lần lượt bằng 0, 1, 2 | 1. Xem bộ đếm ở từng giá trị | Bằng 0 thì hiện "0" hoặc ẩn, đúng thiết kế; số ít / số nhiều đúng (1 bình luận, 2 bình luận); dự án chưa ghi lựa chọn thì kết quả là "chưa kiểm" | P2 | Mọi | Tay | |
 
 ## 04. Chữ theo ngôn ngữ
 
@@ -53,7 +53,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 |---|---|---|---|---|---|---|---|---|
 | UTX-0401 | Không còn chữ chưa dịch | App nhiều ngôn ngữ | 1. Đổi sang từng ngôn ngữ 2. Duyệt các màn | Mọi chữ đúng ngôn ngữ đang chọn; không lẫn ngôn ngữ khác, không lộ khoá dịch | P1 | Mọi | Tay, Widget | Liên quan CLC |
 | UTX-0402 | Chữ từ máy chủ đúng ngôn ngữ | Thông báo, nội dung lấy từ máy chủ | 1. Đổi ngôn ngữ 2. Gây thông báo / lỗi từ máy chủ | Chữ theo ngôn ngữ người dùng (đúng thiết kế) | P2 | Mọi | Tay | |
-| UTX-0403 | Chữ dịch dài không vỡ bố cục | Ngôn ngữ có chữ dài | 1. Đổi ngôn ngữ 2. Xem các màn chính | Không tràn, không đẩy vỡ bố cục | P1 | Mọi | Tay | |
+| UTX-0403 | Chữ dịch dài không vỡ bố cục | Ngôn ngữ có chữ dài | 1. Đổi ngôn ngữ 2. Xem các màn chính | Không tràn, không cắt mất nghĩa, không đẩy vỡ bố cục | P1 | Mọi | Tay | |
 
 ## 05. Số, ngày, đơn vị trong chữ
 

@@ -16,7 +16,7 @@ Record the points below before testing; a case that says "as designed" is checke
 
 - Type: <spinner | bar without a percentage | bar with a percentage | skeleton>
 - Position: <center of the screen | inside a button | top of the screen | end of the list | overlay on the whole screen>
-- Shows after: <no delay | … seconds>
+- Shows after: about 1 second for a spinner (ULD-0102); other types: <no delay | … seconds>
 - While loading: <the screen can still be used | the screen is blocked>; leaving: <possible | not possible>
 - Loading takes too long: <after … seconds, show a message and offer a retry>
 - Can be canceled: <yes | no>
@@ -24,7 +24,7 @@ Record the points below before testing; a case that says "as designed" is checke
 ## 1. Showing
 
 - [ULD-0101. An indicator shows when loading takes longer than about 1 second](../catalog/ui/loading.md#01-loading-indicator): per "Shows after" above
-- [ULD-0102. The indicator does not flicker when loading is fast](../catalog/ui/loading.md#01-loading-indicator)
+- [ULD-0102. The indicator does not flicker when loading is fast](../catalog/ui/loading.md#01-loading-indicator): spinners; per "Shows after" above
 - [ULD-0103. The indicator is in the right place](../catalog/ui/loading.md#01-loading-indicator): per "Position" above
 - [ULY-0104. The layout does not jump when loading finishes](../catalog/ui/layout.md#01-as-designed-aligned): when the indicator shows and when it goes away
 

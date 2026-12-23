@@ -16,7 +16,7 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 
 - Kiểu: <vòng quay | thanh không có phần trăm | thanh có phần trăm | khung giữ chỗ>
 - Vị trí: <giữa màn | trong nút | đầu màn | cuối danh sách | lớp phủ cả màn>
-- Hiện sau: <ngay | … giây>
+- Hiện sau: vòng quay thì khoảng 1 giây (ULD-0102); kiểu khác: <ngay | … giây>
 - Trong lúc tải: <vẫn dùng được màn | khoá màn>; thoát ra: <được | không>
 - Tải quá lâu: <sau … giây báo và cho thử lại>
 - Huỷ được: <có | không>
@@ -24,7 +24,7 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 ## 1. Hiện
 
 - [ULD-0101. Có dấu hiệu khi tải lâu hơn khoảng 1 giây](../catalog/ui/loading.md#01-dấu-hiệu-đang-tải): theo "Hiện sau" ở trên
-- [ULD-0102. Không nhấp nháy dấu hiệu khi tải nhanh](../catalog/ui/loading.md#01-dấu-hiệu-đang-tải)
+- [ULD-0102. Không nhấp nháy dấu hiệu khi tải nhanh](../catalog/ui/loading.md#01-dấu-hiệu-đang-tải): vòng quay; theo "Hiện sau" ở trên
 - [ULD-0103. Dấu hiệu đúng chỗ](../catalog/ui/loading.md#01-dấu-hiệu-đang-tải): theo "Vị trí" ở trên
 - [ULY-0104. Bố cục không nhảy khi tải xong](../catalog/ui/layout.md#01-đúng-thiết-kế-thẳng-hàng): lúc dấu hiệu hiện và lúc mất
 

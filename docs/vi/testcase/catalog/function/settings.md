@@ -24,6 +24,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | FST-0102 | Cài đặt áp dụng cho thông báo, máy chủ | Cài đặt ảnh hưởng phía máy chủ (nhận thông báo, quyền riêng tư) | 1. Đổi 2. Kiểm từ tài khoản khác / thông báo | Áp dụng đúng phía máy chủ | P1 | Mọi | Tay | Liên quan FPU, SPV |
 | FST-0103 | Cài đặt phụ thuộc nhau | Cài đặt con chỉ có tác dụng khi bật cài đặt cha | 1. Tắt cha | Cài đặt con vô hiệu / ẩn, đúng thiết kế | P2 | Mọi | Tay | |
 | FST-0104 | Lỗi khi lưu cài đặt | Máy chủ lỗi | 1. Đổi cài đặt | Báo lỗi, trạng thái về như cũ (như UST-0401) | P2 | Mọi | Tay | |
+| FST-0105 | Áp dụng khi bấm Lưu | Màn cài đặt có nút Lưu | 1. Đổi một cài đặt, rời màn và chọn bỏ thay đổi, xem các màn liên quan 2. Đổi lại, bấm Lưu, xem các màn liên quan | Chưa bấm Lưu thì không áp dụng; bấm Lưu thì áp dụng ngay ở mọi màn liên quan | P1 | Mọi | Tay | Liên quan FST-0101 |
 
 ## 02. Lưu, khôi phục, nền tảng
 

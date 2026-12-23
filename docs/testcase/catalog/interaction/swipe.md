@@ -36,6 +36,7 @@ Checks swipe gestures on an item or an area: swiping an item to reveal buttons /
 | ISW-0202 | Swiping past the first or last page | On the first / last page of a set that does not loop | 1. Swipe past that page | It does not go past the end; there is an edge effect | P2 | All | Manual | |
 | ISW-0203 | Swiping to go back / close the viewer | An image or video viewer that closes / goes back with a swipe | 1. Swipe down / right | It closes / goes back as designed | P1 | All | Manual | |
 | ISW-0204 | Swiping quickly through many pages | Many pages | 1. Swipe again and again, very fast | Each swipe moves by one page; no page is skipped strangely; it does not get stuck between two pages | P3 | All | Manual | |
+| ISW-0205 | Looping set: swiping past the first or last page | A set of pages / images that loops | 1. On the last page, swipe to the next page 2. On the first page, swipe to the previous page | The last page leads to the first page and the first page leads back to the last; the page indicator is correct | P2 | All | Manual | Related: ISW-0202 |
 
 ## 03. Conflicts with scrolling and other gestures
 

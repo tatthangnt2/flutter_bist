@@ -20,10 +20,10 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
-| DCF-0101 | Hai thiết bị sửa cùng bản ghi | Mở màn sửa cùng bản ghi trên máy A và B | 1. A lưu 2. B lưu sau | B được báo dữ liệu đã đổi và chọn giữ bản nào; không mất dữ liệu của A mà không báo | P1 | Mọi | Tay | |
+| DCF-0101 | Hai thiết bị sửa cùng bản ghi | Mở màn sửa cùng bản ghi trên máy A và B, cùng sửa một trường | 1. A lưu 2. B lưu sau | B được báo dữ liệu đã đổi và chọn giữ bản nào; không mất dữ liệu của A mà không báo | P1 | Mọi | Tay | |
 | DCF-0102 | Thông báo xung đột dễ hiểu | Máy A và B đang sửa cùng một bản ghi, A đã lưu trước | 1. B lưu | Nói rõ ai / khi nào đã đổi, có cách tải lại không mất phần B đã nhập | P2 | Mọi | Tay | Liên quan UER-0301 |
 | DCF-0103 | Hai người sửa trường khác nhau | Hai người sửa hai trường khác nhau của cùng bản ghi | 1. Cùng lưu | Đúng thiết kế (gộp, hoặc báo xung đột); không mất âm thầm trường của người kia; dự án chưa ghi lựa chọn thì kết quả là "chưa kiểm" | P2 | Mọi | Tay | |
-| DCF-0104 | Sửa offline khi máy chủ đã đổi | Sửa lúc mất mạng; trong lúc đó bản trên máy chủ bị sửa | 1. Có mạng lại | Đúng thiết kế (báo xung đột / quy tắc ghi đè); người dùng biết kết quả | P2 | Mọi | Tay | Liên quan DSY |
+| DCF-0104 | Sửa offline khi máy chủ đã đổi | Sửa lúc mất mạng; trong lúc đó bản trên máy chủ bị sửa | 1. Có mạng lại | Đúng thiết kế (báo xung đột / quy tắc ghi đè); người dùng biết kết quả; dự án chưa ghi lựa chọn thì kết quả là "chưa kiểm" | P2 | Mọi | Tay | Liên quan DSY |
 
 ## 02. Sửa dữ liệu đã đổi trạng thái
 

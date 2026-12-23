@@ -38,7 +38,8 @@ Record the points below before testing; a case that says "as designed" is checke
 - [UST-0401. The state changes as soon as the user acts](../catalog/ui/state.md#04-changing-and-keeping-the-state): per "While saving" and "Saving fails" above
 - [UST-0303. The on / off state matches the data](../catalog/ui/state.md#03-selected-on--off)
 - [UST-0404. The state stays in sync between screens](../catalog/ui/state.md#04-changing-and-keeping-the-state): a setting that shows on several screens
-- [FST-0101. A setting applies immediately in every place](../catalog/function/settings.md#01-applying-settings)
+- [FST-0101. A setting applies immediately in every place](../catalog/function/settings.md#01-applying-settings): when "When to save" above is "as soon as it is tapped"
+- [FST-0105. A setting applies when Save is tapped](../catalog/function/settings.md#01-applying-settings): when "When to save" above is "when Save is tapped"
 - [FST-0104. Error while saving a setting](../catalog/function/settings.md#01-applying-settings): per "Saving fails" above
 - [FST-0201. Settings are kept after closing the app](../catalog/function/settings.md#02-saving-restoring-platforms)
 

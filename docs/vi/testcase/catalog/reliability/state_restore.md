@@ -26,7 +26,7 @@ Cách gây thu hồi: Android chạy `adb shell am kill <mã app>` khi app ở n
 | RRS-0101 | Thu hồi khi ở màn sâu | Đang ở màn con sâu | 1. Xuống nền, gây thu hồi 2. Quay lại | Về đúng màn, Back đúng thứ tự | P1 | Android | Tay-máy thật | Android – Saved state |
 | RRS-0102 | Thu hồi khi đang nhập | Đang nhập biểu mẫu | 1. Xuống nền, gây thu hồi 2. Quay lại | Dữ liệu đang nhập còn (đúng thiết kế) | P1 | Android | Tay-máy thật | |
 | RRS-0103 | Thu hồi khi có tác vụ dở | Đang tải lên / gửi | 1. Xuống nền, gây thu hồi 2. Quay lại | Tác vụ tiếp tục / báo kết quả, không mất, không trùng | P2 | Android | Tay-máy thật | Liên quan RCN |
-| RRS-0104 | iOS kết thúc app ở nền | App ở nền lâu, máy nhiều app | 1. Quay lại | Mở lại về màn hợp lý; dữ liệu đã lưu còn | P2 | iOS | Tay-máy thật | |
+| RRS-0104 | iOS kết thúc app ở nền | App ở nền lâu, máy nhiều app | 1. Quay lại | Mở lại về đúng màn đang xem; dữ liệu đã lưu còn | P2 | iOS | Tay-máy thật | Liên quan RLC-0102 |
 
 ## 02. Đổi cấu hình
 
@@ -41,6 +41,6 @@ Cách gây thu hồi: Android chạy `adb shell am kill <mã app>` khi app ở n
 
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
-| RRS-0301 | Mở lại app sau khi tắt | Đã tắt hẳn | 1. Mở lại | Về màn bắt đầu của app, không khôi phục màn cũ | P2 | Mọi | Tay | |
+| RRS-0301 | Mở lại app sau khi tắt | Đang ở màn con thì tắt hẳn app | 1. Mở lại | Về màn bắt đầu của app, không khôi phục màn cũ | P2 | Mọi | Tay | |
 | RRS-0302 | Web: tải lại trang khi có dữ liệu chưa lưu | Web, đang nhập | 1. Tải lại trang | Có dữ liệu chưa lưu thì trình duyệt hỏi trước khi tải lại | P2 | Web | Tay | Liên quan INV-0503 |
 | RRS-0303 | Trạng thái phát được khôi phục | Đang nghe dở | 1. Tắt app 2. Mở lại | Nhớ vị trí nghe (đúng thiết kế) | P3 | Mọi | Tay | Liên quan RAU |

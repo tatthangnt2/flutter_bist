@@ -59,7 +59,8 @@ Record the points below before testing; a case that says "as designed" is checke
 
 - [UST-0201. A disabled component clearly looks disabled](../catalog/ui/state.md#02-disabled)
 - [ITA-0501. Tapping a disabled element](../catalog/interaction/tap.md#05-tapping-when-the-element-is-not-ready)
-- [UST-0203. A disabled component is enabled when the conditions are met](../catalog/ui/state.md#02-disabled): per "Conditions not met" above
+- [UST-0203. A disabled component is enabled when the conditions are met](../catalog/ui/state.md#02-disabled): when "Conditions not met" above is "disabled"
+- [DNL-0106. The submit button when the form is empty](../catalog/data/empty_null.md#01-empty-fields-only-whitespace): when "Conditions not met" above is "can be tapped, then says what is missing"
 - [IFC-0403. The focused element is disabled](../catalog/interaction/focus.md#04-the-focused-element-changes): a button that is disabled right after it is tapped
 
 ## 5. Label, text, icon

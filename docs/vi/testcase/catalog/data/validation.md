@@ -45,7 +45,7 @@ Cách chọn dữ liệu: chia giá trị thành vùng hợp lệ và các vùng
 
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
-| DVL-0301 | Không báo lỗi ngay ký tự đầu | Trường có kiểm dạng | 1. Bắt đầu gõ | Lỗi không hiện khi đang gõ dở; hiện khi rời ô hoặc khi bấm gửi | P2 | Mọi | Tay, Widget | Liên quan IFC-0501 |
+| DVL-0301 | Không báo lỗi ngay ký tự đầu | Trường có kiểm dạng | 1. Gõ vài ký tự sai dạng 2. Rời ô, rồi bấm gửi | Lỗi không hiện khi đang gõ dở; hiện khi rời ô hoặc khi bấm gửi | P2 | Mọi | Tay, Widget | Liên quan IFC-0501 |
 | DVL-0302 | Lỗi hiện cạnh trường, nói cách sửa | Trường sai | 1. Gửi | Lỗi ngay dưới / cạnh trường, câu chữ nói cần sửa gì | P1 | Mọi | Tay | Liên quan UER |
 | DVL-0303 | Lỗi mất khi sửa đúng | Đang có lỗi | 1. Sửa đúng | Lỗi mất ngay khi giá trị đúng, không phải bấm gửi lại | P1 | Mọi | Tay, Widget | |
 | DVL-0304 | Nhiều trường sai cùng lúc | Biểu mẫu nhiều trường sai | 1. Gửi | Báo đủ các lỗi; focus / cuộn tới trường sai đầu tiên | P1 | Mọi | Tay | Liên quan IFC |
@@ -57,7 +57,7 @@ Cách chọn dữ liệu: chia giá trị thành vùng hợp lệ và các vùng
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
 | DVL-0401 | Xác nhận mật khẩu khớp | Biểu mẫu có ô xác nhận | 1. Nhập hai ô khác nhau 2. Gửi | Báo không khớp | P1 | Mọi | Tay, BIST | |
-| DVL-0402 | Từ ngày không sau đến ngày | Khoảng ngày | 1. Chọn từ ngày sau đến ngày | Báo lỗi hoặc chặn | P1 | Mọi | Tay | Liên quan IIP-0404, DTZ |
+| DVL-0402 | Từ ngày không sau đến ngày | Khoảng ngày | 1. Chọn từ ngày sau đến ngày | Không nhận khoảng đó; người dùng biết phải chọn lại ngày nào | P1 | Mọi | Tay | Liên quan IIP-0404, DTZ |
 | DVL-0403 | Trường bắt buộc theo điều kiện | Trường chỉ bắt buộc khi chọn một tuỳ chọn | 1. Chọn tuỳ chọn 2. Để trống trường 3. Bỏ tuỳ chọn | Bắt buộc khi đúng điều kiện; hết bắt buộc khi bỏ | P2 | Mọi | Tay | Liên quan FRU |
 | DVL-0404 | Đổi trường phụ thuộc làm trường khác hết hợp lệ | Hai trường phụ thuộc (tỉnh → xã) | 1. Chọn tỉnh, xã 2. Đổi tỉnh | Xã cũ bị xoá / báo chọn lại | P2 | Mọi | Tay | |
 

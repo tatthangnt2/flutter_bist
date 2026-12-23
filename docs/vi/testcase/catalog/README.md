@@ -8,15 +8,15 @@ Số ca do `scripts/update-catalog.py` đếm, không sửa tay.
 
 | Khía cạnh | Mã | Thư mục | Số nhóm nhỏ | Số ca |
 |---|---|---|---|---|
-| Tương tác (Interaction) | I | `interaction/` | 17 | 424 |
+| Tương tác (Interaction) | I | `interaction/` | 17 | 428 |
 | Giao diện (UI) | U | `ui/` | 16 | 248 |
 | Dữ liệu (Data) | D | `data/` | 16 | 211 |
 | Ổn định và phục hồi (Reliability) | R | `reliability/` | 11 | 122 |
-| Chức năng (Function) | F | `function/` | 16 | 162 |
-| Tương thích (Compatibility) | C | `compatibility/` | 12 | 105 |
+| Chức năng (Function) | F | `function/` | 16 | 163 |
+| Tương thích (Compatibility) | C | `compatibility/` | 12 | 107 |
 | Bảo mật (Security) | S | `security/` | 14 | 150 |
 | Hiệu năng (Performance) | P | `performance/` | 13 | 85 |
-| **Tổng** | | | **115** | **1507** |
+| **Tổng** | | | **115** | **1514** |
 
 ## I – Tương tác (Interaction)
 
@@ -24,16 +24,16 @@ Số ca do `scripts/update-catalog.py` đếm, không sửa tay.
 |---|---|---|---|---|
 | ITA | [`tap.md`](interaction/tap.md) | Chạm | 23 | Có |
 | IDB | [`double_tap.md`](interaction/double_tap.md) | Chạm hai lần | 13 | Có |
-| ILP | [`long_press.md`](interaction/long_press.md) | Nhấn giữ | 19 | Có |
-| ISW | [`swipe.md`](interaction/swipe.md) | Vuốt trên một mục | 16 | Có |
+| ILP | [`long_press.md`](interaction/long_press.md) | Nhấn giữ | 20 | Có |
+| ISW | [`swipe.md`](interaction/swipe.md) | Vuốt trên một mục | 17 | Có |
 | IDR | [`drag.md`](interaction/drag.md) | Kéo thả | 15 | Có |
 | ISC | [`scroll.md`](interaction/scroll.md) | Cuộn nội dung | 38 | Có |
 | IPN | [`pinch.md`](interaction/pinch.md) | Chụm, nhiều ngón: phóng to, thu nhỏ, xoay | 12 | Có |
-| IKB | [`keyboard.md`](interaction/keyboard.md) | Bàn phím ảo | 107 | Có |
+| IKB | [`keyboard.md`](interaction/keyboard.md) | Bàn phím ảo | 108 | Có |
 | IFC | [`focus.md`](interaction/focus.md) | Focus | 23 | Có |
 | INV | [`navigation.md`](interaction/navigation.md) | Điều hướng | 32 | Có |
 | IIP | [`input.md`](interaction/input.md) | Nhập liệu, chọn giá trị | 42 | Có |
-| ICP | [`select_copy.md`](interaction/select_copy.md) | Chọn chữ, sao chép, dán | 16 | Có |
+| ICP | [`select_copy.md`](interaction/select_copy.md) | Chọn chữ, sao chép, dán | 17 | Có |
 | IHW | [`hardware_key.md`](interaction/hardware_key.md) | Nút cứng, bàn phím rời | 9 | Có |
 | ISG | [`system_gesture.md`](interaction/system_gesture.md) | Cử chỉ hệ thống | 9 | Có |
 | INU | [`native_ui.md`](interaction/native_ui.md) | Giao diện gốc của hệ điều hành | 19 | Có |
@@ -116,7 +116,7 @@ Số ca do `scripts/update-catalog.py` đếm, không sửa tay.
 | FNT | [`result_message.md`](function/result_message.md) | Thông báo kết quả | 6 | Có |
 | FCA | [`cancel.md`](function/cancel.md) | Huỷ thao tác | 7 | Có |
 | FPU | [`push_notification.md`](function/push_notification.md) | Thông báo đẩy, mở app từ thông báo | 25 | Có |
-| FST | [`settings.md`](function/settings.md) | Cài đặt của người dùng: bật / tắt, áp dụng ngay, lưu lại | 11 | Có |
+| FST | [`settings.md`](function/settings.md) | Cài đặt của người dùng: bật / tắt, áp dụng ngay, lưu lại | 12 | Có |
 | FSH | [`share.md`](function/share.md) | Chia sẻ ra ngoài, mở link chia sẻ | 5 | Có |
 
 ## C – Tương thích (Compatibility)
@@ -132,7 +132,7 @@ Số ca do `scripts/update-catalog.py` đếm, không sửa tay.
 | CBR | [`browser.md`](compatibility/browser.md) | Trình duyệt | 13 | Có |
 | CAV | [`app_upgrade.md`](compatibility/app_upgrade.md) | Phiên bản app, cài đè, phiên bản tối thiểu | 10 | Có |
 | CNW | [`network_type.md`](compatibility/network_type.md) | Loại mạng | 8 | Có |
-| CLC | [`locale.md`](compatibility/locale.md) | Ngôn ngữ, khu vực | 10 | Có |
+| CLC | [`locale.md`](compatibility/locale.md) | Ngôn ngữ, khu vực | 12 | Có |
 | CSY | [`system_settings.md`](compatibility/system_settings.md) | Cài đặt hệ thống | 9 | Có |
 | CPH | [`peripheral.md`](compatibility/peripheral.md) | Thiết bị ngoại vi | 8 | Có |
 

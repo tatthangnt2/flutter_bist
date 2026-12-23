@@ -14,7 +14,7 @@ This checklist has only the cases common to every screen with a text field. Each
 
 Record the points below before testing; a case that says "as designed" is checked against them.
 
-- Opening the screen: <the first field gets focus by itself | it does not>
+- Opening the screen: <one main task, the main field gets focus by itself (IKB-0102) | a form, no field gets focus by itself (IKB-0110)>
 - Tapping or dragging outside the field: hides the keyboard by default; record the buttons and areas that are exceptions and must keep it open: <the chat Send button | formatting buttons | …>
 - Return key: <new line | next field | Done | Search | Send>
 - Keyboard type of each field: <text | number | email | phone number | …>
@@ -23,11 +23,12 @@ Record the points below before testing; a case that says "as designed" is checke
 ## 1. Opening the keyboard, keyboard type
 
 - [IKB-0101. The keyboard opens on the first tap on a field](../catalog/interaction/keyboard.md#01-opening-the-keyboard-keyboard-type): P0, run it for every field on the screen
-- [IKB-0102. A field gets focus by itself when the screen opens](../catalog/interaction/keyboard.md#01-opening-the-keyboard-keyboard-type): per "Opening the screen" above
+- [IKB-0102. A field gets focus by itself when the screen opens](../catalog/interaction/keyboard.md#01-opening-the-keyboard-keyboard-type): screens with one main task; per "Opening the screen" above
 - [IKB-0103. Numeric keyboard for a number field](../catalog/interaction/keyboard.md#01-opening-the-keyboard-keyboard-type): number, OTP and PIN fields
 - [IKB-0104. The right keyboard type for email, URL and phone number](../catalog/interaction/keyboard.md#01-opening-the-keyboard-keyboard-type): per "Keyboard type of each field" above
 - [IKB-0107. The Return key label matches the action](../catalog/interaction/keyboard.md#01-opening-the-keyboard-keyboard-type): per "Return key" above
 - [IKB-0109. A read-only field does not open the keyboard](../catalog/interaction/keyboard.md#01-opening-the-keyboard-keyboard-type): screen with a read-only field
+- [IKB-0110. A form screen does not open the keyboard by itself](../catalog/interaction/keyboard.md#01-opening-the-keyboard-keyboard-type): form screens; per "Opening the screen" above
 
 ## 2. Closing the keyboard
 

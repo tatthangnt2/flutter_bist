@@ -25,7 +25,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | IPT-0102 | Cuộn đúng khi màn phóng to | Windows phóng 125 % / màn Retina / trình duyệt phóng to | 1. Lăn trên các vùng | Chỉ vùng dưới con trỏ cuộn ở mọi mức phóng; không cuộn lệch sang vùng bên cạnh | P1 | Web | Tay | Liên quan CDP |
 | IPT-0103 | Cuộn ngang bằng Shift + con lăn, bàn di hai ngón | Danh sách ngang | 1. Shift + lăn 2. Vuốt ngang hai ngón trên bàn di | Danh sách ngang cuộn | P1 | Web | Tay | |
 | IPT-0104 | Con lăn trong danh sách chọn, bảng nhỏ | Ô chọn ngày tháng, bảng biểu tượng cảm xúc | 1. Lăn trong danh sách | Danh sách cuộn được | P1 | Web | Tay | |
-| IPT-0105 | Lăn chuột khi danh sách con đã hết chỗ cuộn | Danh sách con đã ở cuối | 1. Lăn tiếp | Đúng thiết kế (trang cha cuộn theo hay không) | P2 | Web | Tay | |
+| IPT-0105 | Lăn chuột khi danh sách con đã hết chỗ cuộn | Danh sách con đã ở cuối | 1. Lăn tiếp | Đúng thiết kế (trang cha cuộn theo hay không); dự án chưa ghi lựa chọn thì kết quả là "chưa kiểm" | P2 | Web | Tay | |
 
 ## 02. Kéo bằng chuột
 

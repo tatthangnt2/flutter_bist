@@ -86,6 +86,6 @@ Cases that apply to one variant only. There are no variant files yet; a variant 
 - Avatar: add UIC-0203.
 - Tappable image (opens the details): add ITA-0101, ITA-0102, UAC-0101.
 - Image that can be zoomed in: add UIC-0106, IPN-0101, IPN-0102, IPN-0103, IPN-0104, IPN-0105, IPN-0201, IPN-0303, IDB-0104; on the web, also add IPN-0304.
-- Row of images that is swiped sideways: add ISW-0201, ISW-0202, IPN-0301, ISW-0403 (web), DLG-0203.
+- Row of images that is swiped sideways: add ISW-0201, ISW-0202, IPN-0301, ISW-0403 (web), DLG-0203; if it loops, use ISW-0205 instead of ISW-0202.
 - Images in a long list: add UIC-0304, PSM-0101.
 - Animated image, carousel that plays by itself: add UAC-0604, UAN-0202.

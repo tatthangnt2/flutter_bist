@@ -86,4 +86,4 @@ Cases that apply to one variant only. There are no variant files yet; a variant 
 - Radio buttons as a segmented control (`SegmentedButton`), single-choice filter chips: add ISC-0103 (scrolling horizontally to the end), UTX-0403.
 - Saves as soon as it is tapped: add UST-0401.
 - "Other" item with a text field: add DVL-0403, IFC-0401.
-- Choosing the language, light / dark mode: add FST-0101, FST-0201.
+- Choosing the language, light / dark mode: add FST-0101 (saves as soon as it is tapped) or FST-0105 (has a Save button), FST-0201.

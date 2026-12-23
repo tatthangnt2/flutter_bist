@@ -30,7 +30,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | IIP-0102 | Sửa giữa chuỗi | Ô có sẵn chữ | 1. Đặt con trỏ giữa chuỗi 2. Gõ thêm, xoá | Chữ chèn / xoá đúng chỗ con trỏ; con trỏ không nhảy về cuối | P1 | Mọi | Tay | |
 | IIP-0103 | Xoá hết bằng nút xoá trong ô | Ô có nút ✕ xoá nhanh | 1. Bấm ✕ | Ô trống; ô vẫn focus (đúng thiết kế); danh sách lọc / tìm theo ô cập nhật | P2 | Mọi | Tay, Widget | |
 | IIP-0104 | Giữ phím xoá xoá liên tục | Ô có chữ dài | 1. Giữ phím xoá | Xoá liên tục, tăng tốc theo chuẩn bàn phím; không treo | P3 | Mọi | Tay | |
-| IIP-0105 | Hoàn tác, làm lại | Đã gõ / xoá chữ | 1. Lắc máy (iOS) / Ctrl+Z (web, bàn phím rời) | Hoàn tác, làm lại đúng chuẩn hệ điều hành | P3 | Mọi | Tay | |
+| IIP-0105 | Hoàn tác, làm lại | Đã gõ / xoá chữ | 1. Hoàn tác: lắc máy (iOS) / Ctrl+Z (web, bàn phím rời) 2. Làm lại: lắc máy lần nữa, chọn làm lại (iOS) / Ctrl+Shift+Z (web, bàn phím rời) | Hoàn tác, làm lại đúng chuẩn hệ điều hành | P3 | Mọi | Tay | |
 | IIP-0106 | Giá trị gõ được giữ khi chưa lưu | Đã gõ trong ô | 1. Cuộn ô ra khỏi màn 2. Cuộn lại | Chữ vẫn còn | P1 | Mọi | Tay | Liên quan ISC |
 
 ## 02. Giới hạn độ dài, ký tự
@@ -40,7 +40,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | IIP-0201 | Gõ tới giới hạn độ dài | Ô có độ dài tối đa | 1. Gõ tới đúng giới hạn 2. Gõ thêm | Dừng nhận ký tự ở đúng giới hạn; có số đếm ký tự | P1 | Mọi | Tay, Widget, BIST | Liên quan DBV |
 | IIP-0202 | Dán chuỗi dài hơn giới hạn | Ô có độ dài tối đa | 1. Dán chuỗi dài hơn giới hạn | Cắt ở đúng giới hạn và báo đã cắt; không lỗi | P1 | Mọi | Tay | Liên quan ICP |
 | IIP-0203 | Bộ đếm ký tự cập nhật | Ô có bộ đếm | 1. Gõ, xoá, dán | Bộ đếm đúng sau mỗi thao tác, kể cả emoji, chữ có dấu | P2 | Mọi | Tay | Liên quan DUC |
-| IIP-0204 | Ô chặn ký tự không cho phép | Ô chỉ nhận số / chữ không dấu | 1. Gõ ký tự không cho phép 2. Dán chuỗi có ký tự không cho phép | Ký tự không cho phép không vào ô; chữ hợp lệ còn lại không mất | P1 | Mọi | Tay, Widget | |
+| IIP-0204 | Ô chặn ký tự không cho phép | Ô chỉ nhận số / chữ không dấu; thiết kế chặn ký tự không cho phép | 1. Gõ ký tự không cho phép 2. Dán chuỗi có ký tự không cho phép | Ký tự không cho phép không vào ô; chữ hợp lệ còn lại không mất | P1 | Mọi | Tay, Widget | |
 | IIP-0205 | Ô tự định dạng khi gõ | Ô tiền, số điện thoại, thẻ tự thêm dấu phân cách | 1. Gõ 2. Sửa giữa chuỗi | Dấu phân cách đúng; con trỏ không nhảy sai khi sửa giữa | P2 | Mọi | Tay | Liên quan DFM |
 
 ## 03. Ô nhiều dòng
@@ -58,7 +58,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | IIP-0401 | Chọn ngày bằng bộ chọn | Ô ngày | 1. Mở bộ chọn 2. Chọn ngày 3. Xác nhận | Ô hiện đúng ngày đã chọn, đúng định dạng | P1 | Mọi | Tay, BIST | Liên quan DTZ |
 | IIP-0402 | Huỷ bộ chọn giữ giá trị cũ | Ô ngày đã có giá trị | 1. Mở bộ chọn 2. Đổi 3. Huỷ | Giá trị cũ giữ nguyên | P2 | Mọi | Tay | |
 | IIP-0403 | Ngày không cho chọn bị khoá | Bộ chọn có khoảng cho phép (vd. không chọn ngày quá khứ) | 1. Mở bộ chọn 2. Thử chọn ngày ngoài khoảng | Ngày ngoài khoảng không chọn được, nhìn rõ là khoá | P1 | Mọi | Tay | |
-| IIP-0404 | Chọn khoảng từ ngày đến ngày | Ô khoảng ngày | 1. Chọn từ ngày 2. Chọn đến ngày | Không chọn được đến ngày trước từ ngày | P1 | Mọi | Tay | |
+| IIP-0404 | Chọn khoảng từ ngày đến ngày | Ô khoảng ngày | 1. Chọn ngày bắt đầu 2. Thử chọn ngày kết thúc trước ngày bắt đầu 3. Chọn ngày kết thúc sau ngày bắt đầu | Không chọn được ngày kết thúc trước ngày bắt đầu; khoảng hợp lệ được nhận | P1 | Mọi | Tay | |
 | IIP-0405 | Chọn giờ | Ô giờ | 1. Chọn giờ, phút 2. Xác nhận | Hiện đúng giờ, đúng kiểu 12 / 24 giờ theo cài đặt | P2 | Mọi | Tay | Liên quan CLC |
 | IIP-0406 | Gõ tay ngày (nếu cho phép) | Ô ngày cho gõ tay | 1. Gõ ngày đúng định dạng 2. Gõ sai định dạng | Đúng định dạng thì nhận; sai thì báo | P2 | Mọi | Tay | Liên quan DFM |
 

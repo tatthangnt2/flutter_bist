@@ -42,7 +42,7 @@ Cách gây lỗi: chế độ máy bay, tắt Wi-Fi, giới hạn băng thông (
 |---|---|---|---|---|---|---|---|---|
 | RNW-0301 | Bật tắt mạng liên tục | Đang dùng | 1. Bật / tắt mạng nhiều lần trong 30 giây | Không crash, không trùng dữ liệu, không thông báo lỗi dồn dập | P2 | Mọi | Tay | Liên quan UER-0205 |
 | RNW-0302 | Mạng rất chậm | Băng thông thấp, độ trễ cao | 1. Dùng luồng chính | Có dấu hiệu tải, hết thời gian chờ thì báo, không treo | P1 | Mọi | Tay | |
-| RNW-0303 | Đổi Wi-Fi sang di động giữa chừng | Đang tải / gửi | 1. Ra khỏi vùng Wi-Fi | Tiếp tục hoặc thử lại được (như CNW) | P2 | Android, iOS | Tay-máy thật | |
+| RNW-0303 | Đổi Wi-Fi sang di động giữa chừng | Đang tải / gửi | 1. Ra khỏi vùng Wi-Fi | Tải / gửi không phải làm lại từ đầu; không mất dữ liệu | P2 | Android, iOS | Tay-máy thật | Liên quan CNW-0103 |
 
 ## 04. Máy chủ lỗi
 

@@ -30,7 +30,7 @@ Checks entering and choosing values: typing, editing, deleting, pasting, length 
 | IIP-0102 | Editing in the middle of the text | A field that already has text | 1. Place the cursor in the middle of the text 2. Type more, delete some | Text is inserted / deleted exactly at the cursor; the cursor does not jump to the end | P1 | All | Manual | |
 | IIP-0103 | Clearing the field with its clear button | A field with a ✕ clear button | 1. Tap ✕ | The field is empty; the field still has focus (as designed); a list filtered / searched by this field updates | P2 | All | Manual, Widget | |
 | IIP-0104 | Holding the delete key keeps deleting | A field with long text | 1. Hold the delete key | The text is deleted continuously, speeding up as is standard for the keyboard; no hang | P3 | All | Manual | |
-| IIP-0105 | Undo and redo | Text has been typed / deleted | 1. Shake the device (iOS) / press Ctrl+Z (web, physical keyboard) | Undo and redo work as is standard on the operating system | P3 | All | Manual | |
+| IIP-0105 | Undo and redo | Text has been typed / deleted | 1. Undo: shake the device (iOS) / press Ctrl+Z (web, physical keyboard) 2. Redo: shake the device again and choose redo (iOS) / press Ctrl+Shift+Z (web, physical keyboard) | Undo and redo work as is standard on the operating system | P3 | All | Manual | |
 | IIP-0106 | A typed value is kept while it is not saved yet | Text has been typed in a field | 1. Scroll the field off the screen 2. Scroll back | The text is still there | P1 | All | Manual | Related: ISC |
 
 ## 02. Length and character limits
@@ -40,7 +40,7 @@ Checks entering and choosing values: typing, editing, deleting, pasting, length 
 | IIP-0201 | Typing up to the length limit | A field with a maximum length | 1. Type exactly up to the limit 2. Type more | The field stops accepting characters exactly at the limit; a character count is shown | P1 | All | Manual, Widget, BIST | Related: DBV |
 | IIP-0202 | Pasting text longer than the limit | A field with a maximum length | 1. Paste text longer than the limit | The text is truncated exactly at the limit and a message says it was truncated; no error | P1 | All | Manual | Related: ICP |
 | IIP-0203 | The character counter updates | A field with a character counter | 1. Type, delete, paste | The counter is correct after each action, including with emoji and text with diacritics | P2 | All | Manual | Related: DUC |
-| IIP-0204 | The field blocks characters that are not allowed | A field that accepts only numbers / text without diacritics | 1. Type a character that is not allowed 2. Paste text that contains characters that are not allowed | Characters that are not allowed do not get into the field; the remaining valid text is not lost | P1 | All | Manual, Widget | |
+| IIP-0204 | The field blocks characters that are not allowed | A field that accepts only numbers / text without diacritics; in the design, characters that are not allowed are blocked | 1. Type a character that is not allowed 2. Paste text that contains characters that are not allowed | Characters that are not allowed do not get into the field; the remaining valid text is not lost | P1 | All | Manual, Widget | |
 | IIP-0205 | The field formats the value while typing | A money, phone number or card number field that adds separators by itself | 1. Type 2. Edit in the middle of the text | The separators are correct; the cursor does not jump to the wrong place when editing in the middle | P2 | All | Manual | Related: DFM |
 
 ## 03. Multi-line fields
@@ -58,7 +58,7 @@ Checks entering and choosing values: typing, editing, deleting, pasting, length 
 | IIP-0401 | Choosing a date with the date picker | A date field | 1. Open the picker 2. Choose a date 3. Confirm | The field shows the chosen date in the correct format | P1 | All | Manual, BIST | Related: DTZ |
 | IIP-0402 | Canceling the date picker keeps the old value | A date field that already has a value | 1. Open the picker 2. Change the date 3. Cancel | The old value is unchanged | P2 | All | Manual | |
 | IIP-0403 | Dates that cannot be chosen are locked | A picker with an allowed range (e.g. past dates cannot be chosen) | 1. Open the picker 2. Try to choose a date outside the range | Dates outside the range cannot be chosen and clearly look locked | P1 | All | Manual | |
-| IIP-0404 | Choosing a range from a start date to an end date | A date range field | 1. Choose the start date 2. Choose the end date | An end date before the start date cannot be chosen | P1 | All | Manual | |
+| IIP-0404 | Choosing a range from a start date to an end date | A date range field | 1. Choose the start date 2. Try to choose an end date before the start date 3. Choose an end date after the start date | An end date before the start date cannot be chosen; a valid range is accepted | P1 | All | Manual | |
 | IIP-0405 | Choosing a time | A time field | 1. Choose the hour and the minute 2. Confirm | The correct time is shown, in 12 / 24-hour format according to the settings | P2 | All | Manual | Related: CLC |
 | IIP-0406 | Typing a date by hand (if allowed) | A date field that allows typing | 1. Type a date in the correct format 2. Type one in the wrong format | The correct format is accepted; the wrong format is reported as invalid | P2 | All | Manual | Related: DFM |
 

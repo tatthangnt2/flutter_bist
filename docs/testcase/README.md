@@ -44,7 +44,7 @@ testcase/
 - **Case codes** are given once, never changed, never reused. A cluster may have gaps in its numbers because duplicate cases were removed; do not fill them.
 - **Priority:** P0 blocks the release, P1 important, P2 should have, P3 rare.
 - **Method:** Manual, Real device (manual, a real device is required), Widget (widget test), BIST, Tool (needs a measuring tool), Expert (needs a specialist).
-- **"As designed"** in the Expected result column means that each product chooses the behavior: compare with the design of that product.
+- **"As designed"** in the Expected result column means that each product chooses the behavior: compare with the design of that product. If the project has not recorded its choice, the result is "not tested", and it does not count as a pass. The common choices are listed under "Design points to record before testing" in each component file and at the end of the [components](components/README.md) page.
 - **The text of a case** is general and names no screen and no project. Use test data, never the data of real users.
 - **Known issues** only talk about frameworks and platforms (iOS, Swift, Android, Flutter…) and name no project; they point to cases by their code in the library.
 - **Two languages:** the library exists in English (`docs/testcase/`) and Vietnamese (`docs/vi/testcase/`), with the same files and the same case codes. Change a case in both at the same time.

@@ -45,7 +45,7 @@ Checks the text that is shown: correct content, spelling, consistency; long text
 |---|---|---|---|---|---|---|---|---|
 | UTX-0301 | An empty field does not leave a strange gap | Data with an optional field missing | 1. View a record with a missing field | That row is hidden, or "None yet" is shown, as designed; no label is left on its own, no "null"; if the project has not recorded its choice, the result is "not tested" | P1 | All | Manual | Related: DNL |
 | UTX-0302 | The placeholder is correct | An empty text field | 1. Look at the field | The hint is correct, has enough contrast and is not mistaken for a value | P2 | All | Manual | |
-| UTX-0303 | The number 0, a list with 0 items | A counter that is 0 | 1. Look at the counter | "0" is shown or the counter is hidden, as designed; singular / plural is correct (1 comment, 2 comments); if the project has not recorded its choice, the result is "not tested" | P2 | All | Manual | |
+| UTX-0303 | The number 0, a list with 0 items | A counter at 0, then 1, then 2 | 1. Look at the counter at each value | At 0, "0" is shown or the counter is hidden, as designed; singular / plural is correct (1 comment, 2 comments); if the project has not recorded its choice, the result is "not tested" | P2 | All | Manual | |
 
 ## 04. Text in each language
 
@@ -53,7 +53,7 @@ Checks the text that is shown: correct content, spelling, consistency; long text
 |---|---|---|---|---|---|---|---|---|
 | UTX-0401 | No untranslated text is left | An app with several languages | 1. Switch to each language 2. Go through the screens | All text is in the selected language; no other language is mixed in, no translation key is exposed | P1 | All | Manual, Widget | Related: CLC |
 | UTX-0402 | Text from the server is in the correct language | Messages and content that come from the server | 1. Change the language 2. Trigger a message / an error from the server | The text is in the user's language (as designed) | P2 | All | Manual | |
-| UTX-0403 | Long translated text does not break the layout | A language with long text | 1. Change the language 2. Look at the main screens | The text does not overflow and does not break the layout | P1 | All | Manual | |
+| UTX-0403 | Long translated text does not break the layout | A language with long text | 1. Change the language 2. Look at the main screens | The text does not overflow, is not cut off in a way that loses its meaning, and does not break the layout | P1 | All | Manual | |
 
 ## 05. Numbers, dates, units in text
 
