@@ -112,29 +112,29 @@ void main() {
   testWidgets('dio: mockApi answers, error status, offline', (tester) async {
     final r = await run(tester, [
       b.mockApi('api/orders', status: 200, body: '{"total":2}', times: 1),
-      tap(text: 'Load'),
-      b.expect(text: '200 {total: 2}', timeout: 2000),
+      tap(BistFinder(label: 'Load')),
+      b.expect(b.BistFinder(label: '200 {total: 2}'), timeout: 2000),
       b.mockApi('api/orders', status: 500, times: 1),
-      tap(text: 'Load'),
-      b.expect(text: 'E500', timeout: 2000),
+      tap(BistFinder(label: 'Load')),
+      b.expect(b.BistFinder(label: 'E500'), timeout: 2000),
       // validateStatus accepts every status: the 500 arrives as an answer, like from a real server
       b.mockApi('api/orders', status: 500, body: '{"error":"x"}', times: 1),
-      tap(text: 'Load any status'),
-      b.expect(text: '500 {error: x}', timeout: 2000),
+      tap(BistFinder(label: 'Load any status')),
+      b.expect(b.BistFinder(label: '500 {error: x}'), timeout: 2000),
       b.offline(),
-      tap(text: 'Load'),
-      b.expect(text: 'Offline', timeout: 2000),
+      tap(BistFinder(label: 'Load')),
+      b.expect(b.BistFinder(label: 'Offline'), timeout: 2000),
     ]);
     expect(r.status, BistStatus.passed, reason: err(r));
   });
 
   testWidgets('go_router: route of the screen and nav', (tester) async {
     final r = await run(tester, [
-      b.expect(route: '/', timeout: 1000),
-      tap(text: 'Open detail'),
-      b.expect(route: '/detail', timeout: 2000),
+      b.expect(b.BistFinder(route: '/'), timeout: 1000),
+      tap(BistFinder(label: 'Open detail')),
+      b.expect(b.BistFinder(route: '/detail'), timeout: 2000),
       b.nav('/'),
-      b.expect(text: 'Load', timeout: 2000),
+      b.expect(b.BistFinder(label: 'Load'), timeout: 2000),
     ]);
     expect(r.status, BistStatus.passed, reason: err(r));
   });
@@ -142,9 +142,9 @@ void main() {
   testWidgets('go_router: nav to a route that redirects passes (12); a page pushed with Navigator.push is seen (9)', (tester) async {
     final r = await run(tester, [
       b.nav('/m/12', timeout: 2000),
-      b.expect(route: '/detail', timeout: 1000),
-      tap(text: 'Detail'),
-      b.expect(text: 'Pushed', timeout: 2000),
+      b.expect(b.BistFinder(route: '/detail'), timeout: 1000),
+      tap(BistFinder(label: 'Detail')),
+      b.expect(b.BistFinder(label: 'Pushed'), timeout: 2000),
     ]);
     expect(r.status, BistStatus.passed, reason: err(r));
     expect(File('${r.cases.single.dir}/step.log').readAsStringSync(), contains('redirected to /detail'));
@@ -170,10 +170,10 @@ void main() {
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     router = makeRouter(detail: 'Detail 2');
     final r = await run(tester, [
-      b.expect(route: '/', timeout: 1000),
+      b.expect(b.BistFinder(route: '/'), timeout: 1000),
       b.nav('/detail'),
-      b.expect(text: 'Detail 2', timeout: 2000),
-      b.expect(route: '/detail', timeout: 1000),
+      b.expect(b.BistFinder(label: 'Detail 2'), timeout: 2000),
+      b.expect(b.BistFinder(route: '/detail'), timeout: 1000),
     ]);
     expect(r.status, BistStatus.passed, reason: err(r));
   });

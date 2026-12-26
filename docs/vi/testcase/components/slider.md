@@ -1,5 +1,7 @@
 # Slider: thanh trượt chọn giá trị trong khoảng
 
+[English](../../../testcase/components/slider.md) · *Tiếng Việt*
+
 Dùng khi: màn có thanh trượt (âm lượng, độ sáng, khoảng giá, tiến trình phát); bản đổi thanh trượt dùng chung.
 
 Nền tảng: Android, iOS, Web · Cần máy thật: các ca ghi "Tay-máy thật" (núm đi theo tay, cử chỉ quay lại của hệ thống, trình đọc màn hình)
@@ -55,7 +57,7 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 
 ## Ca riêng
 
-Chưa có. Mọi ca cần đều đã có trong kho; ca thiếu thì thêm vào tệp nhóm trong `catalog/` trước (cấp mã mới) rồi dẫn link ở trên.
+Chưa có. Mọi ca cần đều đã có trong kho; ca thiếu thì thêm vào tệp nhóm nhỏ trong `catalog/` trước (cấp mã mới) rồi dẫn link ở trên.
 
 ## Không áp dụng
 
@@ -72,4 +74,4 @@ Ca chỉ đúng với một biến thể. Chưa tạo tệp biến thể; khi t�
 - Thanh hai núm (khoảng giá, khoảng tuổi): thêm IDR-0201, IDR-0202, FFL-0105.
 - Tiến trình phát nhạc, video: thêm IDR-0204, RAU-0303.
 - Âm lượng: thêm IHW-0201, RAU-0301.
-- Cài đặt lưu lại (cỡ chữ, độ sáng): thêm FST-0101, FST-0201.
+- Cài đặt lưu lại (cỡ chữ, độ sáng): thêm FST-0101 (áp dụng ngay) hoặc FST-0105 (có nút Lưu), FST-0201.

@@ -1,5 +1,7 @@
 # Dùng mạng, dữ liệu di động (Network usage)
 
+[English](../../../../testcase/catalog/performance/network_usage.md) · *Tiếng Việt*
+
 Khía cạnh: Hiệu năng (P) · Mã: PNW · Liên quan: PLD-0104 (không gọi API thừa), PLD-0201 (ảnh đúng cỡ), DSY-0205 (gửi lại giãn dần), RRL-0302 (tiết kiệm dữ liệu), CNW (loại mạng)
 Đo lượng dữ liệu mạng app dùng: tải lại dữ liệu đã có, ảnh / video đúng cỡ, tự phát video trên mạng di động, gọi API lặp khi ở nền hoặc khi lỗi.
 

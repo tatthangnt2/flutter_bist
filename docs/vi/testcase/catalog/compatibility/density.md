@@ -1,5 +1,7 @@
 # Độ phân giải, mật độ điểm ảnh, phóng to (Density)
 
+[English](../../../../testcase/catalog/compatibility/density.md) · *Tiếng Việt*
+
 Khía cạnh: Tương thích (C) · Mã: CDP · Liên quan: UIC-0102 (ảnh nét), IPT-0102 (con lăn khi phóng to), UAC-0302 (phóng 200 % trên web)
 Kiểm điều riêng của mật độ điểm ảnh và mức phóng màn: màn mật độ thấp / cao, thu phóng hiển thị của hệ điều hành, tỉ lệ phóng của Windows, phóng trình duyệt.
 

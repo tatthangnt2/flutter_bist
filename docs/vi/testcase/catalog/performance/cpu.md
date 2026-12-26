@@ -1,5 +1,7 @@
 # CPU, nóng máy (CPU)
 
+[English](../../../../testcase/catalog/performance/cpu.md) · *Tiếng Việt*
+
 Khía cạnh: Hiệu năng (P) · Mã: PCP · Liên quan: PBT (pin), UAN-0202 (hiệu ứng dừng khi rời), PSM-0202 (màn đồ hoạ)
 Đo CPU app dùng: ở màn tĩnh, ở nền, khi dùng tính năng nặng; máy có nóng và bị hạ hiệu năng không.
 

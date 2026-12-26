@@ -1,5 +1,7 @@
 # Biên, giới hạn (Boundary)
 
+[English](../../../../testcase/catalog/data/boundary.md) · *Tiếng Việt*
+
 Khía cạnh: Dữ liệu (D) · Mã: DBV · Liên quan: DVL (hợp lệ), IIP-02 (giới hạn khi nhập), DLG (dữ liệu lớn), DMD (tệp), FRU (quy tắc nghiệp vụ)
 Kiểm giá trị ở biên: độ dài chuỗi, số, số lượng mục, dung lượng, thời lượng. Mỗi giới hạn kiểm ba điểm: ngay dưới biên, đúng biên, ngay trên biên (ISTQB).
 
@@ -40,7 +42,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
 | DBV-0301 | Đúng số mục tối đa | Giới hạn số mục (ảnh đính kèm, người được gắn thẻ) | 1. Thêm đúng tối đa | Thêm được; nút thêm khoá hoặc báo đã đủ | P1 | Mọi | Tay | |
-| DBV-0302 | Vượt số mục tối đa | Giới hạn số mục (ảnh đính kèm, người được gắn thẻ) | 1. Chọn nhiều hơn tối đa trong một lần (vd. chọn 12 ảnh khi tối đa 10) | Chỉ nhận đúng tối đa hoặc báo rõ, đúng thiết kế; không lỗi | P1 | Mọi | Tay | |
+| DBV-0302 | Vượt số mục tối đa | Giới hạn số mục (ảnh đính kèm, người được gắn thẻ) | 1. Chọn nhiều hơn tối đa trong một lần (vd. chọn 12 ảnh khi tối đa 10) | Không chọn được quá số tối đa; có báo số tối đa; không lỗi | P1 | Mọi | Tay | |
 | DBV-0303 | Không mục nào, một mục | Danh sách / lựa chọn | 1. Thử với 0 mục 2. Thử với 1 mục | Hiện đúng (số ít / số nhiều, trạng thái trống) | P2 | Mọi | Tay | Liên quan DNL-0301 |
 | DBV-0304 | Giới hạn theo thời gian | Giới hạn số lần trong ngày (gửi OTP, đăng bài) | 1. Làm đúng số lần 2. Làm thêm một lần | Lần vượt bị chặn với thông báo khi nào làm lại được | P2 | Mọi | Tay | Liên quan SAB, FRU |
 
@@ -48,7 +50,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
-| DBV-0401 | Tệp đúng dung lượng tối đa | Giới hạn dung lượng tệp | 1. Chọn tệp sát giới hạn | Được nhận, tải lên được | P1 | Mọi | Tay | Liên quan DMD |
+| DBV-0401 | Tệp đúng dung lượng tối đa | Giới hạn dung lượng tệp | 1. Chọn tệp đúng bằng giới hạn | Được nhận, tải lên được | P1 | Mọi | Tay | Liên quan DMD |
 | DBV-0402 | Tệp vượt dung lượng | Giới hạn dung lượng tệp | 1. Chọn tệp lớn hơn giới hạn | Báo rõ giới hạn trước khi tải lên | P1 | Mọi | Tay | |
-| DBV-0403 | Video / âm thanh đúng và vượt thời lượng | Giới hạn thời lượng | 1. Chọn video sát giới hạn 2. Chọn video dài hơn | Đúng giới hạn: nhận; vượt: báo / cắt, đúng thiết kế | P2 | Mọi | Tay | |
+| DBV-0403 | Video / âm thanh đúng và vượt thời lượng | Giới hạn thời lượng | 1. Chọn video đúng bằng giới hạn 2. Chọn video dài hơn | Đúng giới hạn: nhận; vượt: báo / cắt, đúng thiết kế | P2 | Mọi | Tay | |
 | DBV-0404 | Ghi âm / quay tới giới hạn | Ghi âm / quay có thời lượng tối đa | 1. Ghi tới giới hạn | Tự dừng, giữ bản đã ghi, báo đã tới giới hạn | P2 | Mọi | Tay | |

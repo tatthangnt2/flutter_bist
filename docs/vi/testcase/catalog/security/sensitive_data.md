@@ -1,5 +1,7 @@
 # Dữ liệu nhạy cảm (Sensitive data)
 
+[English](../../../../testcase/catalog/security/sensitive_data.md) · *Tiếng Việt*
+
 Khía cạnh: Bảo mật (S) · Mã: SSD · Liên quan: SSG (lưu an toàn), SPV (quyền riêng tư), ICP-04 (chặn sao chép), CPL-0203 (chụp màn hình theo nền tảng), FPU-0203 (thông báo trên màn khoá), RER-0302 (log lỗi)
 Kiểm dữ liệu nhạy cảm (mật khẩu, mã, CCCD, số tài khoản, tin nhắn riêng) không lộ: khi hiển thị, trong ảnh đa nhiệm, chụp / ghi màn hình, log, URL, thông báo, bộ nhớ tạm.
 
@@ -28,7 +30,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
 | SSD-0201 | Ảnh xem trước khi chuyển app | Đang ở màn nhạy cảm | 1. Mở màn chuyển app | Ảnh xem trước bị che (đúng thiết kế) | P2 | Android, iOS | Tay-máy thật | OWASP MASVS PLATFORM |
-| SSD-0202 | Chụp màn hình màn nhạy cảm | Màn khoá khôi phục, mật khẩu, mã QR đăng nhập | 1. Chụp màn hình | Android: bị chặn; iOS: phát hiện / che, đúng thiết kế | P1 | Android, iOS | Tay-máy thật | |
+| SSD-0202 | Chụp màn hình màn nhạy cảm | Màn hiện khoá khôi phục, mật khẩu hoặc mã QR đăng nhập | 1. Chụp màn hình | Android: bị chặn; iOS: phát hiện / che, đúng thiết kế | P1 | Android, iOS | Tay-máy thật | |
 | SSD-0203 | Ghi màn hình, chia sẻ màn hình | Đang ghi / chia sẻ màn hình | 1. Mở màn nhạy cảm | Nội dung bị che (đúng thiết kế) | P2 | Android, iOS | Tay-máy thật | |
 
 ## 03. Log, URL, bộ nhớ tạm

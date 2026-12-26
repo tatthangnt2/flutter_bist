@@ -1,5 +1,7 @@
 # Hình ảnh, biểu tượng (Image, icon)
 
+[English](../../../../testcase/catalog/ui/image_icon.md) · *Tiếng Việt*
+
 Khía cạnh: Giao diện (U) · Mã: UIC · Liên quan: ULD (đang tải), DMD (tệp ảnh), CDP (mật độ điểm ảnh), UCO (màu), UAC (khả năng tiếp cận), PME (bộ nhớ)
 Kiểm ảnh và biểu tượng hiển thị: đúng ảnh, nét, đúng tỉ lệ và vùng cắt; ảnh đang tải, ảnh lỗi, ảnh mặc định; biểu tượng nhất quán, có nhãn.
 
@@ -23,7 +25,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 |---|---|---|---|---|---|---|---|---|
 | UIC-0101 | Ảnh đúng nội dung | Màn có ảnh từ dữ liệu | 1. So ảnh hiện với dữ liệu nguồn | Đúng ảnh của bản ghi; không lẫn ảnh bản ghi khác (kể cả khi cuộn nhanh danh sách) | P0 | Mọi | Tay | |
 | UIC-0102 | Ảnh nét trên màn mật độ cao | Máy màn mật độ cao (Retina, 3x) | 1. Xem ảnh, logo | Ảnh không mờ, không vỡ hạt | P2 | Mọi | Tay-máy thật | Liên quan CDP |
-| UIC-0103 | Ảnh giữ đúng tỉ lệ | Ảnh có tỉ lệ khác khung (dọc, ngang, vuông) | 1. Xem ảnh trong khung | Không méo; vừa khung hoặc cắt đúng thiết kế | P1 | Mọi | Tay | |
+| UIC-0103 | Ảnh giữ đúng tỉ lệ | Ảnh có tỉ lệ khác khung (dọc, ngang, vuông) | 1. Xem ảnh trong khung | Ảnh không méo | P1 | Mọi | Tay | |
 | UIC-0104 | Vùng cắt ảnh hợp lý | Ảnh đại diện, ảnh bìa bị cắt cho vừa khung | 1. Xem ảnh với nhiều kiểu ảnh gốc | Phần chính (mặt người, giữa ảnh) nằm trong khung, đúng thiết kế | P2 | Mọi | Tay | |
 | UIC-0105 | Ảnh xoay đúng chiều | Ảnh chụp điện thoại có thông tin xoay (EXIF) | 1. Tải ảnh chụp dọc / ngang lên 2. Xem | Ảnh hiện đúng chiều | P1 | Mọi | Tay | Liên quan DMD |
 | UIC-0106 | Xem ảnh phóng to | Ảnh mở được ở chế độ xem đầy đủ | 1. Chạm ảnh 2. Phóng to | Mở bản đủ nét; phóng, kéo được; đóng về đúng chỗ cũ | P2 | Mọi | Tay | Liên quan IPN |
@@ -53,7 +55,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 |---|---|---|---|---|---|---|---|---|
 | UIC-0401 | Biểu tượng đúng thiết kế | Màn có biểu tượng | 1. So với thiết kế | Đúng hình, cỡ, màu | P2 | Mọi | Tay | |
 | UIC-0402 | Biểu tượng nhất quán | Nhiều màn dùng biểu tượng | 1. So biểu tượng cùng nghĩa ở các màn | Cùng bộ, cùng độ đậm; cùng nghĩa thì cùng hình | P2 | Mọi | Tay | |
-| UIC-0403 | Biểu tượng không bị che, không chồng | Biểu tượng trên ảnh, cạnh chữ | 1. Xem với dữ liệu dài / ảnh sáng tối | Biểu tượng nhìn rõ, không bị che, không che thông tin | P1 | Mọi | Tay | |
+| UIC-0403 | Biểu tượng không bị che, không chồng | Biểu tượng nằm trên ảnh hoặc cạnh chữ | 1. Xem với dữ liệu dài / ảnh sáng tối | Biểu tượng nhìn rõ, không bị che, không che thông tin | P1 | Mọi | Tay | |
 | UIC-0404 | Biểu tượng có hướng lật đúng | Ngôn ngữ viết phải sang trái (nếu hỗ trợ) | 1. Đổi ngôn ngữ | Mũi tên quay lại / tiến lật đúng; biểu tượng không có hướng giữ nguyên | P3 | Mọi | Tay | Liên quan CLC |
 | UIC-0405 | Huy hiệu trên biểu tượng | Biểu tượng có huy hiệu số / chấm | 1. Có 1, 99, hơn 99 mục 2. Đọc hết | Hiện đúng số / "99+" / chấm theo cài đặt; mất khi đã đọc | P2 | Mọi | Tay | |
 

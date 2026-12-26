@@ -1,5 +1,7 @@
 # Huỷ, tiếp tục tác vụ dài (Task cancel)
 
+[English](../../../../testcase/catalog/reliability/task_cancel.md) · *Tiếng Việt*
+
 Khía cạnh: Ổn định và phục hồi (R) · Mã: RCN · Liên quan: ULD-03 (tiến trình), ULD-0404 (huỷ), RLC-03 (thao tác dở khi xuống nền), FCA (huỷ thao tác nghiệp vụ)
 Kiểm tác vụ chạy lâu (tải lên, tải xuống, xuất tệp, xử lý video): huỷ giữa chừng, tiếp tục sau gián đoạn, rời màn khi đang chạy, báo kết quả.
 

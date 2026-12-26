@@ -21,6 +21,13 @@ class _SettingsProvider extends BistProvider {
   List<BistToggle> get toggles => [BistToggle('new-ui', 'New UI', read: () => newUi, write: (on) => newUi = on)];
 }
 
+class _RowsProvider extends _SettingsProvider {
+  int taps = 0;
+
+  @override
+  List<Widget> settingItems(BuildContext context) => [BistSettingItem('Server', onPressed: () => taps++)];
+}
+
 void main() {
   var gid = 0;
 
@@ -42,7 +49,7 @@ void main() {
           BistCase(name: 'Empty fields', steps: [b.wait(50)]),
           BistCase(
             name: 'Wrong password',
-            steps: [b.expect(text: 'Not on screen', timeout: 200)],
+            steps: [b.expect(b.BistFinder(label: 'Not on screen'), timeout: 200)],
           ),
         ],
       ),
@@ -79,12 +86,82 @@ void main() {
     expect(runs, 1);
     expect(Bist.instance.results, hasLength(1));
 
-    final error = tester.widget<Text>(find.textContaining('Not found: text "Not on screen"'));
+    final error = tester.widget<Text>(find.textContaining('Not found: label "Not on screen"'));
     expect(error.style?.color, Colors.red);
     expect(find.byIcon(Icons.check_circle), findsOneWidget); // 1.1.1 passed
     expect(find.text('Face ID'), findsOneWidget); // needs a tester
     expect(tester.widget<Text>(find.text('1. Login').last).style?.color, Colors.red); // result header
     expect(tester.widget<Text>(find.text('1.1. Account').last).style?.color, Colors.red); // group with a failed test
+  });
+
+  testWidgets('run dialog: quick runs the main scenarios (★), choosing another one puts it on top; deep says what it adds', (tester) async {
+    // Its own storage: the choice is saved, and must not reach the next run of these tests
+    await tester.runAsync(() => Bist.init(dartDefine: false, provider: _SettingsProvider()));
+    Bist.instance.clear();
+    addTearDown(() => Bist.init(dartDefine: false, provider: BistProvider()));
+    final s = BistScript(
+      id: 'ui${gid++}',
+      name: 'Orders',
+      units: [
+        BistCase(id: 'one', name: 'One', steps: [b.wait(10)]),
+        BistCase(id: 'two', name: 'Two', steps: [b.wait(10)]),
+        BistCase(id: 'three', name: 'Three', steps: [b.wait(10)]),
+      ],
+    );
+    Bist.instance.add(s);
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: BistView())));
+    expect(find.byIcon(Icons.star_rounded), findsOneWidget);
+    expect(find.byKey(const ValueKey('bist-main-1.1')), findsOneWidget);
+
+    // Nothing marked: a quick test says it guessed
+    await tester.tap(find.byKey(const ValueKey('bist-run-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Quick test'));
+    await tester.pumpAndSettle();
+    expect(find.text('No main branch marked, the first one runs: Orders'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    // One test: no quick; mark it as a main scenario
+    await tester.tap(find.text('1.3. Three'));
+    await tester.pumpAndSettle();
+    expect(find.text('Quick test'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('bist-main')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.star_rounded), findsNWidgets(2), reason: 'the first one stays');
+    expect(tester.getTopLeft(find.text('1.3. Three')).dy, lessThan(tester.getTopLeft(find.text('1.2. Two')).dy));
+
+    await tester.tap(find.byKey(const ValueKey('bist-run-1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('bist-main')), findsNothing, reason: 'a script has no group');
+    expect(find.textContaining('3 tests'), findsOneWidget);
+    await tester.tap(find.text('Deep test'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('tests BIST makes'), findsOneWidget);
+    await tester.tap(find.text('Quick test'));
+    await tester.pumpAndSettle();
+    expect(find.text('Only the main scenarios: One, Three'), findsOneWidget);
+    expect(find.textContaining('No main branch marked'), findsNothing);
+    expect(find.textContaining('2 tests'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('bist-run')));
+    await waitDone(tester);
+    final r = Bist.instance.results.single;
+    expect(r.mode, BistRunMode.quick);
+    expect([for (final c in r.cases) c.unit.id], ['one', 'three']);
+    expect(find.textContaining('Quick test · '), findsOneWidget);
+
+    // The next dialog starts with the last choice
+    await tester.tap(find.byKey(const ValueKey('bist-run-1')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<ChoiceChip>(find.byKey(const ValueKey('bist-mode-quick'))).selected, isTrue);
+    await tester.tap(find.text('Full test'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('bist-run')));
+    await tester.pump();
+    await waitDone(tester);
+    expect(Bist.instance.results.first.cases, hasLength(3));
   });
 
   testWidgets('BistView.overlay: the BIST button opens BistView in a box, ‹ closes it', (tester) async {
@@ -104,6 +181,56 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Test script ('), findsNothing);
     expect(find.text('App'), findsOneWidget);
+  });
+
+  testWidgets('Bist.showOverlay shows / hides the button while the app runs, the app under it keeps its state', (tester) async {
+    addTearDown(() => Bist.instance.showOverlay = true);
+    Bist.instance.showOverlay = false;
+    await tester.pumpWidget(
+      const MaterialApp(
+        builder: BistView.overlay,
+        home: Scaffold(body: TextField()),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), 'typed');
+    expect(find.byType(FloatingActionButton), findsNothing);
+
+    Bist.instance.showOverlay = true;
+    await tester.pumpAndSettle();
+    expect(find.byType(FloatingActionButton), findsOneWidget);
+    expect(find.text('typed'), findsOneWidget);
+
+    // hidden with the box open: the box goes too, and it is the button that comes back
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(BistView), findsOneWidget);
+    Bist.instance.showOverlay = false;
+    await tester.pumpAndSettle();
+    expect(find.byType(BistView), findsNothing);
+    expect(find.byType(FloatingActionButton), findsNothing);
+    Bist.instance.showOverlay = true;
+    await tester.pumpAndSettle();
+    expect(find.byType(BistView), findsNothing);
+    expect(find.byType(FloatingActionButton), findsOneWidget);
+    expect(find.text('typed'), findsOneWidget);
+  });
+
+  testWidgets('enabled: given to BistView.overlay wins over Bist.showOverlay', (tester) async {
+    await tester.pumpWidget(MaterialApp(builder: (c, child) => BistView.overlay(c, child, enabled: false), home: const Text('App')));
+    expect(Bist.instance.showOverlay, isTrue);
+    expect(find.byType(FloatingActionButton), findsNothing);
+  });
+
+  testWidgets('⚙ Settings shows the rows of BistProvider.settingItems above the toggles', (tester) async {
+    final provider = _RowsProvider();
+    await Bist.init(provider: provider, dartDefine: false);
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: BistView())));
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Server'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('Server')).dy, lessThan(tester.getTopLeft(find.text('New UI')).dy));
+    await tester.tap(find.text('Server'));
+    expect(provider.taps, 1);
   });
 
   testWidgets('texts come from BistLocalizations', (tester) async {
@@ -346,7 +473,7 @@ void main() {
             name: 'Home',
             steps: [
               b.nav('/'),
-              b.tap(id: 'missing-button'),
+              b.tap(b.BistFinder(id: 'missing-button')),
             ],
           ),
         ],

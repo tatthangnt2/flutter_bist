@@ -13,7 +13,11 @@ const outDir = check ? fs.mkdtempSync(path.join(os.tmpdir(), 'bist-build-')) : b
 fs.mkdirSync(outDir, { recursive: true });
 
 const src = fs.readFileSync(path.join(here, 'bist.ts'), 'utf8');
-const js = fs.readFileSync(path.join(here, 'out', 'bist.js'), 'utf8');
+// One file: cases.ts goes in the place of its import
+const casesImport = /^import \{[^}]*\} from '\.\/cases\.js';\n/m;
+const compiled = fs.readFileSync(path.join(here, 'out', 'bist.js'), 'utf8');
+if (!casesImport.test(compiled)) throw new Error('out/bist.js does not import ./cases.js');
+const js = compiled.replace(casesImport, () => fs.readFileSync(path.join(here, 'out', 'cases.js'), 'utf8').replace(/^export /gm, ''));
 const html = fs.readFileSync(path.join(here, 'editor.html'), 'utf8');
 const slot = /(<script id="bist-lib">)[\s\S]*?(<\/script>)/;
 if (!slot.test(html)) throw new Error('editor.html is missing <script id="bist-lib"></script>');

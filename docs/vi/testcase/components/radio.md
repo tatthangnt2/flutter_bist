@@ -1,5 +1,7 @@
 # Radio: nút chọn một trong nhóm
 
+[English](../../../testcase/components/radio.md) · *Tiếng Việt*
+
 Dùng khi: màn có nhóm nút chọn (giới tính, cách thanh toán, lý do báo cáo, ngôn ngữ); bản đổi nút chọn dùng chung.
 
 Nền tảng: Android, iOS, Web · Cần máy thật: các ca ghi "Tay-máy thật" (trình đọc màn hình)
@@ -66,7 +68,7 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 
 ## Ca riêng
 
-Chưa có. Mọi ca cần đều đã có trong kho; ca thiếu thì thêm vào tệp nhóm trong `catalog/` trước (cấp mã mới) rồi dẫn link ở trên.
+Chưa có. Mọi ca cần đều đã có trong kho; ca thiếu thì thêm vào tệp nhóm nhỏ trong `catalog/` trước (cấp mã mới) rồi dẫn link ở trên.
 
 ## Không áp dụng
 
@@ -84,4 +86,4 @@ Ca chỉ đúng với một biến thể. Chưa tạo tệp biến thể; khi t�
 - Nút chọn dạng thanh chia ô (`SegmentedButton`), thẻ lọc chọn một: thêm ISC-0103 (cuộn ngang tới hết), UTX-0403.
 - Lưu ngay khi chạm: thêm UST-0401.
 - Mục "Khác" kèm ô nhập: thêm DVL-0403, IFC-0401.
-- Chọn ngôn ngữ, chế độ sáng / tối: thêm FST-0101, FST-0201.
+- Chọn ngôn ngữ, chế độ sáng / tối: thêm FST-0101 (lưu ngay khi chạm) hoặc FST-0105 (có nút Lưu), FST-0201.

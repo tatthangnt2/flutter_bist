@@ -14,6 +14,14 @@ class Bist extends ChangeNotifier {
   /// Tracks routes for the default [BistProvider] – add it to `MaterialApp.navigatorObservers`
   static final navigatorObserver = BistNavigatorObserver();
 
+  /// Ready-made tests for a kind of widget, one line for each widget of a page:
+  /// `Bist.components.button(id: 'post-comment', shows: expect(BistFinder(id: 'comment-input')))`
+  static const components = _BistComponent();
+
+  /// The cases of the test case catalog, one function for each code, which returns the steps:
+  /// `Bist.testcase.ITA_0301(id: 'post-comment', shows: expect(BistFinder(id: 'comment-input')))`
+  static const testcase = _TestCase();
+
   /// Ids / numbers to run when the app starts (`--dart-define=BIST_RUN_IDS=...`), debug / profile builds only
   // ignore: constant_identifier_names – same name as the --dart-define key
   static const BIST_RUN_IDS = String.fromEnvironment('BIST_RUN_IDS');
@@ -21,6 +29,18 @@ class Bist extends ChangeNotifier {
   /// Tags whose tests run when the app starts (`--dart-define=BIST_RUN_TAGS=smoke,DN-001`, any of them), after [BIST_RUN_IDS]
   // ignore: constant_identifier_names – same name as the --dart-define key
   static const BIST_RUN_TAGS = String.fromEnvironment('BIST_RUN_TAGS');
+
+  /// How much of the scripts to run when the app starts (`--dart-define=BIST_RUN_MODE=quick`, `full`, `deep`): for
+  /// [BIST_RUN_IDS] / [BIST_RUN_TAGS]; without them, every script runs in this mode
+  // ignore: constant_identifier_names – same name as the --dart-define key
+  static const BIST_RUN_MODE = String.fromEnvironment('BIST_RUN_MODE');
+
+  /// Languages, screen sizes to run in when the app starts (`--dart-define=BIST_RUN_LOCALES=vi,en`, `BIST_RUN_SIZES=phone`), of
+  /// those the script has; missing: as [runVariants]
+  // ignore: constant_identifier_names – same name as the --dart-define key
+  static const BIST_RUN_LOCALES = String.fromEnvironment('BIST_RUN_LOCALES');
+  // ignore: constant_identifier_names, public_member_api_docs
+  static const BIST_RUN_SIZES = String.fromEnvironment('BIST_RUN_SIZES');
 
   /// Port of the MCP server started by [init] (`--dart-define=BIST_MCP_PORT=7357`, any build mode; 0 = none)
   // ignore: constant_identifier_names – same name as the --dart-define key
@@ -104,6 +124,7 @@ class Bist extends ChangeNotifier {
     instance._source = BistSource.app.withSuites(instance._appSuites = instance._scripts.length);
     count = await instance._restoreSource() ?? count;
     if (dartDefine) unawaited(instance.reportInterrupted());
+    await instance._restoreMain();
     if (dartDefine) unawaited(instance.runFromEnvironment());
     if (dartDefine && BIST_MCP_WS.isNotEmpty && instance.mcp == null) {
       unawaited(
@@ -121,8 +142,15 @@ class Bist extends ChangeNotifier {
     return count;
   }
 
-  /// [BistView.overlay] shows its floating button (set by [init] from `showBistOverlay` / `SHOW_BIST_OVERLAY`)
-  bool showOverlay = !kReleaseMode;
+  /// [BistView.overlay] shows its floating button (set by [init] from `showBistOverlay` / `SHOW_BIST_OVERLAY`). Setting
+  /// it shows / hides the button at once (an open box closes with it); the app remembers the choice if it wants to.
+  bool get showOverlay => _showOverlay;
+  bool _showOverlay = !kReleaseMode;
+  set showOverlay(bool on) {
+    if (on == _showOverlay) return;
+    _showOverlay = on;
+    notifyListeners();
+  }
 
   /// Whether the floating button shows: [flag] when given, else in every build with [define]
   /// (`SHOW_BIST_OVERLAY=true`), else only when not [release]
@@ -511,6 +539,13 @@ class Bist extends ChangeNotifier {
   final _scripts = <BistScript>[];
   final _results = <BistResult>[];
   final _lastStatus = Expando<BistStatus>('bistStatus');
+
+  /// The tester's choice of main scenarios: script → unit → main or not ([BistMainScenarios.setMain])
+  final _mainChoices = <String, Map<String, bool>>{};
+
+  /// Most generated tests in one deep run
+  int deepMax = BistDeepPlan.defaultMax;
+
   _BistExecutor? _current;
 
   /// Values the app declares for `getEnv` / `{{env:<key>}}`, e.g. `Bist.instance.values['user.code'] = () => user.code;`
@@ -631,13 +666,13 @@ class Bist extends ChangeNotifier {
   }
 
   /// App version (`null` = unknown), compared with the version in the script `appIds` (a warning when it differs)
-  TestVersion? get appVersion {
+  BistVersion? get appVersion {
     final v = provider.appVersion;
     if (v == null) return null;
     try {
-      return TestVersion.parse(v);
+      return BistVersion.parse(v);
     } on FormatException {
-      return TestVersion.tryFrom(v);
+      return BistVersion.tryFrom(v);
     }
   }
 
@@ -646,8 +681,20 @@ class Bist extends ChangeNotifier {
   /// Runs [BIST_RUN_IDS] (debug / profile builds) once the app shows its first screen. Only the first call does anything
   /// ([init] already calls it unless `dartDefine: false`), so older code that also calls it does not run scripts twice.
   Future<void> runFromEnvironment({Duration delay = const Duration(seconds: 3)}) async {
-    if (kReleaseMode || (BIST_RUN_IDS.isEmpty && BIST_RUN_TAGS.isEmpty) || _runFromEnvironmentStarted) return;
+    if (kReleaseMode || (BIST_RUN_IDS.isEmpty && BIST_RUN_TAGS.isEmpty && BIST_RUN_MODE.isEmpty) || _runFromEnvironmentStarted) return;
     _runFromEnvironmentStarted = true;
+    final mode = BIST_RUN_MODE.isEmpty ? BistRunMode.full : BistRunMode.of(BIST_RUN_MODE);
+    if (mode == null) {
+      _print({'run': BIST_RUN_IDS, 'ok': false, 'error': 'BIST_RUN_MODE=$BIST_RUN_MODE: quick, full or deep – nothing run'});
+      return;
+    }
+    List<String>? list(String s) => s.isEmpty
+        ? null
+        : [
+            for (final x in s.split(','))
+              if (x.trim().isNotEmpty) x.trim(),
+          ];
+    final locales = list(BIST_RUN_LOCALES), sizes = list(BIST_RUN_SIZES);
     final until = DateTime.now().add(const Duration(minutes: 2));
     while (!provider.isReady && DateTime.now().isBefore(until)) {
       await Future<void>.delayed(const Duration(milliseconds: 300));
@@ -658,20 +705,27 @@ class Bist extends ChangeNotifier {
       return;
     }
     await Future<void>.delayed(delay);
+    if (BIST_RUN_IDS.isEmpty && BIST_RUN_TAGS.isEmpty) {
+      for (final s in List.of(scripts)) {
+        await runVariants(s, mode: mode, locales: locales, sizes: sizes);
+      }
+      return;
+    }
     for (final id in BIST_RUN_IDS.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty)) {
       final c = find(id);
       if (c == null) {
         _print({'run': id, 'ok': false, 'error': 'No such node: $id'});
         continue;
       }
-      await run(c);
+      await runVariants(c, mode: mode, locales: locales, sizes: sizes);
     }
     final tags = BIST_RUN_TAGS.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toSet();
     if (tags.isEmpty) return;
     final cases = findTagged(tags);
     if (cases.isEmpty) _print({'run': 'tags:$BIST_RUN_TAGS', 'ok': false, 'error': 'No test with these tags'});
-    for (final c in cases) {
-      await run(c);
+    for (final s in scripts) {
+      final only = cases.where((c) => identical(c.script, s)).toList();
+      if (only.isNotEmpty) await runVariants(s, only: only, mode: mode, locales: locales, sizes: sizes);
     }
   }
 
@@ -685,7 +739,6 @@ class Bist extends ChangeNotifier {
     ];
   }
 
-  /// Runs [c]: preconditions of its parent groups, the nodes before it inside a `BistSequence`, then [c]
   /// Runs that never ended – the app stopped (crash, killed by the system or the tester) while a script ran. Each is
   /// reported once as a `BIST|{"run":…,"status":"interrupted","lastStep":…}` line and returned (newest first), with the last
   /// step logged before the stop. [init] calls it.
@@ -702,12 +755,56 @@ class Bist extends ChangeNotifier {
     return rs;
   }
 
+  /// Runs [c]: preconditions of its parent groups, the nodes before it inside a `BistSequence` and what they need
+  /// ([BistUnit.needs]), then [c].
+  ///
   /// [settings]: values of the script settings (the popup, MCP `run`), over the defaults and `BIST_SETTINGS` – wrong
   /// ones end the run at once with the error ([settingsFor])
-  Future<BistResult> run(BistUnit c, {Map<String, Object?>? settings}) async {
+  /// [only]: nodes in [c] to run (e.g. [findTagged]), in one run: what several of them need runs once
+  /// A project runs without its `api` and `components` groups ([BistProjectTree.runParts]).
+  ///
+  /// [variant]: the language and screen size of the run (missing: the first ones of the script). [runVariants] runs them all.
+  ///
+  /// [mode]: [BistRunMode.quick] – only the main scenarios of [c] ([BistMainScenarios.mainOf]) and what they need;
+  /// [BistRunMode.deep] – everything, then the tests BIST makes itself
+  Future<BistResult> run(
+    BistUnit c, {
+    Map<String, Object?>? settings,
+    Iterable<BistUnit>? only,
+    BistRunMode mode = BistRunMode.full,
+    BistVariant? variant,
+  }) async {
     c = _unwrap(c);
-    final result = BistResult(c.path.first, numberOf(c.path.first), target: c);
-    result.node(c, numberOf).fill(numberOf);
+    variant ??= variantsOf(c).first;
+    final result = BistResult(c.path.first, numberOf(c.path.first), target: c)
+      ..mode = mode
+      ..variant = variant;
+    if (mode == BistRunMode.quick) {
+      final guessed = _unmarkedWarning(c, only);
+      only = _mainIn(c, only);
+      if (only.isNotEmpty) result.warnings.addAll([?guessed]);
+      if (only.isEmpty) {
+        result
+          ..done = true
+          ..error = 'No main scenario in "${c.name}" – nothing run';
+        _print({'run': numberOf(c), 'ok': false, 'error': result.error});
+        return result;
+      }
+    }
+    if (only == null) {
+      final parts = c.runParts;
+      if (parts.isEmpty) {
+        result
+          ..done = true
+          ..error = 'Only api and components in "${c.name}" – nothing run';
+        _print({'run': numberOf(c), 'ok': false, 'error': result.error});
+        return result;
+      }
+      if (!identical(parts.first, c)) only = parts;
+    }
+    for (final u in only ?? [c]) {
+      result.node(u, numberOf).fill(numberOf);
+    }
     if (_current != null) {
       result.done = true;
       _print({'run': numberOf(c), 'ok': false, 'error': 'Another run is in progress'});
@@ -723,6 +820,19 @@ class Bist extends ChangeNotifier {
       return result;
     }
     if (script != null) result.warnings.addAll([...script.warnings, ?appWarning(script)]);
+    final view = WidgetsBinding.instance.platformDispatcher.views.firstOrNull;
+    final frame = BistScreenFrame._show(variant.size, view == null ? null : view.physicalSize / view.devicePixelRatio);
+    if (frame != null) {
+      if (variant.isFirst) {
+        result.warnings.add('$frame – run on the screen as it is');
+      } else {
+        result
+          ..done = true
+          ..error = frame;
+        _print({'run': numberOf(c), 'variant': variant.label, 'ok': false, 'error': frame});
+        return result;
+      }
+    }
     _results.insert(0, result);
     final r = _current = _BistExecutor(this, result, values);
     notifyListeners();
@@ -731,9 +841,10 @@ class Bist extends ChangeNotifier {
       // a run started from the box (from MCP `run` / `run_steps` too); it stays closed after the run
       if (BistOwnUi.closeAll()) await BistTouch.wait(BistTouch.settle);
       await r.open();
-      await r._exec(c.path.first, c);
+      await r.runTarget(c.path.first, c, only);
     } finally {
       r.close();
+      BistScreenFrame._show(null, null);
       _current = null;
       currentCase.value = null;
     }
@@ -751,6 +862,8 @@ class Bist extends ChangeNotifier {
       'run': numberOf(c),
       'name': c.name,
       'done': true,
+      if (variant.label.isNotEmpty) 'variant': variant.label,
+      'mode': mode.name,
       'status': result.status.name,
       for (final s in BistStatus.values)
         if (s != BistStatus.none && result.count(s) > 0) s.name: result.count(s),
@@ -770,36 +883,36 @@ class Bist extends ChangeNotifier {
 }
 
 /// App version `versionName+versionCode`, e.g. `1.0.21+146` (without `+code` only versionName is compared)
-class TestVersion implements Comparable<TestVersion> {
+class BistVersion implements Comparable<BistVersion> {
   final List<int> name;
   final int? code;
 
-  const TestVersion(this.name, [this.code]);
+  const BistVersion(this.name, [this.code]);
 
   static final _pattern = RegExp(r'^(\d+)\.(\d+)\.(\d+)(?:\+(\d+))?$');
 
   static bool isValid(String s) => _pattern.hasMatch(s);
 
   /// Reads `1.0.0+10`; throws [FormatException] when invalid
-  factory TestVersion.parse(String s) {
+  factory BistVersion.parse(String s) {
     final m = _pattern.firstMatch(s.trim());
     if (m == null) throw FormatException('Version must look like 1.0.0+10: "$s"');
-    return TestVersion([int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!)], m[4] == null ? null : int.parse(m[4]!));
+    return BistVersion([int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!)], m[4] == null ? null : int.parse(m[4]!));
   }
 
   /// Reads a version from an app's version name / code (e.g. `1.2.0-beta` + `15`), `null` if it can't
-  static TestVersion? tryFrom(String? versionName, [Object? versionCode]) {
+  static BistVersion? tryFrom(String? versionName, [Object? versionCode]) {
     if (versionName == null) return null;
     final name = versionName.split(RegExp(r'[^0-9.]')).first;
     try {
-      return TestVersion.parse(versionCode == null ? name : '$name+$versionCode');
+      return BistVersion.parse(versionCode == null ? name : '$name+$versionCode');
     } on FormatException {
       return null;
     }
   }
 
   @override
-  int compareTo(TestVersion o) {
+  int compareTo(BistVersion o) {
     for (var i = 0; i < 3; i++) {
       final c = name[i].compareTo(o.name[i]);
       if (c != 0) return c;

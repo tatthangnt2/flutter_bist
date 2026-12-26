@@ -1,7 +1,9 @@
 # Tốc độ tải dữ liệu (Data load)
 
+[English](../../../../testcase/catalog/performance/data_load.md) · *Tiếng Việt*
+
 Khía cạnh: Hiệu năng (P) · Mã: PLD · Liên quan: ULD (dấu hiệu tải), CNW (loại mạng), FPG (phân trang), PNW (dùng mạng)
-Đo thời gian tải dữ liệu từ máy chủ: trang đầu danh sách, chi tiết, ảnh, tải thêm, trên mạng tốt và mạng chậm.
+Đo thời gian tải dữ liệu từ máy chủ: trang đầu danh sách, API chính, ảnh, tải thêm, trên mạng tốt và mạng chậm. Thời gian mở màn chi tiết ở PSC.
 
 Cột "Ưu tiên": P0 (chặn phát hành), P1 (quan trọng), P2 (nên có), P3 (hiếm gặp).
 Cột "Nền tảng": Mọi, Android, iOS, Web, hoặc kèm phiên bản.
@@ -11,10 +13,10 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 
 | Cụm | Tình huống |
 |---|---|
-| 01 | Tải danh sách, chi tiết |
+| 01 | Tải danh sách, gọi API |
 | 02 | Tải ảnh, tải thêm |
 
-## 01. Tải danh sách, chi tiết
+## 01. Tải danh sách, gọi API
 
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|

@@ -1,6 +1,84 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 – 2026-12-26
+
+With BIST Editor 0.5.0. Try both in the browser: <https://tatthangnt2.github.io/flutter_bist/>.
+
+When you upgrade: update the library in the app first, then the scripts. The entries marked **Changed** need an edit in your code or scripts.
+
+- **`needs`: a test says which tests must have passed before it** (`needs: ['order.send']`), in Dart, `.bist` files and BIST
+  Editor's JSON. If one did not pass, the test is "Blocked" and names it, instead of failing for a reason that is not its
+  own; tests that do not depend on it still run. Running one test runs what it needs first. New part of the guide:
+  [One flow, several accounts](docs/references/scripts.md#main-flow).
+- **`expect` checks how a widget looks**: `color`, `background`, `contrast`, `font`, `fontSize`, `fontWeight`, `width`,
+  `height`, `minWidth`, `minHeight`, and `minGap` with `gapTo` ([guide](docs/references/scripts.md#look)). MCP `snapshot` takes
+  `look: true` and shows these values.
+- **`expect` checks long text and the keyboard**: `clipped`, `ellipsis`, `keyboard`, `aboveKeyboard`
+  ([guide](docs/references/scripts.md#look)). The last two look at the page as it is, without scrolling or closing the keyboard.
+- Errors the app throws while the tests run, such as a layout overflow, are listed in the warnings of every run.
+- **New command `toBackground(ms)`**: sends the app to the background and brings it back, to check what a screen keeps or
+  refreshes ([guide](docs/references/scripts.md#tobackground)).
+- **New commands `touchDown`, `touchMove`, `touchUp`**: a press done by hand, to check what happens in between, such as sliding
+  off a button before lifting the finger ([guide](docs/references/scripts.md#touchdown)).
+- **`if`, `else`, `switch`, `while`, `for` in `.bist` files**, with comparisons, checks of the screen, `&&`, `||`, `!` and `( )`:
+  `if (env.userName != '' && (env.userRole == 'admin' || env.userRole == 'member')) { … } else { … }`. In Dart and
+  TypeScript: `ifThen`, `compare`, `and`, `or`, `not`. `loopWhile` takes the same conditions
+  ([guide](docs/references/scripts.md#conditions)).
+- **Changed: `loop(…)` and `loopWhile(…)` are gone from `.bist` files**: write `for (var i = 1; i <= 3; i++) { … }` and
+  `while (…) { … }`. JSON files and Dart code stay the same.
+- **One layout for every project**: `project.bist`, the folders `api`, `components`, `screens`, `workflows` and the files
+  `data.bist`, `setting.bist`, checked by BIST Editor and by `bin/bist.mjs`. `script(…)` is only in `project.bist` and says what the project is;
+  the items of the folders are in the tree by themselves, in the order of the file names or of `order:`, `group:` puts some together. Anything else beside `project.bist` is ignored. Running the project runs Screens and Workflows; the tests of API and Components are
+  there for `runTest`. **New project…** in BIST Editor makes the layout, Lesson 2 shows how to use it, with a sample
+  ([`docs/examples/project`](docs/examples/project)).
+- **Several languages and screen sizes**: `locales: ['en', 'vi']`, `sizes: ['phone', 'tablet', 'desktop']` in `script(…)` run the
+  project in the main language on every size, then its screens in each other language; `arb.close`, `arb.added(name: 'Tea')` in a
+  step is the text of the app, read from its own `.arb` files. BIST Editor shows, suggests and finds what each key says;
+  `bin/bist.mjs --to-arb` changes the words of a script to keys. New: `Bist.runVariants`, MCP `run` (`locales`, `sizes`),
+  `BIST_RUN_LOCALES`, `BIST_RUN_SIZES` ([guide](docs/references/scripts.md#arb)).
+- **`data.name`, `setting.name`, `env.name` in `.bist` files** read a value: `input(data.customer)`, `if (setting.slow)`, `if (!env.isLogged)`;
+  inside a text `'Hi {{data.customer}}'`. They are declared by name, `data(customer: 'An')` and `setting(slow: bool('Slow', false))`, and the
+  editor suggests them after the dot and reports a name that is not there. Names are letters without accents, digits and `_`
+  ([guide](docs/references/scripts.md#data)).
+- **`mockApi(…, enable: false)`** does nothing: the requests go to the real API. For an API the server does not have yet: put
+  the mock in one function, use it in every test, and turn it off in one place when the API is ready
+  ([guide](docs/02_organizing_scripts.md#61-fake-api-answers-the-folder-api)).
+- **`testcase` and `components`** in `.bist` files, `Bist.testcase` and `Bist.components` in Dart: one function for every case of the test case catalog, and the 15 kinds of
+  widgets of the component checklists in one line: `components.button(id: …, shows: expect(id: …))`. BIST does 48 cases by
+  itself; for the others it asks a tester, or runs the `steps` you give ([guide](docs/references/scripts.md#test-cases)).
+- `enabled` also works for checkboxes and switches, `checked` for the radio buttons of a `RadioGroup`; `tapDouble` no longer
+  fails when the first tap already opened another page.
+- **Format `"bist": "1.1"`**, written only when a script uses `needs`, a look condition, `toBackground`, a `touch…` command, `if` or a comparison; the others stay `1.0`. An app
+  with an older `flutter_bist` refuses such a script: update the library first.
+- **Changed: Dart commands take a `BistFinder`**: `tap(id: 'send')` is now `tap(BistFinder(id: 'send'))`, `input('a', id: 'user')` is
+  `input('a', finder: BistFinder(id: 'user'))` ([table](docs/references/scripts.md#43-dart-in-the-app)). Code that
+  builds steps in Dart has to change.
+- **A widget is found by its `label`**: the visible text, the label or hint of an input, a tooltip. The name is the same in Dart
+  (`BistFinder(label: 'SIGN IN')`), `.bist` files, TypeScript and JSON (`{"cmd":"tap","label":"SIGN IN"}`).
+- **Changed: `TestVersion` is now `BistVersion`**, the type of `Bist.instance.appVersion`. Rename it where you use it.
+- **Changed: `BIST_RUN_TAGS` makes one run per script**, not one per test, so `pre` and `after` of the script run once.
+- **Fixed**: MCP `logs` failed on data JSON does not know (a `Duration`); `app_info` and `snapshot` failed while the app was
+  still starting or asked for a permission; a page that closed during a search made the step fail with "ScrollPosition was
+  used after being disposed"; `input` right after a page opened
+  failed with "Covered" while the page was still sliding in.
+- MCP `run` takes `tags`, `list_scripts` shows `needs`; `Bist.instance.run(only: …)` runs some tests of a node in one run.
+- **Quick, Full and Deep test** in the run dialog, MCP `run` (`mode`), `--dart-define=BIST_RUN_MODE` and `Bist.instance.run(mode: …)`
+  ([guide](docs/references/scripts.md#run-modes)):
+  - Quick runs only the main scenarios: at each suite and sequence, from the script down, the branch marked with the tag
+    `main` / ticked in the run dialog, else the first one, with a warning. Marked ones run first and are listed first; a
+    star shows what a quick test runs.
+  - Full runs every written test, as before, and stays the default.
+  - Deep also runs tests BIST makes from the forms of the tests that passed: odd values, a double tap, pairs of options. At
+    most 40 in one run (`BIST_DEEP_MAX`), never on production.
+- **New status "Needs review"** (`BistStatus.review`), only for tests made by a deep test. A `switch` over `BistStatus` in an
+  app needs one more case.
+- **The app's own rows in ⚙ Settings**: `BistProvider.settingItems(context)`, above the test toggles.
+- `Bist.instance.showOverlay` can be set while the app runs: `BistView.overlay` shows or hides the button at once and the app under it keeps its state.
+- **Lessons for testers**, in English and Vietnamese: [Lesson 1](docs/01_getting_started.md), [Lesson 2](docs/02_organizing_scripts.md), [Lesson 3](docs/03_managing_scripts.md) ([Tiếng Việt](docs/vi/01_getting_started.md)) teach writing, running and organizing a script in BIST Editor on the demo app; their examples (`docs/examples/`, `docs/vi/examples/`) run in CI.
+- Docs: the technical pages moved to `docs/references/` and `docs/vi/references/` (`scripts.md`, `install.md`, `mcp.md`). The command list (`commands.md`) is now section 5 of `scripts.md`, and BIST Editor's **See** link opens it there.
+- Docs: file names follow the naming standard. The Vietnamese README moved to `docs/vi/README.md`, the Vietnamese skill guide to `docs/vi/skills/bist-mcp/SKILL.md`; images in `docs/images/` use snake_case (`bist_editor.png`); the test case scripts are `check-cases.py`, `update-catalog.py`, `bist-coverage.py` and print English messages.
+- **Test case library in English**: [`docs/testcase/`](docs/testcase/README.md) has the same files, cases and codes as `docs/vi/testcase/`. About 190 cases were rewritten in the Vietnamese one so that each has a single clear result and complete steps, and 101 were added; 1,514 cases in total. A case whose result depends on a design choice is "not tested" until the project records that choice; [`components/`](docs/testcase/components/README.md) lists the choices.
+- **Test case library**: first known issue page, [the on-screen keyboard](docs/testcase/known-issues/keyboard.md): why the keyboard stays up with no focused field on iOS 26 and later, what to look for in the code, how to fix it.
 
 ## 0.2.0 – 2026-12-17
 
@@ -15,7 +93,7 @@ With BIST Editor 0.4.0. It writes the new format `"bist": "1.0"`.
    this before step 1: 0.1.0 can not read the new files.
 
 - **Breaking for apps not updated yet – the BIST JSON format has a version of its own: `"bist": "1.0"`** at the root, instead
-  of `"schema": 5`. It is not the version of `flutter_bist`, nor the one of BIST Editor ([three versions](docs/scripts.md#versions)).
+  of `"schema": 5`. It is not the version of `flutter_bist`, nor the one of BIST Editor ([three versions](docs/references/scripts.md#versions)).
   - This version still reads `"schema": 5` (no warning) and `"schema": 4` ("old format" warning).
   - **An app with an older `flutter_bist` can not read JSON that BIST Editor, `bin/bist.mjs` or `toRootJson` write from now
     on** ("schema must be 5"): update the library in the app first, then the scripts. Scripts already in the app keep working.
@@ -31,10 +109,10 @@ With BIST Editor 0.4.0. It writes the new format `"bist": "1.0"`.
 - **BIST Editor, AI source & mode**: a button shows / hides the API key; even padding, and the arrows of the lists sit at
   the right edge.
 - README, step 3: each step from the **BIST** button to the result.
-- **Scripts made of several `.bist` files**: `import 'x.bist';` takes the helper functions of a file, `import 'x.bist' as
-  x;` also its script (`x.main()` in `units:`). Problems are reported with the file, line and column. BIST Editor opens
+- **Scripts made of several `.bist` files**: every file of `components`, `screens` and `workflows` beside `project.bist` holds
+  one suite, sequence or test, and is in the tree by itself; `import 'x.bist';` takes the helper functions of a file. Problems are reported with the file, line and column. BIST Editor opens
   the whole folder, shows which file each item is in, writes a change into that file, goes to a declaration with Cmd /
-  Ctrl + click, and splits / merges files; the same on the command line: `--entry`, `--split`, `--merge`. The VS Code
+  Ctrl + click, and moves an item to a file of its own, also on the command line: `--split`. The VS Code
   extension and the desktop app read the files of the folder.
 - **BIST Editor, Folder view**: the files of the open folder with their tests; new, rename, move (also by dragging), delete.
   The imports that lead to a moved file are corrected, and Undo takes it back until Save. In VS Code, renaming a `.bist`
@@ -71,7 +149,7 @@ With BIST Editor 0.4.0. It writes the new format `"bist": "1.0"`.
 - `runTest(id)` looks in the running script first, then in the other loaded scripts (it took the first script loaded).
 - **Script files in short Dart (`<id>.bist`)**: only command calls (main value first, then named options), text, raw
   text, numbers, lists, comments and one-line helpers `f(a, b) => …;`; no variables, loops or `if`. The root is
-  `main() => script(...)`; a file without `main()` is a library of helpers only (read and checked, nothing exported). BIST Editor and `bin/bist.mjs` read it with their own reader (no `eval`), check every command,
+  `script(...)`; a file with only helpers is read and checked, nothing is exported. BIST Editor and `bin/bist.mjs` read it with their own reader (no `eval`), check every command,
   option name and value type with `line:column`, and turn it into the same JSON the app loads; the app
   still reads `.json` (`scriptAssets` skips `.bist` files that are code, old `.bist` files holding JSON still load).
   Example: `example/assets/bist/demo.bist` (exports exactly `demo.json`).

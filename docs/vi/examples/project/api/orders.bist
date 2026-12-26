@@ -1,0 +1,14 @@
+// Phản hồi giả của API đơn hàng. Ứng dụng demo không có API: dự án thật gọi orderList() trước bước tải dữ liệu
+mockOrders() => true; // true: dùng phản hồi giả; false: gọi API thật
+
+orderList() => [
+  mockApi(
+    '/orders', // mọi request có địa chỉ chứa chữ này
+    enable: mockOrders(),
+    body: {
+      'data': [
+        {'id': 1, 'name': 'Order 1'},
+      ],
+    },
+  ),
+];

@@ -1,5 +1,7 @@
 # Progress: dấu hiệu đang tải và thanh tiến trình
 
+[English](../../../testcase/components/progress.md) · *Tiếng Việt*
+
 Dùng khi: màn có vòng quay, thanh tiến trình, khung giữ chỗ; bản đổi cách báo đang tải, thêm tải lên / tải xuống tệp.
 
 Nền tảng: Android, iOS, Web · Cần máy thật: các ca ghi "Tay-máy thật" (trình đọc màn hình; xuống nền khi đang tải ở biến thể)
@@ -14,7 +16,7 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 
 - Kiểu: <vòng quay | thanh không có phần trăm | thanh có phần trăm | khung giữ chỗ>
 - Vị trí: <giữa màn | trong nút | đầu màn | cuối danh sách | lớp phủ cả màn>
-- Hiện sau: <ngay | … giây>
+- Hiện sau: vòng quay thì khoảng 1 giây (ULD-0102); kiểu khác: <ngay | … giây>
 - Trong lúc tải: <vẫn dùng được màn | khoá màn>; thoát ra: <được | không>
 - Tải quá lâu: <sau … giây báo và cho thử lại>
 - Huỷ được: <có | không>
@@ -22,7 +24,7 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 ## 1. Hiện
 
 - [ULD-0101. Có dấu hiệu khi tải lâu hơn khoảng 1 giây](../catalog/ui/loading.md#01-dấu-hiệu-đang-tải): theo "Hiện sau" ở trên
-- [ULD-0102. Không nhấp nháy dấu hiệu khi tải nhanh](../catalog/ui/loading.md#01-dấu-hiệu-đang-tải)
+- [ULD-0102. Không nhấp nháy dấu hiệu khi tải nhanh](../catalog/ui/loading.md#01-dấu-hiệu-đang-tải): vòng quay; theo "Hiện sau" ở trên
 - [ULD-0103. Dấu hiệu đúng chỗ](../catalog/ui/loading.md#01-dấu-hiệu-đang-tải): theo "Vị trí" ở trên
 - [ULY-0104. Bố cục không nhảy khi tải xong](../catalog/ui/layout.md#01-đúng-thiết-kế-thẳng-hàng): lúc dấu hiệu hiện và lúc mất
 
@@ -56,7 +58,7 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 
 ## Ca riêng
 
-Chưa có. Mọi ca cần đều đã có trong kho; ca thiếu thì thêm vào tệp nhóm trong `catalog/` trước (cấp mã mới) rồi dẫn link ở trên.
+Chưa có. Mọi ca cần đều đã có trong kho; ca thiếu thì thêm vào tệp nhóm nhỏ trong `catalog/` trước (cấp mã mới) rồi dẫn link ở trên.
 
 ## Không áp dụng
 
@@ -74,7 +76,7 @@ Ca chỉ đúng với một biến thể. Chưa tạo tệp biến thể; khi t�
 - Thanh có phần trăm khi tải tệp lên: thêm ULD-0301, RNW-0102, RLC-0302, RCN-0201.
 - Thanh có phần trăm khi tải tệp xuống: thêm ULD-0302, RCN-0202.
 - Nhiều tệp cùng lúc: thêm ULD-0303.
-- Nhiều bước (nén, tải, xử lý): thêm ULD-0304.
+- Nhiều bước (nén, tải lên, xử lý): thêm ULD-0304.
 - Có nút huỷ: thêm ULD-0404, RCN-0101, RCN-0102, RCN-0104.
 - Tải thêm ở cuối danh sách: thêm ULD-0204.
 - Còn dữ liệu cũ khi làm mới: thêm ULD-0203.

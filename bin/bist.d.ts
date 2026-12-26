@@ -1,38 +1,20 @@
-/**
- * BIST – write, check, bundle and export test scripts in TypeScript. A single file:
- * - **Script-writing library**: `import { BistScript, BistSuite, BistCase, tap, expect, … } from 'flutter_bist'` (resolves to this file / `bist.mjs`).
- * - **Tools**: `transpile`, `typecheck`, `bundleMjs` (shared by `editor.html` and the command line).
- * - **Editor page**: `npm run build` (in tools/editor) embeds this file into `bin/editor.html` – opens with a double click.
- * - **Export from the command line**: `node bin/bist.mjs <scripts dir> <JSON dir> [--mjs <dir>]`:
- *   `<id>.ts` → type check → standalone `<id>.mjs` (library embedded) → `node <id>.mjs` prints JSON → validate → `<id>.json` → app.
- *   The app only receives JSON (it never runs downloaded code). Needs the `typescript` package (installed here or globally).
- *
- * The JSON format (BIST format 1.0: the root is a BistScript) is identical to the Dart model (`lib/src/unit.dart`, `script.dart`, `action.dart`, exported by `package:flutter_bist/flutter_bist.dart`) – the in-app runner reads it with `BistScript.fromJson`.
- * The old format (schema 4, root BistSuite / BistSequence) is still read; `migrate(json)` converts it (the editor does it when opening a file).
- * When changing commands / validation rules here, change the Dart model too. After editing this file run `npm run build` to regenerate `bin/bist.mjs`, `bin/bist.d.ts`.
- *
- * ```ts
- * import { BistScript, BistCase, WidgetType, input, tap, expect, printJson } from 'flutter_bist';
- *
- * const login = (user: string, pass: string) => [
- *   input(user, { text: 'Username' }),
- *   input(pass, { text: 'Password' }),
- *   tap({ text: 'SIGN IN', type: WidgetType.button }),
- * ];
- *
- * printJson(BistScript({ id: 'login', name: 'Login', appIds: { 'android:com.example.app': '1.2.0' }, units: [
- *   BistCase({ name: 'Missing fields', steps: [...login('', ''), expect({ text: 'Please enter your username and password.' })] }),
- * ] }));
- * ```
- */
 /** Where this package lives: the link of BIST Editor and of the help texts */
 export declare const REPO_URL = "https://github.com/tatthangnt2/flutter_bist";
 /**
- * Version of the BIST JSON format, at the root of a script file: `"bist": "1.0"` – same as `kBistFormat` in the Dart model.
+ * Version of the BIST JSON format, at the root of a script file: `"bist": "1.0"`.
  * Not the version of flutter_bist, nor the one of BIST Editor. A new minor only adds things, a new major changes what is
  * there: every 1.x is read (a newer minor with a warning), another major is refused.
+ *
+ * What is written: 1.0, so that apps not updated yet read the file, and 1.1 when a unit has `needs`, an `expect` checks
+ * how a widget looks, or the script has languages, sizes, texts of the app ([formatFor]).
  */
 export declare const FORMAT = "1.0";
+/** The newest format this version reads and writes – same as `kBistFormat` in the Dart model */
+export declare const NEWEST_FORMAT = "1.1";
+/** The version to write in [json]: the lowest one that has everything it uses */
+export declare function formatFor(json: unknown): string;
+/** Conditions of expect / notExpect on how a widget looks – same as `kLookKeys` in the Dart model */
+export declare const LOOK_KEYS: string[];
 /** `schema` of files written before `"bist"` (the same format as 1.0) – still read, never written */
 export declare const SCHEMA = 5;
 /** Schema of the old format (root BistSuite / BistSequence) – still read, converted by `migrate` */
@@ -65,7 +47,7 @@ export declare const SwipeDirection: {
     readonly left: "left";
     readonly right: "right";
 };
-/** How `text` / `value` is compared: exact (default), contains, regular expression */
+/** How `label` / `value` is compared: exact (default), contains, regular expression */
 export declare const TextMatch: {
     readonly exact: "exact";
     readonly contains: "contains";
@@ -83,8 +65,8 @@ export interface BistAction {
 /** Widget finder: the widget must match **all** given properties */
 export interface Find {
     /** Text on screen (including input labels / hints, tooltips, Semantics labels) – exact match */
-    text?: string;
-    /** The widget's `Key` (`ValueKey('login.submit')`); without `text`, `match: 'contains'` / `'regex'` compares the Key too (`lab-job-`, `^lab-job-\\d+$`) */
+    label?: string;
+    /** The widget's `Key` (`ValueKey('login.submit')`); without `label`, `match: 'contains'` / `'regex'` compares the Key too (`lab-job-`, `^lab-job-\\d+$`) */
     id?: string;
     /** Widget kind */
     type?: WidgetType;
@@ -94,7 +76,7 @@ export interface Find {
     route?: string;
     /** Only search inside the element with this Key (its subtree), or the closest block (card, list row, dialog) around this text */
     inside?: string;
-    /** How `text` (without `text`: `id`; and expect's `value`) is compared: `exact` (default), `contains`, `regex` regular expression */
+    /** How `label` (without `label`: `id`; and expect's `value`) is compared: `exact` (default), `contains`, `regex` regular expression */
     match?: TextMatch;
 }
 /** Common options */
@@ -126,6 +108,38 @@ export interface FieldState {
     checked?: boolean;
     /** Tab / chip / list item is selected */
     selected?: boolean;
+    /** Colour of its text (or icon), `#RRGGBB`. Look conditions compare with the design: take the numbers from there, not from the code */
+    color?: string;
+    /** Colour behind its text, `#RRGGBB` */
+    background?: string;
+    /** Contrast between text and background is at least this (WCAG: 4.5 for text, 3 for large text and icons) */
+    contrast?: number;
+    /** Font family */
+    font?: string;
+    /** Font size, before the phone's text size setting */
+    fontSize?: number;
+    /** Font weight, 100..900 */
+    fontWeight?: number;
+    /** Width in logical pixels (± 0.5) */
+    width?: number;
+    /** Height in logical pixels (± 0.5) */
+    height?: number;
+    /** Width is at least this */
+    minWidth?: number;
+    /** Height is at least this (48: easy to tap) */
+    minHeight?: number;
+    /** At least this far from the widget `gapTo`; one inside the other: the padding */
+    minGap?: number;
+    /** Id of the widget `minGap` is measured to */
+    gapTo?: string;
+    /** `false`: no text in it is cut in the middle (box too low or narrow, edge of the screen) */
+    clipped?: boolean;
+    /** `false`: no text in it is shortened with "…" */
+    ellipsis?: boolean;
+    /** The on-screen keyboard is open / closed; the page is checked as it is, without scrolling or closing the keyboard */
+    keyboard?: boolean;
+    /** With the keyboard open, the whole widget is above it; checked without scrolling or closing the keyboard */
+    aboveKeyboard?: boolean;
 }
 /** Properties shared by every node in the tree */
 export interface UnitProps {
@@ -145,11 +159,18 @@ export interface UnitProps {
     writes?: boolean;
     /**
      * Language the steps are written for (`vi`, `en-US`): the app switches to it before the first step (before a suite's
-     * `pre`) and back after (`BistProvider.switchLocale`). Children of a suite use it. Steps that find by `text` only need one.
+     * `pre`) and back after (`BistProvider.switchLocale`). Children of a suite use it. Steps that find by `label` only need one.
      */
     locale?: string;
+    /** Screen sizes it is for (`['desktop']`, names of the script's `sizes`); "Not applicable" in the others. Children of a suite use it. */
+    sizes?: string[];
     /** Labels: ids of the test cases it covers in a case store (`DN-001`) or groups (`smoke`); run with `BIST_RUN_TAGS` */
     tags?: string[];
+    /**
+     * Ids of the units this one relies on, placed earlier in the same script. One of them did not pass: this one is
+     * "Blocked" instead of failing too. Running this one alone runs them first.
+     */
+    needs?: string[];
     /** Setup / cleanup (BistSuite: around each child; BistSequence: once) */
     pre?: BistAction[];
     after?: BistAction[];
@@ -178,7 +199,7 @@ export interface ScriptProps {
     name: string;
     /** Same as the file name */
     id: string;
-    /** `false`: this file gives no .json, and is left out where another script uses its main() */
+    /** `false`: this file gives no .json */
     export?: boolean;
     /** Apps it is written for: `{ 'android:com.example.app': '1.107.0' }` – `<platform>:<package>` → version name ('' = any). Another app: "Not applicable"; another version: a warning. */
     appIds?: Record<string, string>;
@@ -188,7 +209,14 @@ export interface ScriptProps {
     createDate?: string;
     lastModify?: string;
     writes?: boolean;
+    /** Language it is written for: the first one it runs in */
     locale?: string;
+    /** Languages a full run covers, [locale] among them */
+    locales?: string[];
+    /** Screen sizes a full run covers, the first one before the others: `phone`, `tablet`, `desktop`, or its own `fold=344x882` */
+    sizes?: string[];
+    /** Text of the app the steps read as `{{arb.<key>}}`, in each language: filled when the .json is made ([withTexts]) */
+    texts?: Record<string, Record<string, string>>;
     tags?: string[];
     /** Start of the data merge (`{{data.<key>}}`) */
     data?: Record<string, unknown>;
@@ -204,14 +232,24 @@ export interface BistScriptNode extends ScriptProps {
 }
 /** Secret-looking keys / paths – getEnv, getLog refuse them */
 export declare const SECRET_PATTERN: RegExp;
-/** Placeholders replaced at run time: `{{tc:group.field}}`, `{{env:key}}`, `{{data.key}}`, `{{date:+1}}` (`dd/MM/yyyy`; other format: `{{date:+1|d}}`, `{{date|dd-MM-yyyy}}`), `{{now}}`, `{{i}}`, `{{variable}}` */
+/** Placeholders replaced at run time: `{{tc:group.field}}`, `{{env:key}}`, `{{data.key}}`, `{{arb.key}}`, `{{date:+1}}` (`dd/MM/yyyy`; other format: `{{date:+1|d}}`, `{{date|dd-MM-yyyy}}`), `{{now}}`, `{{i}}`, `{{variable}}` */
 export declare const VALUE_PATTERN: RegExp;
 export declare const COMMANDS: string[];
 type Json = Record<string, unknown>;
+/** Operators of the command `compare` – same as `kCompareOps` in the Dart model */
+export declare const COMPARE_OPS: string[];
 /** Keys of `data` / ids of `settings` */
 export declare const DATA_KEY: RegExp;
 /** Language code of `locale`: `vi`, `en`, `en-US`, `zh-Hant-TW` (`_` is accepted for `-`) */
 export declare const LOCALE: RegExp;
+/** Screen sizes every script can use – same as `kBistSizes` in the Dart model */
+export declare const BIST_SIZES: Record<string, [number, number]>;
+/** `fold=344x882` → its name and size; `phone` → the size it has here; null: not a size */
+export declare function bistSize(v: unknown): {
+    name: string;
+    width: number;
+    height: number;
+} | null;
 /** Left out of the app's .json, with everything in it (`export: false`) */
 export declare const isOff: (u: unknown) => boolean;
 /**
@@ -266,6 +304,15 @@ export declare const tapLong: (f: Find & Opt) => BistAction;
 export declare const tapDouble: (f: Find & Opt) => BistAction;
 /** Moves the mouse over the widget (web, desktop: tooltips, hover menus) */
 export declare const hover: (f: Find & Opt) => BistAction;
+/** Puts a finger on the widget and keeps it there, until touchUp */
+export declare const touchDown: (f: Find & Opt) => BistAction;
+/** Moves the finger of touchDown: off the widget found, or by dx / dy logical pixels (negative: left / up) */
+export declare const touchMove: (f: Find & Opt & {
+    dx?: number;
+    dy?: number;
+}) => BistAction;
+/** Lifts the finger of touchDown */
+export declare const touchUp: (o?: Omit<Opt, "timeout">) => BistAction;
 /** Enters text (replaces existing text, '' clears it); no finder = the focused field. Dropdown: the text of the item to pick. */
 export declare const input: (value: string, f?: Find & Opt) => BistAction;
 /** Picks a date `dd/MM/yyyy` (or `{{date:+1}}`) */
@@ -290,6 +337,11 @@ export declare const wait: (ms: number, o?: {
     note?: string;
     shot?: boolean;
 }) => BistAction;
+/** Sends the app to the background for ms milliseconds, then brings it back (lifecycle states only: the system does not suspend it) */
+export declare const toBackground: (ms: number, o?: {
+    note?: string;
+    shot?: boolean;
+}) => BistAction;
 /** Runs the item with this id (a sub-script), then continues */
 export declare const runTest: (script: string, o?: {
     note?: string;
@@ -300,9 +352,35 @@ export declare const loop: (from: number, to: number, steps: BistAction[], o?: {
     note?: string;
     onError?: BistAction[];
 }) => BistAction;
-/** While the condition (expect / notExpect) holds, runs steps; stops when it doesn't; fails after max iterations (default 20) */
+/** While the condition (expect / notExpect / compare / and / or) holds, runs steps; stops when it doesn't; fails after max iterations (default 20) */
 export declare const loopWhile: (condition: BistAction, steps: BistAction[], o?: {
     max?: number;
+    note?: string;
+    onError?: BistAction[];
+}) => BistAction;
+/** Compares two values, each a text (with placeholders), a number or true / false; the condition of ifThen / loopWhile, or a step that fails when it is not true */
+export declare const compare: (left: string | number | boolean, op: "==" | "!=" | ">" | ">=" | "<" | "<=", right: string | number | boolean, o?: {
+    note?: string;
+    onError?: BistAction[];
+}) => BistAction;
+/** Holds when every condition does (.bist: `a && b`); the ones after the first that does not are not checked */
+export declare const and: (conditions: BistAction[], o?: {
+    note?: string;
+    onError?: BistAction[];
+}) => BistAction;
+/** Holds when one of the conditions does (.bist: `a || b`); the ones after it are not checked */
+export declare const or: (conditions: BistAction[], o?: {
+    note?: string;
+    onError?: BistAction[];
+}) => BistAction;
+/** Holds when the condition does not (.bist: `!a`) */
+export declare const not: (condition: BistAction, o?: {
+    note?: string;
+    onError?: BistAction[];
+}) => BistAction;
+/** Runs steps when the condition (compare / expect / notExpect / and / or / not) holds, the steps of `else` when it does not; .bist: `if (env('user.name') == '') { … } else { … }` */
+export declare const ifThen: (condition: BistAction, steps: BistAction[], o?: {
+    else?: BistAction[];
     note?: string;
     onError?: BistAction[];
 }) => BistAction;
@@ -327,7 +405,7 @@ export declare const getLog: (name: string, tag: string, o?: {
     note?: string;
     onError?: BistAction[];
 }) => BistAction;
-/** user.id, user.name, user.role, user.logged, app.id, app.name, app.version, env, server.name, server.url, route, setting:<name>, values provided by the app (`Bist.instance.values`, `BistProvider.env`) → {{name}} */
+/** user.id, user.name, user.role, user.logged, app.id, app.name, app.version, env, server.name, server.url, route, locale, size, setting:<name>, values provided by the app (`Bist.instance.values`, `BistProvider.env`) → {{name}} */
 /**
  * Reads environment info [key] into variable [name]. With `value`: fails (→ `onError`) when the value differs (case-insensitive),
  * e.g. log in only when not already logged in as that user:
@@ -404,6 +482,7 @@ export declare const mockApi: (api: string, o?: {
     times?: number;
     method?: HttpMethod;
     keep?: boolean;
+    enable?: boolean;
     note?: string;
 }) => BistAction;
 /** Simulates going offline (`on` defaults to true) or back online (`on: false`): every request fails with "Disconnected".
@@ -482,6 +561,15 @@ export type BistRead = (path: string) => string | null | undefined;
 export interface BistReadOptions {
     file?: string;
     read?: BistRead;
+    /** Every .bist file there is, paths like [file]: the files of a project are found with it */
+    list?: () => Iterable<string>;
+    /**
+     * The texts of the app, for `arb.<key>`: read from its .arb files. The argument is the `texts:` of project.bist, a path
+     * like `../../lib/l10n/app_{locale}.arb` ('' = found by itself). null: there are none here, then the keys are not checked.
+     */
+    texts?: (pattern: string) => BistTexts | null;
+    /** The project file [file] belongs to (missing: [file] itself, when it is one): only the files of that project can be imported */
+    project?: string;
 }
 /** `import 'x.bist' as loi;` */
 export interface BistImport {
@@ -499,7 +587,7 @@ export interface BistSource {
     /** Every function this file can call: its own ([BistHelper.file] = the file itself or missing), imported ones, `loi.name` */
     helpers: BistHelper[];
     imports: BistImport[];
-    /** No main() */
+    /** Only functions */
     library: boolean;
 }
 /** Path [target] written in the file [from] (`../chung.bist` in `a/b.bist` → `chung.bist`) */
@@ -513,23 +601,36 @@ interface SrcPos {
 }
 /** Constants written as `WidgetType.button` (a plain string `'button'` works too) */
 export declare const BIST_ENUMS: Record<string, Record<string, string>>;
-type ArgType = 'str' | 'int' | 'num' | 'bool' | 'steps' | 'step' | 'units' | 'map' | 'strMap' | 'strList' | 'settings' | 'since' | 'body' | 'any' | 'enum';
+type ArgType = 'stepsMap' | 'scalar' | 'str' | 'int' | 'num' | 'bool' | 'steps' | 'step' | 'units' | 'map' | 'strMap' | 'strList' | 'setting' | 'settings' | 'since' | 'body' | 'any' | 'enum';
 /** Signature of a function a .bist file can call */
 export interface BistSignature {
     /** Positional parameters, in order */
     pos: [string, ArgType][];
-    /** A leading `text` may be given without its name: `tap('Save')` */
+    /** A leading `label` may be given without its name: `tap('Save')` */
     text?: boolean;
     named: Record<string, ArgType>;
+    /** Any other name is one of its own, with a value of this type: `data(user: 'alice')` */
+    open?: ArgType;
     /** What the call makes */
-    kind: 'step' | 'unit' | 'script' | 'setting' | 'value';
+    kind: 'step' | 'unit' | 'script' | 'setting' | 'value' | 'data' | 'settings';
     /** Order of the keys in the JSON it makes */
     order: string[];
 }
 /** Every function of a .bist file: the BIST commands (same names as `cmd`), test / suite / sequence / script, settings, placeholders */
 export declare const BIST_SIGNATURES: Record<string, BistSignature>;
+/** Names of the ready-made test cases: `testcase.ITA_0301`, `components.button` */
+export declare const bistLibNames: () => {
+    testcase: string[];
+    components: string[];
+};
+/** What a ready-made test case does ('' for other names) */
+export declare function bistLibDoc(name: string): string;
 interface Ast {
     k: 'lit' | 'list' | 'map' | 'ref' | 'member' | 'call';
+    /** Written as a block: if, switch, while, for */
+    block?: boolean;
+    /** A for that counts up (1) or down (-1) */
+    dir?: number;
     pos: SrcPos;
     end: number;
     v?: unknown;
@@ -560,9 +661,9 @@ export interface BistHelper {
     decl?: string;
     /** The functions its body can call (those of its own file) */
     scope?: Map<string, BistHelper>;
-    /** `loi.main()`: the whole script of the other file as one unit */
-    main?: boolean;
 }
+/** Blocks among steps, with how they are written */
+export declare const BIST_BLOCKS: Record<string, string>;
 /** Result of parseBist */
 export interface BistParsed {
     /** The script JSON (as the app reads it), null when the file can't be read */
@@ -571,19 +672,51 @@ export interface BistParsed {
     issues: BistIssue[];
     /** Helper functions of the file (toBist reuses them when writing the file back) */
     helpers: BistHelper[];
-    /** No main(): a library of helper functions only – read and checked, but there is no script JSON to export */
+    /** Only functions, the data or the settings of a project: read and checked, but there is no script JSON to export */
     library?: boolean;
+    /** What the file holds: script, suite, sequence, test, data, setting; missing: only functions */
+    holds?: string;
+    /** The text is a project.bist: [json] is made of every file of the project */
+    project?: boolean;
+    /** The file holds one test, suite or sequence: [json] is a script around it, which is written nowhere */
+    unit?: boolean;
     /** The imported files (also those they import), by path */
     files?: Map<string, BistSource>;
-    /** Not errors, but worth a look (several files) */
-    warnings?: BistIssue[];
+    /** The texts of the app `arb.<key>` was checked with: give them to [withTexts] to make the .json */
+    texts?: BistTexts | null;
 }
-/** What to say about a file without main() */
-export declare const BIST_LIBRARY_NOTE = "No main() \u2013 a library of helper functions, nothing to export (write main() => script(\u2026); to make a script)";
-/** Reads a .bist file (Dart subset) and the files it imports into the script JSON – no code is run. */
+/** Folders every project has, beside project.bist; the scripts of each are a group of the tree: `<id>.screens` */
+export declare const PROJECT_FOLDERS: string[];
+/** Files every project has, beside project.bist: `data(…);` and `setting(…);` */
+export declare const PROJECT_FILES: string[];
+export declare const PROJECT_FILE = "project.bist";
+/** [file] (path from the folder of the project file [main]) is a part of the project: everything else there is ignored */
+export declare function inProject(file: string, main?: string): boolean;
+/** Why [file] can't be in the project of [main] */
+export declare const outsideProject: (file: string, main?: string) => string;
+/** [file] is the file of a project */
+export declare const isProjectFile: (file: string) => boolean;
+/** What is missing in the layout of a project; what is wrong in its files is told by [parseBist]. [file]: its project file; [files]: every .bist beside it; [dirs]: the folders there (missing: not checked) */
+export declare function projectIssues(file: string, files: Iterable<string>, dirs?: Iterable<string>): BistIssue[];
+/** The files of a new project: one small item in every folder, to start from */
+export declare function newProjectFiles(name: string): Map<string, string>;
+export declare const BIST_LIBRARY_NOTE = "Only functions for other files: nothing to export";
+/** What to say about a file that has no script of its own */
+export declare const bistNote: (r: {
+    holds?: string;
+    unit?: boolean;
+}) => string;
+/** The names in data.bist, setting.bist of the project [file] is in; null: they can't be read here */
+export declare function projectNames(o: BistReadOptions): {
+    data: Set<string>;
+    setting: Set<string>;
+} | null;
+/** The texts of the app as the project says, read with [o]; [root]: the script(…) of project.bist, when it is the text itself */
+export declare function appTexts(o: BistReadOptions, root?: Ast): BistTexts | null;
+/** Reads a .bist file (Dart subset), the files it imports – for project.bist: every file of the project – into the script JSON. No code is run. */
 export declare function parseBist(src: string, options?: BistReadOptions): BistParsed;
 /** Reads the code of one test(…) / suite(…) / sequence(…) (BIST Editor: the code of the selected item) with the file's [helpers] */
-export declare function parseBistUnit(src: string, helpers?: BistHelper[]): {
+export declare function parseBistUnit(src: string, helpers?: BistHelper[], texts?: BistTexts | null): {
     json: Json | null;
     issues: BistIssue[];
 };
@@ -604,33 +737,45 @@ export interface BistUnitPlace {
         ind: string;
         file?: string;
     } | null;
-    /** It is the whole script of another file (`loi.main()`): [from]…[to] is all of that file, [via] is the call */
-    main?: boolean;
+    /** It is a whole file of the project: [from]…[to] is all of that file */
+    whole?: boolean;
 }
-/** [parseBist], read once while the text and the files it imports stay the same (do not change the result) */
+/** [parseBist], read once while the text and the files it uses stay the same (do not change the result) */
 export declare function bistParsed(src: string, options?: BistReadOptions): BistParsed;
-/** The imported file a parsed unit is written in (`loi.main()`: that file); undefined = the text itself */
-/** The file a unit is the whole script of (`bai.main()`), else undefined */
-export declare const bistUnitMain: (o: object) => string | undefined;
+/** The file a parsed unit is the whole of, else undefined */
+export declare const bistUnitFile: (o: object) => string | undefined;
+/** The folder a suite of a project stands for; [name]: only its files with `group: '[name]'`. undefined: a unit someone wrote */
+export declare const bistGroup: (o: object) => {
+    folder: string;
+    name?: string;
+} | undefined;
+/** The file a parsed unit is written in; undefined = the text itself */
 export declare const bistFileOf: (o: object) => string | undefined;
 export declare function bistUnitAt(src: string, path: [string, number][], options?: BistReadOptions): BistUnitPlace | null;
+/** What [patchBistFiles] changed. [files]: path → text of the other files (new ones too); [moved]: old path → new path; [removed]: files to delete */
+export interface BistPatch {
+    text: string;
+    files: Map<string, string>;
+    moved: Map<string, string>;
+    removed: string[];
+}
+type PatchOptions = {
+    helpers?: BistHelper[]; /** The code of a new unit: [text] = a file that holds it */
+    made?: {
+        unit: Json;
+        text: string;
+    };
+} & BistReadOptions;
 /**
  * The .bist text [src] changed to hold [json]: only the items whose own fields changed are written again (their lists of
  * steps / units that did not change keep their text, comments and helper calls); the rest of the file stays as it is.
  * null when that is not possible (the file has errors, an item made by a helper changed…) – then write the file with toBist.
- * With imported files use [patchBistFiles]: here a change in one of them gives null.
+ * With several files use [patchBistFiles]: here a change in another one gives null.
  */
-export declare function patchBist(src: string, json: Json, options?: {
-    helpers?: BistHelper[];
-} & BistReadOptions): string | null;
-/** Like [patchBist], each item written in the file it is in: the new text of [src] and of every imported file that changed */
-export declare function patchBistFiles(src: string, json: Json, options?: {
-    helpers?: BistHelper[];
-} & BistReadOptions): {
-    text: string;
-    files: Map<string, string>;
-} | null;
-/** New texts of the files changed by [splitBist] / [mergeBist]; '' = the text given. [notes]: what to look at afterwards */
+export declare function patchBist(src: string, json: Json, options?: PatchOptions): string | null;
+/** Like [patchBist], each item written in the file it is in. In a project a unit added to a folder gets a file, one taken away loses it */
+export declare function patchBistFiles(src: string, json: Json, options?: PatchOptions): BistPatch | null;
+/** New texts of the files changed by [splitBist]; '' = the text given. [notes]: what to look at afterwards */
 export type BistRefactor = {
     files: Map<string, string>;
     notes: string[];
@@ -638,17 +783,15 @@ export type BistRefactor = {
     error: string;
 };
 /**
- * Moves the unit at [path] to the new file [target] (path like [options.file]): that file gets its own script(…) with the
- * functions and imports the unit needs, and the unit becomes `<name>.main()` here. The script stays the same.
+ * Moves the unit at [path] to the new file [target] of the project (in components, screens or workflows), with the functions
+ * and imports it needs.
  */
 export declare function splitBist(src: string, path: [string, number][], target: string, options?: BistReadOptions): BistRefactor;
-/** Writes the unit at [path], `<name>.main()` of another file, into the file that calls it. That other file is not deleted. */
-export declare function mergeBist(src: string, path: [string, number][], options?: BistReadOptions): BistRefactor;
 /** The files that import [target] ([files]: path → text) */
 export declare function bistImporters(files: Map<string, string>, target: string): string[];
 /**
  * Renames / moves files ([moves]: old path → new path): the imports that lead to them and their own imports are corrected.
- * A script whose id is its file name gets the new name as id (the app needs them to be the same), also in runTest('…').
+ * An item whose id is its file name gets the new name as id, also in runTest('…').
  * [files]: path → text of every file of the folder. Returns the texts that change, by new path.
  */
 export declare function moveBist(files: Map<string, string>, moves: Map<string, string>): {
@@ -662,9 +805,10 @@ export interface BistFindOptions {
     case?: boolean;
     word?: boolean;
     regex?: boolean;
-    limit?: number;
+    limit?: number; /** The texts of the app: words it shows are found at the `arb.<key>` that says them */
+    texts?: BistTexts | null;
 }
-/** A place found: [file], [line] and [col] (from 1), [from] / [to] in the text of the file, [text] = the whole line; [with]: what replaces it */
+/** A place found: [file], [line] and [col] (from 1), [from] / [to] in the text of the file, [text] = the whole line; [with]: what replaces it; [says]: the words are in the text of the app this `arb.<key>` stands for (not replaced here) */
 export interface BistHit {
     file: string;
     line: number;
@@ -673,6 +817,7 @@ export interface BistHit {
     to: number;
     text: string;
     with?: string;
+    says?: string;
 }
 /**
  * Finds [query] in the files ([files]: path → text), line by line. [replace]: every hit also says what would replace it
@@ -696,8 +841,9 @@ export declare function replaceBist(files: Map<string, string>, hits: BistHit[])
     }[];
 };
 /**
- * The unit at [path] as a .bist file of its own that needs no other file (a backup, or to use in another script). Functions
- * of the same file go with it; what comes from other files is written out ([expanded]).
+ * The unit at [path] as a .bist file of its own that needs no other file (a backup, or to use in another script): `suite(…);`,
+ * or a script(…) with the settings it reads. Functions of the same file go with it; what comes from other files is written
+ * out ([expanded]).
  */
 export declare function exportBist(src: string, path: [string, number][], options?: BistReadOptions): {
     text: string;
@@ -706,8 +852,22 @@ export declare function exportBist(src: string, path: [string, number][], option
     error: string;
 };
 /**
- * Puts the script of the file [text] (.bist, or the JSON of the app) into the list `units` of the item at [parent], at [index].
- * Its functions and settings come along. Ids that are already used get a number. [path]: where the new item is.
+ * A file that holds a script(…) as a file with the unit it is in another script: a suite; with pre / after units a sequence,
+ * so that they still run once; a script around one test, the test. [src] reads without problems and imports no units.
+ */
+export declare function scriptToUnit(src: string, options?: BistReadOptions): {
+    text: string;
+    unit: Json;
+    settings: Json[];
+    data?: Json;
+    appIds?: Json;
+} | {
+    error: string;
+};
+/**
+ * Puts the item of the file [text] (.bist, or the JSON of the app) into the list `units` of the item at [parent], at [index]
+ * (in a folder of a project: as a file of its own). Its functions and settings come along. Ids that are already used get a
+ * number. [path]: where the new item is.
  */
 export declare function importBist(src: string, parent: [string, number][], index: number, text: string, options?: BistReadOptions): {
     files: Map<string, string>;
@@ -738,6 +898,87 @@ export declare function parseBistSections(src: string, sections: Record<string, 
  * Text that can't be read (a string or bracket not closed) is returned as it is.
  */
 export declare function formatBist(src: string): string;
+/** The .arb files of an app: [of] language → key → message, [base] = the language of the template */
+export interface BistTexts {
+    base: string;
+    of: Record<string, Record<string, string>>;
+    /** What the template says about the values in a message: key → name → its type, format */
+    values: Record<string, Record<string, {
+        type?: string;
+        format?: string;
+    }>>;
+    /** `use-escaping: true` in l10n.yaml: '…' in a message is text as it is */
+    escaping?: boolean;
+}
+/** Reads the .arb files of an app. [template]: the name of the one the others are translated from (missing: the one with the most keys) */
+export declare function readTexts(files: Iterable<{
+    name: string;
+    text: string;
+}>, template?: string, escaping?: boolean): BistTexts | {
+    error: string;
+};
+/** What l10n.yaml says: where the .arb files are and which one is the template */
+export declare function readL10nYaml(text: string): {
+    dir: string;
+    template: string;
+    escaping: boolean;
+};
+/** The language of [t] that is [locale], else null */
+export declare const textsLocale: (t: BistTexts, locale: string) => string | null;
+/**
+ * The texts among the [files] of an app (its .arb files, l10n.yaml: path → text, all from the same folder) for the project in
+ * [dir]: those of [pattern], the `texts:` of project.bist, else those of the nearest l10n.yaml above it, else the only .arb files.
+ */
+export declare function findAppTexts(files: Map<string, string>, dir?: string, pattern?: string): BistTexts | {
+    error: string;
+} | null;
+/** The values a text needs, in the order the function of the app has them */
+export declare function arbParams(t: BistTexts, key: string): string[];
+/** The text of [key] in [locale] with the values [args]; that of the template where it is not translated ([missing]), as in the app */
+export declare function arbText(t: BistTexts, key: string, locale: string, args?: Record<string, string | number>): {
+    text: string;
+    missing?: boolean;
+} | {
+    error: string;
+};
+/** The parameters of the functions in [srcs] a step finds by: `open(tab) => [tap(tab)]` → open: [{whole: true}] */
+export declare function arbHelpers(srcs: string[]): Map<string, ({
+    whole: boolean;
+} | undefined)[]>;
+/** The texts written in [src] that are texts of the app in [locale] → `arb.<key>`: those that are one text only. [unsure]: the others to look at. [helpers]: the functions of the other files ([arbHelpers]) */
+export declare function toArb(src: string, t: BistTexts, locale: string, helpers?: Map<string, ({
+    whole: boolean;
+} | undefined)[]>): {
+    text: string;
+    changed: number;
+    unsure: {
+        line: number;
+        text: string;
+        keys: string[];
+    }[];
+    unknown: {
+        line: number;
+        text: string;
+    }[];
+};
+/** Each `arb.<key>` written in [src] that is a text of the app, and what it says in [locale] ([missing]: not translated, that of the template) */
+export declare function arbMarks(src: string, t: BistTexts, locale: string): {
+    from: number;
+    to: number;
+    key: string;
+    text: string;
+    missing?: boolean;
+}[];
+/** Every `{{arb.…}}` in [json]: what is in the braces after `arb.` */
+export declare function arbUses(json: unknown): string[];
+/**
+ * [json] with the `texts` its steps read, in the languages it runs in (those of `locales`, else its `locale`, else all of
+ * the app's). [warnings]: languages without a translation, or without a file.
+ */
+export declare function withTexts(json: Json, t: BistTexts | null): {
+    json: Json;
+    warnings: string[];
+};
 /** A Dart string literal: raw r'…' for regular expressions / backslashes, $ escaped */
 export declare function dartString(s: string): string;
 /** Options of toBist */
@@ -756,11 +997,13 @@ export interface ToBistOptions {
  */
 export declare function toBist(json: Json, options?: ToBistOptions): string;
 /** The steps of one list as .bist code (BIST Editor: the code of an item); [ind] = indentation of the line; runs made by [helpers] are written as their calls */
-export declare function stepsToBist(steps: Json[], ind?: string, col?: number, helpers?: BistHelper[]): string;
+export declare function stepsToBist(steps: Json[], ind?: string, col?: number, helpers?: BistHelper[], settings?: Json[]): string;
 /** One unit as .bist code (BIST Editor: Format of the selected item) */
-export declare function unitToBist(unit: Json, helpers?: BistHelper[]): string;
+export declare function unitToBist(unit: Json, helpers?: BistHelper[], settings?: Json[]): string;
 /** Units of a list as .bist code (the script's pre / after in BIST Editor) */
-export declare function unitsToBist(units: Json[], ind?: string, col?: number, helpers?: BistHelper[]): string;
+export declare function unitsToBist(units: Json[], ind?: string, col?: number, helpers?: BistHelper[], settings?: Json[]): string;
+/** The texts of the app with [word] in their name or in what they say, without regard to accents: the best first */
+export declare function findTexts(t: BistTexts | null, word: string, locale?: string): BistCompletion[];
 /** One suggestion while typing */
 export interface BistCompletion {
     /** Text inserted */
@@ -769,8 +1012,10 @@ export interface BistCompletion {
     kind: string;
     /** Short description (signature) */
     detail?: string;
+    /** What to insert when it is not [text]: `added(name: )` */
+    insert?: string;
 }
-/** Short signature: `tap([text], {id, type, …})` */
+/** Short signature: `tap([label], {id, type, …})` */
 export declare function bistSignatureText(name: string): string;
 /** The parameters of a function with their types, for the help box: one line each. `optional`: may be left out (shown in [ ]) */
 export declare function bistSignatureLines(name: string): {
@@ -778,20 +1023,23 @@ export declare function bistSignatureLines(name: string): {
     type: string;
     optional?: boolean;
 }[];
-/** Anchor of a function in docs/commands.md (each has an `<a id="…">` there; a test checks it) */
+/** Anchor of a function in docs/references/scripts.md (each has an `<a id="…">` there; a test checks it) */
 export declare const bistDocAnchor: (name: string) => string;
 /** The page about a function on GitHub, at its row */
 export declare const bistDocUrl: (name: string) => string;
 /**
  * Suggestions at [offset] of a .bist text (or of the code of one item when [o.sections] is given): commands and helpers in a
  * list of steps, test / suite / sequence in units, parameter names inside a call, constants (WidgetType.button), true /
- * false, ids in runTest('…'). Returns the range the suggestion replaces.
+ * false, ids in runTest('…'), the names after `data.`, `setting.`, `env.`. Returns the range the suggestion replaces.
  */
 export declare function bistCompletions(src: string, offset: number, o?: {
     helpers?: string[];
     ids?: string[];
     sections?: string[];
-    top?: 'units';
+    top?: 'units'; /** What can follow `data.`, `setting.`, `env.` */
+    names?: Record<string, string[]>; /** The texts of the app, what follows `arb.`; [locale]: the language they are found and shown in */
+    texts?: BistTexts | null;
+    locale?: string;
 }): {
     from: number;
     to: number;

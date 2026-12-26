@@ -1,0 +1,28 @@
+// Bài 3 – thói quen tốt: kiểm trạng thái trước, chỉ làm lại khi sai; bài chưa xong không đưa vào ứng dụng
+signIn(user) => [
+  nav('/login'),
+  input(user, label: 'Username'),
+  input('secret', label: 'Password'),
+  tap('SIGN IN', type: WidgetType.button),
+  expect(route: '/orders', timeout: 3000),
+];
+
+script(
+  'Thói quen tốt',
+  id: 'lesson_habits',
+  locale: 'en',
+  appIds: {
+    'android:com.example.flutter_bist_example': '1.0.0',
+    'ios:com.example.flutterBistExample': '1.0.0',
+  },
+  units: [
+    test('Đăng nhập', id: 'lesson_habits.sign_in', steps: signIn('alice')),
+    test('Xem đơn hàng', id: 'lesson_habits.orders', steps: [
+      expect(route: '/orders', timeout: 1000, onError: [runTest('lesson_habits.sign_in')]),
+      expect('Order 1'),
+    ]),
+    test('Xoá đơn (chưa viết xong)', id: 'lesson_habits.delete', export: false, steps: [
+      tap('Order 1'),
+    ]),
+  ],
+);

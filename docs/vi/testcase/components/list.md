@@ -1,5 +1,7 @@
 # List: danh sách nhiều mục cùng kiểu
 
+[English](../../../testcase/components/list.md) · *Tiếng Việt*
+
 Dùng khi: màn có danh sách (bảng tin, tin nhắn, thông báo, kết quả tìm, danh sách quản trị); bản đổi mục danh sách, đổi cách tải thêm, làm mới. Phần cuộn chung thì chạy kèm [Scroll view](scroll_view.md).
 
 Nền tảng: Android, iOS, Web · Cần máy thật: các ca ghi "Tay-máy thật" (cuộn mượt, thời gian tải, trình đọc màn hình)
@@ -80,7 +82,7 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 ## 7. Hiệu năng
 
 - [PSM-0101. Cuộn danh sách có ảnh, video](../catalog/performance/smoothness.md#01-cuộn)
-- [PLD-0101. Trang đầu danh sách trên mạng tốt](../catalog/performance/data_load.md#01-tải-danh-sách-chi-tiết)
+- [PLD-0101. Trang đầu danh sách trên mạng tốt](../catalog/performance/data_load.md#01-tải-danh-sách-gọi-api)
 - [PLD-0202. Tải thêm không khựng](../catalog/performance/data_load.md#02-tải-ảnh-tải-thêm)
 - [PRS-0203. Hiệu ứng nhấn không trễ khi danh sách nặng](../catalog/performance/response.md#02-luồng-giao-diện-không-bị-chặn)
 - [UIC-0304. Danh sách nhiều ảnh cuộn nhanh](../catalog/ui/image_icon.md#03-ảnh-theo-dữ-liệu-bất-thường): mục có ảnh
@@ -96,7 +98,7 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 
 ## Ca riêng
 
-Chưa có. Mọi ca cần đều đã có trong kho; ca thiếu thì thêm vào tệp nhóm trong `catalog/` trước (cấp mã mới) rồi dẫn link ở trên.
+Chưa có. Mọi ca cần đều đã có trong kho; ca thiếu thì thêm vào tệp nhóm nhỏ trong `catalog/` trước (cấp mã mới) rồi dẫn link ở trên.
 
 ## Không áp dụng
 
@@ -113,8 +115,11 @@ Ca chỉ đúng với một biến thể. Chưa tạo tệp biến thể; khi t�
 - Bảng nhiều cột (web quản trị): thêm FLS-0105, IPT-0103, IPT-0104.
 - Tải hết một lần: bỏ FPG-0101, FPG-0102, FPG-0103, FPG-0104 và nhóm 4 (Tải thêm).
 - Mục vuốt ra nút (Xoá, Lưu trữ): thêm ISW-0101, ISW-0102, ISW-0103, ISW-0104, ISW-0105, ISW-0301, ISW-0401, ISW-0402.
-- Mục nhấn giữ ra menu hoặc chọn nhiều: thêm ILP-0101, ILP-0103, ILP-0201, ILP-0401.
+- Mục nhấn giữ ra menu hoặc chọn nhiều: thêm ILP-0101, ILP-0103, ILP-0201, ILP-0401; chọn nhiều thì thêm FLS-0301, FLS-0302, FLS-0303, FLS-0304, FLS-0305, FLS-0306, INV-0601.
 - Kéo để sắp xếp: thêm IDR-0101, IDR-0102, IDR-0103, IDR-0104, IDR-0401.
-- Danh sách thời gian thực (chat, thông báo): thêm FLS-0203, DDU-0203, RNW-0202.
+- Danh sách thời gian thực (chat, thông báo): thêm FLS-0203, DDU-0203, RNW-0202; chat thì thêm ISC-0801, ISC-0802, ISC-0803, ISC-0804.
+- Có xoá, ẩn mục hoặc có ảnh: thêm ISC-0805, ISC-0806.
+- Có tìm, lọc, sắp xếp: thêm ISC-0807, FSE-0306.
+- Có video, tin thoại: thêm RAU-0404, RAU-0405, RAU-0408.
 - Lưới ảnh: thêm ULD-0202, PME-0102.
 - Có dữ liệu lưu sẵn khi mất mạng: thêm DCH-0101, DCH-0104.

@@ -1,0 +1,4 @@
+// Data of the scripts: the steps read it with data.admin
+data(
+  admin: 'bob', // admin account
+);

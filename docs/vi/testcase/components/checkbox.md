@@ -1,5 +1,7 @@
 # Checkbox: ô đánh dấu để chọn hoặc bỏ chọn
 
+[English](../../../testcase/components/checkbox.md) · *Tiếng Việt*
+
 Dùng khi: màn có ô đánh dấu (đồng ý điều khoản, chọn nhiều mục, bật một tuỳ chọn trong biểu mẫu); bản đổi ô đánh dấu dùng chung.
 
 Nền tảng: Android, iOS, Web · Cần máy thật: các ca ghi "Tay-máy thật" (trình đọc màn hình)
@@ -66,7 +68,7 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 
 ## Ca riêng
 
-Chưa có. Mọi ca cần đều đã có trong kho; ca thiếu thì thêm vào tệp nhóm trong `catalog/` trước (cấp mã mới) rồi dẫn link ở trên.
+Chưa có. Mọi ca cần đều đã có trong kho; ca thiếu thì thêm vào tệp nhóm nhỏ trong `catalog/` trước (cấp mã mới) rồi dẫn link ở trên.
 
 ## Không áp dụng
 

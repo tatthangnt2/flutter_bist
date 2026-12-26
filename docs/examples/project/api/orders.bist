@@ -1,0 +1,14 @@
+// Fake answers of the orders API. The demo app has no API: a real project calls orderList() before the step that loads the data
+mockOrders() => true; // true: fake answers; false: the real API
+
+orderList() => [
+  mockApi(
+    '/orders', // every request whose address contains this text
+    enable: mockOrders(),
+    body: {
+      'data': [
+        {'id': 1, 'name': 'Order 1'},
+      ],
+    },
+  ),
+];

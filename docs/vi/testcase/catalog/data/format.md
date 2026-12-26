@@ -1,5 +1,7 @@
 # Định dạng (Format)
 
+[English](../../../../testcase/catalog/data/format.md) · *Tiếng Việt*
+
 Khía cạnh: Dữ liệu (D) · Mã: DFM · Liên quan: DVL (hợp lệ), IIP-0205 (ô tự định dạng), UTX-05 (số, ngày trong chữ), CLC (khu vực)
 Kiểm dữ liệu có dạng riêng: email, số điện thoại, mật khẩu, tiền, số, URL, mã (OTP, mã số thuế, CCCD). Nhận dạng đúng, từ chối dạng sai, hiện và lưu đúng định dạng.
 
@@ -31,7 +33,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
 | DFM-0201 | Số Việt Nam các dạng | Ô số điện thoại | 1. Nhập `0912345678`, `+84912345678`, `84912345678` | Nhận và chuẩn hoá về một dạng (đúng thiết kế) | P1 | Mọi | Tay, BIST | |
-| DFM-0202 | Có khoảng trắng, gạch, chấm | Ô số điện thoại | 1. Nhập `091 234 5678`, `091-234-5678` | Nhận và bỏ ký tự phân cách (đúng thiết kế) | P2 | Mọi | Tay | |
+| DFM-0202 | Có khoảng trắng, gạch, chấm | Ô số điện thoại | 1. Nhập `091 234 5678`, `091-234-5678`, `091.234.5678` | Nhận và bỏ ký tự phân cách (đúng thiết kế) | P2 | Mọi | Tay | |
 | DFM-0203 | Sai độ dài, sai đầu số | Ô số điện thoại | 1. Nhập quá ngắn / dài / đầu số không có | Báo sai | P1 | Mọi | Tay, BIST | |
 | DFM-0204 | Số nước ngoài (nếu hỗ trợ) | Ô có chọn mã nước | 1. Chọn mã nước 2. Nhập số | Nhận theo quy tắc nước đó | P3 | Mọi | Tay | |
 
@@ -49,7 +51,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
 | DFM-0401 | Tiền hiện đúng định dạng | Màn có số tiền | 1. Xem số tiền lớn, nhỏ, 0 | Phân cách nghìn, đơn vị, số lẻ đúng thiết kế và ngôn ngữ | P1 | Mọi | Tay | Liên quan UTX-0501 |
-| DFM-0402 | Nhập tiền có dấu phân cách | Ô tiền | 1. Gõ / dán `1.000.000`, `1,000,000`, `1000000` | Hiểu đúng một giá trị, đúng theo ngôn ngữ | P1 | Mọi | Tay | Liên quan CLC |
+| DFM-0402 | Nhập tiền có dấu phân cách | Ô tiền chỉ nhận số nguyên (vd. VND) | 1. Gõ / dán `1.000.000`, `1,000,000`, `1000000` | Cả ba đều hiểu là một triệu; ô hiện lại với dấu phân cách của ngôn ngữ đang dùng | P1 | Mọi | Tay | Liên quan CLC |
 | DFM-0403 | Làm tròn tiền | Phép tính ra số lẻ (chia, phần trăm) | 1. Tạo phép tính | Làm tròn đúng quy tắc nghiệp vụ, tổng khớp | P1 | Mọi | Tay | Liên quan DCV |
 | DFM-0404 | Phần trăm, số thập phân | Ô phần trăm / thập phân | 1. Nhập | Đúng dấu thập phân theo ngôn ngữ, đúng số chữ số | P2 | Mọi | Tay | |
 

@@ -1,5 +1,7 @@
 # Crash, mở lại (Crash, restart)
 
+[English](../../../../testcase/catalog/reliability/crash_restart.md) · *Tiếng Việt*
+
 Khía cạnh: Ổn định và phục hồi (R) · Mã: RCR · Liên quan: RER (lỗi), RRS (khôi phục), DIT-0302 (tắt app giữa lúc lưu), RIN (khởi động)
 Kiểm app sau khi crash hoặc bị dừng hẳn: mở lại được, không crash lặp, dữ liệu đã lưu còn; các thao tác từng gây crash không còn crash.
 

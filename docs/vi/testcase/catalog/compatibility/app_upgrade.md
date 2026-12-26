@@ -1,5 +1,7 @@
 # Phiên bản app, cài đè, phiên bản tối thiểu (App upgrade)
 
+[English](../../../../testcase/catalog/compatibility/app_upgrade.md) · *Tiếng Việt*
+
 Khía cạnh: Tương thích (C) · Mã: CAV · Liên quan: RIN-0102 (mở lần đầu sau cập nhật), DST-0302 (dữ liệu còn sau cập nhật), DCV-0303, DCV-0304 (dữ liệu giữa các bản), DCH-0202 (web có bản mới)
 Kiểm điều riêng của phiên bản app: cài đè, bản quá cũ bị bắt cập nhật, báo có bản mới, hạ cấp, nhiều bản cùng chạy với một máy chủ.
 
@@ -20,7 +22,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 |---|---|---|---|---|---|---|---|---|
 | CAV-0101 | Cài đè từ bản ngay trước | Bản N − 1 đã dùng, có dữ liệu, đã đăng nhập | 1. Cài bản N đè lên 2. Mở | Không crash; còn đăng nhập, dữ liệu, cài đặt | P0 | Android, iOS | Tay-máy thật | |
 | CAV-0102 | Cài đè từ bản cũ hơn nhiều | Bản cũ nhất còn người dùng | 1. Cài bản mới đè 2. Mở | Chuyển dữ liệu qua nhiều đời đúng; không crash | P1 | Android, iOS | Tay-máy thật | |
-| CAV-0103 | Cài đè từ bản store lên bản thử và ngược lại | Bản phát hành và bản tester cùng mã app | 1. Cài đè lẫn nhau | Đúng thiết kế (cài được / báo khác chữ ký) | P3 | Android | Tay-máy thật | |
+| CAV-0103 | Cài đè từ bản store lên bản thử và ngược lại | Bản phát hành và bản thử cùng mã app | 1. Cài đè lẫn nhau | Đúng thiết kế (cài được / báo khác chữ ký) | P3 | Android | Tay-máy thật | |
 | CAV-0104 | Hạ cấp (nếu cho phép) | Cài bản cũ hơn đè bản mới | 1. Mở | Không crash vì dữ liệu của bản mới; hoặc báo cần xoá dữ liệu | P3 | Android | Tay-máy thật | |
 | CAV-0105 | Gỡ rồi cài lại | App đã cài, có dữ liệu | 1. Gỡ 2. Cài lại | Như cài mới; dữ liệu máy chủ tải lại được | P2 | Android, iOS | Tay-máy thật | |
 

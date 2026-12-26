@@ -55,10 +55,21 @@ class BistMcpServer {
   /// One log as a short line; values of secret-looking keys (token, password…) hidden
   static String _logLine(BistLog l) {
     String two(int v) => v.toString().padLeft(2, '0');
-    var data = l.data == null ? '' : (l.data is String ? l.data! as String : jsonEncode(l.data));
+    var data = _logData(l.data);
     data = data.replaceAllMapped(RegExp(r'"([^"]*)"\s*:\s*("(?:[^"\\]|\\.)*"|[^,}\]]+)'), (m) => kSecretPattern.hasMatch(m[1]!) ? '"${m[1]}":"***"' : m[0]!);
     if (data.length > 200) data = '${data.substring(0, 200)}…';
     return '${two(l.time.hour)}:${two(l.time.minute)}:${two(l.time.second)} ${l.level} ${l.tag}${data.isEmpty ? '' : ' $data'}';
+  }
+
+  /// Data of a log as text: JSON, values JSON does not know (Duration, DateTime, an object of the app) by their `toString`
+  static String _logData(Object? data) {
+    if (data == null) return '';
+    if (data is String) return data;
+    try {
+      return jsonEncode(data, toEncodable: (v) => '$v');
+    } catch (_) {
+      return '$data'; // Keys that are not text, a list inside itself
+    }
   }
 
   /// Starts listening on [port] (`0`: any free port) – loopback only unless [shared]. [shared] without [token] makes a
@@ -185,7 +196,9 @@ class BistMcpServer {
       'Call app_info first: when production is true the app talks to the real server – only read (no steps that create, '
       'change or delete data; nodes marked writes are refused there). '
       'list_scripts shows the scripts (number, id, last status); run runs a node by number or id with its preconditions; '
-      'run_steps runs steps you write (same JSON as the script steps, e.g. {"cmd":"tap","text":"Save"}). '
+      'run_steps runs steps you write (same JSON as the script steps, e.g. {"cmd":"tap","label":"Save"}). '
+      'run has a mode: quick (main scenarios), full, deep (adds generated tests, numbered <test>.g1…; status review = a person '
+      'has to say whether the app did right: read its error). '
       'A failed test gives the error and the texts on screen; read_file reads its logs / screenshots (paths from the '
       'result), screenshot and screen show the app now. One run at a time.';
 
@@ -221,6 +234,30 @@ class BistMcpServer {
               'Values of the script settings (see list_scripts / get_script), e.g. {"account":"review","slow":true}; '
               'the others keep their default. Steps read them as {{data.<id>}}',
         },
+        'tags': {
+          'type': 'array',
+          'items': {'type': 'string'},
+          'description': 'Only the tests of the node with one of these tags (e.g. ids of test cases), and what they need',
+        },
+        'mode': {
+          'type': 'string',
+          'enum': [for (final m in BistRunMode.values) m.name],
+          'description':
+              'quick: only the main scenarios (flag main in list_scripts); full (default): every written test; deep: full, then tests '
+              'BIST makes itself from the forms (odd values, double tap, combinations) – they create data, none on production',
+        },
+        'locales': {
+          'type': 'array',
+          'items': {'type': 'string'},
+          'description':
+              'Languages to run in, of the locales of the script, e.g. ["en"]. Default: full / deep run in its first language and size, then '
+              'go through the screens in the other sizes and languages; quick in the first ones only',
+        },
+        'sizes': {
+          'type': 'array',
+          'items': {'type': 'string'},
+          'description': 'Screen sizes to run at, of the sizes of the script, e.g. ["desktop"] (needs BistView.overlay)',
+        },
         'wait': {'type': 'boolean', 'description': 'Wait for the end (default true); false: start and return, then call results'},
         'skipTester': {'type': 'boolean', 'description': 'Skip tests that need a tester (confirm / ask), default true'},
       },
@@ -229,10 +266,10 @@ class BistMcpServer {
     _tool(
       'run_steps',
       'Runs steps written now as one test (not saved). Each step is script JSON: the command in "cmd", e.g. '
-          '{"cmd":"tap","text":"Login"} (or "id": Key, "icon"), {"cmd":"input","text":"Phone","value":"0900000000"} (value = '
-          'what to type), {"cmd":"expect","text":"Home"}, {"cmd":"nav","path":"/settings"}, {"cmd":"runTest","script":"<node id>"}, '
+          '{"cmd":"tap","label":"Login"} (or "id": Key, "icon"), {"cmd":"input","label":"Phone","value":"0900000000"} (value = '
+          'what to type), {"cmd":"expect","label":"Home"}, {"cmd":"nav","path":"/settings"}, {"cmd":"runTest","script":"<node id>"}, '
           '{"cmd":"mockApi","api":"/posts/1","status":404,"body":{"message":"Gone"}}, {"cmd":"offline","keep":true} '
-          '(kept across calls until {"cmd":"resetApi"}), {"cmd":"locale","value":"vi"}, {"cmd":"toggle","id":"new-ui","on":true}, {"cmd":"snapshot"}. Prefer "id" (Key) to "text": texts '
+          '(kept across calls until {"cmd":"resetApi"}), {"cmd":"locale","value":"vi"}, {"cmd":"toggle","id":"new-ui","on":true}, {"cmd":"snapshot"}. Prefer "id" (Key) to "label": texts '
           'change with the language – with text steps pass locale. Wrong steps are not run: the answer names each step and key to fix. '
           'Returns the result like run, then the screen it ended on (name, element count; with find / only: the matching '
           'lines, as snapshot).',
@@ -277,6 +314,10 @@ class BistMcpServer {
       {
         ..._screenFilters,
         'max': {'type': 'integer', 'description': 'Most lines returned (default 60)'},
+        'look': {
+          'type': 'boolean',
+          'description': 'true = add colour, background, contrast, font and size to each line, to compare with the design (use with find / only)',
+        },
         'diff': {
           'description':
               'Bridge only: true = what changed since the saved file of this screen; a path = since that file. '
@@ -315,18 +356,19 @@ class BistMcpServer {
     final p = bist.provider;
     switch (name) {
       case 'app_info':
+        final route = _orNull(() => p.currentRoute);
         return _json({
-          'app': p.appName,
-          'version': p.appVersion,
-          'appId': ?bist.appId,
-          'device': p.deviceName,
-          'server': p.serverName,
-          'production': p.isProduction,
+          'app': _orNull(() => p.appName),
+          'version': _orNull(() => p.appVersion),
+          'appId': ?_orNull(() => bist.appId),
+          'device': _orNull(() => p.deviceName),
+          'server': _orNull(() => p.serverName),
+          'production': _orNull(() => p.isProduction),
           'locale': ?_locale(p),
           if (p.toggles.isNotEmpty) 'toggles': [for (final t in p.toggles) _toggleJson(t)],
-          'route': p.currentRoute,
-          'page': ?_BistScreen.pushedPage(p.currentRoute),
-          'ready': p.isReady,
+          'route': route,
+          'page': ?_orNull(() => _BistScreen.pushedPage(route)),
+          'ready': _isReady(p),
           'network': ?bist._network.kept,
           'running': bist.isRunning,
           'scripts': bist.scripts.length,
@@ -355,7 +397,38 @@ class BistMcpServer {
         } else if (settings != null && settings.isNotEmpty) {
           throw const _ToolError('Not run: this node has no script settings');
         }
-        return _run(node, wait: a['wait'] != false, skipTester: a['skipTester'] != false, settings: settings);
+        final mode = a['mode'] == null ? BistRunMode.full : BistRunMode.of('${a['mode']}');
+        if (mode == null) throw _ToolError('mode: ${BistRunMode.values.map((m) => m.name).join(', ')}');
+        final tags = a['tags'];
+        if (tags != null && (tags is! List || tags.isEmpty || tags.any((t) => t is! String))) throw const _ToolError('tags: a list of tags');
+        List<BistUnit>? only;
+        if (tags is List) {
+          only = [
+            for (final c in node is BistSuite ? node.cases : [node as BistCase])
+              if (c.allTags.any(tags.contains)) c,
+          ];
+          if (only.isEmpty) throw _ToolError('Not run: no test of "${node.name}" has one of the tags ${tags.join(', ')}');
+        }
+        List<String>? names(String k) {
+          final v = a[k];
+          if (v == null) return null;
+          if (v is! List || v.any((t) => t is! String)) throw _ToolError('$k: a list of names');
+          return v.cast<String>();
+        }
+
+        final locales = names('locales'), sizes = names('sizes');
+        final wrong = bist.variantErrors(node, locales: locales, sizes: sizes);
+        if (wrong.isNotEmpty) throw _ToolError('Not run: ${wrong.join('; ')}');
+        return _run(
+          node,
+          locales: locales,
+          sizes: sizes,
+          wait: a['wait'] != false,
+          skipTester: a['skipTester'] != false,
+          settings: settings,
+          only: only,
+          mode: mode,
+        );
       case 'run_steps':
         final (steps, renamed, errors) = _readSteps(a);
         if (errors.isNotEmpty) {
@@ -432,7 +505,12 @@ class BistMcpServer {
         final shown = list.skip(math.max(0, list.length - limit));
         return _text([if (list.length > limit) '… ${list.length - limit} older', ...shown].join('\n'));
       case 'snapshot':
-        return _withScreen(null, a);
+        try {
+          return _withScreen(null, a);
+        } catch (_) {
+          if (_isReady(p)) rethrow;
+          throw const _ToolError('The app is still starting or waits for a system dialog (a permission): answer it, then call snapshot again');
+        }
       case 'check_scripts':
         return _text(bist.checkScripts().join('\n'));
       case 'tap_ref':
@@ -458,13 +536,18 @@ class BistMcpServer {
     return {'id': t.id, 'label': t.label, 'on': on};
   }
 
-  static String? _locale(BistProvider p) {
+  static String? _locale(BistProvider p) => _orNull(() => p.currentLocale);
+
+  /// Value of a getter of the app's provider; `null` when it throws (the app is still starting)
+  static T? _orNull<T>(T? Function() read) {
     try {
-      return p.currentLocale;
+      return read();
     } catch (_) {
       return null;
     }
   }
+
+  static bool _isReady(BistProvider p) => _orNull(() => p.isReady) ?? false;
 
   /// Steps of `run_steps` as the agent wrote them: `steps` (or `actions`; a list, one step, or JSON text), names agents
   /// often use renamed (`command` → `cmd`, runTest `id` → `script`, …). Returns (steps, renames, errors – one line per
@@ -480,19 +563,19 @@ class BistMcpServer {
       try {
         raw = jsonDecode(raw);
       } on FormatException catch (e) {
-        return (const [], renamed, ['steps: not valid JSON (${e.message}) – pass a list of objects, e.g. [{"cmd":"tap","text":"Save"}]']);
+        return (const [], renamed, ['steps: not valid JSON (${e.message}) – pass a list of objects, e.g. [{"cmd":"tap","label":"Save"}]']);
       }
     }
     if (raw is Map) raw = [raw];
     if (raw is! List || raw.isEmpty) {
       final keys = a.keys.where((k) => !k.startsWith('_')).toList();
-      return (const [], renamed, ['steps: a non-empty list of actions, e.g. [{"cmd":"tap","text":"Save"}] (arguments given: ${keys.join(', ')})']);
+      return (const [], renamed, ['steps: a non-empty list of actions, e.g. [{"cmd":"tap","label":"Save"}] (arguments given: ${keys.join(', ')})']);
     }
     final steps = <Object?>[];
     final errors = <String>[];
     for (final (i, s) in raw.indexed) {
       if (s is! Map) {
-        errors.add('step ${i + 1}: an object like {"cmd":"tap","text":"Save"}, not ${s.runtimeType}');
+        errors.add('step ${i + 1}: an object like {"cmd":"tap","label":"Save"}, not ${s.runtimeType}');
         continue;
       }
       final step = _deepCopy(s) as Map<String, Object?>;
@@ -532,9 +615,11 @@ class BistMcpServer {
     };
     final last = bist.lastStatus(u);
     final flags = [
+      if (bist.isMainOfScript(u)) 'main',
       if (u.writes) 'writes',
       if (u is BistCase && u.needsTester) 'tester',
       if (u.manual != null) 'manual',
+      if (u.needs.isNotEmpty) 'needs ${u.needs.join(', ')}',
       if (u.data.isNotEmpty) 'data: ${u.data.keys.join(', ')}',
       if (u is BistScript) ...[
         if (u.appIds.isNotEmpty) 'apps: ${u.appIds.entries.map((e) => e.value.isEmpty ? e.key : '${e.key} ${e.value}').join(', ')}',
@@ -585,7 +670,7 @@ class BistMcpServer {
       if (quiet || a['find'] != null || a['only'] != null) head else '$head ($texts texts not shown: find / only "text")',
       if (BistOwnUi.isOpen) 'BIST panel is open over the app (left out here): run, run_steps and tap_ref close it first',
       if (!quiet) ...[
-        for (final l in kept.take(max)) l.line,
+        for (final l in kept.take(max)) '${l.line}${a['look'] == true ? ' · ${_BistExecutor.lookOf(l.ref)}' : ''}',
         if (kept.length > max) '… ${kept.length - max} more',
         if (kept.isEmpty && find is String) ...['0/${all.length} match "$find"', for (final l in _BistScreen.similar(all, find)) 'similar: ${l.line}'],
       ],
@@ -601,23 +686,42 @@ class BistMcpServer {
     };
   }
 
-  Future<Map<String, Object?>> _run(BistUnit node, {required bool wait, required bool skipTester, Map<String, Object?>? settings}) async {
+  Future<Map<String, Object?>> _run(
+    BistUnit node, {
+    required bool wait,
+    required bool skipTester,
+    Map<String, Object?>? settings,
+    List<BistUnit>? only,
+    BistRunMode mode = BistRunMode.full,
+    List<String>? locales,
+    List<String>? sizes,
+  }) async {
     if (bist.isRunning) throw const _ToolError('Another run is in progress – wait for it (results) and try again');
     final before = bist.skipTester;
     bist.skipTester = skipTester;
-    final future = bist.run(node, settings: settings).whenComplete(() => bist.skipTester = before);
+    final future = bist
+        .runVariants(node, settings: settings, only: only, mode: mode, locales: locales, sizes: sizes)
+        .whenComplete(() => bist.skipTester = before);
     if (!wait) {
       unawaited(future);
       return _text('Started ${bist.numberOf(node)} "${node.name}" – call results (run 0) to follow it');
     }
-    final r = await future;
-    return _json(_resultJson(r, root: true));
+    final rs = await future;
+    return _json(
+      rs.length == 1
+          ? _resultJson(rs.single, root: true)
+          : {
+              'runs': [for (final r in rs) _resultJson(r, root: true)],
+            },
+    );
   }
 
   Map<String, Object?> _runSummary(BistResult r, int index) => {
     'run': index,
     'target': '${bist.numberOf(r.target)} ${r.target.name}',
     'time': r.time.toIso8601String(),
+    if (r.mode != BistRunMode.full) 'mode': r.mode.name,
+    if ((r.variant?.label ?? '').isNotEmpty) 'variant': r.variant!.label,
     'status': r.status.name,
     'counts': _counts(r),
     'ms': r.duration.inMilliseconds,
@@ -638,7 +742,14 @@ class BistMcpServer {
       } catch (_) {}
     }
     return {
-      if (root) ...{'target': bist.numberOf(r.target), 'done': r.done, 'counts': _counts(r), if (r.warnings.isNotEmpty) 'warnings': r.warnings},
+      if (root) ...{
+        'target': bist.numberOf(r.target),
+        if (r.mode != BistRunMode.full) 'mode': r.mode.name,
+        if ((r.variant?.label ?? '').isNotEmpty) 'variant': r.variant!.label,
+        'done': r.done,
+        'counts': _counts(r),
+        if (r.warnings.isNotEmpty) 'warnings': r.warnings,
+      },
       'number': r.number,
       'name': r.unit.name,
       'id': ?r.unit.id,

@@ -1,5 +1,7 @@
 # Input: ô nhập chữ, số, mật khẩu
 
+[English](../../../testcase/components/input.md) · *Tiếng Việt*
+
 Dùng khi: màn có ô nhập (biểu mẫu, ô tìm kiếm, ô soạn nội dung, ô mật khẩu); bản đổi ô nhập dùng chung, đổi quy tắc kiểm dữ liệu. Có bàn phím ảo thì chạy kèm [Keyboard](keyboard.md).
 
 Nền tảng: Android, iOS, Web · Cần máy thật: các ca ghi "Tay-máy thật" (gõ có bị trễ không, xuống nền rồi quay lại, trình đọc màn hình; tự điền ở biến thể)
@@ -14,13 +16,11 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 
 - Loại dữ liệu: <chữ | số | email | số điện thoại | mật khẩu | …>
 - Bắt buộc: <có | không | theo điều kiện …>
-- Độ dài tối thiểu, tối đa: <… | không giới hạn>; khi quá dài: <chặn gõ | cho gõ rồi báo lỗi>
-- Ký tự không cho phép: <… | không có>
-- Lúc báo lỗi: <khi rời ô | khi gửi | khi đang gõ>
-- Lỗi mất: <khi gõ lại | khi rời ô | khi gửi lại>
+- Độ dài tối thiểu, tối đa: <… | không giới hạn>; quá tối đa thì chặn gõ, dán thì cắt và báo (IIP-0201, IIP-0202)
+- Ký tự không cho phép: <… | không có>; gặp thì: <chặn, không cho vào ô (IIP-0204) | báo lỗi (DVL-0204)>
+- Lúc báo lỗi: <khi rời ô | khi gửi>; không báo khi đang gõ (DVL-0301), lỗi mất ngay khi giá trị đúng (DVL-0303)
 - Khoảng trắng đầu, cuối: <tự cắt | giữ>
-- Có nút xoá nhanh, bộ đếm ký tự: <có | không>
-- Khi đang gửi: <khoá ô | vẫn gõ được>
+- Có nút xoá nhanh: <có | không>; ô có độ dài tối đa thì phải có bộ đếm ký tự (IIP-0201)
 
 ## 1. Nhận focus, gõ, sửa
 
@@ -30,14 +30,14 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 - [IIP-0103. Xoá hết bằng nút xoá trong ô](../catalog/interaction/input.md#01-gõ-sửa-xoá-chữ): ô có nút xoá nhanh
 - [IKB-1001. Gõ tiếng Việt có dấu](../catalog/interaction/keyboard.md#10-bộ-gõ-ngôn-ngữ-bàn-phím-rời): P0, ô nhận chữ tiếng Việt
 - [DUC-0201. Emoji đơn và ghép](../catalog/data/text_unicode.md#02-emoji): ô nhận emoji
-- [PRS-0102. Gõ trong ô dài không trễ](../catalog/performance/response.md#01-độ-trễ-thao-tác): ô có gợi ý, định dạng khi gõ
+- [PRS-0102. Gõ trong ô có nội dung dài, định dạng, gợi ý không trễ](../catalog/performance/response.md#01-độ-trễ-thao-tác): ô có gợi ý, định dạng khi gõ
 
 ## 2. Giới hạn độ dài, ký tự
 
 - [IIP-0201. Gõ tới giới hạn độ dài](../catalog/interaction/input.md#02-giới-hạn-độ-dài-ký-tự): theo "Độ dài tối thiểu, tối đa" ở trên
 - [IIP-0202. Dán chuỗi dài hơn giới hạn](../catalog/interaction/input.md#02-giới-hạn-độ-dài-ký-tự)
 - [IIP-0203. Bộ đếm ký tự cập nhật](../catalog/interaction/input.md#02-giới-hạn-độ-dài-ký-tự): ô có bộ đếm
-- [IIP-0204. Ô chặn ký tự không cho phép](../catalog/interaction/input.md#02-giới-hạn-độ-dài-ký-tự): theo "Ký tự không cho phép" ở trên
+- [IIP-0204. Ô chặn ký tự không cho phép](../catalog/interaction/input.md#02-giới-hạn-độ-dài-ký-tự): ô chặn ký tự; theo "Ký tự không cho phép" ở trên
 - [DBV-0101. Đúng độ dài tối đa](../catalog/data/boundary.md#01-độ-dài-chuỗi)
 - [DBV-0103. Đúng và dưới độ dài tối thiểu](../catalog/data/boundary.md#01-độ-dài-chuỗi): ô có độ dài tối thiểu
 - [DBV-0104. Độ dài tính theo ký tự người thấy](../catalog/data/boundary.md#01-độ-dài-chuỗi)
@@ -51,10 +51,10 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 - [DVL-0101. Giá trị hợp lệ điển hình được chấp nhận](../catalog/data/validation.md#01-giá-trị-hợp-lệ): P0
 - [DVL-0104. Khoảng trắng đầu cuối được cắt](../catalog/data/validation.md#01-giá-trị-hợp-lệ): theo "Khoảng trắng đầu, cuối" ở trên
 - [DVL-0202. Sai dạng](../catalog/data/validation.md#02-giá-trị-không-hợp-lệ): ô có định dạng (email, số điện thoại, mã)
-- [DVL-0204. Ký tự đặc biệt](../catalog/data/validation.md#02-giá-trị-không-hợp-lệ)
+- [DVL-0204. Ký tự đặc biệt](../catalog/data/validation.md#02-giá-trị-không-hợp-lệ): theo "Ký tự không cho phép" ở trên
 - [DVL-0301. Không báo lỗi ngay ký tự đầu](../catalog/data/validation.md#03-thời-điểm-và-cách-báo-lỗi): theo "Lúc báo lỗi" ở trên
 - [DVL-0302. Lỗi hiện cạnh trường, nói cách sửa](../catalog/data/validation.md#03-thời-điểm-và-cách-báo-lỗi)
-- [DVL-0303. Lỗi mất khi sửa đúng](../catalog/data/validation.md#03-thời-điểm-và-cách-báo-lỗi): theo "Lỗi mất" ở trên
+- [DVL-0303. Lỗi mất khi sửa đúng](../catalog/data/validation.md#03-thời-điểm-và-cách-báo-lỗi)
 - [DVL-0305. Dữ liệu đã nhập không mất khi có lỗi](../catalog/data/validation.md#03-thời-điểm-và-cách-báo-lỗi)
 - [UER-0102. Lỗi không bị bàn phím, nút che](../catalog/ui/error_state.md#01-lỗi-ô-nhập)
 - [UER-0103. Chữ lỗi dài không vỡ bố cục](../catalog/ui/error_state.md#01-lỗi-ô-nhập)
@@ -66,11 +66,12 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 - [ICP-0201. Sao chép rồi dán](../catalog/interaction/select_copy.md#02-sao-chép-cắt-dán)
 - [ICP-0203. Dán thay vùng đang chọn](../catalog/interaction/select_copy.md#02-sao-chép-cắt-dán)
 - [ICP-0303. Dán nhiều dòng vào ô một dòng](../catalog/interaction/select_copy.md#03-dán-nội-dung-đặc-biệt): ô một dòng
+- [ICP-0306. Dán chữ có định dạng vào ô chữ thường](../catalog/interaction/select_copy.md#03-dán-nội-dung-đặc-biệt): ô chữ thường
 
 ## 5. Giữ nội dung đang nhập
 
 - [IIP-0106. Giá trị gõ được giữ khi chưa lưu](../catalog/interaction/input.md#01-gõ-sửa-xoá-chữ)
-- [IFC-0503. Xuống nền rồi quay lại giữ focus](../catalog/interaction/focus.md#05-mất-focus-bỏ-focus)
+- [IFC-0503. Xuống nền rồi quay lại khi đang gõ](../catalog/interaction/focus.md#05-mất-focus-bỏ-focus)
 - [RRS-0201. Xoay màn khi đang nhập / có dialog](../catalog/reliability/state_restore.md#02-đổi-cấu-hình)
 
 ## 6. Trạng thái hiển thị, chế độ màn
@@ -78,9 +79,9 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 - [UST-0101. Trạng thái thường đúng thiết kế](../catalog/ui/state.md#01-đủ-các-trạng-thái-hiển-thị): theo thiết kế của ô lúc thường, lúc đang focus
 - [UST-0105. Trạng thái lỗi](../catalog/ui/state.md#01-đủ-các-trạng-thái-hiển-thị)
 - [IIP-0802. Ô vô hiệu không tương tác](../catalog/interaction/input.md#08-ô-ở-trạng-thái-đặc-biệt): ô có lúc bị vô hiệu
-- [IIP-0804. Ô có giá trị mặc định](../catalog/interaction/input.md#08-ô-ở-trạng-thái-đặc-biệt): ô có chữ gợi ý hoặc giá trị mặc định
+- [IIP-0804. Ô có giá trị mặc định, ô có chữ gợi ý](../catalog/interaction/input.md#08-ô-ở-trạng-thái-đặc-biệt): ô có chữ gợi ý hoặc giá trị mặc định
 - [UTX-0302. Chữ giữ chỗ (placeholder) đúng](../catalog/ui/text_content.md#03-chữ-rỗng-chữ-chưa-có)
-- [IIP-0805. Ô đang gửi bị khoá](../catalog/interaction/input.md#08-ô-ở-trạng-thái-đặc-biệt): theo "Khi đang gửi" ở trên
+- [IIP-0805. Ô đang gửi bị khoá](../catalog/interaction/input.md#08-ô-ở-trạng-thái-đặc-biệt)
 - [UAC-0402. Tương phản thành phần không phải chữ](../catalog/ui/accessibility.md#04-màu-tương-phản): viền ô
 - [UST-0501. Mọi trạng thái ở chế độ tối](../catalog/ui/state.md#05-trạng-thái-theo-chế-độ-hiển-thị)
 - [UAC-0301. Cỡ chữ hệ thống lớn nhất](../catalog/ui/accessibility.md#03-cỡ-chữ-phóng-to-dàn-lại-nội-dung): chữ trong ô không bị cắt
@@ -95,7 +96,7 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 
 ## Ca riêng
 
-Chưa có. Mọi ca cần đều đã có trong kho; ca thiếu thì thêm vào tệp nhóm trong `catalog/` trước (cấp mã mới) rồi dẫn link ở trên.
+Chưa có. Mọi ca cần đều đã có trong kho; ca thiếu thì thêm vào tệp nhóm nhỏ trong `catalog/` trước (cấp mã mới) rồi dẫn link ở trên.
 
 ## Không áp dụng
 

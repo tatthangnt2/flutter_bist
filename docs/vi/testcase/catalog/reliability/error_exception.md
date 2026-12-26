@@ -1,5 +1,7 @@
 # Lỗi, ngoại lệ, trạng thái treo (Error, exception)
 
+[English](../../../../testcase/catalog/reliability/error_exception.md) · *Tiếng Việt*
+
 Khía cạnh: Ổn định và phục hồi (R) · Mã: RER · Liên quan: UER (hiển thị lỗi), RCR (crash), RNW (mạng), DNL-02 (dữ liệu thiếu), ULD-0401 (tải lâu)
 Kiểm app chịu được lỗi bất ngờ: không sập cả app, không treo ở trạng thái đang xử lý, dữ liệu lạ không làm hỏng màn, lỗi được ghi lại để theo dõi.
 

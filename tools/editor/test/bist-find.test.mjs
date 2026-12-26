@@ -8,7 +8,7 @@ const cli = path.join(path.dirname(url.fileURLToPath(import.meta.url)), '../../.
 const { findBist, replaceBist } = await import(url.pathToFileURL(cli).href);
 const FILES = {
   'chung.bist': "moTrang(ten) => [tap(ten)];\n",
-  'main.bist': "import 'chung.bist';\nmain() => script('Đăng nhập', id: 'main', units: [\n  test('Đăng', id: 'a.1', steps: [moTrang('Đăng'), tap('đăng ký')]),\n]);\n",
+  'main.bist': "import 'chung.bist';\nscript('Đăng nhập', id: 'main', units: [\n  test('Đăng', id: 'a.1', steps: [moTrang('Đăng'), tap('đăng ký')]),\n]);\n",
 };
 const map = () => new Map(Object.entries(FILES));
 const at = (r) => r.hits.map((h) => `${h.file}:${h.line}:${h.col}`);

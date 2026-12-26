@@ -1,5 +1,7 @@
 # Chuyển đổi dữ liệu (Conversion)
 
+[English](../../../../testcase/catalog/data/conversion.md) · *Tiếng Việt*
+
 Khía cạnh: Dữ liệu (D) · Mã: DCV · Liên quan: DFM (định dạng), DBV-0205 (số rất lớn), DMD (tệp), CAV (phiên bản app)
 Kiểm dữ liệu khi đổi đơn vị, kiểu, định dạng, phiên bản: không sai giá trị, không mất độ chính xác, không mất dữ liệu.
 
@@ -29,7 +31,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
 | DCV-0201 | Mã có số 0 đầu không mất | Mã dạng số (mã bưu chính, CCCD) | 1. Nhập, lưu, xuất | Số 0 đầu giữ nguyên | P1 | Mọi | Tay | Liên quan DFM-0504 |
-| DCV-0202 | Số lớn không mất độ chính xác | Số 16 chữ số trở lên (mã định danh dài) | 1. Lưu, đọc lại (cả trên web) | Không bị làm tròn | P2 | Web | Tay | |
+| DCV-0202 | Số lớn không mất độ chính xác | Số 16 chữ số trở lên (mã định danh dài) | 1. Lưu, đọc lại trên web | Không bị làm tròn | P2 | Web | Tay | |
 | DCV-0203 | Đúng / sai, có / không chuyển đúng | Trường đúng / sai | 1. Lưu từng giá trị | Đọc lại đúng, không lẫn null với sai | P2 | Mọi | Tay | Liên quan DNL-0203 |
 
 ## 03. Định dạng tệp, phiên bản dữ liệu

@@ -1,0 +1,72 @@
+import '../components/common.bist';
+
+// A folder with an app: lib/l10n/app_en.arb, app_vi.arb, and its scripts in bist/ (example/web/bist_editor_bridge.js)
+openStore() => [nav('/editor'), pickFile('https://disk/store'), tap(id: 'wFolder'), expect(id: 'projName', label: 'Store')];
+
+suite('Texts of the app: arb.<key>', id: 'arb', units: [
+  test('Shown next to the key, in the language chosen', id: 'arb.shown', steps: [
+    openStore(),
+    tap(id: 'row:Cart'),
+    expect(id: 'btnTexts', label: 'vi', match: TextMatch.contains),
+    expect(id: 'state:texts', label: 'Giỏ hàng | Đã thêm Tea | Help!'),
+    tap(id: 'btnTexts'),
+    tap(id: 'menu:en'),
+    expect(id: 'state:texts', label: 'Your cart | Added Tea | Help'),
+    expect(id: 'btnTexts', label: 'en', match: TextMatch.contains),
+    saved(),
+  ]),
+  test('Suggested by what it says; a text with a value', id: 'arb.hint', steps: [
+    openStore(),
+    tap(id: 'row:Cart'),
+    input("test('Cart', id: 'cart', steps: [tap()])", id: 'code'),
+    input('tap(', id: 'cursor-after'),
+    input('arb.gio', id: 'type'),
+    expect(id: 'hint:cart'),
+    tap(id: 'key:Enter'),
+    code('tap(arb.cart)'),
+    input("test('Cart', id: 'cart', steps: [tap()])", id: 'code'),
+    input('tap(', id: 'cursor-after'),
+    input('arb.them', id: 'type'),
+    expect(id: 'hint:added'),
+    tap(id: 'key:Enter'),
+    code('tap(arb.added(name: ))'),
+  ]),
+  test('Mouse over a key: every language', id: 'arb.hover', steps: [
+    openStore(),
+    tap(id: 'row:Cart'),
+    input('arb.cart', id: 'mouse-over'),
+    expect(id: 'tip', label: 'arb.cart en Your cart vi Giỏ hàng', match: TextMatch.contains),
+  ]),
+  test('A key the app does not have', id: 'arb.unknown', steps: [
+    openStore(),
+    tap(id: 'row:Cart'),
+    input("test('Cart', id: 'cart', steps: [tap(arb.clos)])", id: 'code'),
+    analysis('1 error'),
+  ]),
+  test('Search finds what the app says; nothing to replace there', id: 'arb.search', steps: [
+    openStore(),
+    tap(id: 'vSearch'),
+    input('giỏ hàng', id: 'sInput'),
+    expect(id: 'sCount', label: '1 result', match: TextMatch.contains),
+    expect(id: 'hit:cart.bist:1'),
+    notExpect(id: 'replace:cart.bist:1'),
+  ]),
+  test('The JSON has the texts it needs, in the languages of the project', id: 'arb.json', steps: [
+    openStore(),
+    tap(id: 'btnJson'),
+    expect(id: 'jsonText', label: '"cart":{"vi":"Giỏ hàng","en":"Your cart"}', match: TextMatch.contains),
+    expect(id: 'jsonSize', label: 'not translated to vi', match: TextMatch.contains),
+  ]),
+  test('The folder of the scripts only: the folder of the app is chosen once', id: 'arb.pick', steps: [
+    nav('/editor'),
+    pickFile('https://disk/store/bist'),
+    tap(id: 'wFolder'),
+    expect(id: 'btnTexts', label: 'Texts', match: TextMatch.contains),
+    tap(id: 'row:Cart'),
+    expect(id: 'state:texts', label: 'none'),
+    pickFile('https://disk/store'),
+    tap(id: 'btnTexts'),
+    tap(id: 'menu:Choose the folder of the app…'),
+    expect(id: 'state:texts', label: 'Giỏ hàng | Đã thêm Tea | Help!'),
+  ]),
+]);

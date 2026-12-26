@@ -1,0 +1,26 @@
+name: Bug
+description: A script, BIST Editor, the MCP tools or the library does something wrong
+body:
+  - type: textarea
+    attributes:
+      label: What happens, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: The smallest script or code that shows it
+      description: Please leave out accounts, addresses and data of real apps.
+      render: dart
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Output of the run
+      description: The `BIST|{...}` lines of the console, or the error of the step in Test result.
+      render: text
+  - type: input
+    attributes:
+      label: flutter_bist version, Flutter version, device
+      placeholder: 0.2.0, Flutter 3.47.5, Android 16 emulator
+    validations:
+      required: true

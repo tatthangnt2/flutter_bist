@@ -1,7 +1,14 @@
 name: flutter_bist
-description: Built-in self-test for Flutter apps – test scripts that run inside the app (real device, release build) and drive the UI like a finger. Includes a script editor.
-version: 0.2.0
+description: End-to-end tests that run inside your Flutter app, on real devices and in release builds, with a script editor for testers and an MCP server for AI agents.
+version: 0.3.0
 repository: https://github.com/tatthangnt2/flutter_bist
+issue_tracker: https://github.com/tatthangnt2/flutter_bist/issues
+topics:
+  - testing
+  - e2e
+  - integration-test
+  - automation
+  - mcp
 publish_to: none # remove when publishing to pub.dev
 
 environment:

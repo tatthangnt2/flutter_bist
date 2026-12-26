@@ -5,9 +5,9 @@ description: Test a feature or a multi-step flow of a Flutter app that has flutt
 
 # bist-mcp – test a Flutter app through the BIST bridge
 
-English · [Tiếng Việt](SKILL.vi.md)
+English · [Tiếng Việt](../../docs/vi/skills/bist-mcp/SKILL.md)
 
-Guide and tool reference: `docs/mcp.md` of flutter_bist (MCP Server in the app, MCP Bridge on the computer). Install: copy this folder to `.claude/skills/`
+Guide and tool reference: `docs/references/mcp.md` of flutter_bist (MCP Server in the app, MCP Bridge on the computer). Install: copy this folder to `.claude/skills/`
 of the project (or your agent's skills folder).
 
 ## Before you start
@@ -23,25 +23,27 @@ of the project (or your agent's skills folder).
 ## Steps
 1. **Existing script**: `list_scripts` → `run` (long suite: `wait: false`, then `results`). Report each test's status and error.
    A script with `settings` (the outline shows them with their defaults): pass the values the user wants, e.g.
-   `run` with `settings: {"account": "review"}`. "Blocked" = a `pre` unit of the script failed (report that unit's
-   error); "Not applicable" = the script is for another app (`app_info` → `appId`). Mention `warnings` (old format,
+   `run` with `settings: {"account": "review"}`. "Blocked" = a `pre` unit, or a test
+   named in `needs`, did not pass (report that one's error, once); `tags: ["DN-001"]` = only the tests with these tags;
+   `mode: "quick"` = only the main scenarios (a new build, a first look), `"deep"` = also tests BIST makes from the forms:
+   ask first, they create data; judge each `review` result from its note; "Not applicable" = the script is for another app (`app_info` → `appId`). Mention `warnings` (old format,
    another version).
 2. **A flow described in words**:
    - `snapshot` – the screen as lines with refs, e.g. `e3 button "Save" #save @120,640`. Ask with `find` (what the code
      says should be there) or `only: "button,input"`; without them it gives buttons and inputs only. The whole screen is
      in the file it names (bridge `--out`): read it only when needed. `diff: true` for data that changed. A card line
-     `button "Name · Admin · …" #me-card`: find it by `id`, with `text` + `match: "contains"`, or `inside: "me-card"`.
+     `button "Name · Admin · …" #me-card`: find it by `id`, with `label` + `match: "contains"`, or `inside: "me-card"`.
      A Key with a data id (`#lab-job-482`): `{"id":"lab-job-","match":"contains"}` (or `regex`), not the number.
      `inside: "<text>"` means the closest card / list row around that text.
    - Write a script screen by screen: `nav` to the closest route, one `snapshot`, the steps of that screen in one
      `run_steps` (it ends with the screen it reached), then the next screen; at the end `run` the whole script once.
    - `check_scripts` (or the `scripts:` line of `snapshot`): steps of saved scripts that would fail on this screen.
    - Act: `tap_ref` (returns the new snapshot) or `run_steps` with several steps at once, e.g.
-     `[{"cmd":"tap","text":"Diary"},{"cmd":"input","text":"Title","value":"Hi"},{"cmd":"tap","text":"Save"},{"cmd":"expect","text":"Saved"}]`.
-     Find by `id` (the `Key` in the snapshot line, `#save`) first; texts change with the language. Use `text` only when
+     `[{"cmd":"tap","label":"Diary"},{"cmd":"input","label":"Title","value":"Hi"},{"cmd":"tap","label":"Save"},{"cmd":"expect","label":"Saved"}]`.
+     Find by `id` (the `Key` in the snapshot line, `#save`) first; texts change with the language. Use `label` only when
      the suite / case sets `locale` (`run_steps` takes `locale: "vi"`; `app_info` shows the app's). A text step that fails
      in another language says so. Steps that create / change data: `writes: true`. Keys: the command in `cmd`; `input` types `value` into the field
-     found by `text` / `id`; `runTest` takes `script`; `nav` takes `path`. A wrong step is not run: the answer names the
+     found by `label` / `id`; `runTest` takes `script`; `nav` takes `path`. A wrong step is not run: the answer names the
      step and the right key – fix and call again.
    - Network: `offline` / `mockApi` end with the `run_steps` call; to keep them across calls add `"keep": true` and end
      with `{"cmd":"resetApi"}` (`app_info` shows what is kept under `network`). Blocked / mocked requests show in `logs`.

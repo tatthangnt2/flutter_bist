@@ -1,5 +1,7 @@
 # Khả năng tiếp cận (Accessibility)
 
+[English](../../../../testcase/catalog/ui/accessibility.md) · *Tiếng Việt*
+
 Khía cạnh: Giao diện (U) · Mã: UAC · Liên quan: IFC (focus), UST (trạng thái), UCO (màu), USZ (vùng chạm), CSY (cài đặt hệ thống), UAN (chuyển động)
 Kiểm app dùng được cho người khiếm thị, khó nhìn, khó thao tác: trình đọc màn hình, cỡ chữ lớn, tương phản, không chỉ dùng màu, vùng chạm, điều khiển bằng bàn phím, giảm chuyển động.
 
@@ -25,14 +27,14 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ (vd. Access
 | UAC-0101 | Mọi phần tử bấm được có tên đọc được | Bật VoiceOver / TalkBack / trình đọc web | 1. Duyệt toàn màn | Nghe tên là biết nút, link, ô nhập đó làm gì; nút hiện "Lưu" thì trình đọc cũng nói "Lưu" | P1 | Mọi | Tay-máy thật | WCAG 4.1.2, 2.5.3 |
 | UAC-0102 | Đọc đúng vai trò | Bật VoiceOver / TalkBack / trình đọc web | 1. Duyệt nút, link, công tắc, ô nhập, tiêu đề | Đọc kèm vai trò (nút, công tắc, tiêu đề…) | P2 | Mọi | Tay-máy thật | WCAG 4.1.2 |
 | UAC-0103 | Đọc trạng thái | Bật VoiceOver / TalkBack, thành phần có trạng thái (công tắc, ô đánh dấu, nút vô hiệu) | 1. Duyệt công tắc, ô đánh dấu, tab, mục đã chọn, phần tử vô hiệu | Đọc trạng thái hiện tại (bật, đã chọn, vô hiệu) và trạng thái mới sau khi đổi | P1 | Mọi | Tay-máy thật | Liên quan UST-0204 |
-| UAC-0104 | Ô nhập có nhãn, lỗi được đọc | Bật VoiceOver / TalkBack, thành phần có trạng thái (công tắc, ô đánh dấu, nút vô hiệu) | 1. Tới ô nhập 2. Gây lỗi | Đọc nhãn ô (không chỉ chữ gợi ý); lỗi được đọc khi xuất hiện | P1 | Mọi | Tay-máy thật | |
+| UAC-0104 | Ô nhập có nhãn, lỗi được đọc | Bật VoiceOver / TalkBack, biểu mẫu có ô nhập | 1. Tới ô nhập 2. Gây lỗi | Đọc nhãn ô (không chỉ chữ gợi ý); lỗi được đọc khi xuất hiện | P1 | Mọi | Tay-máy thật | |
 
 ## 02. Trình đọc màn hình: thứ tự, thông báo, thao tác
 
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
 | UAC-0201 | Thứ tự đọc hợp lý | Bật trình đọc màn hình | 1. Vuốt tới lần lượt từ đầu tới cuối màn | Thứ tự theo bố cục nhìn thấy; không nhảy lung tung, không bỏ sót | P1 | Mọi | Tay-máy thật | WCAG 1.3.2, 2.4.3 |
-| UAC-0202 | Không đọc phần tử bị che / ẩn | Dialog mở / phần tử ẩn | 1. Duyệt khi dialog mở | Chỉ đọc nội dung dialog, không đọc màn phía sau | P1 | Mọi | Tay-máy thật | Liên quan IFC-0301 |
+| UAC-0202 | Không đọc phần tử bị che / ẩn | Màn có nút mở dialog và có phần tử ẩn | 1. Mở dialog, duyệt hết các phần tử 2. Đóng dialog, duyệt hết màn | Khi dialog mở chỉ đọc nội dung dialog, không đọc màn phía sau; phần tử ẩn không được đọc | P1 | Mọi | Tay-máy thật | Liên quan IFC-0301 |
 | UAC-0203 | Thông báo trạng thái được đọc | Thao tác tạo thông báo (đã lưu, lỗi, đang tải) | 1. Kích hoạt | Nghe được thông báo ngay khi nó hiện; người dùng vẫn ở nguyên chỗ đang thao tác | P2 | Mọi | Tay-máy thật | WCAG 4.1.3; liên quan UFB, ULD-0104 |
 | UAC-0204 | Kích hoạt mọi chức năng bằng trình đọc | Bật trình đọc | 1. Dùng chạm hai lần / hành động tuỳ chỉnh để làm luồng chính | Làm được hết luồng chính, kể cả thao tác vuốt, nhấn giữ, kéo (qua hành động thay thế) | P1 | Mọi | Tay-máy thật | Liên quan ILP-0402 |
 | UAC-0205 | Tiêu đề màn được đọc khi mở màn | Bật trình đọc | 1. Mở màn mới | Đọc tiêu đề màn / focus vào đầu màn | P2 | Mọi | Tay-máy thật | |
@@ -64,7 +66,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ (vd. Access
 | UAC-0502 | Cử chỉ phức tạp có cách thay thế | Thao tác vuốt, chụm, kéo, nhấn giữ | 1. Tìm cách làm bằng một chạm | Có nút / hành động thay thế | P2 | Mọi | Tay | WCAG 2.5.1, 2.5.7 |
 | UAC-0503 | Dùng được hoàn toàn bằng bàn phím | Web / bàn phím rời | 1. Làm luồng chính chỉ bằng bàn phím | Làm được hết; focus nhìn thấy (chi tiết IFC-0205) | P1 | Web | Tay | WCAG 2.1.1 |
 | UAC-0504 | Điều khiển bằng công tắc / giọng nói | Bật Switch Control / Voice Control / Voice Access | 1. Làm một thao tác chính | Phần tử chọn được, đọc tên được để ra lệnh | P3 | Android, iOS | Tay-máy thật | |
-| UAC-0505 | Không bắt lắc, nghiêng máy | Tính năng dùng chuyển động máy | 1. Tìm cách khác | Có cách khác và tắt được | P3 | Android, iOS | Tay | WCAG 2.5.4 |
+| UAC-0505 | Không bắt lắc, nghiêng máy | Tính năng dùng chuyển động máy | 1. Tìm cách khác | Có cách khác để làm việc đó; tắt được phản hồi theo chuyển động | P3 | Android, iOS | Tay | WCAG 2.5.4 |
 
 ## 06. Chuyển động, thời gian
 

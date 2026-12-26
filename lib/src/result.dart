@@ -7,7 +7,7 @@ const kBistLogPrefix = 'BIST|';
 const kBistRunningMarker = 'running';
 
 /// Version of the flutter_bist package (same as `version:` in its pubspec.yaml – a test checks it)
-const kBistVersion = '0.2.0';
+const kBistVersion = '0.3.0';
 
 /// Status of a test in a run
 enum BistStatus {
@@ -21,7 +21,11 @@ enum BistStatus {
   notApplicable('Not applicable', Colors.grey),
 
   /// Not run: a `pre` unit of the script failed (the failure is reported on that unit, not on each test)
-  blocked('Blocked', Colors.deepOrange);
+  blocked('Blocked', Colors.deepOrange),
+
+  /// A person has to judge the result: a generated test ([BistRunMode.deep]), BIST does not know the rules of the app; or a test
+  /// that passed in another language, screen size, where something looks wrong ([BistVariant])
+  review('Needs review', Colors.amber);
 
   final String label;
   final Color color;
@@ -40,6 +44,7 @@ enum BistStatus {
     manual => Icons.pan_tool_alt_outlined,
     notApplicable => Icons.block,
     blocked => Icons.lock_clock_outlined,
+    review => Icons.visibility_outlined,
   };
 }
 
@@ -71,6 +76,12 @@ class BistResult extends ChangeNotifier {
 
   /// The run has ended (root)
   bool done = false;
+
+  /// Root: how much of the scripts the run covers
+  BistRunMode mode = BistRunMode.full;
+
+  /// Root: the language, screen size of the run
+  BistVariant? variant;
 
   /// Root: warnings of the run that did not stop it (old script format, written for another app version)
   final warnings = <String>[];
@@ -104,7 +115,7 @@ class BistResult extends ChangeNotifier {
   /// Share of the tests of [target] that have finished, 0..1 (1 once the run is done) – the progress ring of the BIST button
   double get progress {
     if (root.done) return 1;
-    final all = (find(target) ?? this).cases.toList();
+    final all = {...(find(target) ?? this).cases, ...cases.where((r) => r.unit is BistGeneratedCase)};
     if (all.isEmpty) return 0;
     return all.where((r) => r._status != BistStatus.none && r._status != BistStatus.running).length / all.length;
   }
@@ -118,6 +129,7 @@ class BistResult extends ChangeNotifier {
     if (ran.contains(BistStatus.running)) return BistStatus.running;
     if (ran.any((e) => e.isFailure)) return ran.contains(BistStatus.failed) ? BistStatus.failed : BistStatus.preFailed;
     if (ran.contains(BistStatus.blocked)) return BistStatus.blocked;
+    if (ran.contains(BistStatus.review)) return BistStatus.review;
     if (ran.every((e) => e == BistStatus.manual)) return BistStatus.manual;
     if (ran.every((e) => e == BistStatus.notApplicable)) return BistStatus.notApplicable;
     return BistStatus.passed;
@@ -142,9 +154,14 @@ class BistResult extends ChangeNotifier {
       var child = r.children.where((c) => identical(c.unit, x)).firstOrNull;
       if (child == null) {
         child = BistResult(x, numberOf(x), parent: r);
-        final all = suite.allUnits;
-        final i = all.indexOf(x);
-        final at = r.children.indexWhere((c) => all.indexOf(c.unit) > i);
+        final all = suite is BistScript ? [...suite.preUnits, ...suite.runOrder, ...suite.afterUnits] : suite.runOrder;
+        // A generated test: right after the one it comes from
+        (int, int) order(BistUnit u) => u is BistGeneratedCase ? (all.indexOf(u.source), u.index) : (all.indexOf(u), 0);
+        final (i, g) = order(x);
+        final at = r.children.indexWhere((c) {
+          final (j, h) = order(c.unit);
+          return j > i || (j == i && h > g);
+        });
         r.children.insert(at < 0 ? r.children.length : at, child);
       }
       r = child;
@@ -173,8 +190,13 @@ extension BistJUnit on BistResult {
     final b = StringBuffer('<?xml version="1.0" encoding="UTF-8"?>\n')
       ..writeln('<testsuites name="BIST" tests="${all.length}" failures="$failures" skipped="$skipped" time="${secs(duration)}">')
       ..writeln(
-        '  <testsuite name="${esc('$number ${unit.name}')}" tests="${all.length}" failures="$failures" skipped="$skipped" '
+        '  <testsuite name="${esc('$number ${unit.name}${(root.variant?.label ?? '').isEmpty ? '' : ' (${root.variant!.label})'}')}" tests="${all.length}" failures="$failures" skipped="$skipped" '
         'time="${secs(duration)}" timestamp="${time.toIso8601String()}">',
+      )
+      ..writeln(
+        '    <properties><property name="mode" value="${root.mode.name}"/>'
+        '${root.variant?.locale == null ? '' : '<property name="locale" value="${esc(root.variant!.locale!)}"/>'}'
+        '${root.variant?.size == null ? '' : '<property name="size" value="${esc('${root.variant!.size}')}"/>'}</properties>',
       );
     for (final c in all) {
       final path = <String>[];
@@ -192,7 +214,7 @@ extension BistJUnit on BistResult {
       if (c.status.isFailure) {
         b.write('<failure message="${esc(c.error ?? c.status.label)}" type="${c.status.name}"/>');
       } else if (c.status != BistStatus.passed) {
-        b.write('<skipped message="${esc(c.status.label)}"/>');
+        b.write('<skipped message="${esc([c.status.label, if (c.status == BistStatus.review) ?c.error].join(': '))}"/>');
       }
       b.writeln('</testcase>');
     }

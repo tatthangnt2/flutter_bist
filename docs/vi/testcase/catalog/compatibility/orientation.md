@@ -1,5 +1,7 @@
 # Xoay màn (Orientation)
 
+[English](../../../../testcase/catalog/compatibility/orientation.md) · *Tiếng Việt*
+
 Khía cạnh: Tương thích (C) · Mã: COR · Liên quan: ISC-0702 (cuộn khi xoay ngang), RRS-0201 (giữ dữ liệu khi xoay), IKB-0705 (bàn phím khi xoay), UDG-0603 (dialog khi xoay), URE (bố cục theo cỡ)
 Kiểm điều riêng của hướng màn: bố cục ngang, khoá hướng, xoay khi đang làm, video toàn màn, máy để ngang khi mở app.
 
@@ -28,10 +30,11 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
-| COR-0201 | Video toàn màn theo hướng | Đang xem video | 1. Bấm toàn màn 2. Xoay ngang / dọc | Toàn màn ngang; điều khiển nằm đúng chỗ, không ở giữa màn | P2 | Android, iOS | Tay | |
+| COR-0201 | Video toàn màn theo hướng | Đang xem video | 1. Bấm toàn màn 2. Xoay ngang / dọc | Xoay ngang: video toàn màn ngang; xoay dọc: trở về dọc, đúng tỉ lệ; ở cả hai hướng điều khiển nằm đúng chỗ, không ở giữa màn | P2 | Android, iOS | Tay | |
 | COR-0202 | Xoay liên tục nhanh | Màn có dữ liệu | 1. Xoay qua lại nhanh 5 lần | Không giật, không crash, bố cục cuối đúng | P3 | Android, iOS | Tay | |
 | COR-0203 | Xoay khi đang chạy hiệu ứng / tải | Đang chuyển màn / đang tải | 1. Xoay giữa chừng | Không lỗi, kết thúc đúng | P3 | Android, iOS | Tay | |
-| COR-0204 | Cảnh 3D, bản đồ, camera khi xoay | Màn cảnh 3D / camera | 1. Xoay | Khung hình đúng tỉ lệ, điều khiển đúng hướng | P2 | Android, iOS | Tay-máy thật | |
+| COR-0204 | Cảnh 3D, bản đồ, camera khi xoay | Màn có cảnh 3D, bản đồ hoặc camera | 1. Xoay | Khung hình đúng tỉ lệ; nút điều khiển xoay theo hướng màn | P2 | Android, iOS | Tay-máy thật | |
+| COR-0205 | Thoát toàn màn thì trả lại hướng cũ | Máy cầm dọc, đang xem video toàn màn ngang | 1. Thoát toàn màn | Về hướng dọc; thanh hệ thống hiện lại, bố cục đúng | P1 | Android, iOS | Tay | Ngoại lệ; liên quan COR-0201 |
 
 ## Chạy lại trên ma trận máy
 

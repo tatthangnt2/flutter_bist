@@ -1,0 +1,33 @@
+// The workflow New order: across several screens, from signing in to having a new order
+suite('New order', id: 'new_order', units: [
+  sequence(
+    // each test needs the one before
+    'Staff makes an order',
+    id: 'new_order.staff',
+    tags: ['main'], // the main flow: a quick test runs the whole sequence
+    units: [
+      test(
+        'Sign in',
+        id: 'new_order.sign_in',
+        steps: [
+          runTest('account.staff'), // from components/account.bist
+        ],
+      ),
+      test(
+        'Add an order',
+        id: 'new_order.add',
+        steps: [
+          tap(icon: 'add'),
+          expect('Order 3'),
+        ],
+      ),
+      test(
+        'Sign out',
+        id: 'new_order.sign_out',
+        steps: [
+          runTest('account.sign_out'),
+        ],
+      ),
+    ],
+  ),
+]);

@@ -1,0 +1,4 @@
+// Cài đặt hỏi trước khi chạy: bước đọc bằng setting.staff
+setting(
+  staff: choice('Staff account', ['alice', 'carol'], 'alice'),
+);

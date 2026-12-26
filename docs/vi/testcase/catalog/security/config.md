@@ -1,5 +1,7 @@
 # Cấu hình bảo mật (Config)
 
+[English](../../../../testcase/catalog/security/config.md) · *Tiếng Việt*
+
 Khía cạnh: Bảo mật (S) · Mã: SCF · Liên quan: STM-0204 (không mở gỡ lỗi), SAP-0302 (tài liệu API), STK-02 (khoá, bí mật)
 Kiểm cấu hình của bản phát hành: không còn công cụ thử, máy chủ đúng, không tài khoản mặc định, quyền xin đúng mức cần.
 

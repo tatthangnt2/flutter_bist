@@ -1,5 +1,7 @@
 # Switch: công tắc bật / tắt một tuỳ chọn
 
+[English](../../../testcase/components/switch.md) · *Tiếng Việt*
+
 Dùng khi: màn có công tắc (cài đặt thông báo, quyền riêng tư, bật tính năng); bản đổi công tắc dùng chung hoặc đổi cách lưu cài đặt.
 
 Nền tảng: Android, iOS, Web · Cần máy thật: các ca ghi "Tay-máy thật" (phản hồi ngay khi chạm, trình đọc màn hình; rung ở biến thể)
@@ -36,7 +38,8 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 - [UST-0401. Đổi trạng thái ngay khi thao tác](../catalog/ui/state.md#04-đổi-và-giữ-trạng-thái): theo "Đang lưu", "Lưu lỗi" ở trên
 - [UST-0303. Trạng thái bật / tắt khớp dữ liệu](../catalog/ui/state.md#03-chọn-bật--tắt)
 - [UST-0404. Đồng bộ trạng thái giữa các màn](../catalog/ui/state.md#04-đổi-và-giữ-trạng-thái): cài đặt hiện ở nhiều màn
-- [FST-0101. Áp dụng ngay ở mọi nơi](../catalog/function/settings.md#01-áp-dụng-cài-đặt)
+- [FST-0101. Áp dụng ngay ở mọi nơi](../catalog/function/settings.md#01-áp-dụng-cài-đặt): khi "Lúc lưu" ở trên là "ngay khi chạm"
+- [FST-0105. Áp dụng khi bấm Lưu](../catalog/function/settings.md#01-áp-dụng-cài-đặt): khi "Lúc lưu" ở trên là "khi bấm Lưu"
 - [FST-0104. Lỗi khi lưu cài đặt](../catalog/function/settings.md#01-áp-dụng-cài-đặt): theo "Lưu lỗi" ở trên
 - [FST-0201. Còn sau khi tắt app](../catalog/function/settings.md#02-lưu-khôi-phục-nền-tảng)
 
@@ -68,7 +71,7 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 
 ## Ca riêng
 
-Chưa có. Mọi ca cần đều đã có trong kho; ca thiếu thì thêm vào tệp nhóm trong `catalog/` trước (cấp mã mới) rồi dẫn link ở trên.
+Chưa có. Mọi ca cần đều đã có trong kho; ca thiếu thì thêm vào tệp nhóm nhỏ trong `catalog/` trước (cấp mã mới) rồi dẫn link ở trên.
 
 ## Không áp dụng
 

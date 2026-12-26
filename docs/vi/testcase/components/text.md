@@ -1,5 +1,7 @@
 # Text: chữ hiển thị trên màn (tiêu đề, nội dung, nhãn, số, ngày giờ)
 
+[English](../../../testcase/components/text.md) · *Tiếng Việt*
+
 Dùng khi: màn có chữ tĩnh hoặc chữ lấy từ dữ liệu; bản đổi phông, thang chữ, bản dịch, hoặc đổi cách hiện số, tiền, ngày giờ.
 
 Nền tảng: Android, iOS, Web · Cần máy thật: các ca ghi "Tay-máy thật" (cỡ chữ nhỏ nhất, trình đọc màn hình)
@@ -17,6 +19,7 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 - Khi chữ quá dài: <xuống dòng | cắt "…" | "Xem thêm" | thu nhỏ>
 - Cho chọn, sao chép: <có | không>
 - Khi không có dữ liệu: <ẩn dòng | hiện "Chưa có" | để trống>
+- Số 0, danh sách 0 mục: <hiện "0" | ẩn> (UTX-0303)
 - Theo cỡ chữ hệ thống: <có | có, tới mức tối đa … | không, lý do …>
 - Ngôn ngữ app hỗ trợ: <tiếng Việt | tiếng Anh | …>
 
@@ -82,7 +85,7 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 
 ## Ca riêng
 
-Chưa có. Mọi ca cần đều đã có trong kho; ca thiếu thì thêm vào tệp nhóm trong `catalog/` trước (cấp mã mới) rồi dẫn link ở trên.
+Chưa có. Mọi ca cần đều đã có trong kho; ca thiếu thì thêm vào tệp nhóm nhỏ trong `catalog/` trước (cấp mã mới) rồi dẫn link ở trên.
 
 ## Không áp dụng
 

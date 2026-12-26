@@ -80,7 +80,7 @@ void main() {
         data: {'who': 'case'},
         steps: [
           b.log('{{data.who}}|{{data.city}}|{{data.account}}|{{data.user.name}}|{{data.list.1}}'),
-          b.expect(text: 'Home'),
+          b.expect(b.BistFinder(label: 'Home')),
         ],
       );
       final s = BistScript(
@@ -137,7 +137,7 @@ void main() {
         name: 'Main',
         steps: [
           b.runTest('login.{{data.account}}'),
-          b.expect(text: 'Home'),
+          b.expect(b.BistFinder(label: 'Home')),
         ],
       );
       final missing = BistCase(id: 'missing', name: 'Missing', data: {'who': 'nobody'}, steps: [b.runTest('login.{{data.who}}')]);
@@ -189,9 +189,9 @@ void main() {
         name: 'Values',
         data: {'coChu': 'xlarge'},
         steps: [
-          b.tap(id: 'text-size-{{data.coChu}}', note: 'size {{data.coChu}}'),
-          b.input(tc('Admin', 'password'), id: 'pw'),
-          b.expect(text: 'Secret#123 is not here', timeout: 300),
+          b.tap(b.BistFinder(id: 'text-size-{{data.coChu}}'), note: 'size {{data.coChu}}'),
+          b.input(tc('Admin', 'password'), finder: b.BistFinder(id: 'pw')),
+          b.expect(b.BistFinder(label: 'Secret#123 is not here'), timeout: 300),
         ],
       );
       Bist.instance.add(BistScript(id: 's${gid++}', name: 'Log', units: [c]));
@@ -411,7 +411,7 @@ void main() {
         units: [
           BistCase(
             name: 'A',
-            steps: [b.expect(text: 'Home')],
+            steps: [b.expect(b.BistFinder(label: 'Home'))],
           ),
           BistCase(name: 'B', steps: [b.runTest('login.main')]),
         ],
@@ -440,7 +440,7 @@ void main() {
         pre: [
           BistCase(
             name: 'Log in',
-            steps: [b.expect(text: 'Login screen', timeout: 200)],
+            steps: [b.expect(b.BistFinder(label: 'Login screen'), timeout: 200)],
           ),
         ],
         after: [
@@ -449,14 +449,14 @@ void main() {
         units: [
           BistCase(
             name: 'A',
-            steps: [b.expect(text: 'Home')],
+            steps: [b.expect(b.BistFinder(label: 'Home'))],
           ),
           BistSuite(
             name: 'S',
             units: [
               BistCase(
                 name: 'B',
-                steps: [b.expect(text: 'Home')],
+                steps: [b.expect(b.BistFinder(label: 'Home'))],
               ),
             ],
           ),
@@ -504,7 +504,7 @@ void main() {
       units: [
         BistCase(
           name: 'A',
-          steps: [b.expect(text: 'Home')],
+          steps: [b.expect(b.BistFinder(label: 'Home'))],
         ),
       ],
     );
@@ -579,7 +579,7 @@ void main() {
           'name': 'A',
           'maxVersion': '9.0.0',
           'steps': [
-            {'cmd': 'expect', 'text': 'Home'},
+            {'cmd': 'expect', 'label': 'Home'},
           ],
         },
       ],
@@ -629,7 +629,7 @@ void main() {
         ],
       );
       expect(plain.toRootJson(), {
-        'bist': kBistFormat,
+        'bist': '1.0',
         'type': 'script',
         'id': 'p',
         'name': 'P',
@@ -693,7 +693,7 @@ void main() {
         expect(migrateScriptJson(json(v)), json({'bist': '1.0'}));
       }
       final s = BistScript.fromJson(json({'bist': '1.7'}));
-      expect(s.warnings, [contains('BIST format 1.7 is newer than 1.0')]);
+      expect(s.warnings, [contains('BIST format 1.7 is newer than $kBistFormat')]);
       // What a newer 1.x added is not skipped silently
       expect(
         () => BistScript.fromJson({

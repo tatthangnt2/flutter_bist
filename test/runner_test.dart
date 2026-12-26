@@ -159,6 +159,61 @@ void main() {
   String log(BistResult r, String phase) => File('${r.cases.single.dir}/$phase.log').readAsStringSync();
 
   group('JUnit', () {
+    testWidgets('if, else, compare, loopWhile with a comparison', (tester) async {
+      await setUpScreen(tester, const Center(child: Text('Home')));
+      Bist.instance.values['role'] = () => 'admin';
+      Bist.instance.values['isLogged'] = () => 'true';
+      b.BistAction mark(String s) => b.log('mark $s');
+      final r = await runSteps(tester, [
+        b.ifThen(b.compare(b.env('role'), '==', 'admin'), [mark('A')], orElse: [mark('B')]),
+        b.ifThen(b.compare(b.env('role'), '!=', 'admin'), [mark('C')], orElse: [mark('D')]),
+        // The app has no such value: an empty text
+        b.ifThen(b.compare(b.env('no.such.key'), '==', ''), [mark('E')]),
+        b.ifThen(b.expect(b.BistFinder(label: 'Home'), timeout: 200), [mark('F')]),
+        b.ifThen(b.expect(b.BistFinder(label: 'Nowhere'), timeout: 200), [mark('G')], orElse: [mark('H')]),
+        b.ifThen(b.compare(1, '>', 2), [mark('I')]),
+        b.ifThen(
+          b.and([
+            b.compare(b.env('role'), '!=', ''),
+            b.or([b.compare(b.env('role'), '==', 'admin'), b.compare(b.env('role'), '==', 'member')]),
+          ]),
+          [mark('K')],
+          orElse: [mark('L')],
+        ),
+        // Stops at the first that decides: the second would be an error
+        b.ifThen(b.or([b.compare(1, '==', 1), b.compare('{{none}}', '==', 'x')]), [mark('M')]),
+        b.ifThen(b.and([b.compare(1, '==', 2), b.compare('{{none}}', '==', 'x')]), [mark('N')], orElse: [mark('O')]),
+        b.ifThen(b.not(b.compare(b.env('isLogged'), '==', true)), [mark('P')], orElse: [mark('Q')]),
+        b.ifThen(b.not(b.compare(b.env('no.such.key'), '==', true)), [mark('R')]),
+        b.ifThen(b.not(b.expect(b.BistFinder(label: 'Nowhere'), timeout: 200)), [mark('S')]),
+        b.randInt('n', 5, 5),
+        b.loopWhile(b.compare('{{n}}', '==', 5), [mark('J'), b.randInt('n', 6, 6)]),
+        b.compare('{{n}}', '>=', 6),
+      ]);
+      expect(firstError(r), isNull);
+      final marks = RegExp(r'mark ([A-Z])').allMatches(log(r, 'step')).map((m) => m[1]).toSet();
+      expect(marks, {'A', 'D', 'E', 'F', 'H', 'J', 'K', 'M', 'O', 'Q', 'R', 'S'});
+    });
+
+    testWidgets('if: a variable without a value, a failing child, a comparison that is not true', (tester) async {
+      await setUpScreen(tester, const Center(child: Text('Home')));
+      var r = await runSteps(tester, [
+        b.ifThen(b.compare('{{rol}}', '==', ''), [b.back()]),
+      ]);
+      expect(firstError(r), contains('{{rol}} has no value'));
+      r = await runSteps(tester, [
+        b.ifThen(b.compare(1, '==', 2), [b.back()], orElse: [b.expect(b.BistFinder(label: 'Nowhere'), timeout: 200)]),
+      ]);
+      expect(firstError(r), contains('Failed inside else'));
+      Bist.instance.values['who'] = () => 'Alice';
+      r = await runSteps(tester, [
+        b.ifThen(b.not(b.compare(b.env('who'), '==', true)), [b.back()]),
+      ]);
+      expect(firstError(r), contains('"Alice" is not true or false'));
+      r = await runSteps(tester, [b.compare('a', '==', 'b')]);
+      expect(firstError(r), contains('Not true: "a" == "b"'));
+    });
+
     testWidgets('one testcase per test: passed, failure with the error, skipped for a tester test', (tester) async {
       await setUpScreen(tester, const Center(child: Text('Home <1>')));
       Bist.instance.skipTester = true;
@@ -169,12 +224,12 @@ void main() {
           BistCase(
             id: 'ok',
             name: 'Shown',
-            steps: [b.expect(text: 'Home <1>', timeout: 500)],
+            steps: [b.expect(b.BistFinder(label: 'Home <1>'), timeout: 500)],
           ),
           BistCase(
             id: 'bad',
             name: 'Missing',
-            steps: [b.expect(text: 'Nope', timeout: 300)],
+            steps: [b.expect(b.BistFinder(label: 'Nope'), timeout: 300)],
           ),
           BistCase(id: 'man', name: 'Face ID', manual: 'Needs a face'),
         ],
@@ -200,7 +255,7 @@ void main() {
   group('interrupted runs', () {
     testWidgets('a finished run leaves no marker', (tester) async {
       await setUpScreen(tester, const Center(child: Text('Home')));
-      final r = await runSteps(tester, [b.expect(text: 'Home', timeout: 500)]);
+      final r = await runSteps(tester, [b.expect(b.BistFinder(label: 'Home'), timeout: 500)]);
       expect(File('${r.dir}/$kBistRunningMarker').existsSync(), isFalse);
     });
 
@@ -227,7 +282,10 @@ void main() {
         ),
       );
       final r = await runZoned(
-        () => runSteps(tester, [b.input('Secret#123', text: 'Password'), b.expect(text: 'Password', value: 'wrong', timeout: 300)]),
+        () => runSteps(tester, [
+          b.input('Secret#123', finder: b.BistFinder(label: 'Password')),
+          b.expect(b.BistFinder(label: 'Password'), value: 'wrong', timeout: 300),
+        ]),
         zoneSpecification: ZoneSpecification(print: (self, parent, zone, line) => lines.add(line)),
       );
       expect(r.status, BistStatus.failed);
@@ -299,7 +357,7 @@ void main() {
           ),
         ),
       );
-      final r = await runSteps(tester, [b.hover(id: 'zone'), b.expect(text: 'Hovered', timeout: 500)]);
+      final r = await runSteps(tester, [b.hover(b.BistFinder(id: 'zone')), b.expect(b.BistFinder(label: 'Hovered'), timeout: 500)]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
       expect(
         () => Bist.parseScripts(
@@ -350,20 +408,20 @@ void main() {
   group('Text match', () {
     testWidgets('contains: part of the text', (tester) async {
       await setUpScreen(tester, const Center(child: Text('Saved 3 items')));
-      final r = await runSteps(tester, [b.expect(text: 'Saved', match: TextMatch.contains, timeout: 500)]);
+      final r = await runSteps(tester, [b.expect(b.BistFinder(label: 'Saved', match: TextMatch.contains), timeout: 500)]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
     });
 
     testWidgets('exact (default): part of the text does not match', (tester) async {
       await setUpScreen(tester, const Center(child: Text('Saved 3 items')));
-      final r = await runSteps(tester, [b.expect(text: 'Saved', timeout: 300)]);
+      final r = await runSteps(tester, [b.expect(b.BistFinder(label: 'Saved'), timeout: 300)]);
       expect(r.status, BistStatus.failed);
       expect(firstError(r), contains('Not found'));
     });
 
     testWidgets('regex', (tester) async {
       await setUpScreen(tester, const Center(child: Text('Total: 1,250.00 USD')));
-      final r = await runSteps(tester, [b.expect(text: r'^Total: [\d,.]+ USD$', match: TextMatch.regex, timeout: 500)]);
+      final r = await runSteps(tester, [b.expect(b.BistFinder(label: r'^Total: [\d,.]+ USD$', match: TextMatch.regex), timeout: 500)]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
     });
 
@@ -378,7 +436,13 @@ void main() {
           ),
         ),
       );
-      final r = await runSteps(tester, [b.expect(text: 'Email', value: '@example.com', match: TextMatch.contains, timeout: 500)]);
+      final r = await runSteps(tester, [
+        b.expect(
+          b.BistFinder(label: 'Email', match: TextMatch.contains),
+          value: '@example.com',
+          timeout: 500,
+        ),
+      ]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
     });
   });
@@ -388,20 +452,20 @@ void main() {
 
     testWidgets('number of rows on screen', (tester) async {
       await setUpScreen(tester, list(3));
-      final r = await runSteps(tester, [b.expect(text: 'Order', match: TextMatch.contains, count: 3, timeout: 500)]);
+      final r = await runSteps(tester, [b.expect(b.BistFinder(label: 'Order', match: TextMatch.contains), count: 3, timeout: 500)]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
     });
 
     testWidgets('wrong count: reports the actual count', (tester) async {
       await setUpScreen(tester, list(3));
-      final r = await runSteps(tester, [b.expect(text: 'Order', match: TextMatch.contains, count: 5, timeout: 300)]);
+      final r = await runSteps(tester, [b.expect(b.BistFinder(label: 'Order', match: TextMatch.contains), count: 5, timeout: 300)]);
       expect(r.status, BistStatus.failed);
       expect(firstError(r), contains('Count is 3, expected 5'));
     });
 
     testWidgets('notExpect count', (tester) async {
       await setUpScreen(tester, list(2));
-      final r = await runSteps(tester, [b.notExpect(text: 'Order', match: TextMatch.contains, count: 3, timeout: 300)]);
+      final r = await runSteps(tester, [b.notExpect(b.BistFinder(label: 'Order', match: TextMatch.contains), count: 3, timeout: 300)]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
     });
   });
@@ -410,16 +474,16 @@ void main() {
     testWidgets('checked: switch in a settings row, tap turns it on', (tester) async {
       await setUpScreen(tester, const _SwitchRow());
       final r = await runSteps(tester, [
-        b.expect(text: 'Notifications', checked: false, timeout: 500),
-        b.tap(text: 'Notifications'),
-        b.expect(text: 'Notifications', checked: true, timeout: 1000),
+        b.expect(b.BistFinder(label: 'Notifications'), checked: false, timeout: 500),
+        b.tap(b.BistFinder(label: 'Notifications')),
+        b.expect(b.BistFinder(label: 'Notifications'), checked: true, timeout: 1000),
       ]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
     });
 
     testWidgets('wrong checked: reports the current state', (tester) async {
       await setUpScreen(tester, const _SwitchRow());
-      final r = await runSteps(tester, [b.expect(text: 'Notifications', checked: true, timeout: 300)]);
+      final r = await runSteps(tester, [b.expect(b.BistFinder(label: 'Notifications'), checked: true, timeout: 300)]);
       expect(r.status, BistStatus.failed);
       expect(firstError(r), contains('checked false'));
     });
@@ -442,11 +506,11 @@ void main() {
         ),
       );
       final r = await runSteps(tester, [
-        b.expect(text: 'Remember me', type: WidgetType.checkbox, checked: true, timeout: 500),
-        b.expect(text: 'Option B', type: WidgetType.radio, checked: true, timeout: 500),
-        b.expect(text: 'Leave', type: WidgetType.dropdown, timeout: 500),
-        b.notExpect(text: 'Plain', type: WidgetType.checkbox, timeout: 300),
-        b.notExpect(text: 'Remember me', type: WidgetType.radio, timeout: 300),
+        b.expect(b.BistFinder(label: 'Remember me', type: WidgetType.checkbox), checked: true, timeout: 500),
+        b.expect(b.BistFinder(label: 'Option B', type: WidgetType.radio), checked: true, timeout: 500),
+        b.expect(b.BistFinder(label: 'Leave', type: WidgetType.dropdown), timeout: 500),
+        b.notExpect(b.BistFinder(label: 'Plain', type: WidgetType.checkbox), timeout: 300),
+        b.notExpect(b.BistFinder(label: 'Remember me', type: WidgetType.radio), timeout: 300),
       ]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
     });
@@ -461,7 +525,10 @@ void main() {
           ],
         ),
       );
-      final r = await runSteps(tester, [b.expect(text: 'All', selected: true, timeout: 500), b.expect(text: 'Sent', selected: false, timeout: 500)]);
+      final r = await runSteps(tester, [
+        b.expect(b.BistFinder(label: 'All'), selected: true, timeout: 500),
+        b.expect(b.BistFinder(label: 'Sent'), selected: false, timeout: 500),
+      ]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
     });
 
@@ -475,8 +542,8 @@ void main() {
         ),
       );
       final r = await runSteps(tester, [
-        b.tap(text: 'Department number 12', timeout: 2000),
-        b.expect(text: 'Department number 12', selected: true, timeout: 1000),
+        b.tap(b.BistFinder(label: 'Department number 12'), timeout: 2000),
+        b.expect(b.BistFinder(label: 'Department number 12'), selected: true, timeout: 1000),
       ]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
     });
@@ -484,8 +551,8 @@ void main() {
     testWidgets('text of a widget extending RichText (an app\'s Rich); a plain Text is found once', (tester) async {
       await setUpScreen(tester, Column(children: [_Rich('Pending (3)'), const Text('Pending')]));
       final r = await runSteps(tester, [
-        b.expect(text: 'Pending (', match: TextMatch.contains, timeout: 500),
-        b.expect(text: 'Pending', count: 1, timeout: 500),
+        b.expect(b.BistFinder(label: 'Pending (', match: TextMatch.contains), timeout: 500),
+        b.expect(b.BistFinder(label: 'Pending'), count: 1, timeout: 500),
       ]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
     });
@@ -505,7 +572,7 @@ void main() {
           ),
         ),
       );
-      final r = await runSteps(tester, [b.tap(text: 'SIGN IN', type: WidgetType.button, timeout: 1000)]);
+      final r = await runSteps(tester, [b.tap(b.BistFinder(label: 'SIGN IN', type: WidgetType.button), timeout: 1000)]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
       expect(taps, 1);
     });
@@ -518,7 +585,7 @@ void main() {
           child: CupertinoButton(onPressed: () => taps++, child: const Text('Done')),
         ),
       );
-      final r = await runSteps(tester, [b.tap(text: 'Done', type: WidgetType.button, timeout: 1000)]);
+      final r = await runSteps(tester, [b.tap(b.BistFinder(label: 'Done', type: WidgetType.button), timeout: 1000)]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
       expect(taps, 1);
     });
@@ -537,9 +604,9 @@ void main() {
         ),
       );
       final r = await runSteps(tester, [
-        b.expect(text: 'Drafts', selected: true, timeout: 500),
-        b.tap(text: 'Sent'),
-        b.expect(text: 'Sent', selected: true, timeout: 1000),
+        b.expect(b.BistFinder(label: 'Drafts'), selected: true, timeout: 500),
+        b.tap(b.BistFinder(label: 'Sent')),
+        b.expect(b.BistFinder(label: 'Sent'), selected: true, timeout: 1000),
       ]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
     });
@@ -555,7 +622,7 @@ void main() {
           child: ElevatedButton(onPressed: () => taps++, child: const Text('Send')),
         ),
       );
-      final r = await runSteps(tester, [b.tap(text: 'Send')], writes: true);
+      final r = await runSteps(tester, [b.tap(b.BistFinder(label: 'Send'))], writes: true);
       expect(r.status.isFailure, isTrue);
       expect(firstError(r), contains('Production'));
       expect(taps, 0);
@@ -570,11 +637,11 @@ void main() {
           units: [
             BistCase(
               name: 'Fails',
-              steps: [b.expect(text: 'Missing', timeout: 200)],
+              steps: [b.expect(b.BistFinder(label: 'Missing'), timeout: 200)],
             ),
             BistCase(
               name: 'After',
-              steps: [b.expect(text: 'Home', timeout: 200)],
+              steps: [b.expect(b.BistFinder(label: 'Home'), timeout: 200)],
             ),
           ],
         ),
@@ -584,7 +651,7 @@ void main() {
 
     testWidgets('a text that takes no touches (IgnorePointer) on screen is visible', (tester) async {
       await setUpScreen(tester, const Center(child: IgnorePointer(child: Text('Personal'))));
-      final r = await runSteps(tester, [b.expect(text: 'Personal', timeout: 500)]);
+      final r = await runSteps(tester, [b.expect(b.BistFinder(label: 'Personal'), timeout: 500)]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
     });
 
@@ -616,7 +683,7 @@ void main() {
       });
       keyboard();
       await tester.pump();
-      final r = await runSteps(tester, [b.tap(text: 'Login', timeout: 2000)]);
+      final r = await runSteps(tester, [b.tap(b.BistFinder(label: 'Login'), timeout: 2000)]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
       expect(taps, 1);
     });
@@ -653,7 +720,7 @@ void main() {
       });
       keyboard();
       await tester.pump();
-      final r = await runSteps(tester, [b.input('abc', text: 'Repeat', timeout: 2000)]);
+      final r = await runSteps(tester, [b.input('abc', finder: b.BistFinder(label: 'Repeat'), timeout: 2000)]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
       expect(second.text, 'abc');
     });
@@ -693,9 +760,40 @@ void main() {
           ),
         ),
       );
-      final r = await runSteps(tester, [b.input('abc', text: 'Details', timeout: 2000)]);
+      final r = await runSteps(tester, [b.input('abc', finder: b.BistFinder(label: 'Details'), timeout: 2000)]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
       expect(c.text, 'abc');
+    });
+
+    testWidgets('input right after nav, the page still slides in: waits for the page, then the text goes in', (tester) async {
+      final c = TextEditingController();
+      addTearDown(c.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorObservers: [Bist.navigatorObserver],
+          home: const Scaffold(body: Text('Home')),
+          // Slow, like a browser that draws few frames for a page it hides
+          onGenerateRoute: (settings) => PageRouteBuilder<void>(
+            settings: settings,
+            transitionDuration: const Duration(seconds: 4),
+            transitionsBuilder: (_, a, _, child) => SlideTransition(
+              position: Tween(begin: const Offset(.9, 0), end: Offset.zero).animate(a),
+              child: child,
+            ),
+            pageBuilder: (_, _, _) => Scaffold(
+              body: TextField(
+                controller: c,
+                decoration: const InputDecoration(labelText: 'Username'),
+              ),
+            ),
+          ),
+        ),
+      );
+      // Real time: between steps the runner waits for a still screen, but 2 seconds at most
+      final steps = [b.nav('/user'), b.input('An', finder: b.BistFinder(label: 'Username'))];
+      final r = await runReal(tester, BistCase(name: 'Test', steps: steps));
+      expect(r.status, BistStatus.passed, reason: firstError(r));
+      expect(c.text, 'An');
     });
 
     testWidgets('input under a keyboard that closes slowly (animation): waits until it is gone, then types', (tester) async {
@@ -733,7 +831,7 @@ void main() {
       });
       keyboard();
       await tester.pump();
-      final r = await runSteps(tester, [b.input('abc', text: 'Repeat', timeout: 3000)]);
+      final r = await runSteps(tester, [b.input('abc', finder: b.BistFinder(label: 'Repeat'), timeout: 3000)]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
       expect(second.text, 'abc');
     });
@@ -749,7 +847,7 @@ void main() {
           ],
         ),
       );
-      final r = await runSteps(tester, [b.expect(text: 'Please enter the username', timeout: 500)]);
+      final r = await runSteps(tester, [b.expect(b.BistFinder(label: 'Please enter the username'), timeout: 500)]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
     });
 
@@ -761,16 +859,16 @@ void main() {
         ),
       );
       final r = await runSteps(tester, [
-        b.input('Bob', text: 'Name'),
-        b.getText('n', text: 'Name', type: WidgetType.input),
-        b.expect(text: 'Name', value: '{{n}}', timeout: 500),
+        b.input('Bob', finder: b.BistFinder(label: 'Name')),
+        b.getText('n', b.BistFinder(label: 'Name', type: WidgetType.input)),
+        b.expect(b.BistFinder(label: 'Name'), value: '{{n}}', timeout: 500),
       ]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
     });
 
     testWidgets('dropdown: input picks the item', (tester) async {
       await setUpScreen(tester, const _Dropdown());
-      final r = await runSteps(tester, [b.input('Blue', id: 'color'), b.expect(text: 'Picked Blue', timeout: 1000)]);
+      final r = await runSteps(tester, [b.input('Blue', finder: b.BistFinder(id: 'color')), b.expect(b.BistFinder(label: 'Picked Blue'), timeout: 1000)]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
     });
   });
@@ -784,9 +882,9 @@ void main() {
       );
       final r = await runSteps(tester, [
         b.nav('/orders'),
-        b.expect(text: 'Orders', route: '/orders', timeout: 1000),
+        b.expect(b.BistFinder(label: 'Orders', route: '/orders'), timeout: 1000),
         b.back(),
-        b.expect(text: 'Home', timeout: 1000),
+        b.expect(b.BistFinder(label: 'Home'), timeout: 1000),
       ]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
     });
@@ -794,7 +892,7 @@ void main() {
     testWidgets('env, test data and app values in placeholders', (tester) async {
       Bist.instance.values['company'] = () => 'ACME';
       await setUpScreen(tester, const Center(child: Text('Alice · admin01 · ACME')));
-      final r = await runSteps(tester, [b.expect(text: '{{env:user.name}} · {{tc:Admin.userName}} · {{env:company}}', timeout: 500)]);
+      final r = await runSteps(tester, [b.expect(b.BistFinder(label: '{{env:user.name}} · {{tc:Admin.userName}} · {{env:company}}'), timeout: 500)]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
     });
 
@@ -802,14 +900,14 @@ void main() {
       final d = DateTime.now().add(const Duration(days: 1));
       String two(int n) => n.toString().padLeft(2, '0');
       await setUpScreen(tester, Center(child: Text('${d.day} · ${two(d.day)}-${two(d.month)}-${d.year}')));
-      final r = await runSteps(tester, [b.expect(text: '{{date:+1|d}} · {{date:+1|dd-MM-yyyy}}', timeout: 500)]);
+      final r = await runSteps(tester, [b.expect(b.BistFinder(label: '{{date:+1|d}} · {{date:+1|dd-MM-yyyy}}'), timeout: 500)]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
     });
 
     testWidgets('date placeholder: offset from a variable (randInt)', (tester) async {
       final d = DateTime.now().add(const Duration(days: 7));
       await setUpScreen(tester, Center(child: Text('${d.day}')));
-      final r = await runSteps(tester, [b.randInt('days', 7, 7), b.expect(text: '{{date:+days|d}}', timeout: 500)]);
+      final r = await runSteps(tester, [b.randInt('days', 7, 7), b.expect(b.BistFinder(label: '{{date:+days|d}}'), timeout: 500)]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
     });
 
@@ -834,7 +932,7 @@ void main() {
           BistCase(
             id: 'n.logout',
             name: 'Logout',
-            steps: [b.expect(text: 'Home', timeout: 500)],
+            steps: [b.expect(b.BistFinder(label: 'Home'), timeout: 500)],
           ),
           BistCase(id: 'n.login', name: 'Login', steps: [b.runTest('n.logout')]),
           BistCase(id: 'n.profile', name: 'Profile', steps: [b.runTest('n.login')]),
@@ -854,7 +952,7 @@ void main() {
     testWidgets('logs: expectLog and getLog with a path', (tester) async {
       await setUpScreen(tester, Center(child: _LogButton(_provider)));
       final r = await runSteps(tester, [
-        b.tap(text: 'Login'),
+        b.tap(b.BistFinder(label: 'Login')),
         b.expectLog('POST /api/login', level: LogLevel.success, timeout: 1000),
         b.getLog('uid', '/api/login', path: 'responseBody.data.userId', timeout: 1000),
         b.log('uid = {{uid}}'),
@@ -878,7 +976,7 @@ void main() {
           BistCase(name: 'B', steps: [b.wait(10)]),
           BistCase(
             name: 'C',
-            steps: [b.expect(text: 'Missing', timeout: 200)],
+            steps: [b.expect(b.BistFinder(label: 'Missing'), timeout: 200)],
           ),
           BistCase(name: 'D', steps: [b.wait(10)]),
         ],
@@ -919,7 +1017,7 @@ void main() {
         pre: [b.log('case pre')],
         steps: [
           b.log('one'),
-          b.expect(text: 'Missing', timeout: 200),
+          b.expect(b.BistFinder(label: 'Missing'), timeout: 200),
         ],
         after: [b.log('clean up')],
       );
@@ -957,7 +1055,7 @@ void main() {
           child: _IconOnlyButton(label: 'Add order', onTap: () => taps++),
         ),
       );
-      final r = await runSteps(tester, [b.tap(text: 'Add order', type: WidgetType.button)]);
+      final r = await runSteps(tester, [b.tap(b.BistFinder(label: 'Add order', type: WidgetType.button))]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
       expect(taps, 1);
     });
@@ -970,7 +1068,7 @@ void main() {
           child: IconButton(onPressed: () => taps++, icon: const _SvgIcon('assets/icons/ic_save.svg')),
         ),
       );
-      final r = await runSteps(tester, [b.tap(icon: 'save', type: WidgetType.button)]);
+      final r = await runSteps(tester, [b.tap(b.BistFinder(icon: 'save', type: WidgetType.button))]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
       expect(taps, 1);
     });
@@ -997,8 +1095,8 @@ void main() {
       await setUpScreen(tester, const _ApiButton());
       final r = await runSteps(tester, [
         b.mockApi('api/orders', status: 500, body: '{"message":"Server busy"}'),
-        b.tap(text: 'Load'),
-        b.expect(text: 'E500: Server busy', timeout: 1000),
+        b.tap(b.BistFinder(label: 'Load')),
+        b.expect(b.BistFinder(label: 'E500: Server busy'), timeout: 1000),
       ]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
       expect(_provider.hook, isNull, reason: 'the mock must be removed after the run');
@@ -1008,17 +1106,35 @@ void main() {
       await setUpScreen(tester, const _ApiButton());
       final r = await runSteps(tester, [
         b.mockApi('api/orders', body: '{"total":2}', times: 1, method: 'GET'),
-        b.tap(text: 'Load'),
-        b.expect(text: '200 {"total":2}', timeout: 1000),
-        b.tap(text: 'Load'),
-        b.expect(text: 'real', timeout: 1000),
+        b.tap(b.BistFinder(label: 'Load')),
+        b.expect(b.BistFinder(label: '200 {"total":2}'), timeout: 1000),
+        b.tap(b.BistFinder(label: 'Load')),
+        b.expect(b.BistFinder(label: 'real'), timeout: 1000),
       ]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
     });
 
+    testWidgets('mockApi enable: false goes to the real API, and to an earlier mock', (tester) async {
+      await setUpScreen(tester, const _ApiButton());
+      final off = b.mockApi('api/orders', status: 500, enable: false);
+      final r = await runSteps(tester, [
+        off,
+        b.tap(b.BistFinder(label: 'Load')),
+        b.expect(b.BistFinder(label: 'real'), timeout: 1000),
+        b.mockApi('api/', body: '{"total":2}'),
+        off,
+        b.tap(b.BistFinder(label: 'Load')),
+        b.expect(b.BistFinder(label: '200 {"total":2}'), timeout: 1000),
+      ]);
+      expect(r.status, BistStatus.passed, reason: firstError(r));
+      expect(off.toJson()['enable'], isFalse);
+      expect(b.mockApi('api/orders', enable: true).toJson(), isNot(contains('enable')));
+      expect(() => BistAction.fromJson({'cmd': 'mockApi', 'api': 'x', 'enable': 'no'}), throwsFormatException);
+    });
+
     testWidgets('offline: requests fail like no network', (tester) async {
       await setUpScreen(tester, const _ApiButton());
-      final r = await runSteps(tester, [b.offline(), b.tap(text: 'Load'), b.expect(text: 'No network', timeout: 1000)]);
+      final r = await runSteps(tester, [b.offline(), b.tap(b.BistFinder(label: 'Load')), b.expect(b.BistFinder(label: 'No network'), timeout: 1000)]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
     });
   });
@@ -1032,7 +1148,7 @@ void main() {
           BistCase(
             name: 'u',
             steps: [
-              b.expect(text: 'Order', match: TextMatch.contains, count: 2, checked: true, selected: false),
+              b.expect(b.BistFinder(label: 'Order', match: TextMatch.contains), count: 2, checked: true, selected: false),
               b.mockApi('api/x', status: 404, delay: 100, times: 2, method: 'GET'),
               b.offline(on: false),
               b.resetApi(),
@@ -1072,9 +1188,9 @@ void main() {
     test('invalid values are refused', () {
       expect(() => b.mockApi('api/x', status: 700), throwsArgumentError);
       expect(() => b.mockApi('api/x', method: 'FETCH'), throwsArgumentError);
-      expect(() => b.expect(text: '([', match: TextMatch.regex), throwsArgumentError);
-      expect(() => b.expect(text: 'a', count: -1), throwsArgumentError);
-      expect(() => b.expect(route: '/x', checked: true), throwsArgumentError);
+      expect(() => b.expect(b.BistFinder(label: '([', match: TextMatch.regex)), throwsArgumentError);
+      expect(() => b.expect(b.BistFinder(label: 'a'), count: -1), throwsArgumentError);
+      expect(() => b.expect(b.BistFinder(route: '/x'), checked: true), throwsArgumentError);
     });
   });
 
@@ -1091,28 +1207,28 @@ void main() {
         ),
       );
       final ok = await runSteps(tester, [
-        b.expect(text: 'Gửi', type: WidgetType.button, enabled: false, timeout: 500),
-        b.expect(text: 'Lưu', type: WidgetType.button, enabled: false, timeout: 500),
-        b.expect(text: 'Mở', type: WidgetType.button, enabled: true, timeout: 500),
+        b.expect(b.BistFinder(label: 'Gửi', type: WidgetType.button), enabled: false, timeout: 500),
+        b.expect(b.BistFinder(label: 'Lưu', type: WidgetType.button), enabled: false, timeout: 500),
+        b.expect(b.BistFinder(label: 'Mở', type: WidgetType.button), enabled: true, timeout: 500),
       ]);
       expect(ok.status, BistStatus.passed, reason: firstError(ok));
-      final bad = await runSteps(tester, [b.expect(text: 'Mở', type: WidgetType.button, enabled: false, timeout: 300)]);
+      final bad = await runSteps(tester, [b.expect(b.BistFinder(label: 'Mở', type: WidgetType.button), enabled: false, timeout: 300)]);
       expect(firstError(bad), contains('enabled true'));
-      expect(BistAction.fromJson({'cmd': 'expect', 'text': 'x', 'enabled': false}).enabledState, isFalse);
+      expect(BistAction.fromJson({'cmd': 'expect', 'label': 'x', 'enabled': false}).enabledState, isFalse);
     });
 
     testWidgets('2: expectLog since "case" / a step number finds a log from before the previous step', (tester) async {
       await setUpScreen(tester, ElevatedButton(onPressed: () => _provider.log('POST /saved'), child: const Text('Save')));
       // the log comes with step 1; step 3 checks it after an optional step 2
       final r = await runSteps(tester, [
-        b.tap(text: 'Save'),
+        b.tap(b.BistFinder(label: 'Save')),
         b.wait(20),
         b.expectLog('saved', since: 1, timeout: 500),
         b.expectLog('saved', since: 'case', timeout: 500),
         b.expectLog('saved', since: 'run', timeout: 500),
       ]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
-      final old = await runSteps(tester, [b.tap(text: 'Save'), b.wait(20), b.expectLog('saved', timeout: 300)]);
+      final old = await runSteps(tester, [b.tap(b.BistFinder(label: 'Save')), b.wait(20), b.expectLog('saved', timeout: 300)]);
       expect(old.status, BistStatus.failed, reason: 'without since only logs since the previous step count');
       final early = await runSteps(tester, [b.expectLog('saved', since: 3, timeout: 300)]);
       expect(firstError(early), contains('step 3 has not run'));
@@ -1128,9 +1244,9 @@ void main() {
       );
       final r = await runSteps(tester, [
         b.nav('/sounds/12'),
-        b.expect(route: '/sounds/', match: TextMatch.contains, timeout: 1000),
-        b.expect(route: r'^/sounds/\d+$', match: TextMatch.regex, timeout: 1000),
-        b.notExpect(route: '/orders', match: TextMatch.contains, timeout: 300),
+        b.expect(b.BistFinder(route: '/sounds/', match: TextMatch.contains), timeout: 1000),
+        b.expect(b.BistFinder(route: r'^/sounds/\d+$', match: TextMatch.regex), timeout: 1000),
+        b.notExpect(b.BistFinder(route: '/orders', match: TextMatch.contains), timeout: 300),
       ]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
       expect(BistAction.fromJson({'cmd': 'expect', 'route': '/a', 'match': 'contains'}).match, TextMatch.contains);
@@ -1142,8 +1258,8 @@ void main() {
       expect(first.status, BistStatus.passed, reason: firstError(first));
       expect(_provider.hook, isNotNull, reason: 'kept after the run');
       final second = await runSteps(tester, [
-        b.tap(text: 'Load'),
-        b.expect(text: 'No network', timeout: 1000),
+        b.tap(b.BistFinder(label: 'Load')),
+        b.expect(b.BistFinder(label: 'No network'), timeout: 1000),
         b.expectLog('BIST offline GET /api/orders', level: LogLevel.warn, since: 'case', timeout: 500),
       ]);
       expect(second.status, BistStatus.passed, reason: firstError(second));
@@ -1168,7 +1284,7 @@ void main() {
               : null,
         ),
       );
-      final r = await runSteps(tester, [b.nav('/m/7', timeout: 2000), b.expect(text: 'Sound', timeout: 500)]);
+      final r = await runSteps(tester, [b.nav('/m/7', timeout: 2000), b.expect(b.BistFinder(label: 'Sound'), timeout: 500)]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
       expect(log(r, 'step'), contains('redirected to /sounds/7'));
     });
@@ -1183,7 +1299,7 @@ void main() {
               : SizedBox(height: 60, child: Text('Row $i')),
         ),
       );
-      final r = await runSteps(tester, [b.tap(id: 'settings-sign-out', timeout: 8000)]);
+      final r = await runSteps(tester, [b.tap(b.BistFinder(id: 'settings-sign-out'), timeout: 8000)]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
     });
 
@@ -1191,8 +1307,8 @@ void main() {
       await setUpScreen(tester, const _ApiButton());
       final r = await runSteps(tester, [
         b.mockApi('api/orders', body: {'total': 2}),
-        b.tap(text: 'Load'),
-        b.expect(text: '200 {"total":2}', timeout: 1000),
+        b.tap(b.BistFinder(label: 'Load')),
+        b.expect(b.BistFinder(label: '200 {"total":2}'), timeout: 1000),
       ]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
       final step = BistAction.fromJson({
@@ -1221,11 +1337,11 @@ void main() {
 
       expect(err({'cmd': 'tap', 'key': 'save'}), contains('tap has no parameter "key" – did you mean "id"?'));
       expect(err({'cmd': 'runTest', 'id': 'login'}), contains('did you mean "script"?'));
-      expect(err({'cmd': 'tap', 'txt': 'Save'}), contains('did you mean "text"?'));
-      expect(err({'cmd': 'click', 'text': 'Save'}), contains('unknown command "click" – did you mean "tap"?'));
-      expect(err({'cmd': 'expct', 'text': 'Save'}), contains('did you mean "expect"?'));
-      expect(err({'action': 'tap', 'text': 'Save'}), contains('no "cmd"'));
-      expect(err({'cmd': 'input', 'text': 'Phone'}), contains('value = text to type'));
+      expect(err({'cmd': 'tap', 'labl': 'Save'}), contains('did you mean "label"?'));
+      expect(err({'cmd': 'click', 'label': 'Save'}), contains('unknown command "click" – did you mean "tap"?'));
+      expect(err({'cmd': 'expct', 'label': 'Save'}), contains('did you mean "expect"?'));
+      expect(err({'action': 'tap', 'label': 'Save'}), contains('no "cmd"'));
+      expect(err({'cmd': 'input', 'label': 'Phone'}), contains('value = text to type'));
     });
   });
 
@@ -1256,16 +1372,16 @@ void main() {
     testWidgets('1: id + text finds a text deep inside the keyed card, or its joined label; inside a Key = its subtree', (tester) async {
       await setUpScreen(tester, Column(children: [card(), const Text('Demo Review · elsewhere')]));
       final r = await runSteps(tester, [
-        b.expect(id: 'me-card', text: 'Demo Review', match: TextMatch.contains, timeout: 500),
-        b.expect(id: 'me-card', text: 'Demo Review', timeout: 500),
-        b.expect(id: 'me-card', text: 'Demo Review · Admin', match: TextMatch.contains, timeout: 500),
-        b.expect(text: 'Demo Review', inside: 'me-card', timeout: 500),
-        b.tap(id: 'me-card', text: 'Admin'),
+        b.expect(b.BistFinder(id: 'me-card', label: 'Demo Review', match: TextMatch.contains), timeout: 500),
+        b.expect(b.BistFinder(id: 'me-card', label: 'Demo Review'), timeout: 500),
+        b.expect(b.BistFinder(id: 'me-card', label: 'Demo Review · Admin', match: TextMatch.contains), timeout: 500),
+        b.expect(b.BistFinder(label: 'Demo Review', inside: 'me-card'), timeout: 500),
+        b.tap(b.BistFinder(id: 'me-card', label: 'Admin')),
       ]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
-      final bad = await runSteps(tester, [b.expect(id: 'me-card', text: 'elsewhere', match: TextMatch.contains, timeout: 300)]);
+      final bad = await runSteps(tester, [b.expect(b.BistFinder(id: 'me-card', label: 'elsewhere', match: TextMatch.contains), timeout: 300)]);
       expect(firstError(bad), contains('Not found'), reason: 'a text outside the keyed card does not count');
-      final outside = await runSteps(tester, [b.expect(text: 'Demo Review · elsewhere', inside: 'me-card', timeout: 300)]);
+      final outside = await runSteps(tester, [b.expect(b.BistFinder(label: 'Demo Review · elsewhere', inside: 'me-card'), timeout: 300)]);
       expect(outside.status, BistStatus.failed);
     });
 
@@ -1281,18 +1397,47 @@ void main() {
       );
       c.jumpTo(300);
       await tester.pump();
-      final miss = await runSteps(tester, [b.expect(text: 'Nope', timeout: 1000)]);
+      final miss = await runSteps(tester, [b.expect(b.BistFinder(label: 'Nope'), timeout: 1000)]);
       expect(miss.status, BistStatus.failed);
       expect(c.offset, 300, reason: 'scrolled while searching, back after the failure');
-      final missId = await runSteps(tester, [b.tap(id: 'nope', timeout: 1000)]);
+      final missId = await runSteps(tester, [b.tap(b.BistFinder(id: 'nope'), timeout: 1000)]);
       expect(missId.status, BistStatus.failed);
       expect(c.offset, 300);
-      final contains = await runSteps(tester, [b.expect(text: 'Row 79', match: TextMatch.contains, timeout: 1000)]);
+      final contains = await runSteps(tester, [b.expect(b.BistFinder(label: 'Row 79', match: TextMatch.contains), timeout: 1000)]);
       expect(contains.status, BistStatus.failed, reason: 'contains does not scroll');
       expect(c.offset, 300);
-      final exact = await runSteps(tester, [b.expect(text: 'Row 79', timeout: 8000)]);
+      final exact = await runSteps(tester, [b.expect(b.BistFinder(label: 'Row 79'), timeout: 8000)]);
       expect(exact.status, BistStatus.passed, reason: firstError(exact));
       expect(c.offset, greaterThan(300), reason: 'found: the list stays there for the next step');
+    });
+
+    testWidgets('the page closes during a search: the step fails, no error of a closed list', (tester) async {
+      final c = ScrollController();
+      final open = ValueNotifier(true);
+      await setUpScreen(
+        tester,
+        ValueListenableBuilder(
+          valueListenable: open,
+          builder: (_, on, _) => on
+              ? ListView.builder(
+                  controller: c,
+                  itemCount: 80,
+                  itemBuilder: (_, i) => SizedBox(height: 60, child: Text('Row $i')),
+                )
+              : const Text('Closed'),
+        ),
+      );
+      c.jumpTo(300);
+      await tester.pump();
+      void close() {
+        if (c.hasClients && c.offset != 300) open.value = false; // The search moved the list
+      }
+
+      c.addListener(close);
+      final miss = await runSteps(tester, [b.expect(b.BistFinder(label: 'Nope'), timeout: 3000)]);
+      expect(open.value, false, reason: 'closed while searching');
+      expect(miss.status, BistStatus.failed);
+      expect(firstError(miss), contains('Not found'));
     });
   });
 
@@ -1308,7 +1453,7 @@ void main() {
       await setUpScreen(tester, rows(c));
       c.jumpTo(300);
       await tester.pump();
-      for (final step in [b.expect(text: 'Nope', timeout: 2000), b.tap(id: 'nope', timeout: 2000)]) {
+      for (final step in [b.expect(b.BistFinder(label: 'Nope'), timeout: 2000), b.tap(b.BistFinder(id: 'nope'), timeout: 2000)]) {
         final watch = Stopwatch()..start();
         final r = await runReal(tester, BistCase(name: 'Miss', steps: [step]));
         watch.stop();
@@ -1326,15 +1471,15 @@ void main() {
         tester,
         BistCase(
           name: 'Find',
-          steps: [b.expect(id: 'row-25', timeout: 5000)],
+          steps: [b.expect(b.BistFinder(id: 'row-25'), timeout: 5000)],
         ),
       );
       expect(r.status, BistStatus.passed, reason: firstError(r));
     });
 
     test('2: onError: [] is no onError (JSON, builder, script check)', () {
-      expect(BistAction.fromJson({'cmd': 'tap', 'text': 'Save', 'onError': <Object?>[]}).onError, isEmpty);
-      expect(tap(text: 'Save', onError: []).toJson().containsKey('onError'), isFalse);
+      expect(BistAction.fromJson({'cmd': 'tap', 'label': 'Save', 'onError': <Object?>[]}).onError, isEmpty);
+      expect(tap(BistFinder(label: 'Save'), onError: []).toJson().containsKey('onError'), isFalse);
       final json = {
         'schema': kOldScriptSchema,
         'type': 'suite',
@@ -1345,19 +1490,19 @@ void main() {
             'type': 'case',
             'name': 'C',
             'steps': [
-              {'cmd': 'tap', 'text': 'Save', 'onError': <Object?>[]},
+              {'cmd': 'tap', 'label': 'Save', 'onError': <Object?>[]},
             ],
           },
         ],
       };
       expect(BistSuite.validate(json), isEmpty);
-      expect(() => BistAction.fromJson({'cmd': 'tap', 'text': 'Save', 'onError': 'x'}), throwsFormatException);
+      expect(() => BistAction.fromJson({'cmd': 'tap', 'label': 'Save', 'onError': 'x'}), throwsFormatException);
     });
 
     testWidgets('2: a failing step with onError: [] fails like one without', (tester) async {
       await setUpScreen(tester, const Text('Home'));
       final r = await runSteps(tester, [
-        BistAction.fromJson({'cmd': 'tap', 'text': 'Nope', 'timeout': 300, 'onError': <Object?>[]}),
+        BistAction.fromJson({'cmd': 'tap', 'label': 'Nope', 'timeout': 300, 'onError': <Object?>[]}),
       ]);
       expect(r.status, BistStatus.failed);
       expect(firstError(r), contains('Not found'));
@@ -1375,7 +1520,7 @@ void main() {
         BistCase(
           name: 'Lưu',
           locale: 'vi',
-          steps: [tap(text: 'Lưu', timeout: 500)],
+          steps: [tap(BistFinder(label: 'Lưu'), timeout: 500)],
         ),
       );
       expect(ok.status, BistStatus.passed, reason: firstError(ok));
@@ -1389,16 +1534,16 @@ void main() {
         id: 'vi${gid++}',
         name: 'Vietnamese',
         locale: 'vi-VN',
-        pre: [b.expect(text: 'Lưu', timeout: 500)],
+        pre: [b.expect(b.BistFinder(label: 'Lưu'), timeout: 500)],
         units: [
           BistCase(
             name: 'A',
-            steps: [tap(text: 'Lưu', timeout: 500)],
+            steps: [tap(BistFinder(label: 'Lưu'), timeout: 500)],
           ),
           BistCase(
             name: 'B',
             locale: 'vi',
-            steps: [b.expect(text: 'Lưu', timeout: 500)],
+            steps: [b.expect(b.BistFinder(label: 'Lưu'), timeout: 500)],
           ),
         ],
       );
@@ -1423,7 +1568,7 @@ void main() {
         BistCase(
           name: 'Same',
           locale: 'vi',
-          steps: [tap(text: 'Lưu', timeout: 500)],
+          steps: [tap(BistFinder(label: 'Lưu'), timeout: 500)],
         ),
       );
       expect(same.status, BistStatus.passed, reason: firstError(same));
@@ -1447,14 +1592,14 @@ void main() {
           locale: 'vi',
           steps: [
             locale('en'),
-            b.expect(text: 'Lưu', timeout: 300),
+            b.expect(b.BistFinder(label: 'Lưu'), timeout: 300),
           ],
         ),
       );
       expect(r.status, BistStatus.failed);
       expect(firstError(r), contains('the app is in locale "en", the script is written for "vi"'));
       expect(log(r, 'step'), contains('locale en'));
-      final cmd = await runSteps(tester, [locale('vi'), b.expect(text: 'Lưu', timeout: 300)]);
+      final cmd = await runSteps(tester, [locale('vi'), b.expect(b.BistFinder(label: 'Lưu'), timeout: 300)]);
       expect(cmd.status, BistStatus.passed, reason: firstError(cmd));
     });
 
@@ -1509,23 +1654,23 @@ void main() {
       final g = BistSuite(
         id: 'w',
         name: 'W',
-        pre: [tap(text: 'Đóng')],
+        pre: [tap(BistFinder(label: 'Đóng'))],
         units: [
           BistCase(
             name: 'Text',
             steps: [
-              tap(text: 'Lưu'),
-              tap(id: 'save', text: 'Lưu'),
-              tap(icon: 'add'),
-              b.expect(text: '{{orderNo}}'),
-              b.expect(text: '120'),
-              getEnv('u', 'user.name', onError: [tap(text: 'Đăng nhập')]),
+              tap(BistFinder(label: 'Lưu')),
+              tap(BistFinder(id: 'save', label: 'Lưu')),
+              tap(BistFinder(icon: 'add')),
+              b.expect(b.BistFinder(label: '{{orderNo}}')),
+              b.expect(b.BistFinder(label: '120')),
+              getEnv('u', 'user.name', onError: [tap(BistFinder(label: 'Đăng nhập'))]),
             ],
           ),
           BistCase(
             name: 'Vi',
             locale: 'vi',
-            steps: [tap(text: 'Lưu')],
+            steps: [tap(BistFinder(label: 'Lưu'))],
           ),
           BistSuite(
             name: 'Vi suite',
@@ -1533,7 +1678,7 @@ void main() {
             units: [
               BistCase(
                 name: 'Inner',
-                steps: [tap(text: 'Lưu')],
+                steps: [tap(BistFinder(label: 'Lưu'))],
               ),
             ],
           ),
@@ -1588,9 +1733,9 @@ void main() {
         ),
       );
       final r = await runSteps(tester, [
-        b.tap(text: 'Play', inside: 'Song A'),
-        b.tap(text: 'Play', inside: 'Song C'),
-        b.expect(text: 'Play', inside: 'Song B', count: 1),
+        b.tap(b.BistFinder(label: 'Play', inside: 'Song A')),
+        b.tap(b.BistFinder(label: 'Play', inside: 'Song C')),
+        b.expect(b.BistFinder(label: 'Play', inside: 'Song B'), count: 1),
       ]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
       expect(taps, ['A', 'C']);
@@ -1608,14 +1753,14 @@ void main() {
         ),
       );
       final r = await runSteps(tester, [
-        b.tap(id: 'lab-job-', match: TextMatch.contains),
-        b.expect(id: r'^lab-job-\d+$', match: TextMatch.regex, count: 2),
-        b.expect(id: 'event-', match: TextMatch.contains, count: 1),
-        b.notExpect(id: 'lab-job-', timeout: 300), // exact: no Key is just "lab-job-"
+        b.tap(b.BistFinder(id: 'lab-job-', match: TextMatch.contains)),
+        b.expect(b.BistFinder(id: r'^lab-job-\d+$', match: TextMatch.regex), count: 2),
+        b.expect(b.BistFinder(id: 'event-', match: TextMatch.contains), count: 1),
+        b.notExpect(b.BistFinder(id: 'lab-job-'), timeout: 300), // exact: no Key is just "lab-job-"
       ]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
       expect(taps, ['17']);
-      final miss = await runSteps(tester, [b.tap(id: 'lab-task-', match: TextMatch.contains, timeout: 300)]);
+      final miss = await runSteps(tester, [b.tap(b.BistFinder(id: 'lab-task-', match: TextMatch.contains), timeout: 300)]);
       expect(firstError(miss), contains('id contains "lab-task-"'));
       expect(
         BistSuite.validate(
@@ -1631,7 +1776,12 @@ void main() {
         ..newUi.value = false;
       addTearDown(() => _provider.withToggles = false);
       await setUpScreen(tester, ValueListenableBuilder(valueListenable: _provider.newUi, builder: (_, on, _) => Text(on ? 'New UI' : 'Old UI')));
-      final r = await runSteps(tester, [b.toggle('new-ui', true), b.expect(text: 'New UI'), b.toggle('new-ui', false), b.expect(text: 'Old UI')]);
+      final r = await runSteps(tester, [
+        b.toggle('new-ui', true),
+        b.expect(b.BistFinder(label: 'New UI')),
+        b.toggle('new-ui', false),
+        b.expect(b.BistFinder(label: 'Old UI')),
+      ]);
       expect(r.status, BistStatus.passed, reason: firstError(r));
       expect(log(r, 'step'), contains('toggle new-ui on'));
       final bad = await runSteps(tester, [b.toggle('nope', true)]);
@@ -1696,7 +1846,7 @@ void main() {
             BistCase(name: 'Asks', steps: [b.confirm('Did it ring?')]),
             BistCase(
               name: 'Plain',
-              steps: [b.expect(text: 'Home', timeout: 500)],
+              steps: [b.expect(b.BistFinder(label: 'Home'), timeout: 500)],
             ),
           ],
         ),

@@ -40,14 +40,14 @@ struct Open {
     root: Option<String>,
 }
 
-/// The script a folder opens with: main.bist, else the first file with a main()
+/// The script a folder opens with: its project.bist (the one nearest to the folder), else main.bist, else the first file with a script(…)
 fn entry_of(dir: &Path) -> Option<PathBuf> {
     let mut files = BTreeMap::new();
     read_into(dir, "", &mut files, &mut 1000);
-    let name = ["main.bist"]
-        .into_iter()
-        .find(|n| files.contains_key(*n))
-        .or_else(|| files.iter().find(|(_, t)| t.lines().any(|l| l.trim_start().starts_with("main()"))).map(|(p, _)| p.as_str()))
+    let near = |name: &str| files.keys().filter(|p| p.rsplit('/').next() == Some(name)).min_by_key(|p| p.matches('/').count()).map(|p| p.as_str());
+    let name = near("project.bist")
+        .or_else(|| near("main.bist"))
+        .or_else(|| files.iter().find(|(_, t)| t.lines().any(|l| l.starts_with("script("))).map(|(p, _)| p.as_str()))
         .or_else(|| files.keys().next().map(|p| p.as_str()))?;
     Some(name.split('/').fold(dir.to_path_buf(), |d, n| d.join(n)))
 }
@@ -287,6 +287,61 @@ async fn read_folder(path: String, root: Option<String>) -> Result<Folder, Strin
     Ok(Folder { root: root.to_string_lossy().into_owned(), file, files })
 }
 
+/// `lib/l10n` from the text of a l10n.yaml
+fn arb_dir(yaml: &str) -> String {
+    let v = yaml.lines().find_map(|l| l.strip_prefix("arb-dir:")).unwrap_or("");
+    let v = v.split(" #").next().unwrap_or("").trim().trim_matches(['\'', '"']);
+    if v.is_empty() { "lib/l10n".into() } else { v.into() }
+}
+
+/// [path] without `.` and `..`
+fn clean(path: &Path) -> PathBuf {
+    let mut out = PathBuf::new();
+    for c in path.components() {
+        match c {
+            std::path::Component::ParentDir => {
+                out.pop();
+            }
+            std::path::Component::CurDir => {}
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+/// [path] seen from the folder [root], with `/`: `../../lib/l10n/app_en.arb`
+fn seen_from(root: &Path, path: &Path) -> String {
+    let (a, b): (Vec<_>, Vec<_>) = (root.components().collect(), path.components().collect());
+    let same = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
+    let up = (same..a.len()).map(|_| "..".to_string());
+    up.chain(b[same..].iter().map(|c| c.as_os_str().to_string_lossy().into_owned())).collect::<Vec<_>>().join("/")
+}
+
+/// The .arb files of the app the folder [root] is in, for arb.<key>, with its l10n.yaml: path from [root] → text. [dir]: the
+/// folder of the project in it; [pattern]: its `texts:` ("" = the app is the nearest folder above with a l10n.yaml or pubspec.yaml)
+#[tauri::command]
+async fn read_app(root: String, dir: String, pattern: String) -> BTreeMap<String, String> {
+    let (root, mut files) = (PathBuf::from(root), BTreeMap::new());
+    let at = root.join(dir);
+    let mut arbs = None;
+    if !pattern.is_empty() {
+        arbs = clean(&at.join(pattern)).parent().map(Path::to_path_buf);
+    } else if let Some(app) = at.ancestors().take(12).find(|d| d.join("l10n.yaml").is_file() || d.join("pubspec.yaml").is_file()) {
+        let yaml = std::fs::read_to_string(app.join("l10n.yaml")).ok();
+        arbs = Some(clean(&app.join(arb_dir(yaml.as_deref().unwrap_or("")))));
+        if let Some(text) = yaml {
+            files.insert(seen_from(&root, &app.join("l10n.yaml")), text);
+        }
+    }
+    let Some(Ok(list)) = arbs.map(std::fs::read_dir) else { return files };
+    for p in list.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "arb")) {
+        if let Ok(text) = std::fs::read_to_string(&p) {
+            files.insert(seen_from(&root, &p), text);
+        }
+    }
+    files
+}
+
 /// The page tells which file the window shows and whether it has unsaved changes: window title (● = unsaved)
 #[tauri::command]
 fn set_doc(window: WebviewWindow, docs: tauri::State<Docs>, path: Option<String>, dirty: bool) {
@@ -438,7 +493,7 @@ fn main() {
         }))
         .plugin(tauri_plugin_dialog::init())
         .manage(Docs::default())
-        .invoke_handler(tauri::generate_handler![read_text, write_text, read_folder, file_exists, delete_file, set_doc, pick_save, show_error, open_url, debug_shot])
+        .invoke_handler(tauri::generate_handler![read_text, write_text, read_folder, read_app, file_exists, delete_file, set_doc, pick_save, show_error, open_url, debug_shot])
         .setup(|app| {
             let h = app.handle().clone();
             app.set_menu(menu(&h)?)?;

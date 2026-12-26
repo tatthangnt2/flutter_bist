@@ -1,5 +1,7 @@
 # Thao tác nhanh, lặp, chồng nhau (Rapid repeat)
 
+[English](../../../../testcase/catalog/interaction/rapid_repeat.md) · *Tiếng Việt*
+
 Khía cạnh: Tương tác (I) · Mã: IRP · Liên quan: ITA (chạm), IDB (chạm hai lần), DDU (trùng lặp), INV (điều hướng), ULD (đang tải), RRP (lặp nhiều lần)
 Kiểm thao tác lặp hoặc chồng nhau trong vài giây: bấm nhiều lần, bấm hai nút gần như cùng lúc, bấm khi việc trước chưa xong. Lặp nhiều lần để tìm lỗi tích luỹ để ở RRP.
 
@@ -25,14 +27,18 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | IRP-0103 | Bấm nút mở dialog hai lần | Nút mở dialog / sheet | 1. Chạm nhanh hai lần | Chỉ một dialog / sheet | P1 | Mọi | Tay | Liên quan UDG |
 | IRP-0104 | Bấm nút thích / theo dõi liên tục | Nút đổi trạng thái gọi máy chủ | 1. Bấm nhanh 5 lần | Trạng thái cuối trên màn khớp với máy chủ sau khi tải lại; bộ đếm không sai | P1 | Mọi | Tay | Liên quan DIT |
 | IRP-0105 | Bấm thanh toán / thao tác tốn tiền nhiều lần | Nút thanh toán, gửi SMS, mua | 1. Bấm nhanh nhiều lần | Chỉ một giao dịch | P0 | Mọi | Tay | Liên quan SAB |
+| IRP-0106 | Nút cần bấm lặp nhận đủ mọi lần | Nút tăng giảm số lượng, bộ đếm, tua 10 giây, xoá lùi | 1. Bấm 10 lần thật nhanh | Giá trị đổi đúng 10 bước; không lần nào bị bỏ vì chống bấm lặp | P1 | Mọi | Tay, Widget | Ngoại lệ; liên quan ILP-0205 |
+| IRP-0107 | Nút dùng lại được sau khi lỗi | Nút bị khoá trong lúc xử lý; máy chủ lỗi hoặc mất mạng | 1. Bấm, chờ báo lỗi 2. Có mạng, bấm lại | Nút mở khoá sau khi lỗi; lần sau chạy và thành công | P1 | Mọi | Tay, Widget | Lặp, chậm, lỗi; liên quan IRP-0301, RER-0201 |
+| IRP-0108 | Bấm nút quay lại nhanh nhiều lần | Đang ở màn con ngay trên màn gốc | 1. Bấm nút quay lại trên màn 3 lần thật nhanh | Dừng ở màn gốc; không ra màn đen, màn trắng | P1 | Android, iOS | Tay, Widget | Lặp, chậm, lỗi; liên quan INV-0103 |
 
 ## 02. Bấm nhiều nút gần như cùng lúc
 
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
 | IRP-0201 | Bấm hai nút điều hướng khác nhau liền nhau | Màn có hai nút mở hai màn khác nhau | 1. Bấm nút A rồi nút B thật nhanh | Chỉ một màn mở (thường là màn đầu), không chồng hai màn | P2 | Mọi | Tay | |
-| IRP-0202 | Bấm Lưu rồi Back ngay | Biểu mẫu đang sửa | 1. Bấm Lưu 2. Bấm Back ngay | Đúng với thiết kế: lưu xong rồi về, hoặc huỷ lưu; không mất dữ liệu lặng lẽ, không lưu hai lần | P1 | Mọi | Tay | |
+| IRP-0202 | Bấm Lưu rồi Back ngay | Biểu mẫu đang sửa | 1. Bấm Lưu 2. Bấm Back ngay | Lưu xong một lần, dữ liệu mới còn khi mở lại; lưu lỗi thì có báo | P1 | Mọi | Tay | |
 | IRP-0203 | Bấm Lưu và Xoá gần như cùng lúc | Bản ghi có cả Lưu và Xoá | 1. Bấm Lưu 2. Bấm Xoá ngay | Chỉ một thao tác được thực hiện, kết quả nhất quán | P3 | Mọi | Tay | Liên quan DIT |
+| IRP-0204 | Cùng một việc gọi bằng hai cách gần như cùng lúc | Biểu mẫu gửi được bằng cả nút và phím Enter | 1. Nhấn Enter rồi bấm nút Gửi ngay | Chỉ gửi một lần | P2 | Mọi | Tay | Mọi biến thể; liên quan IRP-0101 |
 
 ## 03. Thao tác khi việc trước chưa xong
 
@@ -48,6 +54,6 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
-| IRP-0401 | Bật / tắt công tắc liên tục | Công tắc lưu lên máy chủ | 1. Bật tắt nhanh 5 lần | Trạng thái cuối được lưu đúng | P2 | Mọi | Tay | Liên quan IIP-0601 |
+| IRP-0401 | Bật / tắt công tắc liên tục | Công tắc lưu lên máy chủ | 1. Chạm nhanh 5 lần | Trạng thái lưu trên máy chủ đúng như trạng thái hiện sau lần chạm cuối | P2 | Mọi | Tay | Liên quan IIP-0601 |
 | IRP-0402 | Phát / tạm dừng liên tục | Trình phát âm thanh / video | 1. Bấm phát / tạm dừng nhanh nhiều lần | Trạng thái cuối đúng; không phát hai luồng chồng nhau | P1 | Mọi | Tay | Liên quan RAU |
 | IRP-0403 | Mở / đóng menu, sheet liên tục | Nút mở menu / sheet | 1. Mở rồi đóng nhanh nhiều lần | Không kẹt lớp phủ, không còn sheet mờ trên màn | P2 | Mọi | Tay | |

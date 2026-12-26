@@ -1,5 +1,7 @@
 # Cài đặt hệ thống (System settings)
 
+[English](../../../../testcase/catalog/compatibility/system_settings.md) · *Tiếng Việt*
+
 Khía cạnh: Tương thích (C) · Mã: CSY · Liên quan: UAC-03 (cỡ chữ lớn), UCO-03 (đổi chế độ tối), UAC-0601 (giảm chuyển động), RRL-03 (tiết kiệm pin), DTZ-0304 (giờ máy sai)
 Kiểm app với cài đặt hệ thống khác mặc định. Ca chạy lại của khía cạnh khác liệt kê ở cuối tệp; tệp chỉ giữ tình huống riêng của cài đặt hệ thống.
 

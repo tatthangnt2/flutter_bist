@@ -1,5 +1,7 @@
 # Phiên bản hệ điều hành (OS version)
 
+[English](../../../../testcase/catalog/compatibility/os_version.md) · *Tiếng Việt*
+
 Khía cạnh: Tương thích (C) · Mã: COV · Liên quan: CPL (nền tảng), IKB-09 (lỗi bàn phím chỉ iOS 26+), ULY-0203 (tràn viền Android 15+), INV-0108 (Back dự đoán Android 14+), SOP (quyền thông báo Android 13+)
 Kiểm app trên bản hệ điều hành tối thiểu, bản mới nhất, và các mốc thay đổi hành vi.
 
@@ -19,7 +21,7 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
 | COV-0101 | Bản tối thiểu app hỗ trợ | Máy / máy ảo bản thấp nhất | 1. Cài, mở, chạy luồng chính | Chạy đúng | P1 | Android, iOS | Tay | |
-| COV-0102 | Bản mới nhất | Máy bản mới nhất (kể cả beta khi sắp phát hành) | 1. Chạy các ca P0 | Đạt | P0 | Android, iOS | Tay-máy thật | |
+| COV-0102 | Bản mới nhất | Máy chạy bản hệ điều hành mới nhất (kể cả bản beta khi hệ điều hành sắp ra bản chính thức) | 1. Chạy các ca P0 | Đạt | P0 | Android, iOS | Tay-máy thật | |
 | COV-0103 | Dưới bản tối thiểu | Máy bản thấp hơn tối thiểu | 1. Tìm trên store / cài | Store không cho cài, hoặc app báo cần nâng cấp | P3 | Android, iOS | Tay | |
 | COV-0104 | Lỗi chỉ ở một phiên bản | Lỗi đã biết theo bản hệ điều hành | 1. Chạy lại các bước trên bản đó và bản khác | Ghi rõ phiên bản lỗi; bản sửa chạy trên mọi bản | P1 | Android, iOS | Tay-máy thật | |
 

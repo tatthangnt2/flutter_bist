@@ -1,5 +1,7 @@
 # Icon: biểu tượng trên màn
 
+[English](../../../testcase/components/icon.md) · *Tiếng Việt*
+
 Dùng khi: màn có biểu tượng (trên nút, cạnh chữ, trạng thái, thanh tab); bản đổi bộ biểu tượng, đổi màu, thêm chế độ tối.
 
 Nền tảng: Android, iOS, Web · Cần máy thật: các ca ghi "Tay-máy thật" (trình đọc màn hình)
@@ -45,7 +47,7 @@ Ghi các điểm dưới đây trước khi kiểm; ca ghi "đúng với thiết
 
 ## Ca riêng
 
-Chưa có. Mọi ca cần đều đã có trong kho; ca thiếu thì thêm vào tệp nhóm trong `catalog/` trước (cấp mã mới) rồi dẫn link ở trên.
+Chưa có. Mọi ca cần đều đã có trong kho; ca thiếu thì thêm vào tệp nhóm nhỏ trong `catalog/` trước (cấp mã mới) rồi dẫn link ở trên.
 
 ## Không áp dụng
 

@@ -71,7 +71,40 @@ class BistLocalizations {
     this.sourceKind = _sourceKind,
     this.sourceLine = _sourceLine,
     this.suitesCount = _suites,
+    this.quick = 'Quick test',
+    this.full = 'Full test',
+    this.deep = 'Deep test',
+    this.quickInfo = _quickInfo,
+    this.fullInfo = 'Every test written in the scripts',
+    this.deepInfo = _deepInfo,
+    this.deepProduction = 'Production server: no generated test will run',
+    this.mainScenario = 'Main scenario (runs first, and in a quick test)',
+    this.noMain = 'No main scenario here',
+    this.unmarkedInfo = _unmarkedInfo,
+    this.variantsInfo = _variantsInfo,
   });
+
+  /// The three ways to run (`BistRunMode`)
+  final String quick, full, deep;
+
+  /// What each one runs; quick: names of the main scenarios; deep: how many tests BIST will make, name of the server
+  final String Function(List<String> names) quickInfo;
+  final String fullInfo;
+  final String Function(int generated, String? server) deepInfo;
+  final String deepProduction, mainScenario, noMain;
+
+  /// Quick test: groups without a branch marked as main, where the first one runs
+  final String Function(List<String> groups) unmarkedInfo;
+
+  /// The runs of the languages, screen sizes chosen, in order (`vi · phone`)
+  final String Function(List<String> runs) variantsInfo;
+
+  /// Name of [mode]
+  String mode(BistRunMode mode) => switch (mode) {
+    BistRunMode.quick => quick,
+    BistRunMode.full => full,
+    BistRunMode.deep => deep,
+  };
 
   final String title, units, results, data, noData, noScripts, noResults;
 
@@ -135,6 +168,15 @@ class BistLocalizations {
     final d = '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';
     return t.hour == 0 && t.minute == 0 && !iso!.contains('T') ? d : '$d ${hhmm(t)}';
   }
+
+  static String _names(List<String> names, String more) => [...names.take(3), if (names.length > 3) '$more ${names.length - 3}'].join(', ');
+  static String _quickInfo(List<String> names) => 'Only the main scenarios: ${_names(names, 'and')}${names.length > 3 ? ' more' : ''}';
+  static String _unmarkedInfo(List<String> groups) => 'No main branch marked, the first one runs: ${_names(groups, 'and')}${groups.length > 3 ? ' more' : ''}';
+  static String _variantsInfo(List<String> runs) =>
+      runs.length < 2 ? 'Runs in ${runs.join()}' : 'All in ${runs.first}, then the screens in ${runs.skip(1).join(', ')}';
+  static String _deepInfo(int n, String? server) =>
+      'Every test, then about $n tests BIST makes from the forms: odd values, double tap, combinations. '
+      'They may create data on ${server ?? 'the server'}.';
 
   static String _status(BistStatus s) => s.label;
   static String _sourceKind(BistSourceKind k) => switch (k) {
@@ -214,6 +256,14 @@ class BistLocalizationVi extends BistLocalizations {
         sourceKind: _viSourceKind,
         sourceLine: _viSourceLine,
         suitesCount: _viSuites,
+        quickInfo: _viQuickInfo,
+        variantsInfo: _viVariantsInfo,
+        fullInfo: 'Mọi bài đã viết trong kịch bản',
+        deepInfo: _viDeepInfo,
+        deepProduction: 'Máy chủ Production: không chạy bài tự sinh',
+        mainScenario: 'Kịch bản chính (chạy trước, có trong Quick test)',
+        noMain: 'Không có kịch bản chính ở đây',
+        unmarkedInfo: _viUnmarkedInfo,
       );
 }
 
@@ -232,6 +282,14 @@ String _viSourceLine(BistSource s) {
   };
 }
 
+String _viVariantsInfo(List<String> runs) =>
+    runs.length < 2 ? 'Chạy ở ${runs.join()}' : 'Chạy hết ở ${runs.first}, rồi các màn hình ở ${runs.skip(1).join(', ')}';
+String _viQuickInfo(List<String> names) => 'Chỉ chạy kịch bản chính: ${BistLocalizations._names(names, 'và')}${names.length > 3 ? ' bài khác' : ''}';
+String _viUnmarkedInfo(List<String> groups) =>
+    'Chưa đánh dấu nhánh main, chạy nhánh đầu ở: ${BistLocalizations._names(groups, 'và')}${groups.length > 3 ? ' nhóm khác' : ''}';
+String _viDeepInfo(int n, String? server) =>
+    'Mọi bài đã viết, rồi khoảng $n bài BIST tự sinh từ các form: giá trị lạ, chạm hai lần, tổ hợp lựa chọn. '
+    'Có thể tạo dữ liệu trên ${server ?? 'máy chủ'}.';
 String _viTests(int n) => '$n bài';
 String _viStats(int total, int tester) => '$total bài · $tester bài cần tester';
 String _viNeedsTesterInfo(String reason) => 'cần tester: $reason';

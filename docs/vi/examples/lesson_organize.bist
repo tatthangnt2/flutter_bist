@@ -1,0 +1,162 @@
+// Bài 2 – kịch bản hoàn chỉnh của màn hình đăng nhập: nhóm, gọi lại bài, dữ liệu dùng chung, pre và after
+script(
+  'Màn hình đăng nhập',
+  id: 'lesson_organize',
+  locale: 'en',
+  appIds: {
+    'android:com.example.flutter_bist_example': '1.0.0',
+    'ios:com.example.flutterBistExample': '1.0.0',
+  },
+  data: {
+    // dữ liệu dùng chung cho mọi bài
+    admin: 'bob', // tài khoản quản trị
+  },
+  setting: {
+    // hỏi người chạy trước mỗi lần chạy
+    staff: choice(
+      // khoá để các bước đọc
+      'Staff account', // nhãn hiện trên hộp thoại chạy
+      ['alice', 'carol'], // các giá trị để chọn
+      'alice', // giá trị mặc định
+    ),
+  },
+  pre: [
+    // chạy một lần, trước mọi bài
+    test(
+      'Mở màn hình đăng nhập',
+      id: 'lesson_organize.start',
+      steps: [
+        nav('/login'),
+        expect('SIGN IN'),
+      ],
+    ),
+  ],
+  units: [
+    suite(
+      // các bài độc lập
+      'Đăng nhập sai',
+      id: 'lesson_organize.wrong',
+      pre: [
+        // chạy trước từng bài trong nhóm
+        nav('/login'),
+      ],
+      units: [
+        test(
+          'Bỏ trống mật khẩu',
+          id: 'lesson_organize.wrong.empty_password',
+          steps: [
+            input(setting.staff, label: 'Username'),
+            input('', label: 'Password'),
+            tap('SIGN IN', type: WidgetType.button),
+            expect('Please enter your username and password.'),
+          ],
+        ),
+        test(
+          'Sai mật khẩu',
+          id: 'lesson_organize.wrong.password',
+          steps: [
+            input(setting.staff, label: 'Username'),
+            input('x', label: 'Password'),
+            tap('SIGN IN', type: WidgetType.button),
+            expect('Wrong password.'),
+          ],
+        ),
+      ],
+    ),
+    suite(
+      'Đăng nhập đúng',
+      id: 'lesson_organize.sign_in',
+      units: [
+        test(
+          'Đăng nhập quản trị',
+          id: 'lesson_organize.sign_in.admin', // bài khác gọi lại bằng id này
+          steps: [
+            nav('/login'), // để trong steps vì bài này được gọi lại từ nơi khác
+            input(data.admin, label: 'Username'),
+            input('secret', label: 'Password'), // app demo; app thật lấy mật khẩu bằng tc()
+            tap('SIGN IN', type: WidgetType.button),
+            expect('(Admin)', match: TextMatch.contains),
+          ],
+        ),
+        test(
+          'Đăng nhập nhân viên',
+          id: 'lesson_organize.sign_in.staff',
+          steps: [
+            nav('/login'),
+            input(setting.staff, label: 'Username'),
+            input('secret', label: 'Password'),
+            tap('SIGN IN', type: WidgetType.button),
+            expect('(Staff)', match: TextMatch.contains),
+          ],
+        ),
+      ],
+    ),
+    sequence(
+      // các bài phải chạy theo thứ tự
+      'Đăng xuất, đổi tài khoản',
+      id: 'lesson_organize.sign_out',
+      pre: [
+        // chạy một lần, trước bài đầu tiên của nhóm
+        // 1. Đã đăng nhập chưa? Chưa thì đăng nhập
+        expect(
+          'Signed in as',
+          match: TextMatch.contains,
+          timeout: 2000,
+          onError: [
+            runTest('lesson_organize.sign_in.admin'),
+          ],
+        ),
+        // 2. Đúng tài khoản quản trị chưa? Chưa thì đăng xuất, đăng nhập lại
+        expect(
+          '(Admin)',
+          match: TextMatch.contains,
+          timeout: 2000,
+          onError: [
+            tap(icon: 'logout'),
+            runTest('lesson_organize.sign_in.admin'),
+          ],
+        ),
+        // 3. Đang ở màn hình bắt đầu chưa? Chưa thì mở màn hình đó
+        expect(
+          route: '/orders',
+          timeout: 2000,
+          onError: [
+            nav('/orders'),
+          ],
+        ),
+      ],
+      after: [
+        // chạy một lần, sau bài cuối của nhóm
+        tap(icon: 'logout'),
+      ],
+      units: [
+        test(
+          'Đăng xuất',
+          id: 'lesson_organize.sign_out.logout',
+          steps: [
+            tap(icon: 'logout'),
+            expect('SIGN IN'),
+          ],
+        ),
+        test(
+          'Đăng nhập tài khoản khác',
+          id: 'lesson_organize.sign_out.switch',
+          steps: [
+            runTest('lesson_organize.sign_in.staff'),
+            notExpect('(Admin)', match: TextMatch.contains),
+          ],
+        ),
+      ],
+    ),
+  ],
+  after: [
+    // chạy một lần, sau mọi bài
+    test(
+      'Về màn hình đăng nhập',
+      id: 'lesson_organize.end',
+      steps: [
+        nav('/login'),
+      ],
+    ),
+  ],
+);

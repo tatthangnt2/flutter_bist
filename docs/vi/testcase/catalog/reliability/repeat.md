@@ -1,5 +1,7 @@
 # Lặp lại nhiều lần (Repeat)
 
+[English](../../../../testcase/catalog/reliability/repeat.md) · *Tiếng Việt*
+
 Khía cạnh: Ổn định và phục hồi (R) · Mã: RRP · Liên quan: IRP (thao tác nhanh trong vài giây), PME (bộ nhớ), PSK (chạy lâu)
 Kiểm lỗi tích luỹ khi lặp một thao tác nhiều lần (10–20 lần): chậm dần, rò bộ nhớ, lỗi trạng thái, trùng dữ liệu.
 

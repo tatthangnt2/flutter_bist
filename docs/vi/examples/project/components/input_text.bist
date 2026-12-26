@@ -1,0 +1,15 @@
+// Component InputText: ô nhập của dự án, kiểm ngay trên màn hình có dùng nó
+suite('InputText', id: 'input_text', units: [
+  components.input(
+    // các ca của một ô nhập, BIST soạn sẵn
+    name: 'Username',
+    label: 'Username',
+    value: 'alice', // chữ mà ô này nhận
+    required: true, // không được bỏ trống
+    submit: tap('SIGN IN', type: WidgetType.button),
+    error: expect('Please enter your username and password.'),
+    pre: [
+      nav('/login'),
+    ],
+  ),
+]);

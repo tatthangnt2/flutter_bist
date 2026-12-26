@@ -121,6 +121,32 @@ async function readFolder(root) {
   return out;
 }
 
+/**
+ * The .arb files of the app the folder [root] is in, for arb.<key>, with its l10n.yaml: path from [root] (`../` above it) → text.
+ * [dir]: the folder of the project in it; [pattern]: its `texts:` ('' = the app is the nearest folder above with a l10n.yaml or pubspec.yaml)
+ */
+async function readApp(root, dir, pattern, ext) {
+  const out = {}, fs = vscode.workspace.fs, rel = (uri) => path.posix.relative(root.path, uri.path), at = vscode.Uri.joinPath(root, dir);
+  const arbs = async (d) => {
+    let list = [];
+    try { list = await fs.readDirectory(d); } catch { return; }
+    for (const [name] of list) if (name.endsWith('.arb')) { const uri = vscode.Uri.joinPath(d, name); out[rel(uri)] = openDoc(uri)?.getText() ?? decode(await fs.readFile(uri)); }
+  };
+  if (pattern) { await arbs(vscode.Uri.joinPath(at, pattern, '..')); return out; }
+  const { readL10nYaml } = await bist(ext);
+  for (let d = at, i = 0; i < 12; d = vscode.Uri.joinPath(d, '..'), i++) {
+    const names = await fs.readDirectory(d).then((l) => l.map(([n]) => n), () => []);
+    if (names.includes('l10n.yaml') || names.includes('pubspec.yaml')) {
+      const yaml = vscode.Uri.joinPath(d, 'l10n.yaml'), text = names.includes('l10n.yaml') ? decode(await fs.readFile(yaml)) : '';
+      if (text) out[rel(yaml)] = text;
+      await arbs(vscode.Uri.joinPath(d, readL10nYaml(text).dir));
+      break;
+    }
+    if (d.path === '/') break;
+  }
+  return out;
+}
+
 /** Open editors: document → its panel, and where to go in a file that is being opened */
 const panels = new Map(), goTo = new Map();
 
@@ -149,6 +175,7 @@ class BistEditorProvider {
     const saveOthers = async () => { const list = [...touched]; touched.clear(); for (const k of list) { const d = openDoc(vscode.Uri.parse(k)); if (d?.isDirty) await d.save(); } };
     const handle = async (m) => {
       if (m.type === 'ready') await send();
+      else if (m.type === 'app') post({ type: 'app', files: root ? await readApp(root, String(m.dir ?? ''), String(m.pattern ?? ''), this.context.extensionUri) : {} });
       else if (m.type === 'edit' && typeof m.text === 'string') {
         const edit = new vscode.WorkspaceEdit();
         let any = false;

@@ -1,5 +1,7 @@
 # Khởi động, khởi tạo (Init)
 
+[English](../../../../testcase/catalog/reliability/init.md) · *Tiếng Việt*
+
 Khía cạnh: Ổn định và phục hồi (R) · Mã: RIN · Liên quan: PST (thời gian khởi động), CAV (cập nhật app), INV-04 (deep link), SSS (phiên), RNW (mạng)
 Kiểm app khởi động đúng trong mọi hoàn cảnh: lần đầu cài, sau khi cập nhật, mất mạng, máy chủ lỗi, phiên hết hạn, mở từ link / thông báo.
 
@@ -38,6 +40,6 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | Mã | Tên | Điều kiện trước | Bước | Kết quả mong đợi | Ưu tiên | Nền tảng | Cách kiểm | Ghi chú |
 |---|---|---|---|---|---|---|---|---|
 | RIN-0301 | Phiên hết hạn khi mở app | Token đã hết hạn | 1. Mở app | Tự làm mới phiên, hoặc về màn đăng nhập rõ ràng (không lỗi lặp) | P1 | Mọi | Tay | Liên quan SSS |
-| RIN-0302 | Tài khoản bị khoá / xoá | Tài khoản bị khoá khi app đang tắt | 1. Mở app | Báo rõ, về màn đăng nhập | P2 | Mọi | Tay | |
+| RIN-0302 | Tài khoản bị khoá / xoá | Tài khoản bị khoá hoặc bị xoá khi app đang tắt | 1. Mở app | Báo rõ, về màn đăng nhập | P2 | Mọi | Tay | |
 | RIN-0303 | Mở từ thông báo khi app tắt | App tắt hẳn, có thông báo | 1. Chạm thông báo | Mở đúng màn của thông báo, không crash | P1 | Android, iOS | Tay-máy thật | Liên quan FPU |
 | RIN-0305 | Mở lại nhanh liên tục | App | 1. Mở, tắt hẳn, mở lại 5 lần nhanh | Không crash, không treo | P3 | Android, iOS | Tay | Liên quan RRP |

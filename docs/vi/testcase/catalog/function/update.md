@@ -1,5 +1,7 @@
 # Chỉnh sửa (Update)
 
+[English](../../../../testcase/catalog/function/update.md) · *Tiếng Việt*
+
 Khía cạnh: Chức năng (F) · Mã: FUP · Liên quan: DIT (nhất quán), DCF (xung đột), DNL-0105 (xoá giá trị), DVL (hợp lệ), SAZ (quyền sửa)
 Kiểm sửa bản ghi: nạp dữ liệu hiện tại, sửa từng trường, lưu và cập nhật mọi nơi, không đổi gì, huỷ sửa, quyền sửa.
 
@@ -31,4 +33,4 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | FUP-0202 | Huỷ sửa | Đã sửa vài trường | 1. Huỷ / Back 2. Chọn bỏ | Dữ liệu cũ giữ nguyên | P1 | Mọi | Tay | Liên quan FCA |
 | FUP-0203 | Sửa sai dữ liệu | Màn sửa | 1. Nhập sai 2. Lưu | Báo lỗi (như DVL), dữ liệu cũ không bị ghi đè | P1 | Mọi | Tay | |
 | FUP-0204 | Không có quyền sửa | Bản ghi người khác | 1. Tìm nút sửa 2. Mở link sửa trực tiếp | Không có nút; link trực tiếp bị từ chối | P0 | Mọi | Tay | Liên quan SAZ |
-| FUP-0205 | Sửa khi đã quá hạn cho sửa | Quy tắc chỉ cho sửa trong thời gian / trạng thái nhất định | 1. Sửa khi đã quá | Bị chặn với lý do | P2 | Mọi | Tay | Liên quan FRU |
+| FUP-0205 | Sửa khi không còn được phép sửa | Quy tắc chỉ cho sửa trong thời gian / trạng thái nhất định | 1. Sửa khi đã quá thời gian, hoặc khi bản ghi đã sang trạng thái không cho sửa | Bị chặn với lý do | P2 | Mọi | Tay | Liên quan FRU |

@@ -51,6 +51,12 @@ class _W {
         InkWell() => w.onTap != null || w.onLongPress != null,
         GestureDetector() => w.onTap != null || w.onLongPress != null,
         TextField() => w.enabled != false,
+        Checkbox() => w.onChanged != null,
+        CheckboxListTile() => w.enabled != false && w.onChanged != null,
+        CupertinoCheckbox() => w.onChanged != null,
+        Switch() => w.onChanged != null,
+        SwitchListTile() => w.onChanged != null,
+        CupertinoSwitch() => w.onChanged != null,
         _ => null,
       };
 
@@ -63,6 +69,11 @@ class _W {
         SwitchListTile() => w.value,
         CupertinoSwitch() => w.value,
         CupertinoCheckbox() => w.value ?? false,
+        // In a RadioGroup the group has the value: read from the Semantics inside
+        // ignore: deprecated_member_use
+        Radio() when w.groupValue == null && w.onChanged == null => null,
+        // ignore: deprecated_member_use
+        RadioListTile() when w.groupValue == null && w.onChanged == null => null,
         // ignore: deprecated_member_use
         Radio() => w.value == w.groupValue,
         // ignore: deprecated_member_use

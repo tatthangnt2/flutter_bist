@@ -1,5 +1,7 @@
 # Khởi tạo, mở chức năng (Init)
 
+[English](../../../../testcase/catalog/function/init.md) · *Tiếng Việt*
+
 Khía cạnh: Chức năng (F) · Mã: FIN · Liên quan: INV-03 (mở màn), RIN (khởi động app), SAZ (quyền), FST (cài đặt)
 Kiểm mở một chức năng: từ mọi lối vào, đúng dữ liệu, đúng quyền, giá trị mặc định, hướng dẫn lần đầu.
 
@@ -30,4 +32,4 @@ Cột "Cách kiểm": Tay, Tay-máy thật, Widget, BIST, Công cụ, Cần chuy
 | FIN-0201 | Giá trị mặc định đúng | Màn tạo / lọc / cài đặt | 1. Mở | Giá trị mặc định đúng tài liệu | P1 | Mọi | Tay | |
 | FIN-0202 | Mặc định an toàn với quyền riêng tư | Tuỳ chọn công khai / chia sẻ | 1. Mở | Mặc định là lựa chọn an toàn (như SPV) | P1 | Mọi | Tay | |
 | FIN-0203 | Hướng dẫn lần đầu | Chức năng có hướng dẫn | 1. Mở lần đầu 2. Mở lần hai | Hiện lần đầu, bỏ qua được, không hiện lại | P3 | Mọi | Tay | |
-| FIN-0204 | Mở khi chưa có dữ liệu cần thiết | Thiếu dữ liệu nền (chưa có hồ sơ, chưa chọn đơn vị) | 1. Mở chức năng | Hướng dẫn bổ sung dữ liệu, không lỗi | P2 | Mọi | Tay | |
+| FIN-0204 | Mở khi chưa có dữ liệu cần thiết | Thiếu dữ liệu phải có trước (chưa có hồ sơ, chưa chọn tổ chức) | 1. Mở chức năng | Hướng dẫn bổ sung dữ liệu, không lỗi | P2 | Mọi | Tay | |

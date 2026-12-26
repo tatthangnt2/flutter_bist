@@ -1,0 +1,23 @@
+// The screen Orders
+import '../components/common.bist';
+
+suite('Orders', id: 'orders', units: [
+  test(
+    'Starts with two orders',
+    id: 'orders.list',
+    tags: ['main'],
+    steps: [
+      signIn(setting.staff),
+      expect(r'^Order \d+$', match: TextMatch.regex, count: 2),
+    ],
+  ),
+  test(
+    'Sign out',
+    id: 'orders.sign_out',
+    steps: [
+      signIn(setting.staff),
+      tap(icon: 'logout'),
+      expect('SIGN IN'),
+    ],
+  ),
+]);

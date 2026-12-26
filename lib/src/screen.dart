@@ -129,12 +129,13 @@ abstract final class _BistScreen {
   /// Why the screen should not replace its snapshot file (`null`: save it): production data, or still loading
   static String? skipReason(BistProvider p) {
     if (p.isProduction) return 'production server';
-    final loading = _BistExecutor._all(
-      (e) => e.widget is CircularProgressIndicator || e.widget is LinearProgressIndicator || e.widget is CupertinoActivityIndicator,
-    );
-    if (_BistExecutor._visible(loading).isNotEmpty) return 'still loading';
-    return null;
+    return isLoading ? 'still loading' : null;
   }
+
+  /// A progress indicator is on screen
+  static bool get isLoading => _BistExecutor._visible(
+    _BistExecutor._all((e) => e.widget is CircularProgressIndicator || e.widget is LinearProgressIndicator || e.widget is CupertinoActivityIndicator),
+  ).isNotEmpty;
 
   /// Content of the snapshot file: a header (format, app, device, server, route, time), then one line per element
   static String fileText(BistProvider p, String screen, List<_SnapLine> lines) {
@@ -217,7 +218,7 @@ abstract final class _BistScreen {
         }
         final stepRoute = j['route'] is String ? j['route']! as String : route;
         // `toggle` has an id too, but finds nothing
-        final finds = kFindCommands.contains(cmd) && (j['text'] is String || j['id'] is String || j['icon'] is String);
+        final finds = kFindCommands.contains(cmd) && (j['label'] is String || j['id'] is String || j['icon'] is String);
         if (cmd == 'expect' && !finds && j['route'] is String) route = j['route']! as String;
         if (finds && cmd != 'notExpect' && stepRoute != null && !jsonEncode(j).contains('{{')) {
           if (_BistExecutor._trimRoute(stepRoute.split(RegExp('[?#]')).first) == now && !_shown(j)) out.add('$where step ${i + 1}: ${_describe(j)}');
@@ -247,7 +248,7 @@ abstract final class _BistScreen {
 
   static String _describe(Map<String, Object?> j) => [
     j['cmd'],
-    if (j['text'] != null) '"${j['text']}"',
+    if (j['label'] != null) '"${j['label']}"',
     if (j['id'] != null) '#${j['id']}',
     if (j['icon'] != null) 'icon:${j['icon']}',
     if (j['type'] != null) '(${j['type']})',
@@ -255,7 +256,7 @@ abstract final class _BistScreen {
 
   /// The element of step [j] is on screen now (no waiting, no scrolling)
   static bool _shown(Map<String, Object?> j) {
-    final text = j['text'] as String?;
+    final text = j['label'] as String?;
     final key = j['id'] as String?;
     final icon = j['icon'] as String?;
     final type = WidgetType.values.where((t) => t.name == j['type']).firstOrNull;
