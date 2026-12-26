@@ -765,6 +765,37 @@ void main() {
       expect(c.text, 'abc');
     });
 
+    testWidgets('input right after nav, the page still slides in: waits for the page, then the text goes in', (tester) async {
+      final c = TextEditingController();
+      addTearDown(c.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorObservers: [Bist.navigatorObserver],
+          home: const Scaffold(body: Text('Home')),
+          // Slow, like a browser that draws few frames for a page it hides
+          onGenerateRoute: (settings) => PageRouteBuilder<void>(
+            settings: settings,
+            transitionDuration: const Duration(seconds: 4),
+            transitionsBuilder: (_, a, _, child) => SlideTransition(
+              position: Tween(begin: const Offset(.9, 0), end: Offset.zero).animate(a),
+              child: child,
+            ),
+            pageBuilder: (_, _, _) => Scaffold(
+              body: TextField(
+                controller: c,
+                decoration: const InputDecoration(labelText: 'Username'),
+              ),
+            ),
+          ),
+        ),
+      );
+      // Real time: between steps the runner waits for a still screen, but 2 seconds at most
+      final steps = [b.nav('/user'), b.input('An', finder: b.BistFinder(label: 'Username'))];
+      final r = await runReal(tester, BistCase(name: 'Test', steps: steps));
+      expect(r.status, BistStatus.passed, reason: firstError(r));
+      expect(c.text, 'An');
+    });
+
     testWidgets('input under a keyboard that closes slowly (animation): waits until it is gone, then types', (tester) async {
       final first = FocusNode();
       final second = TextEditingController();

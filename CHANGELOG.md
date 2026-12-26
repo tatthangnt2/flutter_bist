@@ -59,7 +59,8 @@ When you upgrade: update the library in the app first, then the scripts. The ent
 - **Changed: `BIST_RUN_TAGS` makes one run per script**, not one per test, so `pre` and `after` of the script run once.
 - **Fixed**: MCP `logs` failed on data JSON does not know (a `Duration`); `app_info` and `snapshot` failed while the app was
   still starting or asked for a permission; a page that closed during a search made the step fail with "ScrollPosition was
-  used after being disposed".
+  used after being disposed"; `input` right after a page opened
+  failed with "Covered" while the page was still sliding in.
 - MCP `run` takes `tags`, `list_scripts` shows `needs`; `Bist.instance.run(only: …)` runs some tests of a node in one run.
 - **Quick, Full and Deep test** in the run dialog, MCP `run` (`mode`), `--dart-define=BIST_RUN_MODE` and `Bist.instance.run(mode: …)`
   ([guide](docs/references/scripts.md#run-modes)):
