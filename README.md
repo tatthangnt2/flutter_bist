@@ -2,19 +2,38 @@
 
 *English* · [Tiếng Việt](docs/vi/README.md) &emsp;&emsp;&emsp;&emsp; **Overview** &emsp; [Scripts](docs/references/scripts.md) &emsp; [Install](docs/references/install.md) &emsp; [MCP](docs/references/mcp.md)  
 
-**BIST** (**B**uilt-**I**n **S**elf-**T**est): test scripts that run *inside* the app – on a real device, in a Debug,
-Profile or Release build. They use the screen and check what it shows from start to finish (E2E), the way a user does.
+[![CI](https://github.com/tatthangnt2/flutter_bist/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tatthangnt2/flutter_bist/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-159B55.svg)](LICENSE) ![Flutter 3.41+](https://img.shields.io/badge/Flutter-3.41%2B-02569B.svg)
 
-- **Runs anywhere**: scripts run inside the app and are easy to load. No test framework, no computer plugged in.
-- **Real input**: typing on the keyboard, tapping, swiping and scrolling, so input formats and data checks behave exactly as
-  they do for a user.
-- **Scripts**: write them in **BIST Editor** – one HTML file, just download it and open it in a browser, or open it in
-  VS Code. A script is a `.bist` file in short Dart (only command calls, no variables or loops), checked as you type and
-  saved as the JSON the app loads, so you can also make scripts in any programming language you know.
-- **BistProvider**: the methods that connect BIST to your router, HTTP client, logs, servers and custom widgets, so it
-  works with any app and extends to any library.
-- **AI agent support**: an MCP Server in the app and an MCP Bridge on the computer let agents write and run scripts
-  quickly and efficiently.
+**End-to-end tests that live inside your Flutter app.** Testers write short scripts, tap ▶ on a real phone – even in a release
+build, with no computer plugged in – and read what passed. AI agents drive the same app over MCP.
+
+<img src="docs/images/bist_demo.gif" alt="The demo app while a script signs in with wrong and right passwords, then adds an order" width="260" align="right">
+
+```dart
+test('Wrong password', steps: [
+  input('alice', label: 'Username'),
+  input('x', label: 'Password'),
+  tap('SIGN IN', type: WidgetType.button),
+  expect('Wrong password.'),
+]),
+```
+
+**BIST** (**B**uilt-**I**n **S**elf-**T**est) types, taps, swipes and reads the screen from start to finish, the way a user does.
+
+- **Runs anywhere the app runs**: Debug, Profile or Release, on a phone, a simulator, the web or a desktop. Load a new script by URL or
+  by pasting it; the app is not built again.
+- **For testers, not only developers**: **BIST Editor** is one HTML file. It completes the commands, shows mistakes as you type and
+  needs nothing installed; it also runs in VS Code. [Three lessons](docs/01_getting_started.md) take a tester from zero to a whole project.
+- **For AI agents**: an MCP Server in the app and an MCP Bridge on the computer. An agent reads the screen as text, writes steps, runs them
+  and reads the logs ([MCP](docs/references/mcp.md)).
+- **More than taps**: fake API answers and offline mode, color, contrast and size of widgets, keyboard, background and return, one run in
+  several languages and screen sizes, and a Deep mode that tries odd values on your forms by itself.
+- **1,514 ready test cases**: a [library](docs/testcase/README.md) of what to check on logins, forms, lists, payments… and checklists for 15 kinds of widgets.
+- **Fits your app**: `BistProvider` connects your router, HTTP client, logs, servers and custom widgets.
+
+**Try it now, nothing to install**: [the demo app and BIST Editor in your browser](https://tatthangnt2.github.io/flutter_bist/).
+
+Or on your computer: `git clone https://github.com/tatthangnt2/flutter_bist.git && cd flutter_bist/example && flutter run`, then tap the floating **BIST** button and ▶.
 
 ## Documents
 
@@ -22,7 +41,7 @@ Profile or Release build. They use the screen and check what it shows from start
 |---|---|---|
 | **Overview** (this page) | Everyone | What BIST is, Quick start in 4 steps, running scripts and reading results on the app |
 | [Lesson 1. Getting started](docs/01_getting_started.md) | New testers | What a test script is; opening BIST Editor and the app; writing a first test and what each command does; running it, reading the result, what to do when a test fails |
-| [Lesson 2. Organizing scripts](docs/02_organizing_scripts.md) | Testers | Growing the login script of Lesson 1: groups and groups in order, calling a test again, shared data, checking and preparing before, cleaning up after |
+| [Lesson 2. Organizing scripts](docs/02_organizing_scripts.md) | Testers | The tree of a project (Components, Screens, Workflows), then growing the login script of Lesson 1: groups and groups in order, calling a test again, shared data, checking and preparing before, cleaning up after |
 | [Lesson 3. Managing scripts and good habits](docs/03_managing_scripts.md) | Testers | Saving, putting into the app, sharing, several files, ten good habits, common mistakes |
 | [Scripts](docs/references/scripts.md) | Testers, developers | How a script is built, finding widgets, every command and option (`tap`, `input`, `expect`, `snapshot`, `mockApi`…), the BIST Editor, TypeScript and Dart |
 | [Install](docs/references/install.md) | Developers | Integrate and set up BIST in the app: the BIST button for testers, script sources, `BistProvider` |
@@ -54,7 +73,7 @@ more on scripts: [Scripts](docs/references/scripts.md).
 A short example – log in with an empty form and check the error message:
 
 ```dart
-main() => script('Login', id: 'login', locale: 'en', appIds: {'android:com.example.app': '1.0.0'}, units: [
+script('Login', id: 'login', locale: 'en', appIds: {'android:com.example.app': '1.0.0'}, units: [
   test('Missing fields', steps: [
     nav('/login'),
     input('', id: 'login-user'),
@@ -155,32 +174,10 @@ BIST controls what Flutter draws. OS dialogs (permissions, pickers – except fi
 maps, camera previews and other platform views can't be driven (the MCP Bridge can grant permissions and read system
 dialogs for an agent). It doesn't replace unit tests; it covers the end-to-end flows testers repeat on every build.
 
-## Repository
+## Contributing
 
-| Path | |
-|---|---|
-| `lib/flutter_bist.dart` | The only public library: everything below is exported from it |
-| `lib/src/bist.dart` | `Bist` (runner, script sources), `BistSource` |
-| `lib/src/unit.dart` | Script tree: `BistUnit` / `BistCase` / `BistSuite` / `BistSequence`, validation |
-| `lib/src/script.dart` | Script root `BistScript` (apps, publish info, `data`, `settings`, `pre` / `after` units), `BistSetting`, old-format conversion – part of `unit.dart` |
-| `lib/src/action.dart` | Script actions: `BistAction`, the `<Command>BistAction` classes and the command names (`tap`, `input`, …) – part of `unit.dart` |
-| `lib/src/provider.dart` | `BistProvider`, `BistToggle`, `BistNavigatorObserver` |
-| `lib/src/bist_view.dart` | `BistView`, `BistView.overlay`, `BistView.units` / `BistView.results`, `BistView.theme`, `BistSettingItem` |
-| `lib/src/localizations.dart` | `BistLocalizations` (texts of `BistView`), `BistLocalizationVi`, `BistLocalizationsDelegate` |
-| `lib/src/mcp.dart` | MCP Server inside the app (`BistMcpServer`) |
-| `icon/logo.svg`, `icon/icon.svg` | BIST logo (680 × 304) and icon (128 × 128); `BistLogo` / `BistIcon` draw the same in Flutter |
-| `tools/editor/` | Sources of the editor and the TS library: `editor.html`, `bist.ts`. `npm run build` writes `bin/` |
-| `bin/` | Built editor (`editor.html`), command line (`bist.mjs`), types (`bist.d.ts`) – committed, CI checks they match the sources |
-| `bin/bist_mcp.dart` | MCP Bridge for agents (stdio → the app's MCP Server) with the `device_*` tools |
-| `skills/bist-mcp/` | Agent skill: testing an app through the bridge |
-| `docs/` | Documents (English); `docs/vi/` the same in Vietnamese; `docs/images/` screenshots |
-| `example/` | Demo app and script; `example/bist/` tests BIST Editor itself (`npm run test:ui` in `tools/editor`) |
-
-Branches: `main` holds the released code (apps take it with `ref: main`), `develop` the work for the next release.
-
-- Work: a branch from `develop`, a pull request into `develop`, **Squash and merge**.
-- Release: a pull request `develop` → `main`, **Create a merge commit**, then `main` → `develop` the same way.
-- Urgent fix: a branch `hotfix/*` from `main`, a pull request into `main`, **Create a merge commit**, then `main` → `develop`.
+Bug reports, ideas and pull requests are welcome: [how to set up, where things are, branches](.github/CONTRIBUTING.md). If BIST saves you
+time, a ⭐ helps other Flutter teams find it.
 
 ## License
 

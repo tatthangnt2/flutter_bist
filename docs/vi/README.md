@@ -2,14 +2,37 @@
 
 [English](../../README.md) · *Tiếng Việt* &emsp;&emsp;&emsp;&emsp; **Tổng quan** &emsp; [Kịch bản](references/scripts.md) &emsp; [Cài đặt](references/install.md) &emsp; [MCP](references/mcp.md)  
 
-**BIST** (**B**uilt-**I**n **S**elf-**T**est - Tự kiểm thử tích hợp sẵn): Kịch bản kiểm thử chạy *ngay bên trong* ứng dụng – trên thiết bị
-thật, môi trường Debug/Profile/Release. Thao tác và kiểm tra nội dung trên màn hình từ đầu tới cuối (E2E) như người dùng.
+[![CI](https://github.com/tatthangnt2/flutter_bist/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tatthangnt2/flutter_bist/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-159B55.svg)](../../LICENSE) ![Flutter 3.41+](https://img.shields.io/badge/Flutter-3.41%2B-02569B.svg)
 
-- **Chạy ở bất cứ đâu**: Kịch bản kiểm thử chạy ngay bên trong app, nạp kịch bản dễ dàng, không cần framework, không cần cắm máy tính. 
-- **Thao tác thật**: Nhập chuỗi bằng bàn phím, chạm, vuốt, cuộn, kiểm định dạng ô nhập và dữ liệu hoạt động y như với người dùng.
-- **Kịch bản**: Viết bằng **BIST Editor** - một tệp HTML, chỉ cần tải về và mở trên trình duyệt, hoặc mở trong VS Code. Kịch bản là tệp `.bist` viết bằng Dart rút gọn (chỉ gọi lệnh, không biến, không vòng lặp), được kiểm ngay khi gõ và lưu ra JSON cho ứng dụng nạp, nên vẫn có thể soạn bằng bất kỳ ngôn ngữ lập trình nào mà bạn quen thuộc.
-- **BistProvider**: Định nghĩa các phương thức nối: router, HTTP, log, máy chủ, widget riêng để dùng với mọi ứng dụng, thư viện mở rộng.
-- **Hỗ trợ AI Agent**: MCP Server trong ứng dụng và MCP Bridge trên máy tính cho phép các Agent viết và chạy kịch bản hiệu quả và tối ưu.
+**Kiểm thử đầu cuối nằm ngay trong ứng dụng Flutter của bạn.** Kiểm thử viên viết kịch bản ngắn, chạm ▶ trên điện thoại thật – kể cả bản
+Release, không cần cắm máy tính – rồi xem bài nào đạt. AI Agent điều khiển chính ứng dụng đó qua MCP.
+
+<img src="../images/bist_demo.gif" alt="Ứng dụng demo khi kịch bản đăng nhập sai rồi đúng mật khẩu và thêm một đơn hàng" width="260" align="right">
+
+```dart
+test('Sai mật khẩu', steps: [
+  input('alice', label: 'Username'),
+  input('x', label: 'Password'),
+  tap('SIGN IN', type: WidgetType.button),
+  expect('Wrong password.'),
+]),
+```
+
+**BIST** (**B**uilt-**I**n **S**elf-**T**est – Tự kiểm thử tích hợp sẵn) gõ, chạm, vuốt và đọc màn hình từ đầu tới cuối như người dùng.
+
+- **Ứng dụng chạy ở đâu, kịch bản chạy ở đó**: Debug, Profile hay Release, trên điện thoại, máy ảo, web hay máy tính. Nạp kịch bản mới bằng
+  URL hoặc dán vào, không phải build lại ứng dụng.
+- **Dành cho kiểm thử viên, không chỉ lập trình viên**: **BIST Editor** là một tệp HTML, gợi ý lệnh, báo lỗi ngay khi gõ, không phải cài gì;
+  cũng chạy trong VS Code. [Ba bài học](01_getting_started.md) đưa người mới tới lúc tự tổ chức kịch bản cho cả dự án.
+- **Dành cho AI Agent**: MCP Server trong ứng dụng và MCP Bridge trên máy tính. Agent đọc màn hình dạng chữ, viết bước, chạy và đọc log ([MCP](references/mcp.md)).
+- **Không chỉ chạm**: giả câu trả lời API và mất mạng, kiểm màu, độ tương phản, kích thước, bàn phím, ra nền rồi quay lại, chạy một lượt
+  nhiều ngôn ngữ và khổ màn, chế độ Deep tự thử giá trị lạ trên biểu mẫu.
+- **1.514 ca kiểm thử có sẵn**: [kho ca](testcase/README.md) cho đăng nhập, biểu mẫu, danh sách, thanh toán… và bộ kiểm cho 15 loại thành phần giao diện.
+- **Hợp với ứng dụng của bạn**: `BistProvider` nối router, HTTP client, log, máy chủ và widget riêng.
+
+**Thử ngay, không phải cài gì**: [ứng dụng demo và BIST Editor trên trình duyệt](https://tatthangnt2.github.io/flutter_bist/).
+
+Hoặc trên máy của bạn: `git clone https://github.com/tatthangnt2/flutter_bist.git && cd flutter_bist/example && flutter run`, rồi chạm nút nổi **BIST** và ▶.
 
 ## Tài liệu
 
@@ -17,7 +40,7 @@ thật, môi trường Debug/Profile/Release. Thao tác và kiểm tra nội dun
 |---|---|---|
 | **Tổng quan** (trang này) | Mọi người | BIST là gì, bắt đầu nhanh trong 4 bước, chạy kịch bản và đọc kết quả trên ứng dụng |
 | [Bài 1. Bắt đầu](01_getting_started.md) | Kiểm thử viên mới | Kịch bản kiểm thử là gì; mở BIST Editor và ứng dụng; viết bài kiểm thử đầu tiên và hiểu từng lệnh; chạy, đọc kết quả, xử lý khi bài thất bại |
-| [Bài 2. Tổ chức kịch bản](02_organizing_scripts.md) | Kiểm thử viên | Bổ sung dần kịch bản đăng nhập của Bài 1: nhóm kịch bản và nhóm theo trình tự, gọi lại bài kiểm thử, dữ liệu dùng chung, kiểm tra và chuẩn bị trước, dọn dẹp sau |
+| [Bài 2. Tổ chức kịch bản](02_organizing_scripts.md) | Kiểm thử viên | Cây kịch bản của dự án (Components, Screens, Workflows), rồi bổ sung dần kịch bản đăng nhập của Bài 1: nhóm kịch bản và nhóm theo trình tự, gọi lại bài kiểm thử, dữ liệu dùng chung, kiểm tra và chuẩn bị trước, dọn dẹp sau |
 | [Bài 3. Quản lý kịch bản và thói quen tốt](03_managing_scripts.md) | Kiểm thử viên | Lưu, đưa vào ứng dụng, chia sẻ, nhiều tệp, mười thói quen tốt, lỗi thường gặp |
 | [Kịch bản](references/scripts.md) | Kiểm thử viên, lập trình viên | Kịch bản gồm những gì, cách tìm widget, mọi lệnh và tùy chọn (`tap`, `input`, `expect`, `snapshot`, `mockApi`…), BIST Editor, TypeScript và Dart |
 | [Cài đặt](references/install.md) | Lập trình viên | Tích hợp và cấu hình BIST trong ứng dụng: nút BIST cho kiểm thử viên, nguồn kịch bản, `BistProvider` |
@@ -49,7 +72,7 @@ các bước – editor gợi ý lệnh và báo lỗi ngay khi gõ. Mọi lện
 Ví dụ ngắn – đăng nhập với ô trống và kiểm tra thông báo lỗi:
 
 ```dart
-main() => script('Login', id: 'login', locale: 'en', appIds: {'android:com.example.app': '1.0.0'}, units: [
+script('Login', id: 'login', locale: 'en', appIds: {'android:com.example.app': '1.0.0'}, units: [
   test('Missing fields', steps: [
     nav('/login'),
     input('', id: 'login-user'),
@@ -152,32 +175,10 @@ BIST điều khiển những gì Flutter vẽ. Hộp thoại của hệ điều 
 WebView, bản đồ, camera và các platform view khác không điều khiển được (MCP Bridge cấp quyền và đọc hộp thoại hệ thống
 giúp AI Agent). BIST không thay unit test; BIST lo các luồng đầu cuối mà kiểm thử viên lặp lại ở mỗi bản build.
 
-## Cấu trúc repo
+## Đóng góp
 
-| Đường dẫn | |
-|---|---|
-| `lib/flutter_bist.dart` | Thư viện công khai duy nhất: mọi thứ bên dưới đều được export từ đây |
-| `lib/src/bist.dart` | `Bist` (bộ chạy, nguồn kịch bản), `BistSource` |
-| `lib/src/unit.dart` | Cây kịch bản: `BistUnit` / `BistCase` / `BistSuite` / `BistSequence`, kiểm tra hợp lệ |
-| `lib/src/script.dart` | Gốc kịch bản `BistScript` (ứng dụng, thông tin xuất bản, `data`, `settings`, unit `pre` / `after`), `BistSetting`, chuyển định dạng cũ – là `part` của `unit.dart` |
-| `lib/src/action.dart` | Lệnh kịch bản: `BistAction`, các class `<Command>BistAction` và tên lệnh (`tap`, `input`, …) – là `part` của `unit.dart` |
-| `lib/src/provider.dart` | `BistProvider`, `BistToggle`, `BistNavigatorObserver` |
-| `lib/src/bist_view.dart` | `BistView`, `BistView.overlay`, `BistView.units` / `BistView.results`, `BistView.theme`, `BistSettingItem` |
-| `lib/src/localizations.dart` | `BistLocalizations` (chữ của `BistView`), `BistLocalizationVi`, `BistLocalizationsDelegate` |
-| `lib/src/mcp.dart` | MCP Server bên trong ứng dụng (`BistMcpServer`) |
-| `icon/logo.svg`, `icon/icon.svg` | Logo BIST (680 × 304) và biểu tượng (128 × 128); `BistLogo` / `BistIcon` vẽ giống hệt trong Flutter |
-| `tools/editor/` | Mã nguồn editor và thư viện TS: `editor.html`, `bist.ts`. `npm run build` ghi ra `bin/` |
-| `bin/` | Editor đã build (`editor.html`), dòng lệnh (`bist.mjs`), kiểu (`bist.d.ts`) – có trong git, CI kiểm khớp với mã nguồn |
-| `bin/bist_mcp.dart` | MCP Bridge cho AI Agent (stdio → MCP Server của ứng dụng), kèm các công cụ `device_*` |
-| `skills/bist-mcp/` | Skill cho AI Agent: kiểm thử ứng dụng qua cầu nối |
-| `docs/` | Tài liệu (tiếng Anh); `docs/vi/` bản tiếng Việt; `docs/images/` ảnh chụp |
-| `example/` | Ứng dụng và kịch bản demo; `example/bist/` kiểm chính BIST Editor (`npm run test:ui` trong `tools/editor`) |
-
-Các nhánh: `main` là mã đã phát hành (ứng dụng lấy bằng `ref: main`), `develop` là phần đang làm cho bản sau.
-
-- Việc mới: tách nhánh từ `develop`, mở pull request vào `develop`, chọn **Squash and merge**.
-- Phát hành: mở pull request `develop` → `main`, chọn **Create a merge commit**, rồi đưa `main` về `develop` cũng bằng cách đó.
-- Sửa gấp: tách nhánh `hotfix/*` từ `main`, mở pull request vào `main`, chọn **Create a merge commit**, rồi đưa `main` về `develop`.
+Báo lỗi, góp ý và pull request đều được chào đón, bằng tiếng Việt hoặc tiếng Anh: [cách chuẩn bị, mã nằm ở đâu, các nhánh](../../.github/CONTRIBUTING.md).
+Nếu BIST giúp bạn đỡ việc, một ⭐ sẽ giúp các nhóm Flutter khác tìm thấy.
 
 ## Giấy phép
 

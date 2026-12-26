@@ -15,7 +15,7 @@ Giả sử bạn kiểm chức năng đăng nhập bằng tay theo bốn bước
 | 3 | Để trống ô **Password** | Ô mật khẩu trống |
 | 4 | Nhấn **SIGN IN** | Hiện thông báo **Please enter your username and password.** |
 
-Kịch bản kiểm thử chính là bảng này, viết lại thành từng dòng lệnh để BIST tự làm thay bạn trên ứng dụng thật. Mỗi dòng của bảng thành một **bước** (step); một nhóm bước kiểm một việc gọi là **bài kiểm thử** (test); một tệp gom các bài kiểm thử của một ứng dụng gọi là **kịch bản** (script). Viết một lần, các lần sau chỉ cần nhấn chạy: BIST báo bài nào đạt, bài nào lỗi, lỗi ở bước nào, kèm ảnh chụp màn hình lúc lỗi.
+Kịch bản kiểm thử chính là bảng này, viết lại thành từng dòng lệnh để BIST tự làm thay bạn trên ứng dụng thật. Mỗi dòng của bảng thành một **bước** (step); một nhóm bước kiểm một việc gọi là **bài kiểm thử** (test); các bài kiểm thử được xếp vào **nhóm** (suite) theo component, màn hình, luồng nghiệp vụ; tất cả gom lại thành **kịch bản** (script) của ứng dụng. Viết một lần, các lần sau chỉ cần nhấn chạy: BIST báo bài nào đạt, bài nào lỗi, lỗi ở bước nào, kèm ảnh chụp màn hình lúc lỗi.
 
 Bạn không cần biết lập trình. Chỉ cần biết muốn kiểm gì, thao tác ra sao và kết quả đúng phải trông thế nào. Nên viết bảng thao tác như trên trước, rồi mới chuyển thành kịch bản.
 
@@ -24,7 +24,7 @@ Bạn không cần biết lập trình. Chỉ cần biết muốn kiểm gì, th
 Bạn cần hai thứ: BIST Editor để viết kịch bản, và ứng dụng có BIST để chạy kịch bản. Thư mục flutter_bist nhận từ lập trình viên (hoặc tự tải theo [Bước 1. Cài đặt](README.md#bước-1-cài-đặt)) có sẵn cả hai.
 
 1. Trong thư mục flutter_bist, bấm đúp tệp `bin/editor.html` để mở bằng Chrome hoặc Edge. Đó là BIST Editor, không cần cài gì thêm.
-2. Bấm **New project…**, gõ tên ứng dụng khi được hỏi **Project name (e.g. My App):**, vd. `Demo`. Editor tạo sẵn một kịch bản có bài **Test 1**. Bên trái là cây các bài kiểm thử (thẻ **Tests**), bên phải là mã của mục đang chọn, bên dưới là phần báo lỗi:
+2. Bấm **New project…**, gõ tên ứng dụng khi được hỏi **Project name (e.g. My App):**, vd. `Demo`. Editor tạo sẵn một dự án có ba nhóm bài: **Components** (những gì bài khác dùng lại), **Screens** (từng màn hình), **Workflows** (từng luồng nghiệp vụ). Mỗi nhóm có sẵn một mục mẫu chứa bài **Test 1**. Bên trái là cây các bài kiểm thử (thẻ **Tests**), bên phải là mã của mục đang chọn, bên dưới là phần báo lỗi:
 
    <img src="../images/bist_editor.png" alt="BIST Editor: cây bài kiểm thử bên trái, mã bên phải, phần báo lỗi bên dưới" width="700">
 
@@ -37,29 +37,24 @@ Bạn cần hai thứ: BIST Editor để viết kịch bản, và ứng dụng c
 
 ## 3. Viết bài kiểm thử đầu tiên
 
-Giờ chuyển bảng ở mục 1 thành bài kiểm thử. Trong Editor, chọn bài **Test 1** ở cây bên trái, bấm **⋯** rồi **Rename** để đặt tên `Bỏ trống mật khẩu`. Ở khung bên phải, xoá dòng `expect('Hello')` có sẵn và viết từng bước theo bảng, mỗi dòng một lệnh, kết thúc bằng dấu phẩy. Gõ đến đâu Editor gợi ý lệnh đến đó, gõ sai thì gạch đỏ và nói sai gì:
+Giờ chuyển bảng ở mục 1 thành bài kiểm thử. Bài này kiểm màn hình đăng nhập nên nằm trong nhóm **Screens**. Ở cây bên trái, chọn **Screen 1**, bấm **⋯** rồi **Rename** để đặt tên `Đăng nhập`; chọn bài **Test 1** bên trong nó và đổi tên thành `Bỏ trống mật khẩu` theo cùng cách. Ở khung bên phải, xoá dòng `expect('Hello')` có sẵn và viết từng bước theo bảng, mỗi dòng một lệnh, kết thúc bằng dấu phẩy. Gõ đến đâu Editor gợi ý lệnh đến đó, gõ sai thì gạch đỏ và nói sai gì:
 
 <img src="../images/bist_editor_errors.png" alt="BIST Editor gạch đỏ chỗ sai, danh sách lỗi kèm dòng, và gợi ý khi đang gõ tên lệnh" width="700">
 
-Phần báo lỗi không còn dòng đỏ thì bấm **Save** để lưu tệp `.bist`. Cả tệp trông như sau (tệp mẫu [examples/lesson_login.bist](examples/lesson_login.bist)):
+Phần báo lỗi không còn dòng đỏ thì bấm **Save** rồi chọn một thư mục trống cho dự án; Editor ghi mọi tệp vào đó, màn hình bạn vừa viết nằm ở `screens/screen_1.bist`. Tệp đó giờ trông như sau:
 
 ```dart
-main() => script(
-  'Đăng nhập', // tên kịch bản, hiện trên bảng BIST
-  id: 'lesson_login', // mã của kịch bản, trùng với tên tệp
-  locale: 'en', // ngôn ngữ của chữ trên màn hình mà các bước dùng để tìm
-  appIds: { // kịch bản viết cho ứng dụng nào, phiên bản nào
-    'android:com.example.flutter_bist_example': '1.0.0', // bản Android
-    'ios:com.example.flutterBistExample': '1.0.0', // bản iOS
-  },
-  units: [ // danh sách bài kiểm thử
+suite(
+  'Đăng nhập', // tên màn hình, hiện trên bảng BIST
+  id: 'screen_1', // mã của màn hình, không trùng mục khác
+  units: [ // các bài của màn hình này
     test(
       'Bỏ trống mật khẩu', // tên bài kiểm thử
-      id: 'lesson_login.empty_password', // mã của bài, không trùng bài khác
+      id: 'screen_1.1', // mã của bài, không trùng bài khác
       steps: [ // các bước, chạy lần lượt từ trên xuống
         nav('/login'), // mở màn hình đăng nhập
-        input('alice', text: 'Username'), // gõ alice vào ô Username
-        input('', text: 'Password'), // để trống ô Password
+        input('alice', label: 'Username'), // gõ alice vào ô Username
+        input('', label: 'Password'), // để trống ô Password
         tap('SIGN IN', type: WidgetType.button), // nhấn nút SIGN IN
         expect('Please enter your username and password.'), // phải hiện thông báo này
       ],
@@ -68,7 +63,21 @@ main() => script(
 );
 ```
 
-Chữ sau dấu `//` là chú thích cho người đọc, BIST bỏ qua; bạn không cần gõ theo. Phần đầu tệp Editor tự tạo sẵn, bạn chỉ cần viết phần trong `steps: [ … ]`.
+Những gì chung cho cả dự án nằm ở một chỗ, tệp `project.bist`. Bấm vào tên dự án, dòng trên cùng của cây, rồi thêm hai dòng `locale` và `appIds`:
+
+```dart
+script(
+  'Demo', // tên dự án
+  id: 'project',
+  locale: 'en', // ngôn ngữ của chữ trên màn hình mà các bước dùng để tìm
+  appIds: { // các bài viết cho ứng dụng nào, phiên bản nào
+    'android:com.example.flutter_bist_example': '1.0.0', // bản Android
+    'ios:com.example.flutterBistExample': '1.0.0', // bản iOS
+  },
+);
+```
+
+Chữ sau dấu `//` là chú thích cho người đọc, BIST bỏ qua; bạn không cần gõ theo. Phần bao ngoài Editor tự tạo sẵn, bạn chỉ cần viết phần trong `steps: [ … ]`. Tệp mẫu [examples/lesson_login.bist](examples/lesson_login.bist) gom tất cả vào một tệp để chạy thử riêng được. [Bài 2](02_organizing_scripts.md) nói các nhóm và thư mục còn lại của dự án dùng để làm gì. Mục mẫu nào chưa dùng tới thì cứ để đó hoặc xoá đi; nếu để lại thì chạy cả dự án sẽ báo lỗi ở mục đó.
 
 Trong ví dụ trên, bạn tạo một kịch bản (script) để kiểm thử ứng dụng Android có mã ứng dụng (appId) là `com.example.flutter_bist_example` và ứng dụng iOS có mã `com.example.flutterBistExample`, đều viết cho phiên bản 1.0.0. Mở kịch bản trên ứng dụng có mã khác thì BIST không chạy và ghi **Not applicable**. Đúng ứng dụng nhưng khác phiên bản, kể cả bản mới hơn, thì BIST vẫn chạy và hiện cảnh báo, vì màn hình có thể đã đổi so với lúc viết.
 
@@ -96,7 +105,7 @@ Các lệnh khác (quay lại, nhấn giữ, vuốt, kiểm phần tử biến m
 
    <img src="../images/bist_add.png" alt="Thêm nguồn kịch bản: Name, URL or script JSON, Use it now" width="220">
 
-4. Chạm **‹** hai lần để về bảng BIST. Ở mục **Test script**, chạm **▶** trên dòng **Bỏ trống mật khẩu**.
+4. Chạm **‹** hai lần để về bảng BIST. Ở mục **Test script**, mở **Demo** → **Screens** → **Đăng nhập** rồi chạm **▶** trên dòng **Bỏ trống mật khẩu**.
 5. Hộp thoại hiện bài sẽ chạy. Giữ tick **Screenshot on failure** (chụp màn hình khi lỗi), chạm **Run**:
 
    <img src="../images/bist_run.png" alt="Hộp thoại chạy: Screenshot on failure, Cancel, Run" width="220">

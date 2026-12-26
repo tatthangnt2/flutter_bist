@@ -9,8 +9,9 @@
 ///
 /// **Finding widgets:** every command that finds a widget accepts the properties below; the widget must match **all** of
 /// the properties given:
-/// - `text`: text shown on screen (also input labels / hints, tooltips, Semantics labels) – exact match unless `match` says otherwise
-/// - `id`: the widget `Key` (`ValueKey('login.submit')`); without `text`, `match: contains` / `regex` compares the Key
+/// - `label`: text shown on screen (also input labels / hints, tooltips, Semantics labels) – exact match
+///   unless `match` says otherwise
+/// - `id`: the widget `Key` (`ValueKey('login.submit')`); without `label`, `match: contains` / `regex` compares the Key
 ///   too (`lab-job-` / `^lab-job-\\d+$` for Keys that carry a data id)
 /// - `type`: kind of widget [WidgetType] – `button`, `input`, `text`, `image`, `checkbox`, `radio`, `dropdown`
 /// - `icon`: name of a Material icon, for icon-only buttons (`add`, `logout`, …)
@@ -21,16 +22,16 @@
 /// import 'package:flutter_bist/flutter_bist.dart';
 ///
 /// List<BistAction> login(String user, String pass) => [
-///   input(user, text: 'Username'),
-///   input(pass, text: 'Password'),
-///   tap(text: 'SIGN IN', type: WidgetType.button),
+///   input(user, finder: BistFinder(label: 'Username')),
+///   input(pass, finder: BistFinder(label: 'Password')),
+///   tap(BistFinder(label: 'SIGN IN', type: WidgetType.button)),
 /// ];
 ///
 /// final script = BistScript(id: 'login', name: 'Login', appIds: {'android:com.example.app': '1.2.0'}, units: [
-///   BistCase(name: 'Missing fields', steps: [...login('', ''), expect(text: 'Please enter username and password.')]),
+///   BistCase(name: 'Missing fields', steps: [...login('', ''), expect(BistFinder(label: 'Please enter username and password.'))]),
 ///   BistCase(id: 'login.admin', name: 'Admin', steps: [
 ///     ...login(tc('Admin', 'userName'), tc('Admin', 'password')),
-///     notExpect(text: 'SIGN IN', timeout: 15000),
+///     notExpect(BistFinder(label: 'SIGN IN'), timeout: 15000),
 ///   ]),
 /// ]);
 ///
@@ -49,7 +50,24 @@ part 'script.dart';
 /// changes what is there. Read: every `1.x` (a newer minor with a warning); another major → "needs a newer flutter_bist".
 /// Files from before this field are read too: `"schema": 5` ([kTestScriptSchema]) is the same format,
 /// `"schema": 4` the old one ([kOldScriptSchema]).
-const kBistFormat = '1.0';
+///
+/// - 1.0: the first one.
+/// - 1.1: `needs`, `sizes` of a unit, `locales`, `sizes`, `texts` of a script, look conditions of `expect` ([kLookKeys]), the commands `toBackground`, `touchDown`, `touchMove`, `touchUp`, `if`, `compare`, `and`, `or`, `not`. A file that does not use them is still written as 1.0, so that apps not updated yet read it.
+const kBistFormat = '1.1';
+
+const _baseFormat = '1.0';
+
+/// The version to write in [json]: the lowest one that has everything it uses
+String _formatFor(Map json) {
+  bool uses(Object? u) =>
+      u is Map &&
+      (u['needs'] != null ||
+          u['sizes'] != null ||
+          u['locales'] != null ||
+          u['texts'] != null ||
+          ['pre', 'units', 'after'].any((k) => u[k] is List && (u[k] as List).any(uses)));
+  return uses(json) || _usesNewStep(json) ? kBistFormat : _baseFormat;
+}
 
 /// `schema` of files written before [kBistFormat] (the same format as 1.0) – still read, never written
 const kTestScriptSchema = 5;
@@ -81,8 +99,8 @@ String? _newerFormat(Map json) {
 String? _formatError(Map json) {
   final newer = _newerFormat(json);
   if (newer != null) return 'needs a newer flutter_bist: BIST $newer, this one reads ${_ownFormat.$1}.x';
-  if (json['bist'] == null) return json['schema'] == kTestScriptSchema ? null : '"bist": "$kBistFormat" (the format version) is missing';
-  return _formatOf(json['bist'])?.$1 == _ownFormat.$1 ? null : '"bist" must be the format version, e.g. "$kBistFormat"';
+  if (json['bist'] == null) return json['schema'] == kTestScriptSchema ? null : '"bist": "$_baseFormat" (the format version) is missing';
+  return _formatOf(json['bist'])?.$1 == _ownFormat.$1 ? null : '"bist" must be the format version, e.g. "$_baseFormat"';
 }
 
 /// Kind of widget for the `type` property
@@ -90,7 +108,7 @@ String? _formatError(Map json) {
 /// `checkbox` also covers switches.
 enum WidgetType { button, input, text, image, checkbox, radio, dropdown }
 
-/// How `text` (finding widgets; `id` when the step has no `text`) and `value` (checking inputs) are compared: exact
+/// How `label` (finding widgets; `id` when the step has no `label`) and `value` (checking inputs) are compared: exact
 /// (default), contains, regular expression
 enum TextMatch { exact, contains, regex }
 
@@ -107,13 +125,13 @@ const kLoopWhileMax = 20;
 enum SwipeDirection { up, down, left, right }
 
 /// Properties for finding a widget (shared by all finding commands)
-const kFindKeys = ['text', 'id', 'type', 'icon', 'route', 'inside', 'match'];
+const kFindKeys = ['label', 'id', 'type', 'icon', 'route', 'inside', 'match'];
 
 const _opt = ['timeout', 'note', 'shot', 'onError'];
 
 /// Extra conditions of `expect` / `notExpect` on the widget / input state.
 /// `count`: number of matching widgets on screen; `checked`: checkbox / switch / radio; `selected`: tab / chip / selected item
-const _fieldState = ['enabled', 'value', 'focused', 'obscured', 'maxLength', 'count', 'checked', 'selected'];
+const _fieldState = ['enabled', 'value', 'focused', 'obscured', 'maxLength', 'count', 'checked', 'selected', ...kLookKeys];
 
 /// Reserved variable names (not allowed for `randInt` / `randText` / …)
 const _reservedVars = ['now', 'date', 'tc', 'i', 'data', 'env'];
@@ -125,6 +143,9 @@ const _fields = <String, ({List<String> main, List<String> extra, bool find})>{
   'tapLong': (main: [], extra: [], find: true),
   'tapDouble': (main: [], extra: [], find: true),
   'hover': (main: [], extra: [], find: true),
+  'touchDown': (main: [], extra: [], find: true),
+  'touchMove': (main: [], extra: ['dx', 'dy'], find: true),
+  'touchUp': (main: [], extra: [], find: false),
   'input': (main: ['value'], extra: [], find: true),
   'inputDate': (main: ['value'], extra: [], find: true),
   'inputDateRange': (main: ['start', 'end'], extra: [], find: true),
@@ -132,15 +153,21 @@ const _fields = <String, ({List<String> main, List<String> extra, bool find})>{
   // checks
   'expect': (main: [], extra: _fieldState, find: true),
   'notExpect': (main: [], extra: _fieldState, find: true),
+  'compare': (main: ['left', 'op', 'right'], extra: [], find: false),
+  'and': (main: ['conditions'], extra: [], find: false),
+  'or': (main: ['conditions'], extra: [], find: false),
+  'not': (main: ['condition'], extra: [], find: false),
   // navigation, scrolling, waiting
   'back': (main: [], extra: [], find: false),
   'swipe': (main: ['direction'], extra: [], find: true),
   'wait': (main: ['ms'], extra: [], find: false),
+  'toBackground': (main: ['ms'], extra: [], find: false),
   'perf': (main: ['mode'], extra: ['budgetMs', 'maxSlowPercent', 'maxP90Ms'], find: false),
   'runTest': (main: ['script'], extra: [], find: false),
   // loops, generated data
   'loop': (main: ['from', 'to', 'steps'], extra: [], find: false),
   'loopWhile': (main: ['condition', 'steps'], extra: ['max'], find: false),
+  'if': (main: ['condition', 'steps'], extra: ['else'], find: false),
   'randInt': (main: ['name', 'min', 'max'], extra: ['format'], find: false),
   'randText': (main: ['name', 'minLength', 'maxLength'], extra: ['chars', 'format'], find: false),
   // read values (screen, logs, environment) into variables
@@ -161,7 +188,7 @@ const _fields = <String, ({List<String> main, List<String> extra, bool find})>{
   'snapshot': (main: [], extra: [], find: false),
   'expectLog': (main: ['tag'], extra: ['level', 'since'], find: false),
   // fake server (removed automatically when the run ends)
-  'mockApi': (main: ['api'], extra: ['status', 'body', 'delay', 'times', 'method', 'keep'], find: false),
+  'mockApi': (main: ['api'], extra: ['status', 'body', 'delay', 'times', 'method', 'keep', 'enable'], find: false),
   'offline': (main: [], extra: ['on', 'keep'], find: false),
   'resetApi': (main: [], extra: [], find: false),
 };
@@ -169,7 +196,7 @@ const _fields = <String, ({List<String> main, List<String> extra, bool find})>{
 /// Commands of the current format
 final List<String> kTestCommands = List.unmodifiable(_fields.keys);
 
-/// Commands that find a widget (`text`, `id`, `type`…)
+/// Commands that find a widget (`label`, `id`, `type`…)
 final List<String> kFindCommands = List.unmodifiable([
   for (final e in _fields.entries)
     if (e.value.find) e.key,
@@ -183,9 +210,10 @@ final List<String> kFindCommands = List.unmodifiable([
 /// - `{{env:<key>}}` – user / app / server info (see [getEnv]), used directly without a variable
 /// - `{{data.<key>}}` – a value of `data` (script → suite → case, the nearest wins; the chosen `settings` win over all),
 ///   `{{data.user.name}}` reads inside an object, see [dataValue]
+/// - `{{arb.<key>}}` – a text of the app in the language it runs in, from `texts` of the script ([BistScript.texts])
 /// - `{{<name>}}` – variables created by [randInt] / [randText] / [getText] / [getLog] / [getEnv] / [ask]
 final kTestValuePattern = RegExp(
-  r'\{\{(tc:[^{}]+|env:[^{}]+|data\.[A-Za-z0-9_.\-]+|date(?::[+-](?:\d+|[A-Za-z_][A-Za-z0-9_]*))?(?:\|[dMy/.\- ]+)?|[A-Za-z_][A-Za-z0-9_]*)\}\}',
+  r'\{\{(tc:[^{}]+|env:[^{}]+|arb\.[^{}]+|data\.[A-Za-z0-9_.\-]+|date(?::[+-](?:\d+|[A-Za-z_][A-Za-z0-9_]*))?(?:\|[dMy/.\- ]+)?|[A-Za-z_][A-Za-z0-9_]*)\}\}',
 );
 
 /// Secret-looking keys / paths – [getEnv], [getLog] and `{{env:...}}` refuse them (no tokens, passwords in results)
@@ -195,18 +223,18 @@ final kSecretPattern = RegExp(
 );
 
 /// Test data provided by the app (`BistProvider.testData`) – keeps passwords out of scripts.
-/// E.g. `input(tc('Admin', 'password'), text: 'Password')`.
+/// E.g. `input(tc('Admin', 'password'), finder: BistFinder(label: 'Password'))`.
 String tc(String group, String field) => '{{tc:$group.$field}}';
 
-/// Environment info used directly in text, e.g. `expect(text: env('user.name'))` (see [getEnv])
+/// Environment info used directly in text, e.g. `expect(BistFinder(label: env('user.name')))` (see [getEnv])
 String env(String key) => '{{env:$key}}';
 
-/// A value of `data` used in text: `input(dataValue('customer'), id: 'name')` → `{{data.customer}}`. Never put
+/// A value of `data` used in text: `input(dataValue('customer'), finder: BistFinder(id: 'name'))` → `{{data.customer}}`. Never put
 /// passwords or codes in `data` (the script is plain text): use [tc].
 String dataValue(String key) => '{{data.$key}}';
 
-/// Keys of `data` / ids of `settings`: letters, digits, `_`, `-` (a dot reads inside an object: `{{data.user.name}}`)
-final kDataKeyPattern = RegExp(r'^[A-Za-z_][A-Za-z0-9_-]*$');
+/// Keys of `data` / ids of `settings`: letters, digits, `_`, not starting with a digit (a dot reads inside an object: `{{data.user.name}}`)
+final kDataKeyPattern = RegExp(r'^[A-Za-z_][A-Za-z0-9_]*$');
 
 /// Language code of `locale`: `vi`, `en`, `en-US`, `zh-Hant-TW` (`_` is accepted for `-`)
 final kLocalePattern = RegExp(r'^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})*$');
@@ -224,10 +252,10 @@ bool sameLocale(String a, String b) {
   return true;
 }
 
-/// Commands that find a widget by its text only (`text` / `inside` without `id`): their texts change with the language
+/// Commands that find a widget by its text only (`label` / `inside` without `id`): their texts change with the language
 /// (a text made only of placeholders / digits, e.g. `{{orderNo}}`, is data, not a translated label)
 bool _findsByText(Map step) {
-  final t = step['text'];
+  final t = step['label'];
   return _fields[step['cmd']]?.find == true &&
       step['id'] == null &&
       t is String &&
@@ -248,7 +276,9 @@ List<String> localeWarnings(Map json) {
       if (_findsByText(s)) w.add('$where step $n: finds by text but no locale is set – add id or locale');
       actions(s['onError'], where, '$n.e');
       actions(s['steps'], where, '$n.');
+      actions(s['else'], where, '$n.else');
       if (s['condition'] is Map) actions([s['condition']], where, '$n.c');
+      actions(s['conditions'], where, '$n.c');
     }
   }
 
@@ -277,7 +307,70 @@ List<String> localeWarnings(Map json) {
   }
 
   visit(json, '', false);
+  final base = json['locale'];
+  final more = [
+    for (final l in json['locales'] is List ? json['locales'] as List : const [])
+      if (l is String && (base is! String || !sameLocale(l, base))) l,
+  ];
+  if (more.isNotEmpty) {
+    final fixed = <String>[];
+    void steps(Object? list) {
+      for (final s in list is List ? list.whereType<Map>() : const <Map>[]) {
+        if (_findsByText(s)) fixed.add('${s['label']}');
+        for (final k in const ['onError', 'steps', 'else', 'conditions']) {
+          steps(s[k]);
+        }
+        steps([s['condition']]);
+      }
+    }
+
+    void look(Object? u) {
+      if (u is! Map || u['locale'] is String) return;
+      for (final k in const ['pre', 'steps', 'after']) {
+        steps(u[k]);
+      }
+      if (u['units'] is List) (u['units'] as List).forEach(look);
+    }
+
+    if (json['units'] is List) (json['units'] as List).where((u) => u is Map && u['id'] == '${json['id']}.screens').forEach(look);
+    if (fixed.isNotEmpty) {
+      final all = fixed.toSet();
+      w.add(
+        '${fixed.length} steps of screens find by a text written in $base, not found in ${more.join(', ')} – use arb.<key> or id: '
+        '${all.take(3).map((x) => '"$x"').join(', ')}${all.length > 3 ? '…' : ''}',
+      );
+    }
+  }
   return w;
+}
+
+/// Screen sizes every script can use – same as `BIST_SIZES` in `bist.ts`
+const kBistSizes = {'phone': (390, 844), 'tablet': (820, 1180), 'desktop': (1280, 800)};
+
+/// A screen size of a script's `sizes`: `phone`, `tablet`, `desktop` ([kBistSizes]), or its own, `fold=344x882`
+class BistSize {
+  final String name;
+  final double width, height;
+
+  const BistSize(this.name, this.width, this.height);
+
+  /// `null`: [text] is not a size
+  static BistSize? parse(Object? text) {
+    final m = text is String ? RegExp(r'^([A-Za-z_][A-Za-z0-9_]*)(?:=(\d{2,4})x(\d{2,4}))?$').firstMatch(text) : null;
+    if (m == null) return null;
+    if (m[2] != null) return BistSize(m[1]!, double.parse(m[2]!), double.parse(m[3]!));
+    final known = kBistSizes[m[1]];
+    return known == null ? null : BistSize(m[1]!, known.$1.toDouble(), known.$2.toDouble());
+  }
+
+  @override
+  bool operator ==(Object other) => other is BistSize && other.name == name && other.width == width && other.height == height;
+
+  @override
+  int get hashCode => Object.hash(name, width, height);
+
+  @override
+  String toString() => '$name ${width.round()}x${height.round()}';
 }
 
 /// A node of the script tree: [BistCase], [BistSuite], [BistSequence] (and the root [BistScript])
@@ -296,12 +389,21 @@ abstract class BistUnit {
 
   /// Language the steps are written for (`vi`, `en-US`): the app is switched to it before the first step (before the
   /// suite's `pre`) and back after the unit ([BistProvider.switchLocale]). Set on a suite, every child uses it. Steps that
-  /// find by `text` only should have one: texts change with the language of the device.
+  /// find by `label` only should have one: texts change with the language of the device.
   final String? locale;
+
+  /// Screen sizes it is for (`['desktop']`, names of the script's `sizes`): "Not applicable" in the others. Set on a suite, every
+  /// child uses it. On the [BistScript]: the sizes a full run covers.
+  final List<String> sizes;
 
   /// Labels: ids of the test cases this node covers in a case store (`DN-001`), or groups such as `smoke`. Run every
   /// test with a tag by `--dart-define=BIST_RUN_TAGS=smoke` ([Bist.findTagged]); written to `junit.xml`.
   final List<String> tags;
+
+  /// Ids of the units this one relies on: they stand earlier in the same script (e.g. "approve" needs "send"). In a run
+  /// of the whole script, a needed unit that did not pass (failed, skipped, left to a tester…) makes this one "Blocked"
+  /// instead of failing for the same reason. Running this one alone runs what it needs first.
+  final List<String> needs;
 
   /// Values the steps use as `{{data.<key>}}` (customer name, product, amount…): merged from the script down to this
   /// node, the nearest wins ([effectiveData]). Plain text in the script file – passwords and codes go through `tc()`.
@@ -324,9 +426,13 @@ abstract class BistUnit {
     List<String>? tags,
     this.locale,
     Map<String, Object?>? data,
-  ) : pre = List.unmodifiable(pre ?? const []),
+    List<String>? needs,
+    List<String>? sizes,
+  ) : sizes = List.unmodifiable(sizes ?? const []),
+      pre = List.unmodifiable(pre ?? const []),
       after = List.unmodifiable(after ?? const []),
       tags = List.unmodifiable(tags ?? const []),
+      needs = List.unmodifiable(needs ?? const []),
       data = Map.unmodifiable(data ?? const {});
 
   BistSuite? get parent => _parent;
@@ -354,6 +460,13 @@ abstract class BistUnit {
   /// [locale] of this node or the nearest parent that has one
   String? get effectiveLocale => locale ?? _parent?.effectiveLocale;
 
+  /// [sizes] of this node or the nearest parent that has some, without those of the script; empty: every size
+  List<String> get effectiveSizes => this is BistScript
+      ? const []
+      : sizes.isNotEmpty
+      ? sizes
+      : _parent?.effectiveSizes ?? const [];
+
   /// [tags] of this node and every parent
   Set<String> get allTags => {...?_parent?.allTags, ...tags};
 
@@ -376,7 +489,9 @@ abstract class BistUnit {
     if (manual != null) 'manual': manual,
     if (writes) 'writes': true,
     if (locale != null) 'locale': locale,
+    if (sizes.isNotEmpty) 'sizes': sizes,
     if (tags.isNotEmpty) 'tags': tags,
+    if (needs.isNotEmpty) 'needs': needs,
     if (data.isNotEmpty) 'data': data,
     if (pre.isNotEmpty) 'pre': pre.map((e) => e.toJson()).toList(),
     if (after.isNotEmpty) 'after': after.map((e) => e.toJson()).toList(),
@@ -389,7 +504,9 @@ abstract class BistUnit {
     final name = json['name'] as String, id = json['id'] as String?;
     final manual = json['manual'] as String?, writes = json['writes'] == true;
     final tags = (json['tags'] as List?)?.cast<String>();
+    final needs = (json['needs'] as List?)?.cast<String>();
     final locale = json['locale'] as String?;
+    final sizes = (json['sizes'] as List?)?.cast<String>();
     final data = json['data'] == null ? null : Map<String, Object?>.from(json['data'] as Map);
     if (type == 'case') {
       return BistCase(
@@ -398,7 +515,9 @@ abstract class BistUnit {
         manual: manual,
         writes: writes,
         tags: tags,
+        needs: needs,
         locale: locale,
+        sizes: sizes,
         data: data,
         pre: actions('pre'),
         after: actions('after'),
@@ -413,7 +532,9 @@ abstract class BistUnit {
             manual: manual,
             writes: writes,
             tags: tags,
+            needs: needs,
             locale: locale,
+            sizes: sizes,
             data: data,
             pre: actions('pre'),
             after: actions('after'),
@@ -425,7 +546,9 @@ abstract class BistUnit {
             manual: manual,
             writes: writes,
             tags: tags,
+            needs: needs,
             locale: locale,
+            sizes: sizes,
             data: data,
             pre: actions('pre'),
             after: actions('after'),
@@ -445,7 +568,7 @@ class BistCase extends BistUnit {
   /// is `confirm` / `ask`
   bool get needsTester {
     if (manual != null || path.any((c) => c.manual != null)) return true;
-    bool has(List<BistAction> list) => list.any((a) => a.cmd == 'confirm' || a.cmd == 'ask' || has(a.steps));
+    bool has(List<BistAction> list) => list.any((a) => a.cmd == 'confirm' || a.cmd == 'ask' || has(a.steps) || has(a.orElse));
     return has(steps) || path.any((c) => has(c.pre) || has(c.after));
   }
 
@@ -455,13 +578,15 @@ class BistCase extends BistUnit {
     String? manual,
     bool writes = false,
     List<String>? tags,
+    List<String>? needs,
     String? locale,
+    List<String>? sizes,
     Map<String, Object?>? data,
     List<BistAction>? pre,
     List<BistAction>? after,
     List<BistAction> steps = const [],
   }) : steps = List.unmodifiable(steps),
-       super._(name, id, manual, writes, pre, after, tags, locale, data);
+       super._(name, id, manual, writes, pre, after, tags, locale, data, needs, sizes);
 
   @override
   String get _type => 'case';
@@ -476,6 +601,23 @@ class BistCase extends BistUnit {
   Map<String, Object?> toJson() => {...super.toJson(), 'steps': steps.map((e) => e.toJson()).toList()};
 }
 
+/// A test made by a deep run from [source] (`BistRunMode.deep`): it is in the results only, next to [source], never in the
+/// script
+class BistGeneratedCase extends BistCase {
+  final BistCase source;
+
+  /// 1, 2… among the tests made from [source]
+  final int index;
+
+  BistGeneratedCase({required this.source, required this.index, required super.name, required super.steps})
+    : super(writes: true, tags: const ['deep'], locale: source.locale, sizes: source.sizes, data: source.data, pre: source.pre, after: source.after) {
+    _parent = source._parent;
+  }
+
+  @override
+  String get number => '${source.number}.g$index';
+}
+
 /// Suite: children [units] are independent – a failing child doesn't block the others; the suite's [pre] / [after] run
 /// before / after **each** child. The root of a script file is a [BistScript] (a plain `BistSuite` root is the old
 /// format: [Bist.add] and [BistScript.fromJson] turn it into a script).
@@ -488,13 +630,15 @@ class BistSuite extends BistUnit {
     String? manual,
     bool writes = false,
     List<String>? tags,
+    List<String>? needs,
     String? locale,
+    List<String>? sizes,
     Map<String, Object?>? data,
     List<BistAction>? pre,
     List<BistAction>? after,
     required List<BistUnit> units,
   }) : units = List.unmodifiable(units),
-       super._(name, id, manual, writes, pre, after, tags, locale, data) {
+       super._(name, id, manual, writes, pre, after, tags, locale, data, needs, sizes) {
     for (final c in units) {
       c._parent = this;
     }
@@ -559,7 +703,7 @@ class BistSuite extends BistUnit {
     void actions(List<BistAction> list) {
       for (final a in list) {
         if (a.cmd == 'runTest') rs.add(a.script!);
-        actions([...a.onError, ...a.steps]);
+        actions([...a.onError, ...a.steps, ...a.orElse]);
       }
     }
 
@@ -593,7 +737,20 @@ class BistSuite extends BistUnit {
 /// Group that runs **in order**: a child relies on the previous ones (same `{{now}}`); after a failure the remaining
 /// children are skipped. Running one child alone runs the children before it first. [pre] / [after] run once.
 class BistSequence extends BistSuite {
-  BistSequence({required super.name, super.id, super.manual, super.writes, super.tags, super.locale, super.data, super.pre, super.after, required super.units});
+  BistSequence({
+    required super.name,
+    super.id,
+    super.manual,
+    super.writes,
+    super.tags,
+    super.needs,
+    super.locale,
+    super.sizes,
+    super.data,
+    super.pre,
+    super.after,
+    required super.units,
+  });
 
   @override
   String get _type => 'sequence';
@@ -605,9 +762,16 @@ void _validateData(Object? data, String where, List<String> e) {
     e.add('$where: data must be an object, e.g. {"customer": "BIST shop"}');
     return;
   }
-  for (final k in data.keys) {
-    if (k is! String || !kDataKeyPattern.hasMatch(k)) e.add('$where: data key "$k" may only contain letters, digits, _ and -');
+  void check(Object? v) {
+    if (v is List) v.forEach(check);
+    if (v is! Map) return;
+    for (final MapEntry(key: k, value: x) in v.entries) {
+      if (k is! String || !kDataKeyPattern.hasMatch(k)) e.add('$where: data key "$k" may only contain letters, digits and _, and not start with a digit');
+      check(x);
+    }
   }
+
+  check(data);
 }
 
 /// [old]: the old format (schema 4) – `minVersion` / `maxVersion` are allowed there (ignored, a warning)
@@ -642,7 +806,9 @@ void _validateCase(Object? raw, String p, Set<String> ids, List<String> e, {bool
     'manual',
     'writes',
     'locale',
+    'sizes',
     'tags',
+    if (!root) 'needs',
     'data',
     'pre',
     'after',
@@ -684,6 +850,75 @@ void _validateCase(Object? raw, String p, Set<String> ids, List<String> e, {bool
   }
 }
 
+/// `sizes` of a unit ([known]: those of the script; `null`: it has none) or of the script itself
+void _validateSizes(Map raw, String where, List<String> e, [List<String>? known]) {
+  final v = raw['sizes'];
+  if (v == null) return;
+  final script = raw['type'] == 'script';
+  if (v is! List || v.isEmpty || !script && known == null && v.any((x) => x is! String || !kDataKeyPattern.hasMatch(x))) {
+    e.add("$where: sizes must be a list like ['phone', 'desktop']");
+    return;
+  }
+  if (!script && known == null) return;
+  final seen = <String>{};
+  for (final x in v) {
+    final name = x is String ? x.split('=').first : '';
+    if (script ? BistSize.parse(x) == null : !known!.contains(x)) {
+      e.add(
+        '$where: size "$x" ${script ? 'must be ${kBistSizes.keys.join(', ')}, or its own like fold=344x882' : 'is not one of the script: ${known!.join(', ')}'}',
+      );
+    }
+    if (!seen.add(name)) e.add('$where: size "$name" is given twice');
+  }
+}
+
+/// `sizes`, `locales`, `texts` of a script, `sizes` of its units
+void _validateVariants(Map json, String where, List<String> e) {
+  _validateSizes(json, where, e);
+  final known = json['sizes'] is List ? [for (final x in json['sizes'] as List) '$x'.split('=').first] : null;
+  void look(Object? u, String p) {
+    if (u is! Map) return;
+    _validateSizes(u, u['name'] is String ? '$p "${u['name']}"' : p, e, known);
+    if (u['units'] is List) {
+      for (final (i, x) in (u['units'] as List).indexed) {
+        look(x, '$p.${i + 1}');
+      }
+    }
+  }
+
+  for (final k in const ['units', 'pre', 'after']) {
+    if (json[k] is! List) continue;
+    for (final (i, u) in (json[k] as List).indexed) {
+      look(u, k == 'units' ? '${i + 1}' : '$k${i + 1}');
+    }
+  }
+  final l = json['locales'], base = json['locale'];
+  if (l != null) {
+    if (l is! List || l.isEmpty || l.any((x) => x is! String || !kLocalePattern.hasMatch(x))) {
+      e.add("$where: locales must be a list of language codes like ['vi', 'en']");
+    } else {
+      String same(Object? x) => '$x'.replaceAll('_', '-').toLowerCase();
+      for (final (i, x) in l.indexed) {
+        if (l.indexWhere((y) => same(y) == same(x)) != i) e.add('$where: locales has "$x" twice');
+      }
+      if (base is! String) {
+        e.add('$where: locales needs locale, the language it runs in first');
+      } else if (!l.any((x) => same(x) == same(base))) {
+        e.add('$where: locale "$base" is not in locales');
+      }
+    }
+  }
+  final t = json['texts'];
+  if (t == null) return;
+  if (t is! Map || t.values.any((x) => x is! Map || x.entries.any((y) => !kLocalePattern.hasMatch('${y.key}') || y.value is! String))) {
+    e.add('$where: texts must be an object {"close": {"en": "Close"}}');
+  } else {
+    for (final MapEntry(:key, :value) in t.entries) {
+      if ((value as Map).isEmpty) e.add('$where: arb.$key has no text');
+    }
+  }
+}
+
 /// Fields every node has (the root script too): manual, writes, locale, tags, data
 void _validateCommon(Map raw, String where, List<String> e) {
   if (raw['manual'] != null && raw['manual'] is! String) e.add('$where: manual must be a string (the reason)');
@@ -694,14 +929,58 @@ void _validateCommon(Map raw, String where, List<String> e) {
   if (tags != null && (tags is! List || tags.any((t) => t is! String || !RegExp(r'^[^\s,]+$').hasMatch(t)))) {
     e.add('$where: tags must be a list of words without spaces or commas');
   }
+  final needs = raw['needs'];
+  if (needs != null && raw['type'] != 'script' && (needs is! List || needs.any((n) => n is! String || n.isEmpty))) {
+    e.add('$where: needs must be a list of ids');
+  }
   _validateData(raw['data'], where, e);
+}
+
+/// `needs` of the units of a script: each id is a unit that ends before this one starts (so there is no loop)
+void _validateNeeds(Map script, Set<String> ids, List<String> e) {
+  final ended = <String>{};
+  void visit(Object? u, String p, List<Object?> above, {bool setup = false}) {
+    if (u is! Map) return;
+    final where = u['name'] is String ? '$p "${u['name']}"' : p;
+    final needs = u['needs'];
+    if (setup && needs != null) e.add('$where: needs only works in units, not in the pre / after of the script');
+    if (!setup && needs is List) {
+      for (final n in needs.whereType<String>()) {
+        if (ended.contains(n)) continue;
+        e.add(
+          '$where: needs "$n": ${n == u['id']
+              ? 'a unit can not need itself'
+              : above.contains(n)
+              ? 'the group it is in'
+              : ids.contains(n)
+              ? 'must be a unit placed before this one in units'
+              : 'no unit with this id in the script'}',
+        );
+      }
+    }
+    final units = u['units'];
+    if (units is List) {
+      for (var i = 0; i < units.length; i++) {
+        visit(units[i], '$p.${i + 1}', [...above, u['id']], setup: setup);
+      }
+    }
+    if (!setup && u['id'] is String) ended.add(u['id'] as String);
+  }
+
+  for (final k in const ['units', 'pre', 'after']) {
+    final list = script[k];
+    if (list is! List) continue;
+    for (var i = 0; i < list.length; i++) {
+      visit(list[i], k == 'units' ? '${i + 1}' : '$k${i + 1}', const [], setup: k != 'units');
+    }
+  }
 }
 
 void _validateStep(Object? raw, String p, bool nested, String? scriptId, List<String> e) {
   if (raw is! Map || !_fields.containsKey(raw['cmd'])) {
     final c = raw is Map ? raw['cmd'] : null;
     if (raw is Map && c == null) {
-      e.add('$p: no "cmd" (the command, e.g. {"cmd":"tap","text":"Save"}); keys given: ${raw.keys.join(', ')}');
+      e.add('$p: no "cmd" (the command, e.g. {"cmd":"tap","label":"Save"}); keys given: ${raw.keys.join(', ')}');
     } else {
       final hint = c is String ? (_cmdAliases[c.toLowerCase()] ?? _suggest(c, kTestCommands)) : null;
       e.add('$p: unknown command${c is String ? ' "$c"' : ''}${hint == null ? '' : ' – did you mean "$hint"?'} – available: ${kTestCommands.join(', ')}');
@@ -721,7 +1000,7 @@ void _validateStep(Object? raw, String p, bool nested, String? scriptId, List<St
     if (st[k] == null) e.add('$p: $cmd is missing "$k"${_missingHints['$cmd.$k'] ?? ''}');
   }
   for (final k in const [
-    'text',
+    'label',
     'id',
     'icon',
     'route',
@@ -749,20 +1028,29 @@ void _validateStep(Object? raw, String p, bool nested, String? scriptId, List<St
     if (v != null && v is! String) e.add('$p: $k must be a string');
     if (v is String && v.isEmpty && k != 'value') e.add('$p: $k must not be empty');
   }
-  final hasTarget = ['text', 'id', 'icon', 'type'].any((k) => st[k] != null);
-  if (const ['tap', 'tapLong', 'tapDouble', 'hover'].contains(cmd) && !hasTarget) e.add('$p: $cmd needs at least one of text, id, icon, type');
+  final hasTarget = ['label', 'id', 'icon', 'type'].any((k) => st[k] != null);
+  if (const ['tap', 'tapLong', 'tapDouble', 'hover', 'touchDown'].contains(cmd) && !hasTarget) e.add('$p: $cmd needs at least one of label, id, icon, type');
+  if (cmd == 'touchMove') {
+    for (final k in const ['dx', 'dy']) {
+      if (st[k] != null && st[k] is! num) e.add('$p: $k must be a number of logical pixels');
+    }
+    if (hasTarget == (st['dx'] != null || st['dy'] != null)) {
+      e.add('$p: touchMove needs either a widget to leave (label, id, icon, type) or a distance (dx, dy)');
+    }
+  }
   if ((cmd == 'expect' || cmd == 'notExpect') && !hasTarget && st['route'] == null) e.add('$p: $cmd needs at least one of ${kFindKeys.join(', ')}');
   for (final k in _fieldState) {
-    if (cmd.endsWith('xpect') && st[k] != null && !hasTarget) e.add('$p: $k needs a widget to check (text, id, icon, type)');
+    if (cmd.endsWith('xpect') && st[k] != null && !hasTarget) e.add('$p: $k needs a widget to check (label, id, icon, type)');
   }
   for (final k in const ['focused', 'obscured', 'enabled', 'shot', 'checked', 'selected', 'on']) {
     if (st[k] != null && st[k] is! bool) e.add('$p: $k must be true | false');
   }
+  if (cmd.endsWith('xpect')) _validateLook(st, p, e);
   if (st['match'] != null) {
     if (!TextMatch.values.any((m) => m.name == st['match'])) e.add('$p: match must be ${TextMatch.values.map((m) => m.name).join(' | ')}');
-    if (st['text'] == null && st['value'] == null && st['route'] == null && st['id'] == null) e.add('$p: match needs text, id, value or route');
+    if (st['label'] == null && st['value'] == null && st['route'] == null && st['id'] == null) e.add('$p: match needs label, id, value or route');
     if (st['match'] == 'regex') {
-      for (final k in ['text', 'value', 'route', if (st['text'] == null) 'id']) {
+      for (final k in ['label', 'value', 'route', if (st['label'] == null) 'id']) {
         final v = st[k];
         if (v is String && !v.contains('{{')) {
           try {
@@ -784,6 +1072,7 @@ void _validateStep(Object? raw, String p, bool nested, String? scriptId, List<St
     if (body != null && body is! String && body is! Map && body is! List)
       e.add('$p: body must be JSON text, a JSON object or a list (got ${body.runtimeType})');
   }
+  if (st['enable'] != null && st['enable'] is! bool) e.add('$p: enable must be true | false');
   if (st['keep'] != null && st['keep'] is! bool) e.add('$p: keep must be true | false');
   final since = st['since'];
   if (since != null && !(since == 'case' || since == 'run' || (since is int && since >= 1))) {
@@ -819,8 +1108,29 @@ void _validateStep(Object? raw, String p, bool nested, String? scriptId, List<St
   if (st['level'] != null && !LogLevel.values.any((t) => t.name == st['level'])) e.add('$p: level must be ${LogLevel.values.map((t) => t.name).join(' | ')}');
   final timeout = st['timeout'];
   if (timeout != null && !(timeout is int && timeout > 0)) e.add('$p: timeout must be a number of ms > 0');
-  if (cmd == 'wait' && !(st['ms'] is int && (st['ms'] as int) >= 0)) e.add('$p: wait needs a number of ms ≥ 0');
-  if (cmd == 'loop' || cmd == 'loopWhile') {
+  if ((cmd == 'wait' || cmd == 'toBackground') && !(st['ms'] is int && (st['ms'] as int) >= 0)) e.add('$p: $cmd needs a number of ms ≥ 0');
+  if (cmd == 'compare') _validateCompare(st, p, e);
+  if (cmd == 'and' || cmd == 'or') {
+    final list = st['conditions'];
+    if (list is! List || list.length < 2 || !list.every((c) => c is Map && _conditions.contains(c['cmd']))) {
+      e.add('$p: $cmd needs at least 2 conditions: expect(...), notExpect(...), compare(...), and([...]), or([...]) or not(...)');
+    } else {
+      for (var j = 0; j < list.length; j++) {
+        _validateStep(list[j], '$p conditions[${j + 1}]', true, scriptId, e);
+      }
+    }
+  }
+  if (cmd == 'if' && st['else'] != null) {
+    final other = st['else'];
+    if (other is! List || other.isEmpty) {
+      e.add('$p: else must be a list with at least 1 action');
+    } else {
+      for (var j = 0; j < other.length; j++) {
+        _validateStep(other[j], '$p else[${j + 1}]', false, scriptId, e);
+      }
+    }
+  }
+  if (cmd == 'loop' || cmd == 'loopWhile' || cmd == 'if') {
     final steps = st['steps'];
     if (steps is! List || steps.isEmpty) {
       e.add('$p: $cmd needs steps (at least 1 action)');
@@ -830,10 +1140,10 @@ void _validateStep(Object? raw, String p, bool nested, String? scriptId, List<St
       }
     }
   }
-  if (cmd == 'loopWhile') {
+  if (cmd == 'loopWhile' || cmd == 'if' || cmd == 'not') {
     final c = st['condition'];
-    if (c is! Map || (c['cmd'] != 'expect' && c['cmd'] != 'notExpect')) {
-      e.add('$p: loopWhile needs a condition: expect(...) or notExpect(...)');
+    if (c is! Map || !_conditions.contains(c['cmd'])) {
+      e.add('$p: $cmd needs a condition: expect(...), notExpect(...), compare(...), and([...]), or([...]) or not(...)');
     } else {
       _validateStep(c, '$p condition', true, scriptId, e);
     }
@@ -857,10 +1167,11 @@ void _validateStep(Object? raw, String p, bool nested, String? scriptId, List<St
 /// Names agents often write for a parameter (`*`: any command) → the real one, for "did you mean" in errors and the
 /// renames of MCP `run_steps`
 const _paramAliases = <String, Map<String, String>>{
-  '*': {'key': 'id', 'label': 'text', 'selector': 'text', 'command': 'cmd', 'action': 'cmd', 'timeoutMs': 'timeout'},
+  '*': {'key': 'id', 'text': 'label', 'selector': 'label', 'command': 'cmd', 'action': 'cmd', 'timeoutMs': 'timeout'},
   'runTest': {'id': 'script', 'node': 'script', 'test': 'script', 'name': 'script'},
   'nav': {'route': 'path', 'to': 'path', 'url': 'path'},
   'wait': {'duration': 'ms', 'time': 'ms', 'timeout': 'ms'},
+  'toBackground': {'duration': 'ms', 'time': 'ms', 'timeout': 'ms'},
   'mockApi': {'url': 'api', 'path': 'api', 'response': 'body', 'statusCode': 'status', 'code': 'status'},
   'expectLog': {'text': 'tag', 'log': 'tag'},
   'getLog': {'log': 'tag'},
@@ -883,6 +1194,8 @@ const _cmdAliases = {
   'navigate': 'nav',
   'open': 'nav',
   'sleep': 'wait',
+  'background': 'toBackground',
+  'minimize': 'toBackground',
   'assert': 'expect',
   'see': 'expect',
   'scroll': 'swipe',
@@ -891,7 +1204,7 @@ const _cmdAliases = {
 
 /// Extra words for a missing parameter, `<cmd>.<parameter>`
 const _missingHints = {
-  'input.value': ' (value = text to type; text / id = the input to type into)',
+  'input.value': ' (value = text to type; label / id = the input to type into)',
   'runTest.script': ' (id of the node to run)',
   'nav.path': ' (route to open, e.g. "/settings")',
 };
@@ -944,7 +1257,7 @@ List<String> renameStepAliases(Map<String, Object?> step) {
     step[e.value] = step.remove(e.key);
     done.add('${e.key} → ${e.value}');
   }
-  for (final k in const ['onError', 'steps']) {
+  for (final k in const ['onError', 'steps', 'else', 'conditions']) {
     if (step[k] is List) {
       for (final s in step[k]! as List) {
         if (s is Map<String, Object?>) done.addAll(renameStepAliases(s));
@@ -955,8 +1268,8 @@ List<String> renameStepAliases(Map<String, Object?> step) {
   return done;
 }
 
-Map<String, Object?> _find(String? text, String? id, WidgetType? type, String? icon, String? route, String? inside, TextMatch? match) => {
-  'text': text,
+Map<String, Object?> _find(String? label, String? id, WidgetType? type, String? icon, String? route, String? inside, TextMatch? match) => {
+  'label': label,
   'id': id,
   'type': type,
   'icon': icon,
@@ -982,3 +1295,122 @@ Map<String, Object?> _state(bool? enabled, String? value, bool? focused, bool? o
   'checked': checked,
   'selected': selected,
 };
+
+// ==== Look conditions ====
+
+/// Conditions of `expect` / `notExpect` on how a widget looks. The numbers must come from the design (colours, text
+/// styles, spacing), not from the app's code: a value copied from the code only tells that the code changed.
+const kLookKeys = [
+  'color',
+  'background',
+  'contrast',
+  'font',
+  'fontSize',
+  'fontWeight',
+  'width',
+  'height',
+  'minWidth',
+  'minHeight',
+  'minGap',
+  'gapTo',
+  'clipped',
+  'ellipsis',
+  'keyboard',
+  'aboveKeyboard',
+];
+
+/// `#RRGGBB` or `#AARRGGBB`
+final _hexColor = RegExp(r'^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$');
+
+/// Commands only format 1.1 has
+const _newCommands = ['toBackground', 'touchDown', 'touchMove', 'touchUp', 'if', 'compare', 'and', 'or', 'not'];
+
+/// Commands that can be the condition of `if` / `loopWhile` and a part of `and` / `or`
+const _conditions = ['expect', 'notExpect', 'compare', 'and', 'or', 'not'];
+
+/// Whether a step (or one inside it) is one only format 1.1 has: [kLookKeys], [_newCommands], a `mockApi` turned off
+bool _usesNewStep(Object? v) => switch (v) {
+  List() => v.any(_usesNewStep),
+  Map() =>
+    _newCommands.contains(v['cmd']) ||
+        (v['cmd'] == 'mockApi' && v['enable'] == false) ||
+        (v['cmd'] is String && (v['cmd'] as String).endsWith('xpect') && kLookKeys.any((k) => v[k] != null)) ||
+        ['steps', 'else', 'pre', 'after', 'onError', 'condition', 'conditions', 'units'].any((k) => _usesNewStep(v[k])),
+  _ => false,
+};
+
+/// Operators of the command `compare`
+const kCompareOps = ['==', '!=', '>', '>=', '<', '<='];
+
+final _numberPattern = RegExp(r'^[+-]?\d+(\.\d+)?$');
+
+num? _numberOf(Object v) => v is num ? v : (v is String && _numberPattern.hasMatch(v.trim()) ? num.parse(v.trim()) : null);
+
+/// `left op right` of the command `compare`. `==`, `!=`: two texts are compared as they are, a number (`3`, not `'3'`) with the
+/// number the other side holds, `true` / `false` with a text that says so (an empty one is neither). The others compare numbers. [error]: why the values can't be compared ([ok] says nothing then).
+({bool ok, String? error}) compareValues(Object left, String op, Object right) {
+  final a = _numberOf(left), b = _numberOf(right);
+  if (op == '==' || op == '!=') {
+    if (left is bool != right is bool) {
+      final flag = left is bool ? left : right as bool, text = '${left is bool ? right : left}'.trim().toLowerCase();
+      if (!const ['', 'true', 'false'].contains(text)) return (ok: false, error: '"${left is bool ? right : left}" is not true or false');
+      return (ok: (text == '$flag') == (op == '=='), error: null);
+    }
+    final same = (left is num || right is num) && a != null && b != null ? a == b : '$left' == '$right';
+    return (ok: same == (op == '=='), error: null);
+  }
+  if (a == null || b == null) return (ok: false, error: '$op compares numbers, "${a == null ? left : right}" is not one');
+  return (
+    ok: switch (op) {
+      '>' => a > b,
+      '>=' => a >= b,
+      '<' => a < b,
+      _ => a <= b,
+    },
+    error: null,
+  );
+}
+
+void _validateCompare(Map st, String p, List<String> e) {
+  final op = st['op'];
+  final known = kCompareOps.contains(op);
+  if (op != null && !known) e.add('$p: op must be ${kCompareOps.join(' | ')}');
+  for (final k in const ['left', 'right']) {
+    final v = st[k];
+    if (v == null) continue;
+    if (v is! String && v is! num && v is! bool) {
+      e.add('$p: $k must be a text, a number or true | false');
+    } else if (known &&
+        (op == '==' || op == '!=') &&
+        st[k == 'left' ? 'right' : 'left'] is bool &&
+        v is! bool &&
+        !'$v'.contains('{{') &&
+        compareValues(v as Object, '==', true).error != null) {
+      e.add('$p: "$v" is not true or false');
+    } else if (known && op != '==' && op != '!=' && !(v is String && v.contains('{{')) && _numberOf(v as Object) == null) {
+      e.add('$p: $op compares numbers, $k "$v" is not one');
+    }
+  }
+}
+
+void _validateLook(Map st, String p, List<String> e) {
+  for (final k in const ['color', 'background']) {
+    final v = st[k];
+    if (v != null && !(v is String && (v.contains('{{') || _hexColor.hasMatch(v)))) e.add('$p: $k must be a colour like "#1A73E8"');
+  }
+  for (final k in const ['font', 'gapTo']) {
+    if (st[k] != null && (st[k] is! String || (st[k] as String).isEmpty)) e.add('$p: $k must be a string that is not empty');
+  }
+  for (final k in const ['fontSize', 'width', 'height', 'minWidth', 'minHeight', 'minGap']) {
+    if (st[k] != null && (st[k] is! num || (st[k] as num) < 0)) e.add('$p: $k must be a number ≥ 0');
+  }
+  for (final k in const ['clipped', 'ellipsis', 'keyboard', 'aboveKeyboard']) {
+    if (st[k] != null && st[k] is! bool) e.add('$p: $k must be true / false');
+  }
+  if (st['aboveKeyboard'] == true && st['keyboard'] == false) e.add('$p: aboveKeyboard needs the keyboard open');
+  final c = st['contrast'];
+  if (c != null && (c is! num || c < 1 || c > 21)) e.add('$p: contrast must be 1..21, e.g. 4.5');
+  final w = st['fontWeight'];
+  if (w != null && (w is! int || w < 100 || w > 900)) e.add('$p: fontWeight must be 100..900');
+  if ((st['minGap'] == null) != (st['gapTo'] == null)) e.add('$p: minGap and gapTo go together (gapTo: the id of the other widget)');
+}

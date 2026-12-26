@@ -1,0 +1,11 @@
+// Bài 2 – cây kịch bản của cả dự án: chạy hết, chạy một nhóm hoặc chạy riêng một mục đều được
+
+script(
+  'Demo app', // tên dự án
+  id: 'project',
+  locale: 'en',
+  appIds: {
+    'android:com.example.flutter_bist_example': '1.0.0',
+    'ios:com.example.flutterBistExample': '1.0.0',
+  },
+);

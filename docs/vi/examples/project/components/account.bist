@@ -1,0 +1,20 @@
+// Đăng nhập, đăng xuất để tệp khác gọi lại: runTest('account.staff')
+import 'common.bist';
+
+suite('Tài khoản', id: 'account', units: [
+  test(
+    'Đăng nhập nhân viên',
+    id: 'account.staff',
+    steps: [
+      signIn(setting.staff),
+    ],
+  ),
+  test(
+    'Đăng xuất',
+    id: 'account.sign_out',
+    steps: [
+      tap(icon: 'logout'),
+      expect('SIGN IN'),
+    ],
+  ),
+]);

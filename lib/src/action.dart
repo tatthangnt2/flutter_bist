@@ -4,6 +4,41 @@ part of 'unit.dart';
 // is a subclass of [BistAction] (`<Command>BistAction`; Dart 3 super parameters forward the shared parameters to the
 // `BistAction` constructor) and the command name is its constructor tear-off (`final tap = TapBistAction.new;`).
 
+/// Which widget a command works on: it must match every property given.
+///
+/// ```dart
+/// tap(BistFinder(label: 'SIGN IN', type: WidgetType.button));
+/// input('demo', finder: BistFinder(id: 'login-user')); // without it: the focused input
+/// ```
+///
+/// A `.bist` file writes the same steps shorter: `tap('SIGN IN', type: WidgetType.button)`, `input('demo', id: 'login-user')`.
+class BistFinder {
+  /// Visible text, input label / hint, tooltip or Semantics label (compared by [match])
+  final String? label;
+
+  /// See [BistAction.id]
+  final String? id;
+
+  /// See [BistAction.type]
+  final WidgetType? type;
+
+  /// See [BistAction.icon]
+  final String? icon;
+
+  /// See [BistAction.route]
+  final String? route;
+
+  /// See [BistAction.inside]
+  final String? inside;
+
+  /// See [BistAction.match]
+  final TextMatch? match;
+
+  const BistFinder({this.label, this.id, this.type, this.icon, this.route, this.inside, this.match});
+
+  Map<String, Object?> get _json => _find(label, id, type, icon, route, inside, match);
+}
+
 /// One action (step) of a script: command [cmd] and its parameters, as in the JSON.
 ///
 /// The built-in commands are the subclasses below (`<Command>BistAction`), created through [tap], [input], …
@@ -23,18 +58,12 @@ class BistAction {
       });
 
   /// Action [cmd] of the built-in commands, used by the command classes ([TapBistAction], [InputBistAction], …) through
-  /// Dart 3 super parameters (`TapBistAction({super.text, …}) : super('tap')`). Command-specific parameters go in [args]
+  /// Dart 3 super parameters (`TapBistAction(BistFinder finder, {super.timeout, …}) : super('tap', finder: finder)`). Command-specific parameters go in [args]
   /// (first in the JSON). Drops `null` and default `false`, validates and throws [ArgumentError] when invalid.
   BistAction(
     String cmd, {
     Map<String, Object?> args = const {},
-    String? text,
-    String? id,
-    WidgetType? type,
-    String? icon,
-    String? route,
-    String? inside,
-    TextMatch? match,
+    BistFinder? finder,
     bool? enabled,
     String? value,
     bool? focused,
@@ -43,6 +72,22 @@ class BistAction {
     int? count,
     bool? checked,
     bool? selected,
+    String? color,
+    String? background,
+    num? contrast,
+    String? font,
+    num? fontSize,
+    int? fontWeight,
+    num? width,
+    num? height,
+    num? minWidth,
+    num? minHeight,
+    num? minGap,
+    String? gapTo,
+    bool? clipped,
+    bool? ellipsis,
+    bool? keyboard,
+    bool? aboveKeyboard,
     int? timeout,
     String? note,
     bool shot = false,
@@ -52,8 +97,24 @@ class BistAction {
          _prepare(cmd, {
            ...args,
            for (final e in {
-             ..._find(text, id, type, icon, route, inside, match),
+             ...?finder?._json,
              ..._state(enabled, value, focused, obscured, maxLength, count, checked, selected),
+             'color': color,
+             'background': background,
+             'contrast': contrast,
+             'font': font,
+             'fontSize': fontSize,
+             'fontWeight': fontWeight,
+             'width': width,
+             'height': height,
+             'minWidth': minWidth,
+             'minHeight': minHeight,
+             'minGap': minGap,
+             'gapTo': gapTo,
+             'clipped': clipped,
+             'ellipsis': ellipsis,
+             'keyboard': keyboard,
+             'aboveKeyboard': aboveKeyboard,
              ..._o(timeout, note, shot, onError),
            }.entries)
              if (e.value != null && !args.containsKey(e.key)) e.key: e.value,
@@ -91,7 +152,7 @@ class BistAction {
   // ==== Finding widgets (every finding command; the widget must match all of them) ====
 
   /// Visible text, input label / hint, tooltip or Semantics label (compared by [match])
-  String? get text => _json['text'] as String?;
+  String? get label => _json['label'] as String?;
 
   /// `Key` of the widget (`ValueKey('login.submit')`)
   String? get id => _json['id'] as String?;
@@ -108,11 +169,11 @@ class BistAction {
   /// Only search inside the element with this Key (its subtree), or the closest block (card, list row, dialog) around this text
   String? get inside => _json['inside'] as String?;
 
-  /// How [text] / [value] are compared (without [text]: how [id] is): exact (default), contains, regex
+  /// How [label] / [value] are compared (without [label]: how [id] is): exact (default), contains, regex
   TextMatch get match => TextMatch.values.where((e) => e.name == _json['match']).firstOrNull ?? TextMatch.exact;
 
   /// Has any widget-finding property (besides [route])
-  bool get hasTarget => text != null || id != null || icon != null || type != null;
+  bool get hasTarget => label != null || id != null || icon != null || type != null;
 
   // ==== Conditions of expect / notExpect ====
 
@@ -213,6 +274,9 @@ class BistAction {
   /// `mockApi` / `offline`: stays after the run ends (next runs, next MCP `run_steps`) until `resetApi` or `offline` off
   bool get keep => _json['keep'] == true;
 
+  /// `mockApi`: false = no fake response, the requests go to the real API
+  bool get enable => _json['enable'] != false;
+
   /// `expectLog`: logs since `"case"` (start of the test), `"run"` (start of the run) or step number n of the test;
   /// `null` = since the previous step started
   Object? get since => _json['since'];
@@ -250,11 +314,23 @@ class BistAction {
   /// `randInt` / `randText`: text containing `{value}`, e.g. `'Order {value}'`
   String? get format => _json['format'] as String?;
 
-  /// `loop` / `loopWhile`: actions of one iteration
+  /// `loop` / `loopWhile`: actions of one iteration; `if`: actions to run when the condition holds
   List<BistAction> get steps => _actions(_json['steps']);
 
-  /// `loopWhile`: condition (`expect` / `notExpect`) checked before each iteration
+  /// `if`: actions to run when the condition does not hold
+  List<BistAction> get orElse => _actions(_json['else']);
+
+  /// `loopWhile` (checked before each iteration), `if`: condition (`expect` / `notExpect` / `compare` / `and` / `or` / `not`); `not`: the condition it turns around
   BistAction? get condition => _json['condition'] is Map ? BistAction._fromMap(_json['condition'] as Map) : null;
+
+  /// `compare`: left side of the comparison (text, number or bool)
+  Object? get left => _json['left'];
+
+  /// `compare`: operator, one of [kCompareOps]
+  String? get op => _json['op'] as String?;
+
+  /// `compare`: right side of the comparison (text, number or bool)
+  Object? get right => _json['right'];
 
   /// `log` / `toast` / `confirm` / `ask`: message
   String? get message => _json['message'] as String?;
@@ -272,6 +348,9 @@ class BistAction {
   String? get hint => _json['hint'] as String?;
 
   // ==== Shared parameters ====
+
+  /// `and` / `or`: the conditions it joins
+  List<BistAction> get conditions => _actions(_json['conditions']);
 
   /// How long to wait for a widget / condition (ms, default 5000)
   int? get timeout => (_json['timeout'] as num?)?.toInt();
@@ -292,11 +371,17 @@ class BistAction {
   /// JSON of the step (sent to the app)
   Map<String, Object?> toJson() => Map.of(_json);
 
-  /// One readable line, e.g. `tap text "Send" type button`, `input = "abc" text "Username"`
+  /// One readable line, e.g. `tap label "Send" type button`, `input = "abc" label "Username"`
   String describe() {
     final f = _fields[cmd]!;
     if (cmd == 'loop') return 'loop {{i}} = $from..$to (${steps.length} actions)';
     if (cmd == 'loopWhile') return 'loopWhile ${condition?.describe()} (${steps.length} actions, at most ${max ?? kLoopWhileMax} iterations)';
+    if (cmd == 'if') return 'if ${condition?.describe()} (${steps.length} actions${orElse.isEmpty ? '' : ', else ${orElse.length}'})';
+    if (cmd == 'compare') return '${jsonEncode(left)} $op ${jsonEncode(right)}';
+    if (cmd == 'not') return '!(${condition?.describe()})';
+    if (cmd == 'and' || cmd == 'or') {
+      return conditions.map((c) => const ['and', 'or'].contains(c.cmd) ? '(${c.describe()})' : c.describe()).join(cmd == 'and' ? ' && ' : ' || ');
+    }
     if (cmd == 'log' || cmd == 'toast' || cmd == 'confirm') return '$cmd "$message"';
     if (cmd == 'ask') return 'ask {{$name}} ← "$message"';
     if (cmd == 'getText')
@@ -305,7 +390,7 @@ class BistAction {
     if (cmd == 'getLog') return 'getLog {{$name}} ← log "$tag"${dataPath == null ? '' : ' $dataPath'}${level == null ? '' : ' (${level!.name})'}';
     if (cmd == 'getEnv') return 'getEnv {{$name}} ← $key${value == null ? '' : ' = "$value"'}';
     if (cmd == 'mockApi')
-      return 'mockApi ${method ?? ''}${method == null ? '' : ' '}"$api" → ${status ?? 200}${delay == null ? '' : ' after ${delay}ms'}${times == null ? '' : ' ($times times)'}${keep ? ' (kept)' : ''}';
+      return 'mockApi ${method ?? ''}${method == null ? '' : ' '}"$api" → ${status ?? 200}${delay == null ? '' : ' after ${delay}ms'}${times == null ? '' : ' ($times times)'}${keep ? ' (kept)' : ''}${enable ? '' : ' (off: real API)'}';
     if (cmd == 'offline') return '${on ? 'offline (no network)' : 'offline off (network back)'}${keep ? ' (kept)' : ''}';
     if (cmd == 'pickFile') return 'pickFile $url${name == null ? '' : ' → "$name"'}';
     if (cmd == 'randInt') return 'randInt {{$name}} = $min..$max${format == null ? '' : ' "$format"'}';
@@ -326,8 +411,7 @@ class BistAction {
 
 /// Taps the widget matching every property given
 class TapBistAction extends BistAction {
-  TapBistAction({super.text, super.id, super.type, super.icon, super.route, super.inside, super.match, super.timeout, super.note, super.shot, super.onError})
-    : super('tap');
+  TapBistAction(BistFinder finder, {super.timeout, super.note, super.shot, super.onError}) : super('tap', finder: finder);
 }
 
 /// Command `tap` – see [TapBistAction].
@@ -335,19 +419,7 @@ final tap = TapBistAction.new;
 
 /// Long press (700 ms)
 class TapLongBistAction extends BistAction {
-  TapLongBistAction({
-    super.text,
-    super.id,
-    super.type,
-    super.icon,
-    super.route,
-    super.inside,
-    super.match,
-    super.timeout,
-    super.note,
-    super.shot,
-    super.onError,
-  }) : super('tapLong');
+  TapLongBistAction(BistFinder finder, {super.timeout, super.note, super.shot, super.onError}) : super('tapLong', finder: finder);
 }
 
 /// Command `tapLong` – see [TapLongBistAction].
@@ -355,19 +427,7 @@ final tapLong = TapLongBistAction.new;
 
 /// Double tap
 class TapDoubleBistAction extends BistAction {
-  TapDoubleBistAction({
-    super.text,
-    super.id,
-    super.type,
-    super.icon,
-    super.route,
-    super.inside,
-    super.match,
-    super.timeout,
-    super.note,
-    super.shot,
-    super.onError,
-  }) : super('tapDouble');
+  TapDoubleBistAction(BistFinder finder, {super.timeout, super.note, super.shot, super.onError}) : super('tapDouble', finder: finder);
 }
 
 /// Command `tapDouble` – see [TapDoubleBistAction].
@@ -375,30 +435,42 @@ final tapDouble = TapDoubleBistAction.new;
 
 /// Moves the mouse over the widget (web, desktop: tooltips, hover menus, hover colours)
 class HoverBistAction extends BistAction {
-  HoverBistAction({super.text, super.id, super.type, super.icon, super.route, super.inside, super.match, super.timeout, super.note, super.shot, super.onError})
-    : super('hover');
+  HoverBistAction(BistFinder finder, {super.timeout, super.note, super.shot, super.onError}) : super('hover', finder: finder);
 }
 
 /// Command `hover` – see [HoverBistAction].
 final hover = HoverBistAction.new;
 
-/// Types [value] into an input (replaces the old text; `''` clears it). `text` is the input's label / hint, or the text right
+/// Puts a finger on the widget and keeps it there, until [touchUp]. With [touchMove] and [touchUp] a script does by hand
+/// what [tap] does at once: press and slide away, press and hold. A finger still down when the test ends is taken away.
+class TouchDownBistAction extends BistAction {
+  TouchDownBistAction(BistFinder finder, {super.timeout, super.note, super.shot, super.onError}) : super('touchDown', finder: finder);
+}
+
+/// Command `touchDown` – see [TouchDownBistAction].
+final touchDown = TouchDownBistAction.new;
+
+/// Moves the finger of [touchDown]: with a finding property, off that widget (just outside it); with [dx] / [dy], by that
+/// many logical pixels (negative: left / up).
+class TouchMoveBistAction extends BistAction {
+  TouchMoveBistAction({num? dx, num? dy, super.finder, super.timeout, super.note, super.shot, super.onError}) : super('touchMove', args: {'dx': dx, 'dy': dy});
+}
+
+/// Command `touchMove` – see [TouchMoveBistAction].
+final touchMove = TouchMoveBistAction.new;
+
+/// Lifts the finger of [touchDown]
+class TouchUpBistAction extends BistAction {
+  TouchUpBistAction({super.note, super.shot, super.onError}) : super('touchUp');
+}
+
+/// Command `touchUp` – see [TouchUpBistAction].
+final touchUp = TouchUpBistAction.new;
+
+/// Types [value] into an input (replaces the old text; `''` clears it). `label` is the input's label / hint, or the text right
 /// above / before the input. Without any finding property it types into the focused input. Dropdowns: picks the item [value].
 class InputBistAction extends BistAction {
-  InputBistAction(
-    String value, {
-    super.text,
-    super.id,
-    super.type,
-    super.icon,
-    super.route,
-    super.inside,
-    super.match,
-    super.timeout,
-    super.note,
-    super.shot,
-    super.onError,
-  }) : super('input', args: {'value': value});
+  InputBistAction(String value, {super.finder, super.timeout, super.note, super.shot, super.onError}) : super('input', args: {'value': value});
 }
 
 /// Command `input` – see [InputBistAction].
@@ -406,20 +478,7 @@ final input = InputBistAction.new;
 
 /// Picks a date in a date field ([value] as `dd/MM/yyyy`, or `{{date:+1}}`)
 class InputDateBistAction extends BistAction {
-  InputDateBistAction(
-    String value, {
-    super.text,
-    super.id,
-    super.type,
-    super.icon,
-    super.route,
-    super.inside,
-    super.match,
-    super.timeout,
-    super.note,
-    super.shot,
-    super.onError,
-  }) : super('inputDate', args: {'value': value});
+  InputDateBistAction(String value, {super.finder, super.timeout, super.note, super.shot, super.onError}) : super('inputDate', args: {'value': value});
 }
 
 /// Command `inputDate` – see [InputDateBistAction].
@@ -427,21 +486,8 @@ final inputDate = InputDateBistAction.new;
 
 /// Picks a date range ([start] to [end], `dd/MM/yyyy`) in a date range field
 class InputDateRangeBistAction extends BistAction {
-  InputDateRangeBistAction(
-    String start,
-    String end, {
-    super.text,
-    super.id,
-    super.type,
-    super.icon,
-    super.route,
-    super.inside,
-    super.match,
-    super.timeout,
-    super.note,
-    super.shot,
-    super.onError,
-  }) : super('inputDateRange', args: {'start': start, 'end': end});
+  InputDateRangeBistAction(String start, String end, {super.finder, super.timeout, super.note, super.shot, super.onError})
+    : super('inputDateRange', args: {'start': start, 'end': end});
 }
 
 /// Command `inputDateRange` – see [InputDateRangeBistAction].
@@ -462,16 +508,20 @@ final pickFile = PickFileBistAction.new;
 /// Waits until a widget matching every property is shown (scrolls to find it). Only `route` = waits until that screen is open.
 /// Extra conditions: [enabled] button / input is enabled; for inputs: [value] current text (after the app's formatters),
 /// [focused], [obscured] (password), [maxLength]; [count] number of matching widgets; [checked] checkbox / switch / radio;
-/// [selected] tab / chip / list item. Error under an input: `expect(text: '<error text>')`.
+/// [selected] tab / chip / list item. Error under an input: `expect(BistFinder(label: '<error text>'))`.
+///
+/// How it looks, to compare with the design (take the numbers from the design, not from the code): [color] of its text or
+/// icon and [background] behind it, `#RRGGBB`; [contrast] at least this WCAG ratio (4.5 for text); [font] family,
+/// [fontSize], [fontWeight] (100..900); [width], [height], [minWidth], [minHeight] in logical pixels (a button with the
+/// margin that makes it easier to tap: `minHeight: 48`); [minGap] at least this far from the widget with the id [gapTo]
+/// (one inside the other: the padding).
+///
+/// Long text and the keyboard: [clipped] `false`: no text in it is cut in the middle; [ellipsis] `false`: none is shortened
+/// with "…"; [keyboard] the on-screen keyboard is open / closed; [aboveKeyboard] `true`: with the keyboard open, the whole
+/// widget is above it. With [keyboard] or [aboveKeyboard] the page is checked as it is: no scrolling, no closing the keyboard.
 class ExpectBistAction extends BistAction {
-  ExpectBistAction({
-    super.text,
-    super.id,
-    super.type,
-    super.icon,
-    super.route,
-    super.inside,
-    super.match,
+  ExpectBistAction(
+    BistFinder finder, {
     super.enabled,
     super.value,
     super.focused,
@@ -480,11 +530,27 @@ class ExpectBistAction extends BistAction {
     super.count,
     super.checked,
     super.selected,
+    super.color,
+    super.background,
+    super.contrast,
+    super.font,
+    super.fontSize,
+    super.fontWeight,
+    super.width,
+    super.height,
+    super.minWidth,
+    super.minHeight,
+    super.minGap,
+    super.gapTo,
+    super.clipped,
+    super.ellipsis,
+    super.keyboard,
+    super.aboveKeyboard,
     super.timeout,
     super.note,
     super.shot,
     super.onError,
-  }) : super('expect');
+  }) : super('expect', finder: finder);
 }
 
 /// Command `expect` – see [ExpectBistAction].
@@ -493,14 +559,8 @@ final expect = ExpectBistAction.new;
 /// Waits until the widget is gone (e.g. "Loading" disappears). Only `route` = waits until that screen is left.
 /// With extra conditions ([value], [focused], …) it passes when the widget does **not** meet them.
 class NotExpectBistAction extends BistAction {
-  NotExpectBistAction({
-    super.text,
-    super.id,
-    super.type,
-    super.icon,
-    super.route,
-    super.inside,
-    super.match,
+  NotExpectBistAction(
+    BistFinder finder, {
     super.enabled,
     super.value,
     super.focused,
@@ -509,11 +569,27 @@ class NotExpectBistAction extends BistAction {
     super.count,
     super.checked,
     super.selected,
+    super.color,
+    super.background,
+    super.contrast,
+    super.font,
+    super.fontSize,
+    super.fontWeight,
+    super.width,
+    super.height,
+    super.minWidth,
+    super.minHeight,
+    super.minGap,
+    super.gapTo,
+    super.clipped,
+    super.ellipsis,
+    super.keyboard,
+    super.aboveKeyboard,
     super.timeout,
     super.note,
     super.shot,
     super.onError,
-  }) : super('notExpect');
+  }) : super('notExpect', finder: finder);
 }
 
 /// Command `notExpect` – see [NotExpectBistAction].
@@ -532,19 +608,7 @@ final back = BackBistAction.new;
 /// Swipes a finger in [direction]: `up` = see what's below, `down` = pull down (pull-to-refresh at the top of a list).
 /// With finding properties it swipes inside the scrollable containing that widget, otherwise the largest scrollable.
 class SwipeBistAction extends BistAction {
-  SwipeBistAction(
-    SwipeDirection direction, {
-    super.text,
-    super.id,
-    super.type,
-    super.icon,
-    super.route,
-    super.inside,
-    super.match,
-    super.note,
-    super.shot,
-    super.onError,
-  }) : super('swipe', args: {'direction': direction});
+  SwipeBistAction(SwipeDirection direction, {super.finder, super.note, super.shot, super.onError}) : super('swipe', args: {'direction': direction});
 }
 
 /// Command `swipe` – see [SwipeBistAction].
@@ -557,6 +621,16 @@ class WaitBistAction extends BistAction {
 
 /// Command `wait` – see [WaitBistAction].
 final wait = WaitBistAction.new;
+
+/// Sends the app to the background for [ms], then brings it back, as when the user presses Home and returns: the app gets the
+/// same lifecycle states (`inactive`, `hidden`, `paused`, then back to `resumed`) and draws no frames in between. The system
+/// does not suspend the app, so timers and sockets keep running: it does not replace a check on a device for those.
+class BackgroundBistAction extends BistAction {
+  BackgroundBistAction(int ms, {super.note, super.shot}) : super('toBackground', args: {'ms': ms});
+}
+
+/// Command `toBackground` – see [BackgroundBistAction].
+final toBackground = BackgroundBistAction.new;
 
 /// Frame timing of the steps in between: `perf('start')`, the steps (scroll, open a 3D scene…), then
 /// `perf('stop', maxSlowPercent: 5, maxP90Ms: 16)`. Works in release builds (Flutter `FrameTiming`); the summary goes to the
@@ -639,11 +713,23 @@ final expectLog = ExpectLogBistAction.new;
 /// [body] (JSON text, or a Map / List encoded as JSON), after [delay] ms; removed after [times] uses (default: until the
 /// run ends; [keep]: until `resetApi`, across runs). For error screens, empty data, slow network. Needs a `BistProvider`
 /// that supports network mocking.
+///
+/// [enable] = false: does nothing, the requests go to the real API. For an API the server does not have yet: every test uses
+/// the same function that returns the mock, and one value there turns it off when the API is ready.
 class MockApiBistAction extends BistAction {
-  MockApiBistAction(String api, {int? status, Object? body, int? delay, int? times, String? method, bool? keep, super.note})
+  MockApiBistAction(String api, {int? status, Object? body, int? delay, int? times, String? method, bool? keep, bool enable = true, super.note})
     : super(
         'mockApi',
-        args: {'api': api, 'status': status, 'body': body, 'delay': delay, 'times': times, 'method': method, 'keep': keep == true ? true : null},
+        args: {
+          'api': api,
+          'status': status,
+          'body': body,
+          'delay': delay,
+          'times': times,
+          'method': method,
+          'keep': keep == true ? true : null,
+          'enable': enable ? null : false,
+        },
       );
 }
 
@@ -678,7 +764,7 @@ class LoopBistAction extends BistAction {
 /// Command `loop` – see [LoopBistAction].
 final loop = LoopBistAction.new;
 
-/// Loop: checks [condition] (an `expect(...)` / `notExpect(...)`, use a short `timeout`); true → runs [steps]; false → stops
+/// Loop: checks [condition] (an `expect(...)` / `notExpect(...)` with a short `timeout`, a `compare(...)`, `and([...])`, `or([...])`, `not(...)`); true → runs [steps]; false → stops
 /// (passed). Still true after [max] iterations → fails. Named `loopWhile` because `while` is a Dart keyword.
 class LoopWhileBistAction extends BistAction {
   LoopWhileBistAction(BistAction condition, List<BistAction> steps, {int? max, super.note, super.onError})
@@ -687,6 +773,53 @@ class LoopWhileBistAction extends BistAction {
 
 /// Command `loopWhile` – see [LoopWhileBistAction].
 final loopWhile = LoopWhileBistAction.new;
+
+/// Compares two values: [left], [right] are a text (with placeholders), a number or a bool; [op] is one of [kCompareOps].
+/// `==` and `!=` compare two texts as they are, and as numbers when a side is a number (`3`, not `'3'`); the other operators
+/// compare numbers. Used as the condition of [ifThen] and [loopWhile], or as a step of its own that fails when it is not true.
+/// An [env] without a value counts as an empty text; any other placeholder without a value is an error.
+class CompareBistAction extends BistAction {
+  CompareBistAction(Object left, String op, Object right, {super.note, super.onError}) : super('compare', args: {'left': left, 'op': op, 'right': right});
+}
+
+/// Command `compare` – see [CompareBistAction].
+final compare = CompareBistAction.new;
+
+/// Holds when all of [conditions] do (`.bist`: `a && b`). They are checked in order and it stops at the first that does not.
+/// Each is a `compare(...)`, `expect(...)`, `notExpect(...)`, `and([...])`, `or([...])` or `not(...)`.
+class AndBistAction extends BistAction {
+  AndBistAction(List<BistAction> conditions, {super.note, super.onError}) : super('and', args: {'conditions': conditions});
+}
+
+/// Command `and` – see [AndBistAction].
+final and = AndBistAction.new;
+
+/// Holds when one of [conditions] does (`.bist`: `a || b`). They are checked in order and it stops at the first that does.
+class OrBistAction extends BistAction {
+  OrBistAction(List<BistAction> conditions, {super.note, super.onError}) : super('or', args: {'conditions': conditions});
+}
+
+/// Command `or` – see [OrBistAction].
+final or = OrBistAction.new;
+
+/// Holds when [condition] does not (`.bist`: `!a`): `not(compare(env('isLogged'), '==', true))`.
+class NotBistAction extends BistAction {
+  NotBistAction(BistAction condition, {super.note, super.onError}) : super('not', args: {'condition': condition});
+}
+
+/// Command `not` – see [NotBistAction].
+final not = NotBistAction.new;
+
+/// Runs [steps] when [condition] (`compare(...)`, `expect(...)` / `notExpect(...)` with a short `timeout`, `and([...])`, `or([...])`, `not(...)`) holds, [orElse]
+/// when it does not: `ifThen(compare(env('user.name'), '==', ''), [runTest('login')])`. Named `ifThen` because `if` is a
+/// Dart keyword (`.bist`: `if (env('user.name') == '') { … } else { … }`, `switch`).
+class IfBistAction extends BistAction {
+  IfBistAction(BistAction condition, List<BistAction> steps, {List<BistAction>? orElse, super.note, super.onError})
+    : super('if', args: {'condition': condition, 'steps': steps, 'else': orElse});
+}
+
+/// Command `if` – see [IfBistAction].
+final ifThen = IfBistAction.new;
 
 /// Random number in [min]..[max] saved to `{{name}}`. [format]: text with `{value}`, e.g. `'Order {value}'`
 /// (don't write `$value` – Dart would replace it while writing).
@@ -711,21 +844,9 @@ final randText = RandTextBistAction.new;
 // ==== Read values into variables ====
 
 /// Saves the text of the found widget to `{{name}}`: text on screen (`Text`), or the current text of an input.
-/// E.g. `getText('fullName', text: 'Full name', type: WidgetType.input)`.
+/// E.g. `getText('fullName', BistFinder(label: 'Full name', type: WidgetType.input))`.
 class GetTextBistAction extends BistAction {
-  GetTextBistAction(
-    String name, {
-    super.text,
-    super.id,
-    super.type,
-    super.icon,
-    super.route,
-    super.inside,
-    super.match,
-    super.timeout,
-    super.note,
-    super.onError,
-  }) : super('getText', args: {'name': name});
+  GetTextBistAction(String name, BistFinder finder, {super.timeout, super.note, super.onError}) : super('getText', finder: finder, args: {'name': name});
 }
 
 /// Command `getText` – see [GetTextBistAction].
@@ -743,7 +864,7 @@ class GetLogBistAction extends BistAction {
 final getLog = GetLogBistAction.new;
 
 /// Saves environment value [key] to `{{name}}` (or use `{{env:<key>}}` directly, see [env]). Built-in keys: `route`,
-/// `app.version`, `server.name`; others come from the app (`Bist.values['<key>']`, `BistProvider.env`), e.g. `user.name`.
+/// `locale`, `size` (`phone`, `tablet`, `desktop`, or that of the run), `app.version`, `server.name`; others come from the app (`Bist.values['<key>']`, `BistProvider.env`), e.g. `user.name`.
 /// Secret-looking keys (token, password…) are refused.
 class GetEnvBistAction extends BistAction {
   /// [value]: the step fails (→ [onError]) when the value differs, case-insensitive – e.g. log in only when not already

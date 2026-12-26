@@ -42,7 +42,7 @@ Tham số của `Bist.init`:
 | `provider` | `BistProvider()` | Cách BIST làm việc với ứng dụng ([bước 7](#7-kết-nối-ứng-dụng-bistprovider)). |
 | `scriptAssets` | `null` (không nạp gì) | Thư mục asset chứa kịch bản: nạp mọi tệp `*.json` trong đó (và tệp `*.bist` cũ chứa JSON; tệp `.bist` dạng mã thì bỏ qua). |
 | `showBistOverlay` | `null` | Hiện nút BIST: `true` hiện cả trong bản Release, `false` không bao giờ hiện, `null` chỉ hiện ở bản debug / profile, trừ khi có `SHOW_BIST_OVERLAY=true` ([bước 4](#4-nút-và-bảng-bist)). |
-| `dartDefine` | `true` | Đọc `BIST_RUN_IDS`, `BIST_RUN_TAGS`, `BIST_MCP_PORT` từ `--dart-define` ([bước 6](#6-chạy-từ-dòng-lệnh-hoặc-ai-agent)). |
+| `dartDefine` | `true` | Đọc `BIST_RUN_IDS`, `BIST_RUN_TAGS`, `BIST_RUN_MODE`, `BIST_MCP_PORT` từ `--dart-define` ([bước 6](#6-chạy-từ-dòng-lệnh-hoặc-ai-agent)). |
 
 Lệnh chờ tới khi nạp xong kịch bản và trả về số tệp kịch bản đã nạp. Thiếu `Bist.navigatorObserver` thì provider mặc
 định không biết route hiện tại.
@@ -121,9 +121,15 @@ BIST ([bên dưới](#mục-riêng-trong--cài-đặt)).
 ## 6. Chạy từ dòng lệnh hoặc AI Agent
 
 - `flutter run --dart-define=BIST_RUN_IDS=login,orders.add` chạy các kịch bản này (id hoặc số như `1.2`) khi ứng dụng sẵn
-  sàng (`BistProvider.isReady`); `--dart-define=BIST_RUN_TAGS=smoke` chạy mọi bài có một trong các tag đó. Chỉ ở bản
-  debug / profile. `--dart-define=BIST_SETTINGS={"account":"review"}` đặt cài đặt lần chạy của kịch bản (không có thì
+  sàng (`BistProvider.isReady`); `--dart-define=BIST_RUN_TAGS=smoke` chạy mọi bài có một trong các tag đó, mỗi kịch
+  bản một lần chạy, kèm những gì các bài đó cần (`pre`, `needs`, các bài đứng trước trong chuỗi). Chỉ ở bản debug / profile. `--dart-define=BIST_SETTINGS={"account":"review"}` đặt cài đặt lần chạy của kịch bản (không có thì
   dùng mặc định).
+- `--dart-define=BIST_RUN_MODE=quick` chỉ chạy [kịch bản chính](scripts.md#run-modes), `full` (mặc định) chạy mọi bài,
+  `deep` chạy thêm các bài do BIST tự sinh (tối đa 40 bài mỗi lần chạy, muốn nhiều hơn thì đặt
+  `--dart-define=BIST_DEEP_MAX=100`). Không ghi id và tag thì chạy mọi kịch bản. Giá trị sai thì không chạy gì và in lỗi.
+- `--dart-define=BIST_RUN_LOCALES=en,vi`, `--dart-define=BIST_RUN_SIZES=phone,desktop` chỉ chạy các
+  [ngôn ngữ, khổ màn](scripts.md#locales) này của kịch bản; không ghi thì chạy hết, lượt này xong tới lượt kia. Các dòng `BIST|` và
+  `junit.xml` ghi ngôn ngữ, khổ màn của từng lượt.
 - Mỗi bước in một dòng JSON `BIST|{...}` – đọc trong output của `flutter run` hoặc bằng `adb logcat -d | grep "BIST|"` –
   nên kiểm được kịch bản mà không cần nhìn màn hình.
 - Mỗi lần chạy ghi một thư mục kết quả trong `BistProvider.tempDir()/bist/<yyyy-MM-dd HH-mm-ss>/`: mỗi bài một thư mục
@@ -189,6 +195,8 @@ Các khóa có sẵn:
 - `route`
 - `app.version`
 - `server.name`
+- `locale`: ngôn ngữ đang hiển thị
+- `size`: [khổ màn](scripts.md#locales) của lượt chạy; kịch bản không đặt khổ thì là `phone`, `tablet` hoặc `desktop` theo cửa sổ
 
 ### Điều hướng
 
@@ -220,7 +228,7 @@ Nếu không chắc chắn môi trường hiện tại có phải Production hay
 | `currentLocale` | Ngôn ngữ của `Localizations` của ứng dụng (`MaterialApp`), không có thì lấy của thiết bị, ví dụ `vi`, `en-US`. `app_info` của MCP hiển thị giá trị này. |
 | `switchLocale(code)` (`locale`, `locale` của bộ / ca) | Không được hỗ trợ. |
 
-Kịch bản tìm phần tử theo chữ chỉ đúng với một ngôn ngữ. Bộ / ca có `locale: 'vi'` chuyển ứng dụng sang ngôn ngữ đó trước bước đầu và chuyển lại khi xong. Cài `switchLocale` giống thao tác đổi ngôn ngữ trong ứng dụng, chờ màn hình dựng lại rồi trả về ngôn ngữ đang dùng:
+Kịch bản tìm phần tử theo chữ chỉ đúng với một ngôn ngữ, trừ khi dùng [`arb.<khoá>`](scripts.md#arb). Bộ / ca có `locale: 'vi'` chuyển ứng dụng sang ngôn ngữ đó trước bước đầu và chuyển lại khi xong. Cài `switchLocale` giống thao tác đổi ngôn ngữ trong ứng dụng, chờ màn hình dựng lại rồi trả về ngôn ngữ đang dùng:
 
 ```dart
 @override

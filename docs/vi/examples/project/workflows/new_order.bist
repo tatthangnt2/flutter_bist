@@ -1,0 +1,33 @@
+// Luồng Tạo đơn hàng: đi qua nhiều màn hình, từ đăng nhập tới khi có đơn mới
+suite('Tạo đơn hàng', id: 'new_order', units: [
+  sequence(
+    // bài sau cần bài trước
+    'Nhân viên tạo đơn',
+    id: 'new_order.staff',
+    tags: ['main'], // luồng chính: Quick test chạy cả chuỗi
+    units: [
+      test(
+        'Đăng nhập',
+        id: 'new_order.sign_in',
+        steps: [
+          runTest('account.staff'), // ở components/account.bist
+        ],
+      ),
+      test(
+        'Thêm đơn',
+        id: 'new_order.add',
+        steps: [
+          tap(icon: 'add'),
+          expect('Order 3'),
+        ],
+      ),
+      test(
+        'Đăng xuất',
+        id: 'new_order.sign_out',
+        steps: [
+          runTest('account.sign_out'),
+        ],
+      ),
+    ],
+  ),
+]);

@@ -7,7 +7,7 @@
 <!--
   BIST Editor. Double-click to open in Chrome / Edge (file://),
   no web server, no Node needed. Needs network access to load CodeMirror from cdnjs (the zip from `npm run zip` works offline).
-  - A .bist file = one BistScript (BIST format 1.0) written in a small subset of Dart: `main() => script('Name', id: 'x', units: [ … ]);` (a file without main() is a library of helpers, nothing to export).
+  - A .bist file is written in a small subset of Dart and holds one item: `script('Name', id: 'x', units: [ … ]);` (BIST format 1.0), or in a project one suite(…), sequence(…), test(…), data(…) or settings(…); without an item it holds functions for other files.
     It is read by bist.ts `parseBist` (no code is run). The app reads the .json exported from it (`node bin/bist.mjs`,
     or "Save JSON for the app"). A .json script opens too, and is saved as pretty JSON. Old files (root BistSuite /
     BistSequence, schema 4; .bist holding JSON) are converted when opened (bist.ts `migrate`).
@@ -98,7 +98,8 @@
   #tree li.root .nm { font-weight: 700; }
   #tree li.grp .nm { font-weight: 500; }
   #tree li.ext .nm, #tree li.ext .num { color: var(--muted); }
-  #tree .infile { flex: none; font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; }
+  #tree li:has(.infile) .id { display: none; }
+  #tree .infile { flex: 0 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; }
   #btnOpenIn { flex: none; white-space: nowrap; }
   /* Item with errors: whole row red; suite containing such an item: red dot */
   #tree li.err .nm, #tree li.err .num, #tree li.err .id, #tree li.err .badge { color: var(--err); }
@@ -327,7 +328,9 @@
   .hint-src { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--faint); font-family: system-ui, sans-serif; }
   #hintDoc, #tip { position: fixed; z-index: 60; max-width: min(500px, calc(100vw - 12px)); max-height: min(380px, calc(100vh - 12px)); overflow: auto; overscroll-behavior: contain; background: var(--menu); border: 1px solid var(--line); border-radius: 10px; padding: 8px 11px; box-shadow: var(--shadow); font-size: 12.5px; line-height: 1.5; display: none; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; cursor: text; outline: none; }
   #hintDoc:focus-visible, #tip:focus-visible { border-color: var(--faint); }
-  .doc-sig { display: block; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }
+  .doc-sig { display: block; white-space: pre-wrap; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }
+  .arb-says { color: var(--faint); font-style: italic; margin-left: 6px; pointer-events: none; }
+  .arb-says.miss { color: var(--err); }
   .doc-sig .t { color: var(--muted); }
   #hintDoc hr, #tip hr { border: 0; border-top: 1px solid var(--line); margin: 8px -11px; }
   .doc-see { margin-top: 6px; color: var(--muted); font-size: 11.5px; }
@@ -418,6 +421,7 @@
   <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5"/></symbol>
   <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></symbol>
   <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5 5 12 0 17M12 3.5c-5 5-5 12 0 17"/></symbol>
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/><path d="M12 11v5M9.5 13.5h5"/></symbol>
   <symbol id="i-test" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L5 18a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3L14 9V3"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></symbol>
@@ -469,6 +473,7 @@
       <span id="projBtn"><span id="projName">No project</span></span>
       <span class="sepc">›</span><span id="nodeName"></span><button class="ibtn" id="btnCloseNode" title="Close the code of this item" hidden><svg class="i"><use href="#i-x"/></svg></button><button class="btn" id="btnOpenIn" title="This item is written in another file" hidden></button><span id="dirty" title="Unsaved changes"></span>
     </div>
+    <button class="ibtn" id="btnTexts" hidden><svg class="i"><use href="#i-globe"/></svg><span></span></button>
     <button class="ibtn" id="btnAgent" title="AI assistant"><svg class="i"><use href="#i-panel"/></svg>Agent</button>
     <button class="ibtn" id="btnJson" title="View the JSON sent to the app" disabled><svg class="i"><use href="#i-code"/></svg>JSON</button>
     <button class="ibtn" id="btnTheme" title="Light / dark"><svg class="i"><use href="#i-moon"/></svg></button>
@@ -588,6 +593,7 @@
 <input type="file" id="nodePick" accept=".bist,.json" hidden>
 <input type="file" id="filePick" accept=".bist,.json,application/json" hidden>
 <input type="file" id="dirPick" webkitdirectory hidden>
+<input type="file" id="textsPick" webkitdirectory hidden>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
@@ -630,13 +636,103 @@ let editorDiags = [];      // problems of the code in the editor (line:column)
 let fileText = null, fileTextJson = '', fileHelpers = [], fileEol = '\n', fromJson = false;
 // The file could not be read (syntax error…): the script view shows its text until it is fixed
 let brokenText = null;
-// A file without main(): functions for other files. Its text is shown and edited, there is no tree
+// A file of functions, the data or the settings of a project: its text is shown and edited, there is no tree
 let isLibrary = false;
+// The open file is a project (its tree is made of all its files), or holds one test, suite or sequence (root is a script around it, not shown)
+let isProject = false, isUnit = false, fileNote = '';
 // The .bist files of the folder, the open one too: path from the folder (a/b.bist) → { text, saved (text on the disk, null = new), handle }.
 // null: one file was opened without its folder. filePath: the open file in it.
 let files = null, filePath = '', folderName = '', parsedFiles = new Map();
 /** How bist.ts reads the files the open one imports; [over]: texts tried instead of the current ones */
-const readOpts = (over = {}) => ({ file: filePath || fileName, ...(files ? { read: (f) => (f === filePath ? over[f] ?? fileText : over[f] ?? files.get(f)?.text) } : {}) });
+const readOpts = (over = {}) => ({ file: filePath || fileName, project: projectOf(filePath) ?? undefined, ...(files ? { read: (f) => (f === filePath ? over[f] ?? fileText : over[f] ?? files.get(f)?.text), list: () => files.keys() } : {}), texts: textsFor });
+// ===== Texts of the app (arb.<key>): its .arb files and l10n.yaml, path → text =====
+// Found in the open folder, by the host above it, or in the folder of the app the user chose (remembered with the folder)
+let appFiles = new Map(), appPicked = false, appDir = null, textsError = '', textsSeen = null, textsAsked = null;
+const textsCache = new Map();
+/** The texts for the `texts:` of the project ('' = found by itself); null: not known here, the keys are not checked */
+function textsFor(pattern) {
+  textsSeen = pattern;
+  if (host && textsAsked !== null && textsAsked !== pattern) { textsAsked = pattern; setTimeout(() => readTextsAgain(false)); }
+  if (!appFiles.size) return null;
+  const p = projectOf(filePath), key = `${p}|${pattern}`;
+  if (!textsCache.has(key)) {
+    let r = bistLib.findAppTexts(appFiles, appPicked || !p ? '' : dirOf(p), appPicked ? '' : pattern);
+    textsError = r?.error ?? '';
+    if (r?.error) r = null;
+    textsCache.set(key, r);
+  }
+  return textsCache.get(key);
+}
+const textsNow = () => (bistLib && root && !isJsonFile() ? bistLib.appTexts(readOpts()) : null);
+let textsWant = '';
+try { textsWant = localStorage.getItem('bist-texts-lang') ?? ''; } catch { /* ignore */ }
+/** The language the texts are shown and found in: the one chosen, else that of the script, else that of the template */
+function textsLang(t = textsNow()) { return t ? (textsWant && bistLib.textsLocale(t, textsWant)) || (root?.locale && bistLib.textsLocale(t, root.locale)) || t.base : ''; }
+function renderTexts() {
+  const b = $('btnTexts'), t = textsNow();
+  b.hidden = !root || isJsonFile();
+  b.lastElementChild.textContent = t ? textsLang(t) : 'Texts';
+  b.title = t ? `Texts of the app (arb.…) shown in ${textsLang(t)} – ${plural(Object.keys(t.of[t.base]).length, 'text')}, ${plural(Object.keys(t.of).length, 'language')}` : textsError || 'Texts of the app (arb.…): not found here – choose the folder of the app';
+}
+function textsMenu() {
+  const t = textsNow(), now = textsLang(t);
+  openMenu($('btnTexts'), [
+    ...(t ? [...Object.keys(t.of).map((l) => ({ label: l, checked: l === now, icon: l === now ? 'check' : null, run: () => { textsWant = l; try { localStorage.setItem('bist-texts-lang', l); } catch { /* ignore */ } renderTexts(); refreshDiagnostics(); } })), '-'] : []),
+    ...(host || appDir || dirHandle ? [{ label: 'Read the texts again', run: async () => { await readTextsAgain(true); } }] : []),
+    ...(host ? [] : [{ label: 'Choose the folder of the app…', icon: 'folder', run: pickTexts }]),
+  ]);
+}
+/** The .arb files the open script reads are [map] now */
+function setAppFiles(map, picked = false) {
+  appFiles = map; appPicked = picked; textsCache.clear(); textsError = ''; infoCache.clear();
+  if (!root) return;
+  filesChanged(); renderTexts(); refreshDiagnostics();
+}
+const isAppFile = (name) => name === 'l10n.yaml' || /\.arb$/i.test(name);
+/** The .arb files and l10n.yaml under the folder [dir] */
+async function readAppDir(dir, at = '', out = new Map()) {
+  for await (const [name, h] of dir.entries()) {
+    if (h.kind === 'directory') { if (!skipDir(name)) await readAppDir(h, `${at}${name}/`, out); } else if (isAppFile(name)) out.set(at + name, await (await h.getFile()).text());
+  }
+  return out;
+}
+const textsKey = () => `texts:${folderName || fileName}`;
+async function pickTexts() {
+  if (!window.showDirectoryPicker) { $('textsPick').click(); return false; }
+  let d;
+  try { d = await window.showDirectoryPicker({ id: 'bist-texts', mode: 'read' }); } catch { return false; }
+  return useTexts(d, true);
+}
+async function useTexts(d, say) {
+  try {
+    const map = await readAppDir(d);
+    if (![...map.keys()].some((p) => p.endsWith('.arb'))) { toast(`No .arb files in ${d.name}`, true); return false; }
+    appDir = d; setAppFiles(map, true); await idb.set(textsKey(), d);
+  } catch (e) { toast(`Couldn't read the texts of ${d.name}: ${e.message}`, true); return false; }
+  const t = textsNow();
+  if (say) toast(t ? `Texts of ${d.name}: ${Object.keys(t.of).join(', ')}` : textsError || `No texts in ${d.name}`, !t);
+  return !!t;
+}
+$('textsPick').onchange = async (e) => {
+  const list = [...e.target.files].filter((f) => isAppFile(f.name) && !f.webkitRelativePath.split('/').slice(1, -1).some(skipDir));
+  const map = new Map(await Promise.all(list.map(async (f) => [f.webkitRelativePath.split('/').slice(1).join('/'), await f.text()])));
+  e.target.value = '';
+  if (map.size) { appDir = null; setAppFiles(map, true); } else toast('No .arb files in this folder', true);
+};
+/** Another folder or file is open: its texts – those in it, asked of the host, or of the folder chosen for it before */
+async function findTextsHere(map = new Map()) {
+  appDir = null; appPicked = false; textsSeen = textsAsked = null; setAppFiles(map);
+  if (host || !map.size) await readTextsAgain(false);
+}
+async function readTextsAgain(asked) {
+  if (host) { textsNow(); textsAsked = textsSeen ?? ''; host.postMessage({ type: 'app', pattern: textsAsked, dir: dirOf(projectOf(filePath) ?? '') }); return; }
+  if (!appDir && dirHandle && appFiles.size) { setAppFiles(await readAppDir(dirHandle)); if (asked) toast('Texts read again'); return; }
+  const key = textsKey(), d = appDir ?? (await idb.get(key));
+  if (!d || key !== textsKey()) return;
+  // Without a click the browser can't ask: the button does
+  try { if ((await d.queryPermission({ mode: 'read' })) !== 'granted' && (!asked || (await d.requestPermission({ mode: 'read' })) !== 'granted')) { appDir = d; return; } } catch { return; }
+  await useTexts(d, asked);
+}
 const textOfFile = (f) => (f && f !== filePath ? files?.get(f)?.text ?? '' : bistText());
 const helpersOf = (f) => (f && f !== filePath ? parsedFiles.get(f)?.helpers ?? [] : fileHelpers);
 const baseName = (p) => p.split('/').pop();
@@ -657,8 +753,7 @@ function dropFile(p, to) {
   if (f && f.saved != null) removedFiles.set(p, { ...f, to });
 }
 /** Keeps the result of reading the open file */
-function setParsed(r) { fileHelpers = r.helpers; parsedFiles = r.files ?? new Map(); parseWarnings = r.warnings ?? []; }
-let parseWarnings = [];
+function setParsed(r) { isProject = !!r.project; isUnit = !!r.unit; fileNote = bistLib.bistNote(r); fileHelpers = r.helpers; parsedFiles = r.files ?? new Map(); }
 const collapsed = new WeakSet();
 const errNodes = new Map();
 const codeOf = new WeakMap();
@@ -739,12 +834,60 @@ function syncText() {
   let r = null;
   if (fileText != null) { try { r = bistLib.patchBistFiles(fileText, j, readOpts()); } catch { r = null; } }
   if (!r && fileText != null && parsedFiles.size) return false;
-  if (r) for (const [f, t] of r.files) files.get(f).text = t;
+  if (r) applyPatch(r);
   fileText = r ? r.text : bistLib.toBist(j, { helpers: fileHelpers, autoHelpers: fromJson && !fileHelpers.length });
   fileTextJson = key;
   const p = bistLib.bistParsed(fileText, readOpts());
   if (!p.issues.length) setParsed(p);
+  // Files and groups got their ids and places
+  if (p.json && !p.issues.length && (isProject || isUnit)) { adopt(p.json); fileTextJson = JSON.stringify(toJson()); }
   return true;
+}
+/** The other files a change of the tree is written in: new ones, moved ones, those that are gone */
+function applyPatch(r) {
+  const many = files?.size;
+  for (const [a, b] of r.moved) { const eol = files.get(a).eol; dropFile(a, b); putFile(b, r.files.get(b), eol); if (openedFiles.delete(a)) openedFiles.add(b); }
+  for (const p of r.removed) dropFile(p);
+  for (const [f, t] of r.files) putFile(f, t);
+  if (files && (r.moved.size || files.size !== many)) files = new Map([...files].sort(([a], [b]) => a.localeCompare(b)));
+}
+/** Takes the tree [json] read from the texts; the items that were there stay the same objects (selected, folded). [path]: where the selected item is now */
+function adopt(json, path = null) {
+  json = JSON.parse(JSON.stringify(json)); // the result of bistParsed is kept: not to be changed
+  const left = new Map(), key = (n, id = n.id) => `${n.type}:${id ?? ''}:${id == null ? n.name : ''}`;
+  walkAll(root, (n) => { if (n !== root && !(path && n === sel)) left.set(key(n), [...(left.get(key(n)) ?? []), n]); });
+  const used = new Set(), pinned = path?.reduce((o, [k, i]) => o?.[k]?.[i], json);
+  const same = (o, n) => o && !used.has(o) && o !== (path && sel) && o.type === n.type && (o.id === n.id || (o.id == null && o.name === n.name));
+  const next = (k) => { const l = left.get(k) ?? []; while (l.length && used.has(l[0])) l.shift(); return l.shift(); };
+  const take = (n, was) => {
+    const o = n === json ? root : n === pinned ? sel : same(was, n) ? was : next(key(n)) ?? (n.id == null ? null : next(key(n, null))) ?? {};
+    used.add(o);
+    const before = Object.fromEntries(allLists(n).map(([k]) => [k, o[k] ?? []]));
+    for (const k of Object.keys(o)) delete o[k];
+    Object.assign(o, n);
+    for (const [k] of allLists(n)) if (n[k]) o[k] = n[k].map((c, i) => take(c, before[k][i]));
+    return o;
+  };
+  take(json);
+}
+/** The same item in the result of reading the texts */
+function twin(n) {
+  const p = root && brokenText == null && pathOf(n);
+  return p ? p.reduce((o, [k, i]) => o?.[k]?.[i], bistLib.bistParsed(bistText(), readOpts()).json) : null;
+}
+/** The folder of the project (or the group of files in it) an item of the tree stands for: { folder, name? } */
+const groupAt = (n) => { const x = isProject && n && twin(n); return (x && bistLib.bistGroup(x)) || null; };
+/** The first item of the tree: the unit of a file that holds one, else the script */
+const topNode = () => (isUnit && root?.units?.[0]) || root;
+/** Where something added to [n] goes: the script of a project only holds its folders */
+function homeOf(n, make = false) {
+  if (n !== root) return n;
+  if (!isProject) return topNode();
+  const id = `${root.id}.screens`, had = root.units.find((x) => x.id === id);
+  if (had || !make) return had ?? null;
+  const s = { type: 'suite', id, name: 'Screens', units: [] };
+  root.units.push(s);
+  return s;
 }
 /** Reads the texts again: the tree is what they say. Keeps the selected item (by its number) */
 function reparse(keep = sel ? numberOf(sel) : null) {
@@ -767,8 +910,8 @@ function placeNodes() {
   const p = bistLib.bistParsed(fileText, readOpts());
   const go = (n, x) => {
     const f = bistLib.bistFileOf(x);
-    if (f) nodeFiles.set(n, f);
-    if (n !== root) nodeKeys.set(n, bistLib.bistUnitMain(x) ? `file:${f}` : unitKey(x, filePath));
+    if (f && f !== filePath) nodeFiles.set(n, f);
+    if (n !== root) nodeKeys.set(n, bistLib.bistUnitFile(x) ? `file:${f}` : unitKey(x, filePath));
     for (const [k] of allLists(n)) (n[k] ?? []).forEach((c, i) => { const y = x[k]?.[i]; if (y) go(c, y); });
   };
   if (p.json && !p.issues.length) go(root, p.json);
@@ -784,21 +927,27 @@ function pathOf(t) {
 }
 const dedent = (code, ind) => code.split('\n').map((l, i) => (i && l.startsWith(ind) ? l.slice(ind.length) : l)).join('\n');
 const reindent = (code, ind) => code.split('\n').map((l, i) => (i && l ? ind + l : l)).join('\n');
-/** Where the code of the selected item is (set by nodeCode): { file (missing: the open one), text, from, to, ind, main: the whole file } or { readOnly } */
+/** Where the code of the selected item is (set by nodeCode): { file (missing: the open one), text, from, to, ind, whole: it is all of the file } or { readOnly } */
 let nodeCtx = null;
 /** Code of an item: the whole file for the script, else the text of its own call in the file (dedented) */
 function nodeCode(n, keepCtx = false) {
   if (n === root) { if (!keepCtx) nodeCtx = null; return bistText(); }
   const text = bistText(), path = pathOf(n), at = path && bistLib.bistUnitAt(text, path, readOpts());
+  const group = groupAt(n);
   let ctx, code;
-  if (!at) { ctx = { readOnly: true }; code = '// The code of this item could not be found – open the script (root) to see the whole file'; }
-  else if (at.via && !at.main) {
+  if (group) {
+    ctx = { readOnly: true };
+    const own = (x) => (x.units ?? []).flatMap((c) => bistLib.bistUnitFile(c) ?? own(c));
+    code = `// ${group.name ? `The files of the folder ${group.folder} with group: ${bistLib.dartString(group.name)}` : `The folder ${group.folder}`}. A test or suite added here gets a file of its own\n${own(twin(n)).map((f) => `//   ${f}\n`).join('')}`;
+  } else if (!at) { ctx = { readOnly: true }; code = '// The code of this item could not be found – open the script (root) to see the whole file'; }
+  else if (at.via && !at.whole) {
     const def = helpersOf(at.via.file).find((h) => h.name === at.via.name)?.file ?? at.via.file;
     ctx = { readOnly: true, file: at.via.file };
-    code = `// Made by the helper ${at.via.name}(…) – edit it where ${at.via.name} is defined (${def ? def : 'select the script'})\n${dedent(textOfFile(at.via.file).slice(at.via.from, at.via.to), at.via.ind)}`;
+    const ready = !!bistLib.bistLibDoc(at.via.name);
+    code = `// Made by ${ready ? '' : 'the helper '}${at.via.name}(…) – edit ${ready ? `that call (${at.via.file ?? 'select the script'})` : `it where ${at.via.name} is defined (${def ? def : 'select the script'})`}\n${dedent(textOfFile(at.via.file).slice(at.via.from, at.via.to), at.via.ind)}`;
   } else {
     const t = textOfFile(at.file);
-    ctx = { file: at.file, main: !!at.main, text: t, from: at.from, to: at.to, ind: at.ind };
+    ctx = { file: at.file, whole: !!at.whole, text: t, from: at.from, to: at.to, ind: at.ind };
     code = dedent(t.slice(at.from, at.to), at.ind);
   }
   if (!keepCtx) nodeCtx = ctx;
@@ -865,12 +1014,16 @@ function renderTree() {
   walk(root, (n, num, parent, depth) => {
     if (bistLib.isOff(n) || offs.has(parent)) offs.add(n);
     if (parent && (hidden.has(parent) || collapsed.has(parent))) { hidden.add(n); return; }
+    // A file with one unit: the script around it is written nowhere
+    if (isUnit && n === root) return;
+    if (isUnit) depth--;
+    const on = n === sel || (isUnit && sel === root && n === topNode());
     const li = document.createElement('li');
     const bad = hasError(n), inner = !bad && isSuite(n) && childHasError(n);
-    li.className = [n === sel ? 'on' : '', n === root ? 'root' : isSuite(n) ? 'grp' : '', bad ? 'err' : '', nodeFiles.has(n) ? 'ext' : '', offs.has(n) ? 'off' : ''].join(' ');
+    li.className = [on ? 'on' : '', n === root ? 'root' : isSuite(n) ? 'grp' : '', bad ? 'err' : '', nodeFiles.has(n) ? 'ext' : '', offs.has(n) ? 'off' : ''].join(' ');
     li.style.paddingLeft = depth * 16 + 4 + 'px';
     const hasKids = kidCount(n) > 0;
-    treeRow(li, depth, n === sel, hasKids ? !collapsed.has(n) : null);
+    treeRow(li, depth, on, hasKids ? !collapsed.has(n) : null);
     li.innerHTML = `<span class="tw ${hasKids && !collapsed.has(n) ? 'open' : ''}">${hasKids ? icon('chev') : ''}</span>` +
       `<span class="num"></span><span class="nm"></span><span class="id"></span><span class="badge"></span><span class="fill"></span>` +
       `<button class="ibtn more" title="Actions">${icon('more')}</button>`;
@@ -880,7 +1033,7 @@ function renderTree() {
     li.querySelector('.badge').textContent = [n.writes ? '✎' : '', n.manual ? '✋' : '', bad ? '⚠' : ''].join(' ');
     // Where another file starts: its name
     const file = nodeFiles.get(n);
-    if (file && file !== nodeFiles.get(parent)) { const d = document.createElement('span'); d.className = 'infile'; d.textContent = file + (files?.get(file)?.text !== files?.get(file)?.saved ? ' ●' : ''); li.querySelector('.badge').after(d); }
+    if (file && file !== nodeFiles.get(parent)) { const d = document.createElement('span'); d.className = 'infile'; d.textContent = baseName(file) + (files?.get(file)?.text !== files?.get(file)?.saved ? ' ●' : ''); li.querySelector('.badge').after(d); }
     if (bistLib.isOff(n)) li.querySelector('.badge').after(offBadge());
     if (inner) { const d = document.createElement('span'); d.className = 'errdot'; d.title = 'Contains items with errors'; li.querySelector('.badge').after(d); }
     li.title = [n.type === 'case' ? 'Test' : n.type === 'sequence' ? 'Sequence (runs in order)' : isScript(n) ? 'Script' : 'Suite', n.writes ? 'writes data' : '', n.manual ? 'manual: ' + n.manual : '', offs.has(n) ? OFF_TEXT : '', n.type === 'case' ? plural((n.steps ?? []).length, 'step') : '', file ? `In ${file}` : '', ...(errNodes.get(n) ?? [])].filter(Boolean).join('\n');
@@ -895,8 +1048,21 @@ function renderTree() {
     li.onclick = () => select(n);
     li.ondblclick = () => toggle(n);
     ul.appendChild(li);
-    if (n === sel) requestAnimationFrame(() => li.scrollIntoView({ block: 'nearest' }));
+    if (on) requestAnimationFrame(() => li.scrollIntoView({ block: 'nearest' }));
   });
+  // Last: the files with the data and the settings of the project
+  if (!files || !isProject || collapsed.has(root)) return;
+  for (const f of bistLib.PROJECT_FILES) {
+    const p = filePath.slice(0, filePath.length - baseName(filePath).length) + f;
+    if (!files.has(p)) continue;
+    const li = document.createElement('li');
+    treeRow(li, 1, false, null);
+    li.className = 'file'; li.style.paddingLeft = '20px'; li.title = p;
+    li.innerHTML = `<span class="tw">${icon('file')}</span><span class="nm"></span><span class="fill"></span>`;
+    li.querySelector('.nm').textContent = f;
+    li.onclick = async () => { await openInFolder(p); if (filePath === p && hasFolderView()) setView('folder'); };
+    ul.appendChild(li);
+  }
 }
 function toggle(n) { if (!kidCount(n)) return; if (collapsed.has(n)) collapsed.delete(n); else collapsed.add(n); renderTree(); }
 
@@ -910,15 +1076,18 @@ function addNode(type, at = sel ?? root, list = 'units') {
   if (!root || !applied()) return;
   const n = type === 'case' ? { type: 'case', name: list === 'pre' ? 'Log in' : list === 'after' ? 'Clean up' : 'New test', steps: [] } : { type: 'suite', name: 'New suite', units: [] };
   // The script's pre / after units are written in its code: add one there and show it
-  if (list !== 'units') { (root[list] ??= []).push(n); changed(); if (sel === root) loadEditor(); else select(root); return; }
-  else if (isSuite(at)) { at.units.push(n); collapsed.delete(at); }
+  if (list !== 'units') { (root[list] ??= []).push(n); if (!changed()) return; if (sel === root) loadEditor(); else select(root); return; }
+  at = homeOf(at, true);
+  if (isSuite(at)) { at.units.push(n); collapsed.delete(at); }
   else { const l = listOf(at); l.splice(l.indexOf(at) + 1, 0, n); }
-  changed(); select(n);
+  if (!changed()) return;
+  select(n);
   selectField('name');
 }
 /** The code being written is in the file; with a mistake in it an action on the tree would lose it */
 const applied = () => { const ok = commitEditor(); if (!ok) toast('Fix the code first', true); return ok; };
-function canMove(n, d) { const l = n && listOf(n); if (!l) return false; const j = l.indexOf(n) + d; return j >= 0 && j < l.length; }
+const isFolder = (n) => { const g = groupAt(n); return !!g && !g.name; };
+function canMove(n, d) { const l = n && listOf(n); if (!l || isFolder(n)) return false; const j = l.indexOf(n) + d; return j >= 0 && j < l.length; }
 function moveSel(d) {
   if (!canMove(sel, d)) return;
   if (!applied()) return;
@@ -926,7 +1095,7 @@ function moveSel(d) {
   l.splice(i, 1); l.splice(i + d, 0, sel);
   changed(); refreshCrumb();
 }
-const canOut = (n) => { const p = n && parentOf(n); return !!(p && parentOf(p)); };
+const canOut = (n) => { const p = n && parentOf(n); return !!(p && parentOf(p)) && !isFolder(p) && !(isUnit && p === topNode()); };
 function outdentSel() {
   if (!canOut(sel)) return;
   if (!applied()) return;
@@ -934,7 +1103,7 @@ function outdentSel() {
   l.splice(l.indexOf(sel), 1); pl.splice(pl.indexOf(p) + 1, 0, sel);
   changed(); refreshCrumb();
 }
-const prevSuite = (n) => { const l = n && listOf(n); const prev = l && l[l.indexOf(n) - 1]; return isSuite(prev) ? prev : null; };
+const prevSuite = (n) => { const l = n && !groupAt(n) && listOf(n); const prev = l && l[l.indexOf(n) - 1]; return isSuite(prev) ? prev : null; };
 function indentSel() {
   const prev = prevSuite(sel); if (!prev) return;
   if (!applied()) return;
@@ -942,25 +1111,31 @@ function indentSel() {
   l.splice(l.indexOf(sel), 1); prev.units.push(sel); collapsed.delete(prev);
   changed(); refreshCrumb();
 }
+/** An item that can be copied or taken away: not the script, a folder of the project or all that the file holds */
+const isPart = (n) => !!(n && parentOf(n)) && !(isUnit && n === topNode()) && !isFolder(n);
 function duplicateSel() {
-  const p = sel && parentOf(sel); if (!p) return;
-  if (!applied()) return;
+  if (!isPart(sel) || groupAt(sel) || !applied()) return;
   const copy = JSON.parse(JSON.stringify(sel));
-  walk(copy, (n) => { if (n.id) n.id = uniqueId(n.id); });
+  const ids = new Map();
+  walk(copy, (n) => { if (n.id) { const id = uniqueId(n.id); ids.set(n.id, id); n.id = id; } });
+  walk(copy, (n) => { if (n.needs) n.needs = n.needs.map((x) => ids.get(x) ?? x); });
   copy.name = sel.name + ' (copy)';
   const l = listOf(sel);
   l.splice(l.indexOf(sel) + 1, 0, copy);
-  changed(); select(copy);
+  if (changed()) select(copy);
 }
 async function deleteSel() {
-  const p = sel && parentOf(sel); if (!p) return;
+  if (!isPart(sel)) return;
+  const p = parentOf(sel), x = isProject && twin(sel), gone = x ? (groupAt(sel) ? x.units.map(bistLib.bistUnitFile) : [bistLib.bistUnitFile(x)]).filter(Boolean) : [];
   let count = 0; walk(sel, (n) => n.type === 'case' && count++);
   const n = sel;
-  if (!(await ui.confirm(`Delete "${n.name}"${isSuite(n) ? ` and the ${count} test(s) inside` : ''}?`, { ok: 'Delete', danger: true }))) return;
+  if (!(await ui.confirm(`Delete "${n.name}"${isSuite(n) ? ` and the ${count} test(s) inside` : ''}?${gone.length ? ` ${gone.join(', ')} ${gone.length > 1 ? 'leave' : 'leaves'} the disk with the next Save.` : ''}`, { ok: 'Delete', danger: true }))) return;
   if (sel !== n) return;
   const l = listOf(sel), i = l.indexOf(sel);
   l.splice(i, 1); sel = null;
-  changed(); select(l[Math.min(i, l.length - 1)] ?? p);
+  if (!changed()) { select(topNode()); return; }
+  const to = l[Math.min(i, l.length - 1)] ?? p;
+  select(numberOf(to) ? to : topNode());
   toast(`Deleted “${n.name || '(untitled)'}”`);
 }
 
@@ -992,9 +1167,9 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(
 // Actions on a tree item (… button / right-click on the row)
 const shortName = (s) => ([...s].length > 32 ? [...s].slice(0, 31).join('').trimEnd() + '…' : s);
 function exportItem(n) {
-  const by = offBy(n), outer = by && by !== n, part = bistLib.bistUnitMain(n);
+  const by = offBy(n), outer = by && by !== n;
   return {
-    icon: by ? '' : 'check', checked: !by, disabled: !!outer || readOnly || isLibrary || (n !== root && (!nodeCtx || !!nodeCtx.readOnly || (!!part && bistLib.bistUnitMain(parentOf(n)) === part))),
+    icon: by ? '' : 'check', checked: !by, disabled: !!outer || readOnly || isLibrary || (n !== root && (!nodeCtx || !!nodeCtx.readOnly)),
     label: outer ? `Include in the app's JSON (off in “${shortName(by.name || '(untitled)')}”)` : "Include in the app's JSON", run: () => setExport(!!by),
   };
 }
@@ -1008,12 +1183,12 @@ function nodeItems(n) {
       { icon: 'test', label: 'Add after unit to the script code (runs once last, always)', run: () => addNode('case', root, 'after') },
     ] : []),
     '-',
-    { icon: 'edit', label: isRoot ? 'Rename project' : 'Rename', run: () => focusName(n) },
-    { icon: 'copy', label: 'Duplicate', disabled: isRoot, run: duplicateSel },
+    { icon: 'edit', label: isRoot ? 'Rename project' : 'Rename', disabled: isFolder(n), run: () => focusName(n) },
+    { icon: 'copy', label: 'Duplicate', disabled: !isPart(n) || !!groupAt(n), run: duplicateSel },
     ...(isRoot || isJsonFile() ? [] : [
       '-',
       ...(nodeFiles.get(n) ? [{ icon: 'file', label: `Open ${nodeFiles.get(n)}`, run: () => openInFolder(nodeFiles.get(n)) }] : []),
-      ...(nodeCtx?.main ? [{ icon: 'in', label: 'Merge into the file that uses it', run: mergeSel }] : [{ icon: 'out', label: 'Move to its own file…', disabled: !nodeCtx || nodeCtx.readOnly, run: splitSel }]),
+      { icon: 'out', label: 'Move to its own file…', disabled: !isProject || !nodeCtx || nodeCtx.readOnly || !!nodeCtx.whole, run: splitSel },
     ]),
     '-',
     ...(isJsonFile() ? [] : [exportItem(n)]),
@@ -1025,18 +1200,24 @@ function nodeItems(n) {
     { icon: 'out', label: 'Move out of suite', key: 'Alt+←', disabled: !canOut(n), run: outdentSel },
     { icon: 'in', label: 'Move into suite above', key: 'Alt+→', disabled: !prevSuite(n), run: indentSel },
     '-',
-    { icon: 'trash', label: 'Delete', key: 'Delete', danger: true, disabled: isRoot, run: deleteSel },
+    { icon: 'trash', label: 'Delete', key: 'Delete', danger: true, disabled: !isPart(n), run: deleteSel },
   ];
 }
-function focusName(n) {
-  select(n);
+async function focusName(n) {
+  if (!select(n)) return;
+  const group = groupAt(n);
+  if (group?.name) {
+    const name = ((await ui.prompt('Name of the group (its files say it as group: …):', group.name)) ?? '').trim();
+    if (name && name !== group.name && sel === n) { n.name = name; if (changed()) select(numberOf(n) ? n : topNode()); }
+    return;
+  }
   if (nodeCtx?.readOnly) { toast('It is made by a function: change its name there', true); return; }
   selectField('name');
 }
 /** Selects the text of the name / id / manual in the code of the selected item ([at], [len]: only this part of it) */
 function selectField(kind, at = 0, len = null) {
-  const code = cm.getValue(), whole = sel === root || nodeCtx?.main;
-  const m = (kind === 'name' ? (whole ? /^(?![ \t]*\/\/).*?\bscript\(\s*(?:\/\/[^\n]*\n\s*)*r?(['"])/m : /^\s*[\w.]+\(\s*(?:\/\/[^\n]*\n\s*)*r?(['"])/) : new RegExp(`\\b${kind}:\\s*r?(['"])`)).exec(code);
+  const code = cm.getValue(), whole = sel === root || nodeCtx?.whole;
+  const m = (kind === 'name' ? (whole ? /^(?![ \t]*\/\/).*?\b(?:script|suite|sequence|test)\(\s*(?:\/\/[^\n]*\n\s*)*r?(['"])/m : /^\s*[\w.]+\(\s*(?:\/\/[^\n]*\n\s*)*r?(['"])/) : new RegExp(`\\b${kind}:\\s*r?(['"])`)).exec(code);
   if (!m) { cm.focus(); return; }
   const from = m.index + m[0].length;
   let to = from;
@@ -1065,9 +1246,9 @@ function plusItems() {
     { icon: 'save', label: 'Save', key: isMac ? '⌘S' : 'Ctrl+S', disabled: !root, run: () => save(false) },
     ...(host ? [] : [{ icon: 'save', label: 'Save as…', disabled: !root, run: () => save(true) }]),
     { icon: 'save', label: 'Save JSON for the app…', disabled: !root || isLibrary, run: saveJson },
-    { icon: 'send', label: 'Publish…', disabled: !root || isLibrary, run: publish },
+    { icon: 'send', label: 'Publish…', disabled: !root || isLibrary || isUnit, run: publish },
     '-',
-    { icon: 'edit', label: 'Rename project', disabled: !root || isLibrary, run: () => focusName(root) },
+    { icon: 'edit', label: 'Rename project', disabled: !root || isLibrary || isUnit, run: () => focusName(root) },
     { icon: 'code', label: 'View JSON for the app', disabled: !root || isLibrary, run: showJsonDlg },
   ];
 }
@@ -1108,10 +1289,13 @@ function refreshCrumb() {
   const other = sel && nodeCtx?.file && files?.has(nodeCtx.file) ? nodeCtx.file : '';
   $('btnOpenIn').hidden = !other; $('btnOpenIn').textContent = other ? `Open ${other}` : '';
   $('btnOpenIn').onclick = () => openInFolder(other);
+  renderTexts();
   document.title = root ? `${isDirty() ? '● ' : ''}${fileName || root.name} · BIST Editor` : 'BIST Editor';
 }
 
 let loading = false, readOnly = false;
+/** The line the item of a file starts on */
+const ITEM = /^(?:script|suite|sequence|test|data|setting)\(/m;
 function loadEditor(keepCursor = false) {
   loading = true;
   const code = nodeCode(sel), cur = cm.getCursor(), top = cm.getScrollInfo().top;
@@ -1123,7 +1307,7 @@ function loadEditor(keepCursor = false) {
   refreshDiagnostics();
   if (keepCursor) { cm.setCursor(cur); cm.scrollTo(null, top); return; }
   const lines = code.split('\n');
-  const at = sel === root ? Math.max(0, lines.findIndex((l) => /^main\(\)/.test(l))) : 0;
+  const at = sel === root || nodeCtx?.whole ? Math.max(0, lines.findIndex((l) => ITEM.test(l))) : 0;
   cm.setCursor({ line: at, ch: lines[at].length });
   cm.scrollTo(0, null); // a long line is read from its start
 }
@@ -1161,21 +1345,23 @@ function commitEditor() {
   const ctx = nodeCtx;
   if (!ctx || ctx.readOnly) return true;
   const fail = (i, what) => { stepError = `Code not applied: ${what ? what + ' ' : ''}${issueText(i)}`; renderAnalysis(); renderTree(); return false; };
-  if (!ctx.main) {
-    const u = bistLib.parseBistUnit(code, helpersOf(ctx.file));
+  if (!ctx.whole) {
+    const u = bistLib.parseBistUnit(code, helpersOf(ctx.file), textsNow());
     if (u.issues.length) return fail(u.issues[0]);
   }
-  const text = ctx.main ? code : ctx.text.slice(0, ctx.from) + reindent(code.replace(/\s*[,;]?\s*$/, ''), ctx.ind) + ctx.text.slice(ctx.to);
+  const text = ctx.whole ? code : ctx.text.slice(0, ctx.from) + reindent(code.replace(/\s*[,;]?\s*$/, ''), ctx.ind) + ctx.text.slice(ctx.to);
   const main = ctx.file ? fileText : text;
   const r = bistLib.parseBist(main, readOpts(ctx.file ? { [ctx.file]: text } : {}));
-  if (!r.json || r.issues.length) return fail(r.issues[0] ?? { line: 1, col: 1, message: bistLib.BIST_LIBRARY_NOTE }, 'in the file');
-  const path = pathOf(sel);
+  if (!r.json || r.issues.length) return fail(r.issues[0] ?? { line: 1, col: 1, message: bistLib.bistNote(r) }, 'in the file');
+  let path = pathOf(sel);
+  // A whole file can be somewhere else in the tree now (its `group:`)
+  if (ctx.whole && ctx.file) path = (function find(n, at) { for (const [i, c] of (n.units ?? []).entries()) { const p = [...at, ['units', i]], f = bistLib.bistUnitFile(c) === ctx.file ? p : find(c, p); if (f) return f; } return null; })(r.json, []) ?? path;
   let nn = r.json;
   for (const [k, i] of path) nn = nn?.[k]?.[i];
   if (!nn) { stepError = 'Code not applied: the item is no longer in the file'; renderAnalysis(); renderTree(); return false; }
   // The same object stays selected: its fields are replaced
-  for (const k of Object.keys(sel)) delete sel[k];
-  Object.assign(sel, nn);
+  if (r.project || r.unit) adopt(r.json, path);
+  else { for (const k of Object.keys(sel)) delete sel[k]; Object.assign(sel, nn); }
   if (ctx.file) files.get(ctx.file).text = text; else fileText = text;
   setParsed(r); fileTextJson = JSON.stringify(toJson());
   nodeCode(sel);
@@ -1203,21 +1389,22 @@ function validateAll() {
   if (!root) return list;
   // A file that can't be read: its first mistakes are listed, the empty tree says nothing more
   if (isLibrary || brokenText != null) return list;
-  for (const w of parseWarnings) list.push({ level: 'warn', message: issueText(w), node: root });
   // Items left out of the app's JSON: not checked, and a runTest can't reach them
   const ids = new Set(), offIds = new Set(), offs = new Set();
   walkAll(root, (n, _x, par) => { if (bistLib.isOff(n) || offs.has(par)) offs.add(n); if (n.id) (offs.has(n) ? offIds : ids).add(n.id); });
-  if (offs.size && !offs.has(root) && !appJson()) list.push({ level: 'warn', message: 'Nothing to export: every item has export: false', node: root });
+  if (offs.size && !offs.has(root) && !isUnit && !appJson()) list.push({ level: 'warn', message: 'Nothing to export: every item has export: false', node: root });
   // pre1 / after1: units in the script's code → the script
   const byNum = new Map(); walk(root, (n, num) => byNum.set(num, n));
-  const NUM = /^((?:pre|after)?\d+(?:\.\d+)*) /;
-  for (const m of bistLib.validate(toJson(), undefined, isJsonFile())) {
+  const NUM = /^((?:pre|after)?\d+(?:\.\d+)*) /, json = wholeJson();
+  for (const m of bistLib.validate(json, undefined, isJsonFile())) {
+    // What an item needs can be in another file: the project tells when it is not
+    if (isUnit && /: needs "[^"]*": no unit with this id/.test(m)) continue;
     const mm = NUM.exec(m);
     // Strip the leading item number and name (already in the location column): `1.3 "Name" steps[1]: …` → `steps[1]: …`
     const msg = m.replace(/^(?:(?:pre|after)?\d+(?:\.\d+)*|Root|Script) (?:"[^"]*")?\s*/, '').replace(/^:\s*/, '');
     list.push({ level: 'bad', message: msg, node: (mm && byNum.get(mm[1])) || root });
   }
-  for (const m of [...bistLib.formatWarnings(toJson()), ...bistLib.localeWarnings(toJson())]) {
+  for (const m of [...bistLib.formatWarnings(json), ...bistLib.localeWarnings(json)]) {
     const mm = NUM.exec(m);
     list.push({ level: 'warn', message: m.replace(/^(?:(?:pre|after)?\d+(?:\.\d+)* )?(?:"[^"]*")?\s*/, '').replace(/^:\s*/, ''), node: (mm && byNum.get(mm[1])) || root });
   }
@@ -1229,7 +1416,7 @@ function validateAll() {
     const visit = (s) => {
       if (s.cmd === 'runTest') {
         // runTest('login.{{data.account}}'): every id it can become (choice / toggle settings, data values)
-        const all = bistLib.runTestIds(s.script, root);
+        const all = bistLib.runTestIds(s.script, json);
         if (all == null) list.push({ level: 'warn', message: `runTest('${s.script}') – not checked: the values of its {{…}} are not known (only {{data.<key>}} of a setting or of data)`, node: at });
         else for (const id of all) if (!ids.has(id) && offIds.has(id)) list.push({ level: 'bad', message: `runTest('${s.script}')${id === s.script ? '' : ` → '${id}'`} – this item is left out of the app's JSON (export: false)`, node: at });
         else if (!ids.has(id) && files && files.size > 1) {
@@ -1238,12 +1425,29 @@ function validateAll() {
           else if (at2.length > 1) list.push({ level: 'warn', message: `runTest('${s.script}')${what} – this id is in ${at2.join(' and ')}: the app runs the first one it loads`, node: at });
         } else if (!ids.has(id)) list.push({ level: 'warn', message: `runTest('${s.script}')${id === s.script ? '' : ` → '${id}'`} – id not in this file (must exist in another script loaded by the app)`, node: at });
       }
-      (s.onError ?? []).forEach(visit); (s.steps ?? []).forEach(visit); if (s.condition) visit(s.condition);
+      (s.onError ?? []).forEach(visit); (s.steps ?? []).forEach(visit); (s.else ?? []).forEach(visit); if (s.condition) visit(s.condition); (s.conditions ?? []).forEach(visit);
     };
     [...(isScript(n) ? [] : [...(n.pre ?? []), ...(n.after ?? [])]), ...(n.steps ?? [])].forEach(visit);
   });
+  // The layout of a project: its folders, what each may hold
+  for (const i of layoutIssues()) list.push({ level: 'bad', message: `${i.file === filePath ? '' : `${i.file}: `}${i.message}`, node: root });
   for (const e of list) if (e.level === 'bad') errNodes.set(e.node, [...(errNodes.get(e.node) ?? []), e.message]);
   return list;
+}
+/** The script to check: an item in a file of its own with the language, data and settings its project gives it */
+function wholeJson() {
+  const json = toJson();
+  if (!isUnit) return json;
+  const p = projectOf(filePath), { pre: _p, after: _a, export: _e, ...base } = (p && fileInfo(p).r.json) || {};
+  return { ...base, ...json, id: '__file', ...(base.data || json.data ? { data: { ...base.data, ...json.data } } : {}) };
+}
+/** What the projects of the open folder miss */
+function layoutIssues() {
+  const all = [...(files?.keys() ?? [])];
+  return projectMains().flatMap((main) => {
+    const at = main.slice(0, main.length - baseName(main).length);
+    return bistLib.projectIssues(baseName(main), all.filter((p) => p.startsWith(at)).map((p) => p.slice(at.length))).map((i) => ({ ...i, file: main }));
+  });
 }
 let validation = [];
 /** Every id of the other files of the folder → the files it is written in (read again only when a text changed) */
@@ -1255,8 +1459,12 @@ function idOwners() {
   for (const p of files?.keys() ?? []) {
     const r = fileInfo(p).r;
     if (!r.json || r.issues.length) continue;
-    // An item that comes from another file counts for that file
-    const go = (n) => { if (bistLib.isOff(n)) return; if (n.id && !bistLib.bistFileOf(n)) map.set(n.id, [...new Set([...(map.get(n.id) ?? []), p])]); for (const [k] of allLists(n)) (n[k] ?? []).forEach(go); };
+    // An item counts for the file it is written in; the folders of a project and the script around a unit are in none
+    const go = (n) => {
+      if (bistLib.isOff(n)) return;
+      if (n.id && !bistLib.bistGroup(n) && !(r.unit && n === r.json)) { const at = bistLib.bistFileOf(n) ?? p; map.set(n.id, [...new Set([...(map.get(n.id) ?? []), at])]); }
+      for (const [k] of allLists(n)) (n[k] ?? []).forEach(go);
+    };
     go(r.json);
   }
   ownersOf = { texts, map };
@@ -1272,7 +1480,7 @@ function renderAnalysis() {
   // The problems of the code are listed by line: the summary "not applied" only when there is none
   if (stepError && !editorDiags.length) items.push({ level: 'bad', where: sel ? (numberOf(sel) || 'root') : '', message: stepError, node: sel });
   for (const d of editorDiags) items.push({ level: 'bad', where: `line ${d.line + 1}`, message: d.message, line: d.line, ch: d.ch, file: d.file, off: d.off });
-  if (isLibrary) { ul.innerHTML = '<li class="ok"><span class="lv">ⓘ</span><span></span></li>'; ul.firstChild.children[1].textContent = bistLib.BIST_LIBRARY_NOTE; if (!items.length) { $('anaSum').textContent = ''; return; } }
+  if (isLibrary) { ul.innerHTML = '<li class="ok"><span class="lv">ⓘ</span><span></span></li>'; ul.firstChild.children[1].textContent = fileNote; if (!items.length) { $('anaSum').textContent = ''; return; } }
   for (const e of validation) items.push({ level: e.level, where: numberOf(e.node) || 'root', message: e.message, node: e.node });
   const bad = items.filter((i) => i.level === 'bad').length, warn = items.length - bad;
   $('anaSum').innerHTML = bad || warn
@@ -1299,25 +1507,42 @@ function revalidate() { validation = validateAll(); renderTree(); renderAnalysis
 // ===== File .bist =====
 function toJson() {
   const { bist, schema, ...rest } = root;
-  const j = JSON.parse(JSON.stringify({ bist: bistLib.FORMAT, ...rest }));
+  const j = JSON.parse(JSON.stringify({ bist: bistLib.formatFor(rest), ...rest }));
   for (const k of ['pre', 'after']) if (Array.isArray(j[k]) && !j[k].length) delete j[k];
   return j;
 }
 const toMini = () => JSON.stringify(toJson());
+/** [json] as the app reads it, with the texts of its arb.<key>; exportNotes: languages without a translation, or no texts at all */
+let exportNotes = [], textsMissing = false;
+function forApp(json) {
+  const own = bistLib.bistForApp(bistLib.migrate(json)), t = textsNow();
+  exportNotes = []; textsMissing = false;
+  if (!own) return own;
+  textsMissing = !t && bistLib.arbUses(own).length > 0;
+  if (textsMissing) { exportNotes = [`${bistLib.arbUses(own).map((k) => `arb.${k}`)[0]}: the texts of the app are not known here`]; return own; }
+  const r = bistLib.withTexts(own, t);
+  exportNotes = r.warnings;
+  return r.json;
+}
 /** What goes into the app's .json: without the items that have export: false (null: nothing left) */
 function appJson() {
   if (isJsonFile()) return toJson();
+  if (isUnit) {
+    // It goes into the app with its project
+    const p = projectOf(filePath), r = p && commitEditor() ? bistLib.parseBist(curText(p), { ...readOpts({ [filePath]: bistText() }), file: p }) : null;
+    return r?.json && !r.issues.length ? forApp(r.json) : null;
+  }
   const r = brokenText == null ? bistLib.bistParsed(bistText(), readOpts()) : null;
-  return bistLib.bistForApp(r?.json && !r.issues.length ? bistLib.migrate(r.json) : toJson());
+  return forApp(r?.json && !r.issues.length ? r.json : toJson());
 }
-const NOTHING = "Nothing to export: the script or all its items have export: false";
-/** Something changed. [fromCode]: the code editor made the change (else the script view shows the file written again) */
+const nothing = () => !isUnit ? 'Nothing to export: the script or all its items have export: false' : projectOf(filePath) ? 'The project has problems, or all its items have export: false: open it to see them' : fileNote;
+/** Something changed; false: it can't be done, everything is as before. [fromCode]: the code editor made the change (else the script view shows the file written again) */
 function changed(redraw = true, fromCode = false) {
   // A change of the tree goes into the texts at once; one that can't (an item made by a function of another file…) is undone
   if (!fromCode && brokenText == null && root && fileText != null && !syncText()) {
     reparse();
-    toast("This can't be changed here: it would put the files together. Open the file it is in, or change its code.", true);
-    return;
+    toast(isUnit ? 'A file holds one test, suite or sequence' : "This can't be changed here: open the file it is in, or change its code.", true);
+    return false;
   }
   if (!host) dirty = files ? fileText == null || fileText !== files.get(filePath)?.saved : contentKey() !== savedKey;
   refreshCrumb();
@@ -1326,6 +1551,7 @@ function changed(redraw = true, fromCode = false) {
   if (redraw) renderTree();
   if (!fromCode && sel && brokenText == null && numberOf(sel) + (sel === root ? '0' : '')) loadEditor(true);
   hostEdit();
+  return true;
 }
 // ===== Text of the file: .bist (Dart subset) or .json (pretty), with the file's own line ending =====
 const isJsonFile = () => /\.json$/i.test(fileName);
@@ -1340,8 +1566,8 @@ function readFileText(text, name) {
   const r = bistLib.parseBist(t, readOpts());
   return { json: r.issues.length ? null : r.json, helpers: r.helpers, parsed: r, library: !!r.library && !r.issues.length, text: t, issues: issuesOf(r), isJson: false };
 }
-/** Problems of a parse; a file without main() (a library of helpers) has nothing to show as a script */
-const issuesOf = (r) => (r.library && !r.issues.length ? [{ line: 1, col: 1, from: 0, to: 0, message: bistLib.BIST_LIBRARY_NOTE }] : r.issues);
+/** Problems of a parse; a file of functions, data or settings has nothing to show as a script */
+const issuesOf = (r) => (r.library && !r.issues.length ? [{ line: 1, col: 1, from: 0, to: 0, message: bistLib.bistNote(r) }] : r.issues);
 // ===== VS Code: the extension sends the file text (load), the page sends back the edited text (edit) =====
 let hostSent = null, hostTimer = 0;
 // VS Code opens another file in its own tab; the desktop app shows it in this window
@@ -1380,6 +1606,7 @@ function hostLoad(m) {
   hostSent = JSON.stringify([fileContent(), hostFiles(), filePath, hostRemoved()]);
   // Keep the selected item (by its number) when the file changes outside the page (undo in VS Code, Git…)
   if (same && keep) { const n = nodeByNumber(keep); if (n && n !== sel) select(n); }
+  if (!same) findTextsHere();
   if (m.at != null) goToOffset(m.at);
 }
 /** Other files of the folder changed outside the page: { path: text, or null when deleted } */
@@ -1408,7 +1635,7 @@ function filesChanged() {
 }
 if (host) {
   document.body.classList.add('host');
-  addEventListener('message', (e) => { const m = e.data; if (m && m.type === 'load') hostLoad(m); else if (m && m.type === 'files') hostFilesChanged(m.files); else if (m && m.type === 'saved') markSaved(); else if (m && m.type === 'goto') goToOffset(m.at); });
+  addEventListener('message', (e) => { const m = e.data; if (m && m.type === 'load') hostLoad(m); else if (m && m.type === 'files') hostFilesChanged(m.files); else if (m && m.type === 'app') setAppFiles(new Map(Object.entries(m.files ?? {}))); else if (m && m.type === 'saved') markSaved(); else if (m && m.type === 'goto') goToOffset(m.at); });
   // Light / dark as VS Code
   const syncTheme = () => { const c = document.body.classList; applyTheme(c.contains('vscode-light') || c.contains('vscode-high-contrast-light') ? 'light' : 'dark'); };
   new MutationObserver(syncTheme).observe(document.body, { attributes: true, attributeFilter: ['class'] });
@@ -1437,7 +1664,7 @@ function updateUndoButtons() {
   $('btnUndo').disabled = !root || hIndex <= 0;
   $('btnRedo').disabled = !root || hIndex >= history.length - 1;
 }
-function nodeByNumber(num) { let r = root; if (num) walk(root, (n, x) => { if (x === num) r = n; }); return r; }
+function nodeByNumber(num) { let r = topNode(); if (num) walk(root, (n, x) => { if (x === num) r = n; }); return r; }
 function goHistory(d) {
   if (!root) return;
   commitEditor();
@@ -1482,7 +1709,7 @@ function openRoot(json, name, handle, keepState = false) {
   if (old) setTimeout(() => toast('Old format (root BistSuite) converted to a BistScript – Save to keep it', true), 0);
   fileHandle = handle ?? null; fileName = name; dirty = false;
   $('welcome').hidden = true; $('btnJson').disabled = false;
-  sel = null; select(root); revalidate();
+  sel = null; select(topNode()); revalidate();
   if (!keepState) resetHistory();
 }
 const isScriptJson = (j) => !!j && typeof j === 'object' && ['script', 'suite', 'sequence'].includes(j.type);
@@ -1492,10 +1719,10 @@ function checkText(text, name) {
   if (!/\.json$/i.test(name) && !/^\s*\{/.test(text)) return;
   const json = JSON.parse(text), newer = isScriptJson(json) && bistLib.newerFormat(json);
   if (!isScriptJson(json)) throw new Error(NO_SCRIPT);
-  if (newer) throw new Error(`Needs a newer BIST Editor: the file is in BIST ${newer}, this one reads ${bistLib.FORMAT}`);
+  if (newer) throw new Error(`Needs a newer BIST Editor: the file is in BIST ${newer}, this one reads ${bistLib.NEWEST_FORMAT}`);
 }
 /** Opens a file on its own, without a folder */
-function openAlone(text, name, handle) { checkText(text, name); files = null; openText(text, name, handle); }
+function openAlone(text, name, handle) { checkText(text, name); files = null; folderName = ''; openText(text, name, handle); findTextsHere(); }
 /** Opens the text of a file (.bist in Dart, .json, or an old .bist holding JSON) */
 function openText(text, name, handle, fromHost = false) {
   readText(text, name, handle, fromHost);
@@ -1531,23 +1758,33 @@ const skipDir = (n) => n.startsWith('.') || n === 'node_modules' || n === 'build
 async function openFiles(list, name) {
   if (!list.length) { await ui.alert('No .bist files in this folder.'); return; }
   list.sort((a, b) => a.path.localeCompare(b.path));
-  const first = list.find((f) => baseName(f.path) === 'main.bist') ?? list.find((f) => /^\s*main\(\)/m.test(f.text)) ?? list[0];
+  // The project comes first (the one nearest to the folder that was opened), then main.bist, then a script
+  const depth = (f) => f.path.split('/').length, near = (test) => list.filter(test).sort((a, b) => depth(a) - depth(b))[0];
+  const holds = (re) => (f) => re.test(f.text);
+  const first = near((f) => baseName(f.path) === bistLib.PROJECT_FILE) ?? near((f) => baseName(f.path) === 'main.bist')
+    ?? near(holds(/^script\(/m)) ?? near(holds(ITEM)) ?? list[0];
   checkText(first.text, baseName(first.path));
   files = new Map(list.map((f) => [f.path, { text: lf(f.text), saved: lf(f.text), handle: f.handle ?? null, eol: /\r\n/.test(f.text) ? '\r\n' : '\n' }]));
-  folderName = name; newFolder();
+  folderName = name; newFolder(); unplaced = false;
   filePath = first.path; dirty = false; root = null; sel = null;
   openText(first.text, baseName(first.path), first.handle ?? null);
   toast(`Opened ${first.path} · ${files.size} file(s) in ${name}`);
+  await findTextsHere(list.app);
 }
-async function readDir(dir, at = '', out = []) {
+async function readDir(dir, at = '', out = Object.assign([], { app: new Map() })) {
   for await (const [name, h] of dir.entries()) {
     if (out.length >= MAX_FILES) break;
     if (h.kind === 'directory') { if (!skipDir(name)) await readDir(h, `${at}${name}/`, out); }
-    else if (/\.bist$/i.test(name)) out.push({ path: at + name, text: await (await h.getFile()).text(), handle: h });
+    else if (/\.bist$/i.test(name)) {
+      try { out.push({ path: at + name, text: await (await h.getFile()).text(), handle: h }); }
+      catch (e) { throw new Error(`${at}${name}: ${e.message}`); }
+    } else if (isAppFile(name)) out.app.set(at + name, await (await h.getFile()).text());
   }
   return out;
 }
 let dirHandle = null;
+/** A new project that has no folder on disk yet: the first Save asks for it */
+let unplaced = false;
 async function openFolder() {
   if (host || !(await confirmDiscard())) return;
   if (!window.showDirectoryPicker) { $('dirPick').click(); return; }
@@ -1559,6 +1796,7 @@ $('dirPick').onchange = async (e) => {
   const list = [...e.target.files].filter((f) => /\.bist$/i.test(f.name) && !f.webkitRelativePath.split('/').slice(1, -1).some(skipDir)).slice(0, MAX_FILES);
   const name = e.target.files[0]?.webkitRelativePath.split('/')[0] ?? 'folder';
   const read = await Promise.all(list.map(async (f) => ({ path: f.webkitRelativePath.split('/').slice(1).join('/'), text: await f.text() })));
+  read.app = new Map(await Promise.all([...e.target.files].filter((f) => isAppFile(f.name) && !f.webkitRelativePath.split('/').slice(1, -1).some(skipDir)).map(async (f) => [f.webkitRelativePath.split('/').slice(1).join('/'), await f.text()])));
   e.target.value = ''; dirHandle = null;
   await openFiles(read, name);
 };
@@ -1585,7 +1823,7 @@ const hasFolderView = () => !!files && !(host && hostTabs);
 /** The view on screen: Folder needs an open folder */
 const shownView = () => (view === 'folder' && !hasFolderView() ? 'tests' : view);
 /** Files can be written: the desktop app, or a folder opened by a browser that can write */
-const canEditFiles = () => !!files && (host ? !hostTabs : !!dirHandle);
+const canEditFiles = () => !!files && (host ? !hostTabs : !!dirHandle || unplaced);
 const NO_WRITE = "This browser only reads the folder: use Chrome, Edge or the BIST Editor app to change its files";
 function setView(v) {
   view = v;
@@ -1602,15 +1840,12 @@ function newFolder() { removedFiles = new Map(); emptyDirs = new Set(); infoCach
 /** What a file holds, read again only when its text or the text of a file it imports changed */
 const infoCache = new Map();
 function fileInfo(p) {
-  const text = curText(p) ?? '', had = infoCache.get(p);
-  if (had && had.text === text && [...had.deps].every(([f, t]) => curText(f) === t)) return had;
-  const r = bistLib.parseBist(text, { file: p, read: (f) => curText(f) });
-  const own = (n) => n.type === 'case' ? (bistLib.bistUnitMain(n) ? 0 : 1) : bistLib.bistUnitMain(n) ? 0 : (n.units ?? []).reduce((a, x) => a + own(x), 0);
-  const joined = new Set();
-  const go = (n) => { const f = bistLib.bistUnitMain(n); if (f) { joined.add(f); return; } (n.units ?? []).forEach(go); };
-  if (r.json) go(r.json);
+  const text = curText(p) ?? '', had = infoCache.get(p), list = bistLib.isProjectFile(p) ? [...files.keys()].join('\n') : '';
+  if (had && had.text === text && had.list === list && had.project === projectOf(p) && [...had.deps].every(([f, t]) => curText(f) === t)) return had;
+  const r = bistLib.parseBist(text, { file: p, project: projectOf(p) ?? undefined, read: (f) => curText(f), list: () => files.keys(), texts: textsFor });
+  const own = (n) => n.type === 'case' ? 1 : (n.units ?? []).reduce((a, x) => a + own(x), 0);
   const deps = new Map([...(r.files ?? [])].map(([f, x]) => [f, x.text]));
-  const info = { text, deps, r, bad: r.issues.length > 0, library: !!r.library && !r.issues.length, tests: r.json ? own(r.json) : 0, joined: joined.size };
+  const info = { text, list, project: projectOf(p), deps, r, bad: r.issues.length > 0, library: !!r.library && !r.issues.length, tests: r.json ? own(r.json) : 0, unit: (r.unit && r.json?.units[0]) || null };
   // A file with problems may depend on one that could not be read: read it each time
   if (!info.bad) infoCache.set(p, info); else infoCache.delete(p);
   return info;
@@ -1628,6 +1863,19 @@ function revealSel() {
   for (let n = parentOf(sel); n && n !== root; n = parentOf(n)) closedKeys.delete(nodeKeys.get(n));
 }
 let folderRows = [];
+/** The project files of the open folder */
+const projectMains = () => [...(files?.keys() ?? [])].filter(bistLib.isProjectFile);
+/** The project file [p] is under (the nearest one), null: none */
+const projectOf = (p) => (p ? projectMains().filter((m) => !dirOf(m) || p.startsWith(dirOf(m) + '/')).sort((a, b) => dirOf(b).length - dirOf(a).length)[0] ?? null : null);
+/** Why [p] can't be a file (a folder) of its project; null: it can */
+function outside(p, isDir = false) {
+  const m = projectOf(p);
+  if (!m) return null;
+  const at = dirOf(m) ? dirOf(m).length + 1 : 0, rel = p.slice(at);
+  return bistLib.inProject(isDir ? rel + '/' : rel, baseName(m)) ? null : bistLib.outsideProject(rel, baseName(m));
+}
+/** The project file among the [paths] of one folder */
+const projectIn = (paths) => paths.find((p) => files.has(p) && bistLib.isProjectFile(p));
 function renderFolder(ul) {
   folderRows = [];
   const keyOfSel = sel ? nodeKeys.get(sel) : null, byKey = new Map([...nodeKeys].map(([n, k]) => [k, n]));
@@ -1637,15 +1885,17 @@ function renderFolder(ul) {
   for (const [p, f] of removedFiles) if (!f.to) dirAt(dirOf(p)).files.push(p);
   for (const d of emptyDirs) dirAt(d);
   const bad = new Map(), dirt = new Map();
-  for (const p of files.keys()) { bad.set(p, fileInfo(p).bad || (p === filePath && (errNodes.size > 0 || !!stepError))); dirt.set(p, fileDirty(p)); }
+  const ignored = new Set([...files.keys()].filter((p) => outside(p))), offDir = (d) => !!d && !!outside(d, true);
+  for (const p of files.keys()) { bad.set(p, !ignored.has(p) && fileInfo(p).bad || (p === filePath && (errNodes.size > 0 || !!stepError))); dirt.set(p, fileDirty(p)); }
   const under = (d, m) => [...m].some(([p, v]) => v && (!d || p.startsWith(d + '/')));
   const row = (it, depth, { tw = null, ic = '', name, note = '', err = false, errIn = false, unsaved = false, off = false, cls = '', title = '' }) => {
     const li = document.createElement('li');
-    li.className = [cls, err ? 'err' : '', it.key === keyOfSel ? 'on' : '', it.key === folderAt ? 'at' : ''].join(' ');
+    const on = !!keyOfSel && (it.key === keyOfSel || (!!it.main && keyOfSel === `file:${it.main}`));
+    li.className = [cls, err ? 'err' : '', on ? 'on' : '', it.key === folderAt ? 'at' : ''].join(' ');
     li.style.paddingLeft = depth * 16 + 4 + 'px';
     li.innerHTML = `<span class="tw ${tw ? 'open' : ''}">${tw == null ? '' : icon('chev')}</span>${ic ? `<span class="ic">${icon(ic)}</span>` : ''}<span class="nm"></span><span class="note"></span>` +
       `${errIn ? '<span class="errdot" title="Has errors"></span>' : ''}${unsaved ? '<span class="dot" title="Not saved yet"></span>' : ''}<span class="fill"></span><button class="ibtn more" title="Actions">${icon('more')}</button>`;
-    treeRow(li, depth, it.key === keyOfSel, tw);
+    treeRow(li, depth, on, tw);
     li.querySelector('.nm').textContent = name; li.querySelector('.note').textContent = note; li.title = title;
     if (off) li.querySelector('.note').after(offBadge());
     it.fold = tw == null ? null : () => { it.toggle(); renderTree(); };
@@ -1658,29 +1908,33 @@ function renderFolder(ul) {
     if (canEditFiles() && (it.kind === 'file' || (it.kind === 'dir' && it.path))) dragRow(li, it);
     li.item = it;
     ul.appendChild(li); folderRows.push(it);
-    if (it.key === (keyOfSel ?? folderAt)) requestAnimationFrame(() => li.scrollIntoView({ block: 'nearest' }));
+    if (on || (!keyOfSel && it.key === folderAt)) requestAnimationFrame(() => li.scrollIntoView({ block: 'nearest' }));
   };
   const unitRows = (u, p, depth, offIn) => {
-    const f = bistLib.bistUnitMain(u), key = f ? `file:${f}` : unitKey(u, p), n = byKey.get(key);
-    const kids = !f && isSuite(u) && (u.units ?? []).length, open = kids ? !closedKeys.has(key) : null;
-    const err = !!n && !f && hasError(n);
-    row({ kind: f ? 'file' : 'node', key: f ? `in:${p}:${f}` : key, path: f ?? p, link: !!f, toggle: () => (closedKeys.has(key) ? closedKeys.delete(key) : closedKeys.add(key)) }, depth,
-      { tw: open, name: (u.name || '(untitled)') + (u.type === 'sequence' ? ' ⇢' : ''), note: f ? `→ ${f}` : '', err, off: bistLib.isOff(u), cls: [isSuite(u) ? 'grp' : '', f ? 'ext' : '', offIn || bistLib.isOff(u) ? 'off' : ''].join(' '), title: f ? `Written in ${f}` : u.id ? `#${u.id}` : '' });
+    const key = unitKey(u, p), n = byKey.get(key), kids = isSuite(u) && (u.units ?? []).length, open = kids ? !closedKeys.has(key) : null;
+    row({ kind: 'node', key, path: p, toggle: () => (closedKeys.has(key) ? closedKeys.delete(key) : closedKeys.add(key)) }, depth,
+      { tw: open, name: (u.name || '(untitled)') + (u.type === 'sequence' ? ' ⇢' : ''), err: !!n && hasError(n), off: bistLib.isOff(u), cls: [isSuite(u) ? 'grp' : '', offIn || bistLib.isOff(u) ? 'off' : ''].join(' '), title: u.id ? `#${u.id}` : '' });
     if (open) u.units.forEach((x) => unitRows(x, p, depth + 1, offIn || bistLib.isOff(u)));
   };
   const go = (d, depth) => {
     const at = dirs.get(d), sort = (a, b) => a.localeCompare(b);
-    row({ kind: 'dir', key: `dir:${d}`, path: d, toggle: () => (closedDirs.has(d) ? closedDirs.delete(d) : closedDirs.add(d)) }, depth,
-      { tw: !closedDirs.has(d), ic: 'folder', name: d ? baseName(d) : folderName || 'Folder', note: at.dirs.size || at.files.length ? '' : 'empty', errIn: closedDirs.has(d) && under(d, bad), unsaved: closedDirs.has(d) && under(d, dirt), cls: d ? 'dir' : 'dir root', title: d });
+    // The project file has no row of its own: the row of its folder has the name of the project and opens it
+    const main = projectIn(at.files), info = main ? fileInfo(main) : null, folder = d ? baseName(d) : folderName || 'Folder', closed = closedDirs.has(d);
+    if (main && folderAt === `file:${main}`) folderAt = `dir:${d}`;
+    row({ kind: 'dir', key: `dir:${d}`, path: d, main, toggle: () => (closed ? closedDirs.delete(d) : closedDirs.add(d)) }, depth,
+      { tw: !closed, ic: 'folder', name: info?.r.json?.name || folder, note: offDir(d) && !main ? 'ignored' : at.dirs.size || at.files.length ? '' : 'empty', err: !!info?.bad, errIn: !info?.bad && ((main && bad.get(main)) || (closed && under(d, bad))), unsaved: (main && dirt.get(main)) || (closed && under(d, dirt)), cls: `dir${d ? '' : ' root'}${offDir(d) && !main ? ' off' : ''}`, title: main ?? (offDir(d) ? outside(d, true) : d) });
     if (closedDirs.has(d)) return;
     for (const x of [...at.dirs].sort(sort)) go(x, depth + 1);
-    for (const p of at.files.sort(sort)) {
+    // The files with the data and the settings of the project come last
+    const last = (p) => bistLib.PROJECT_FILES.indexOf(baseName(p));
+    for (const p of at.files.filter((x) => x !== main).sort((a, b) => last(a) - last(b) || sort(a, b))) {
       if (!files.has(p)) { row({ kind: 'gone', key: `gone:${p}`, path: p }, depth + 1, { ic: 'file', name: baseName(p), note: 'deleted with the next Save', cls: 'file gone', unsaved: true, title: p }); continue; }
-      const i = fileInfo(p), units = i.r.json?.units ?? [], open = units.length ? openedFiles.has(p) : null;
-      const note = i.library ? 'functions' : i.bad ? '' : [i.tests || !i.joined ? plural(i.tests, 'test') : '', i.joined ? `joins ${plural(i.joined, 'file')}` : ''].filter(Boolean).join(' · ');
+      if (ignored.has(p)) { row({ kind: 'file', key: `file:${p}`, path: p }, depth + 1, { ic: 'file', name: baseName(p), note: offDir(d) ? '' : 'ignored', cls: 'file off', unsaved: dirt.get(p), title: outside(p) }); continue; }
+      const i = fileInfo(p), item = i.unit ?? i.r.json, units = item?.units ?? [], open = units.length ? openedFiles.has(p) : null;
+      const note = i.library ? i.r.holds ?? 'functions' : i.bad ? '' : plural(i.tests, 'test');
       row({ kind: 'file', key: `file:${p}`, path: p, toggle: () => (openedFiles.has(p) ? openedFiles.delete(p) : openedFiles.add(p)) }, depth + 1,
-        { tw: open, ic: 'file', name: baseName(p), note, err: i.bad, errIn: !i.bad && bad.get(p), unsaved: dirt.get(p), off: bistLib.isOff(i.r.json), cls: bistLib.isOff(i.r.json) ? 'file off' : 'file', title: [p, i.r.json?.name, i.bad ? issueText(i.r.issues[0]) : ''].filter(Boolean).join('\n') });
-      if (open) units.forEach((u) => unitRows(u, p, depth + 2, bistLib.isOff(i.r.json)));
+        { tw: open, ic: 'file', name: baseName(p), note, err: i.bad, errIn: !i.bad && bad.get(p), unsaved: dirt.get(p), off: bistLib.isOff(item), cls: bistLib.isOff(item) ? 'file off' : 'file', title: [p, item?.name, i.bad ? issueText(i.r.issues[0]) : ''].filter(Boolean).join('\n') });
+      if (open) units.forEach((u) => unitRows(u, p, depth + 2, bistLib.isOff(item)));
     }
   };
   go('', 0);
@@ -1688,6 +1942,7 @@ function renderFolder(ul) {
 const nodeOfKey = (key) => [...nodeKeys].find(([, k]) => k === key)?.[0];
 /** A click: an item of the open script is selected there, else its file is opened */
 function openItem(it) {
+  if (it.main) it = { kind: 'file', path: it.main };
   if (it.kind === 'dir' || it.kind === 'gone') { if (it.fold && it.path) it.fold(); else renderTree(); return true; }
   const key = it.kind === 'node' ? it.key : `file:${it.path}`;
   let n = nodeOfKey(key);
@@ -1737,8 +1992,13 @@ async function goodPath(name, isDir = false) {
   name = name.trim().replace(/\/+$/, '');
   if (!name) return null;
   if (/^\/|^\w:|[\\<>:"|?*\u0000-\u001f]|(^|\/)\.|\/\/|[. ](\/|$)/.test(name)) { await ui.alert('Write a path inside the open folder, such as name.bist or sub-folder/name.bist. Names can\'t start with a dot or hold \\ : * ? " < > |'); return null; }
-  return isDir || /\.bist$/i.test(name) ? name : `${name}.bist`;
+  if (!isDir && !/\.bist$/i.test(name)) name += '.bist';
+  const no = outside(name, isDir);
+  if (no) { await ui.alert(no); return null; }
+  return name;
 }
+/** Where a new item goes: [dir], or [folder] of the project when [dir] holds the project file */
+const placeIn = (dir, folder) => { const m = projectOf(dir ? dir + '/x' : 'x'); return m && dirOf(m) === dir ? (dir ? dir + '/' : '') + folder : dir; };
 const hasFile = (p) => [...files.keys()].some((x) => x.toLowerCase() === p.toLowerCase());
 /** The open file is read again from [fileText] (its imports, its name or the files it uses changed); the history stays */
 function reopen() {
@@ -1749,19 +2009,22 @@ function reopen() {
   changed(true, true); revalidate();
 }
 async function newFileIn(dir, library = false) {
-  const p = await goodPath((await ui.prompt(library ? 'New file of functions other scripts can use:' : 'New script file:', `${dir ? dir + '/' : ''}${library ? 'shared' : 'new_script'}.bist`)) ?? '');
+  // Functions many files of a project share: components/common.bist
+  dir = placeIn(dir, library ? 'components' : 'screens');
+  const p = await goodPath((await ui.prompt(library ? 'New file of functions other scripts can use:' : 'New script file:', `${dir ? dir + '/' : ''}${library ? 'common' : 'new_script'}.bist`)) ?? '');
   if (!p) return;
   if (hasFile(p)) { await ui.alert(`${p} already exists.`); return; }
   if (!commitEditor()) { toast('Fix the code first', true); return; }
   const id = baseName(p).replace(/\.bist$/i, ''), q = bistLib.dartString;
   if (!library && !ID_RE.test(id)) { await ui.alert(`"${id}" can't be the id of a script: use letters without accents, digits, _ . - only.`); return; }
   putFile(p, library ? "// Functions for the other scripts: import 'this file' there, then call them\nopenHome() => [nav('/')];\n"
-    : `main() => script(${q(id)}, id: ${q(id)}, units: [\n  test('First test', id: ${q(`${id}.1`)}, steps: [\n    expect('Hello'),\n  ]),\n]);\n`);
+    : `${projectOf(p) ? 'suite' : 'script'}(${q(id)}, id: ${q(id)}, units: [\n  test('First test', id: ${q(`${id}.1`)}, steps: [\n    expect('Hello'),\n  ]),\n]);\n`);
   for (let d = dirOf(p); d; d = dirOf(d)) { closedDirs.delete(d); emptyDirs.delete(d); }
   openInFolder(p); revealSel(); renderTree();
   toast(`${p} is written with the next Save`);
 }
 async function newDirIn(dir) {
+  dir = placeIn(dir, 'screens');
   const p = await goodPath((await ui.prompt('New folder:', `${dir ? dir + '/' : ''}new_folder`)) ?? '', true);
   if (!p) return;
   emptyDirs.add(p); closedDirs.delete(dir); folderAt = `dir:${p}`; renderTree();
@@ -1783,6 +2046,8 @@ async function moveEntry(it, to) {
 }
 /** Renames / moves files: the imports follow. Everything is written with the next Save; Undo takes it back */
 async function moveFiles(moves) {
+  const no = [...moves.values()].map((p) => outside(p)).find(Boolean);
+  if (no) { await ui.alert(no); return false; }
   if (!canEditFiles()) { toast(NO_WRITE, true); return false; }
   if (!commitEditor()) { toast('Fix the code first', true); return false; }
   const texts = new Map([...files.keys()].map((p) => [p, curText(p)]));
@@ -1823,7 +2088,7 @@ async function deleteFiles(it) {
   const ask = [`Delete ${it.kind === 'dir' ? `the folder ${it.path} and its ${plural(list.length, 'file')}` : it.path}? It leaves the disk with the next Save.`, users.length ? `Still used by ${users.join(', ')}: they can't be read until their import is removed.` : ''].filter(Boolean).join('\n\n');
   if (!(await ui.confirm(ask, { ok: 'Delete', danger: true }))) return;
   if (list.includes(filePath)) {
-    openInFolder(left.find((p) => /^\s*main\(\)/m.test(texts.get(p))) ?? left[0]);
+    openInFolder(left.find((p) => p === projectOf(filePath)) ?? left.find((p) => ITEM.test(texts.get(p))) ?? left[0]);
     if (list.includes(filePath)) return;
   }
   record();
@@ -1849,7 +2114,7 @@ function dragRow(li, it) {
     let tag = null, to = null, over = null;
     const dirUnder = (ev) => {
       const r = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('#tree li')?.item;
-      if (!r || r.kind === 'node' || r.link) return null;
+      if (!r || r.kind === 'node') return null;
       const d = r.kind === 'dir' ? r.path : dirOf(r.path);
       return d === dirOf(it.path) || (it.kind === 'dir' && (d === it.path || d.startsWith(it.path + '/'))) ? null : d;
     };
@@ -1908,8 +2173,10 @@ $('nodePick').onchange = async (e) => {
   importAt = null;
   if (!f || !n) return;
   const text = await f.text(); e.target.value = '';
-  const p = pathOf(n), inside = isSuite(n), last = p.at(-1);
-  const r = bistLib.importBist(bistText(), inside ? p : p.slice(0, -1), inside ? (n.units ?? []).length : last[1] + 1, text, readOpts());
+  const to = homeOf(n);
+  if (!to) { await ui.alert('Choose a folder of the project to put it in.'); return; }
+  const p = pathOf(to), inside = isSuite(to), last = p.at(-1);
+  const r = bistLib.importBist(bistText(), inside ? p : p.slice(0, -1), inside ? (to.units ?? []).length : last[1] + 1, text, readOpts());
   await applyRefactor(r, `Imported ${f.name}`);
   if (r.error) return;
   let x = root;
@@ -1936,7 +2203,7 @@ function openInFolder(p, at = null) {
 /** The script view with the cursor at [off] of the open file */
 function goToOffset(off) {
   if (!root) return;
-  if (sel !== root && !select(root)) return;
+  if (sel !== root && !select(topNode())) return;
   const pos = cm.getDoc().posFromIndex(off);
   cm.focus(); cm.setCursor(pos); cm.scrollIntoView(pos, 120);
 }
@@ -1944,7 +2211,7 @@ function openFilesMenu() {
   const unsaved = new Set(otherDirty());
   openMenu($('btnPlus'), [...files.keys()].map((p) => ({ icon: p === filePath ? 'test' : 'file', label: p + (p === filePath ? (dirty ? ' ●' : '') + ' – open' : unsaved.has(p) ? ' ●' : ''), disabled: p === filePath, run: () => openInFolder(p) })));
 }
-/** Puts the new texts of a split / merge in the files and shows the item again */
+/** Puts the new texts of a split / import in the files and shows the item again */
 async function applyRefactor(r, done) {
   if (r.error) { await ui.alert(r.error); return; }
   const keep = numberOf(sel);
@@ -1961,21 +2228,17 @@ async function applyRefactor(r, done) {
 }
 async function splitSel() {
   if (!sel || sel === root || !commitEditor()) return;
-  if (!files) { await ui.alert(host ? 'Save this script first: the new file goes next to it.' : 'Open the folder that holds this file first (＋ → Open folder…): the new file goes next to it.'); return; }
-  const from = nodeCtx?.file ?? filePath, dir = from.includes('/') ? from.slice(0, from.lastIndexOf('/') + 1) : '';
+  if (!isProject) { await ui.alert('Only a project has several files of tests: ＋ → New project…, or open the folder with its project.bist'); return; }
+  const from = nodeCtx?.file ?? filePath, at = placeIn(dirOf(from), 'screens'), dir = `${at}/`;
   const slug = (sel.id ?? sel.name ?? 'test').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'test';
   const path = pathOf(sel), name = ((await ui.prompt('New file for this item (the script stays the same):', `${dir}${slug}.bist`)) ?? '').trim();
   if (!name) return;
   if (/^\/|^\w:|\\|(^|\/)\.\.(\/|$)/.test(name)) { await ui.alert('The file must be inside the open folder: name.bist or sub-folder/name.bist'); return; }
   const target = /\.bist$/i.test(name) ? name : `${name}.bist`;
+  const no = outside(target);
+  if (no) { await ui.alert(no); return; }
   await applyRefactor(bistLib.splitBist(bistText(), path, target, readOpts()), `Moved to ${target} – Save writes both files`);
 }
-async function mergeSel() {
-  if (!sel || !nodeCtx?.main || !commitEditor()) return;
-  const file = nodeCtx.file;
-  await applyRefactor(bistLib.mergeBist(bistText(), pathOf(sel), readOpts()), `Merged ${file}`);
-}
-
 let lastHandle = null;
 async function openFile() {
   if (host || !(await confirmDiscard())) return;
@@ -2004,9 +2267,12 @@ async function newFile() {
   if (host || !(await confirmDiscard())) return;
   const name = ((await ui.prompt('Project name (e.g. My App):', '')) ?? '').trim();
   if (!name) return;
-  const id = name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'project';
-  fileText = null; fileTextJson = ''; setParsed({ helpers: [] }); fileEol = '\n'; fromJson = false; brokenText = null; isLibrary = false; files = null; filePath = `${id}.bist`;
-  openRoot({ bist: bistLib.FORMAT, type: 'script', id, name, createDate: today(), units: [{ type: 'case', id: `${id}.1`, name: 'Test 1', steps: [{ cmd: 'expect', text: 'Hello' }] }] }, `${id}.bist`, null);
+  // project.bist and the six folders every project has, each with one item to start from. Save asks for the folder to put them in.
+  const made = bistLib.newProjectFiles(name), text = made.get(bistLib.PROJECT_FILE);
+  files = new Map([...made].map(([p, t]) => [p, { text: t, saved: '', handle: null, eol: '\n' }]));
+  folderName = name; newFolder(); dirHandle = null; unplaced = true;
+  filePath = bistLib.PROJECT_FILE; root = null; sel = null;
+  openText(text, bistLib.PROJECT_FILE, null);
   savedKey = null; dirty = true; refreshCrumb();
 }
 let saving = false;
@@ -2063,6 +2329,11 @@ async function saveNow(as) {
 }
 /** Saves every changed file of the open folder (a download each when the browser can't write files) */
 async function saveFolder(bad) {
+  if (unplaced && window.showDirectoryPicker) {
+    try { dirHandle = await window.showDirectoryPicker({ id: 'bist-dir', mode: 'readwrite' }); } catch { return; }
+    folderName = dirHandle.name;
+  }
+  unplaced = false;
   const me = files.get(filePath);
   me.text = bistText(); me.eol = fileEol;
   const list = [...files].filter(([p, f]) => f.text !== f.saved || (p === filePath && dirty)), done = [];
@@ -2109,15 +2380,22 @@ function markSaved() { const me = files?.get(filePath); if (me && root) me.text 
 // The JSON the app reads (assets/bist/<id>.json), pretty with a line break at the end
 async function saveJson() {
   if (!root || !commitEditor() || brokenText != null) return;
-  const json = appJson();
-  if (!json) { toast(NOTHING, true); return; }
-  const text = withEol(JSON.stringify(json, null, 2) + '\n'), name = `${root.id || 'script'}.json`;
+  let json = appJson();
+  if (!json) { toast(nothing(), true); return; }
+  if (textsMissing) {
+    // The app can't run arb.<key> without them
+    if (host) { toast(`${exportNotes[0]} – there is no l10n.yaml above the folder: write texts: '…/app_{locale}.arb' in project.bist`, true); return; }
+    if (!(await ui.confirm(`${exportNotes[0]}. Choose the folder of the app (the one with l10n.yaml)?`, { ok: 'Choose folder…' })) || !(await pickTexts())) return;
+    json = appJson();
+  }
+  const notes = exportNotes;
+  const text = withEol(JSON.stringify(json, null, 2) + '\n'), name = `${json.id || 'script'}.json`;
   if (host) { host.postMessage({ type: 'saveJson', text, fileName: name }); return; }
   let h = null;
   if (window.showSaveFilePicker) {
     try { h = await window.showSaveFilePicker({ id: 'bist-json', suggestedName: name, types: [{ description: 'BIST script for the app', accept: { 'application/json': ['.json'] } }] }); } catch { return; }
   }
-  try { await writeFile(h, h ? h.name : name, text); toast(`Saved ${h ? h.name : name} for the app`); }
+  try { await writeFile(h, h ? h.name : name, text); toast(`Saved ${h ? h.name : name} for the app${notes.length ? ` · ${notes.join(' · ')}` : ''}`, notes.length > 0); }
   catch (e) { toast(`Couldn't write ${name}: ${e.message}`, true); }
 }
 // Publish: who publishes it and today's date go into the script, then Save
@@ -2220,12 +2498,12 @@ function refreshSearch(now = false) {
   clearTimeout(refreshSearch.t);
   if (!now) { refreshSearch.t = setTimeout(() => refreshSearch(true), 150); return; }
   if (!root || shownView() !== 'search') return;
-  const texts = searchTexts(), q = $('sInput').value, rep = $('sReplace').value, key = JSON.stringify([q, sOpt, rep, readOnly]), was = search.of;
+  const texts = searchTexts(), q = $('sInput').value, rep = $('sReplace').value, key = JSON.stringify([q, sOpt, rep, readOnly, appFiles.size]), was = search.of;
   const same = (p) => was && was.texts.get(p) === texts.get(p);
   if (was && was.key === key && was.texts.size === texts.size && [...texts.keys()].every(same)) return;
   // Rows taken out stay out while the words and the text of their file are the same
   if (was?.q !== q || was?.opt !== JSON.stringify(sOpt)) search.off.clear(); else for (const p of [...search.off.keys()]) if (!same(p)) search.off.delete(p);
-  const r = bistLib.findBist(texts, q, sOpt, rep);
+  const r = bistLib.findBist(texts, q, { ...sOpt, texts: textsNow() }, rep);
   search.of = { key, q, opt: JSON.stringify(sOpt), texts };
   $('sRow').classList.toggle('bad', !!r.error); $('sInput').title = r.error ?? '';
   search.hits = (r.hits ?? []).filter((h) => !search.off.get(h.file)?.has(h.from)); search.more = !!r.more;
@@ -2239,7 +2517,7 @@ function renderSearch(error = '') {
   for (const h of hits) { if (!by.has(h.file)) by.set(h.file, []); by.get(h.file).push(h); }
   $('sCount').className = q && !hits.length ? 'none' : '';
   $('sCount').textContent = error ? `Wrong regex: ${error}` : !q ? (files ? `Searches the ${plural(files.size, 'file')} of the folder` : 'Searches this file') : !hits.length ? 'No results' : `${searchCount(hits.length)}${files ? ` in ${plural(by.size, 'file')}` : ''}`;
-  $('sAll').disabled = !hits.length || readOnly;
+  $('sAll').disabled = !hits.some((h) => h.says == null) || readOnly;
   $('sAll').title = `Replace every result below${rep ? '' : ' with nothing (deletes it)'} (Ctrl+Alt+Enter)`;
   const btn = (li, ic, title, run) => {
     const b = document.createElement('button'); b.className = 'ibtn'; b.title = title; b.innerHTML = icon(ic); b.tabIndex = -1;
@@ -2261,11 +2539,11 @@ function renderSearch(error = '') {
       row.className = `sr ${hitKey(h) === search.at ? 'on' : ''}`; row.title = `Line ${h.line}: ${h.text.trim()}`; row.hit = h;
       const tx = span(row, 'tx', ''), lead = h.text.slice(0, a).trimStart();
       tx.append(lead.length > 16 ? '…' + lead.slice(-14) : lead);
-      span(tx, '', h.text.slice(a, a + len), rep ? 'del' : 'mark');
-      if (rep) span(tx, '', h.with, 'ins');
+      span(tx, '', h.text.slice(a, a + len), rep && h.says == null ? 'del' : 'mark');
+      if (h.says != null) span(tx, 'arb-says', h.says); else if (rep) span(tx, '', h.with, 'ins');
       tx.append(h.text.slice(a + len, a + len + 80));
       span(row, 'c', h.line);
-      if (!readOnly) btn(row, 'replace', rep ? 'Replace' : 'Delete this text', () => replaceHits([h]));
+      if (!readOnly && h.says == null) btn(row, 'replace', rep ? 'Replace' : 'Delete this text', () => replaceHits([h]));
       btn(row, 'x', 'Take out of the results', () => dropHits([h]));
       row.onclick = () => { openHit(h); };
       ul.append(row);
@@ -2309,6 +2587,8 @@ function stepHit(d, focus = false) {
   openHit(list[i < 0 ? (d > 0 ? 0 : list.length - 1) : (i + d + list.length) % list.length], focus);
 }
 async function replaceHits(list) {
+  // The words are in the .arb file, not here
+  list = list.filter((h) => h.says == null);
   if (readOnly || !list.length) return;
   if (!commitEditor()) { toast('Fix the code first', true); return; }
   // Typed since the list was made: the places moved
@@ -2567,8 +2847,8 @@ const helperNames = () => helpersOf(nodeCtx?.file).map((h) => h.name);
 /** Problems of the code in the editor (line / column from 1) */
 function codeIssues(code) {
   if (sel === root) { const r = bistLib.parseBist(code, readOpts()); if (!r.issues.length) fileHelpersLive = r.helpers; return r.issues; }
-  if (nodeCtx?.main) return bistLib.parseBist(code, { ...readOpts(), file: nodeCtx.file }).issues;
-  return nodeCtx?.readOnly ? [] : bistLib.parseBistUnit(code, helpersOf(nodeCtx?.file)).issues;
+  if (nodeCtx?.whole) return bistLib.parseBist(code, { ...readOpts(), ...(nodeCtx.file ? { file: nodeCtx.file } : {}) }).issues;
+  return nodeCtx?.readOnly ? [] : bistLib.parseBistUnit(code, helpersOf(nodeCtx?.file), textsNow()).issues;
 }
 // Helpers of the file being typed in the script view (suggestions)
 let fileHelpersLive = [];
@@ -2589,32 +2869,58 @@ function refreshDiagnostics() {
     const g = document.createElement('span'); g.className = 'gutter-err'; g.textContent = '●'; g.title = message;
     cm.setGutterMarker(from.line, 'gutter-err', g);
   }
+  const t = textsNow();
+  if (t) for (const a of bistLib.arbMarks(cm.getValue(), t, textsLang(t))) {
+    const at = doc.posFromIndex(a.to);
+    if (/comment/.test(cm.getTokenTypeAt(at) ?? '')) continue;
+    const s = document.createElement('span'); s.className = `arb-says${a.missing ? ' miss' : ''}`; s.textContent = a.text.length > 40 ? a.text.slice(0, 39) + '…' : a.text;
+    if (a.missing) s.title = `Not translated to ${textsLang(t)}`;
+    marks.push(doc.setBookmark(at, { widget: s, insertLeft: true }));
+  }
   renderAnalysis();
   renderTree();
 }
 
 // --- Completion ---
-const docOf = (name) => bistDocs[name] ?? '';
+const docOf = (name) => bistDocs[name] ?? bistLib.bistLibDoc(name);
 function showHint(manual) {
   if (!bistLib || !sel || readOnly || (cm.state.completionActive && !manual)) return;
   cm.showHint({ hint: bistHint, completeSingle: false, closeOnUnfocus: false, closeCharacters: /[\s()\[\]{};:>,=]/ });
+}
+/** What `data.`, `setting.`, `env.` can be followed by: declared in the project, the item and the groups around it; for env also what the project reads already */
+function valueNames(src) {
+  const setting = new Set((root?.settings ?? []).map((s) => s.id)), data = new Set(), env = new Set(['user.name', 'app.version', 'server.name', 'route']);
+  const add = (map, at = '') => { for (const [k, v] of Object.entries(map ?? {})) if (v && typeof v === 'object' && !Array.isArray(v)) add(v, `${at}${k}.`); else data.add(at + k); };
+  walkAll(root, (n) => add(n.data));
+  // A file of a project on its own: what the project declares
+  const project = files && bistLib.projectNames({ ...readOpts(), read: curText });
+  if (project) { for (const n of project.data) data.add(n); for (const n of project.setting) setting.add(n); }
+  const text = [JSON.stringify(root), src, ...(files ? [...files.keys()].map(curText) : [])].join('\n');
+  for (const m of text.matchAll(/\{\{env:([A-Za-z_][A-Za-z0-9_.]*)\}\}|(?<![A-Za-z0-9_.])env\.([A-Za-z_][A-Za-z0-9_.]*[A-Za-z0-9_])(?=[^A-Za-z0-9_.(])/g)) env.add(m[1] ?? m[2]);
+  return { data: [...data].filter((n) => !setting.has(n)), setting: [...setting], env: [...env] };
 }
 function bistHint(editor) {
   const doc = editor.getDoc(), src = editor.getValue(), off = doc.indexFromPos(editor.getCursor());
   const ids = []; walkAll(root, (n) => n.id && ids.push(n.id));
   if (files) for (const id of idOwners().keys()) if (!ids.includes(id)) ids.push(id);
   const names = [...new Set([...helperNames(), ...(sel === root ? fileHelpersLive.map((h) => h.name) : [])])];
-  const r = bistLib.bistCompletions(src, off, { helpers: names, ids, top: sel === root || nodeCtx?.main ? undefined : 'units' });
-  if (!r || !r.items.length) return null;
+  const r = bistLib.bistCompletions(src, off, { helpers: names, ids, names: valueNames(src), texts: textsNow(), locale: textsLang(), top: sel === root || nodeCtx?.whole ? undefined : 'units' });
+  if (!r || !r.items.length) { $('hintDoc').style.display = 'none'; return null; }
   clearTimeout(tipTimer); hideTip();
   const list = r.items.slice(0, 150).map((it) => ({
     text: it.text, item: it,
     render(el) { el.innerHTML = '<span class="hint-kind"></span><span></span><span class="hint-src"></span>'; hintIcon(el.children[0], it.kind); el.children[1].textContent = it.text; el.children[2].textContent = it.detail ?? ''; },
     hint(cmi, data, comp) {
-      cmi.replaceRange(comp.text, data.from, data.to, 'complete');
+      cmi.replaceRange(it.insert ?? comp.text, data.from, data.to, 'complete');
+      // added(name: ▮)
+      if (it.insert) { const c = cmi.getCursor(); cmi.setCursor({ line: c.line, ch: c.ch - it.insert.length + it.insert.indexOf(': ') + 2 }); return; }
       const c = cmi.getCursor(), next = cmi.getLine(c.line)[c.ch];
-      if ((it.kind === 'command' || it.kind === 'unit' || it.kind === 'helper' || bistLib.BIST_SIGNATURES[comp.text]) && next !== '(') { cmi.replaceRange('()', c); cmi.setCursor({ line: c.line, ch: c.ch + 1 }); scheduleSignature(0); }
+      // if (▮) { }
+      if (bistLib.BIST_BLOCKS[comp.text] && it.kind === 'command') { if (next !== '(') { cmi.replaceRange(' () {}', c); cmi.setCursor({ line: c.line, ch: c.ch + 2 }); scheduleSignature(0); } }
+      else if ((it.kind === 'command' || it.kind === 'unit' || it.kind === 'helper' || bistLib.BIST_SIGNATURES[comp.text]) && next !== '(') { cmi.replaceRange('()', c); cmi.setCursor({ line: c.line, ch: c.ch + 1 }); scheduleSignature(0); }
       else if (it.kind === 'param' && !comp.text.endsWith(': ') && next !== ':') cmi.replaceRange(': ', cmi.getCursor());
+      // data.▮ → the names there
+      else if (comp.text.endsWith('.')) setTimeout(() => showHint(false));
       else if (it.kind === 'section' && next !== ':') { cmi.replaceRange(': [\n  \n],', cmi.getCursor()); cmi.setCursor({ line: c.line + 1, ch: 2 }); }
     },
   }));
@@ -2762,6 +3068,8 @@ function tipAt(ev) {
   let a = pos.ch, b = pos.ch;
   while (a > 0 && /[\w.]/.test(line[a - 1])) a--;
   while (b < line.length && /[\w]/.test(line[b])) b++;
+  // The mouse on `arb` of arb.close: all of it
+  if (/(^|[^\w.$])arb$/.test(line.slice(0, b)) && line[b] === '.') do b++; while (b < line.length && /\w/.test(line[b]));
   const word = line.slice(a, b);
   if (!word) return null;
   const from = cm.charCoords({ line: pos.line, ch: a }, 'window'), to = cm.charCoords({ line: pos.line, ch: b }, 'window');
@@ -2769,12 +3077,18 @@ function tipAt(ev) {
   // Past the end of the line, or under the last one: not over a word
   if (ev.clientX < rect.left - 4 || ev.clientX > rect.right + 4 || ev.clientY < rect.top || ev.clientY > rect.bottom) return null;
   const key = `${pos.line}:${a}:${word}`;
+  if (/^arb\.\w+$/.test(word)) {
+    const t = textsNow(), k = word.slice(4);
+    if (!t || !Object.hasOwn(t.of[t.base], k)) return null;
+    return { key, plain: `${word}\n${Object.keys(t.of).map((l) => `${l}  ${t.of[l][k] ?? '– not translated'}`).join('\n')}`, rect };
+  }
   if (line[b] === ':' && /^\w+$/.test(word)) {
     const at = bistLib.bistSignatureAt(cm.getValue(), cm.getDoc().indexFromPos({ line: pos.line, ch: a }));
     const ty = bistLib.bistParamType(word, at?.name);
     return ty ? { key, plain: `${word}: ${ty}`, rect } : null;
   }
-  return bistLib.BIST_SIGNATURES[word] ? { key, name: word, rect } : null;
+  const fn = word.replace(/^Bist\./, '');
+  return bistLib.bistSignatureLines(fn).length ? { key, name: fn, rect } : null;
 }
 cm.getWrapperElement().addEventListener('mousemove', (ev) => {
   clearTimeout(tipTimer);
@@ -2801,9 +3115,9 @@ function showJsonDlg() {
   if (!root) return;
   commitEditor();
   const json = appJson(), mini = JSON.stringify(json);
-  if (!json) { toast(NOTHING, true); return; }
+  if (!json) { toast(nothing(), true); return; }
   $('jsonText').textContent = jsonPretty ? JSON.stringify(json, null, 2) : mini;
-  $('jsonSize').textContent = `${(new Blob([mini]).size / 1024).toFixed(1)} KB minified`;
+  $('jsonSize').textContent = `${(new Blob([mini]).size / 1024).toFixed(1)} KB minified${exportNotes.length ? ` · ${exportNotes.join(' · ')}` : ''}`;
   $('jsonPretty').textContent = jsonPretty ? 'Minify' : 'Pretty';
   if (!$('jsonDlg').open) $('jsonDlg').showModal();
 }
@@ -2817,6 +3131,7 @@ $('btnAgent').onclick = () => toggleAgent();
 $('vTests').onclick = () => setView('tests');
 $('vFolder').onclick = () => setView('folder');
 $('vSearch').onclick = () => openSearch();
+$('btnTexts').onclick = textsMenu;
 $('btnJson').onclick = showJsonDlg;
 $('wOpen').onclick = $('lnkOpen').onclick = openFile;
 $('wNew').onclick = $('lnkNew').onclick = newFile;
@@ -3012,6 +3327,8 @@ $('aiClear').onclick = () => { if (aiAbort) aiAbort.abort(); chat = []; renderCh
 // Every call of a .bist file: signature (positional, {named}) and the first line of its docs
 function bistApiText() {
   return Object.keys(bistLib.BIST_SIGNATURES).map((k) => `${bistLib.bistSignatureText(k)}${docOf(k) ? ' // ' + docOf(k).split('\n')[0] : ''}`).join('\n') +
+    '\n// Ready-made test cases: testcase.<code>(…) in a list of steps makes the steps of a case of the catalog; components.<kind>(…) in units makes a suite with the cases of a widget\n' +
+    [...bistLib.bistLibNames().components.map((x) => `components.${x}`), ...bistLib.bistLibNames().testcase.map((x) => `testcase.${x}`).filter((x) => bistLib.bistSignatureLines(x).length > 2)].map((k) => `${bistLib.bistSignatureText(k)} // ${docOf(k).split('\n')[0]}`).join('\n') +
     '\n// Constants: ' + Object.entries(bistLib.BIST_ENUMS).map(([g, v]) => `${g}.{${Object.keys(v).join(', ')}}`).join(' · ');
 }
 function aiSystemPrompt() {
@@ -3021,13 +3338,15 @@ function aiSystemPrompt() {
 Answer in the user's language, briefly.
 
 ## BIST model
-- A script file is one BistScript (the root): name, id, appIds ({"android:<package>": "<version>"}), publish / publishDate, createDate / lastModify, data (values for {{data.key}}), settings (asked before a run), pre / after (UNITS run once before / after the whole script, e.g. a login case; a failing pre blocks the units), units.
+- A project is a folder with project.bist (script('Name', id: 'project');), data.bist (data(name: value, …);), setting.bist (setting(name: text('Label', 'default'), other: bool('Label', false), third: choice('Label', ['a', 'b'], 'a'));) and the folders api (functions with fake API answers), components (tests other tests call), screens, workflows. Each file of components, screens, workflows holds one suite(…), sequence(…) or test(…); functions many files use are in components/common.bist. The tree of the project is made of these files: Components, Screens, Workflows. New items go in one of these three.
+- The script (the root): name, id, appIds ({"android:<package>": "<version>"}), publish / publishDate, createDate / lastModify, data (values the steps read with data.name), setting (asked before a run, read with setting.name; a name is declared in only one of the two), pre / after (UNITS run once before / after the whole script, e.g. a login case; a failing pre blocks the units), units.
 - Its tree: BistSuite (children independent; pre/after actions run around EACH child), BistSequence (children run in order, stop on failure; pre/after once), BistCase (a test with steps).
-- Node fields: type ('suite'|'sequence'|'case'), name (required), id (optional, unique in the project, [A-Za-z0-9_.-]; used by runTest('<id>')), data (merged script → suite → case), manual (reason the test can't be automated), writes (true if it creates/changes data), export (false = kept in the .bist but left out of the app's JSON, with everything in it), locale, tags, pre, after (actions), steps (unit only), units (groups). No minVersion / maxVersion (removed): conditions go in a pre unit ("check first, act only if missing").
-- Scripts are .bist files written in a small subset of Dart (no variables, loops, if or $x in strings): calls with positional then named arguments, 'strings', r'raw strings', numbers, true / false, lists, {'key': 'value'} maps, // comments, one-line helpers \`login(user, pass) => [input(user, text: 'User'), …];\` and \`main() => script('Name', id: 'x', units: [test('Name', id: 'a', steps: [ … ])]);\`.
-- In the editor the script shows the whole file; another item shows its own call \`test('Name', …)\` / \`suite('Name', …)\`. In bist-steps blocks below write the sections \`pre: [ … ], steps: [ … ], after: [ … ],\` (suites have only pre and after; the script's pre / after hold test(…) units).
-- Values may use {{now}}, {{date:+1}}, {{i}}, {{name}} (variables), {{data.key}} (script / suite / case data and the chosen settings), env('key') for app / user / server info, and tc('Group','field') for test data provided by the app (BistProvider.testData, e.g. test accounts). Never write passwords.
-- Find widgets by text (visible text), id (Key), type ('button'|'input'|'text'|'image'), icon (e.g. 'add', 'logout'), route, inside (text of the containing card). Prefer visible text + type.
+- Node fields: type ('suite'|'sequence'|'case'), name (required), id (optional, unique in the project, [A-Za-z0-9_.-]; used by runTest('<id>')), data (merged script → suite → case), manual (reason the test can't be automated), writes (true if it creates/changes data), export (false = kept in the .bist but left out of the app's JSON, with everything in it), locale, tags, needs (ids of units placed EARLIER in the same script that this one relies on: if one did not pass this one is "Blocked" instead of failing too, and running this one alone runs them first; use it to chain the tests of a long flow, e.g. approve needs send), pre, after (actions), steps (unit only), units (groups). No minVersion / maxVersion (removed): conditions go in a pre unit ("check first, act only if missing").
+- Scripts are .bist files written in a small subset of Dart (no variables, arithmetic or $x in strings): calls with positional then named arguments, 'strings', r'raw strings', numbers, true / false, lists, {key: 'value'} maps, // comments, one-line helpers \`login(user, pass) => [input(user, label: 'User'), …];\` and one item: \`suite('Name', id: 'x', units: [test('Name', id: 'a', steps: [ … ])]);\` (a file outside a project: \`script('Name', id: 'x', units: [ … ]);\`).
+- In the editor the script and an item that has its own file show the whole file; another item shows its own call \`test('Name', …)\` / \`suite('Name', …)\`. In bist-steps blocks below write the sections \`pre: [ … ], steps: [ … ], after: [ … ],\` (suites have only pre and after; the script's pre / after hold test(…) units).
+- Among steps, blocks: \`if (env.user.name == '') { runTest('login'), } else { back(), }\`, \`switch ('{{role}}') { case 'admin': tap('Approve'), default: back(), }\`, \`while (expect('Load more', timeout: 500), max: 5) { swipe(SwipeDirection.up), }\` (20 rounds at most without max), \`for (var i = 1; i <= 3; i++) { … }\` (the counter is always i, read as '{{i}}'). A condition is a comparison (== != > >= < <=; each side a text with placeholders, a number or true / false) or expect(…) / notExpect(…) with a short timeout. == and != compare texts as they are, with a number (3, not '3') they compare numbers; the others need numbers. Join conditions with && and || and group them with ( ): \`if (env.user.name != '' && ('{{role}}' == 'admin' || '{{role}}' == 'member')) { … }\`. A value that is true or false is a condition by itself, ! turns a condition around: \`if (!env.isLogged) { … }\`, \`!(a == b)\`.
+- Values may use {{now}}, {{date:+1}}, {{i}}, {{name}} (variables). As a value write data.name (script / suite / case data; data.user.email reads inside a map), setting.name (what was chosen before the run), env.name (app / user / server info, e.g. env.user.name); inside a text 'Hello {{data.name}}', '{{setting.name}}', '{{env:user.name}}'. Names are letters without accents, digits and _, not starting with a digit. Use tc('Group','field') for test data provided by the app (BistProvider.testData, e.g. test accounts). Never write passwords.
+- Find widgets by label (visible text), id (Key), type ('button'|'input'|'text'|'image'), icon (e.g. 'add', 'logout'), route, inside (text of the containing card). Prefer label + type.
 
 ## BIST calls (.bist)
 \`\`\`dart
@@ -3319,20 +3638,23 @@ function applyAction(kind, target, body) {
       if (sec === 'steps') target.steps = r.steps;
       else if (r[sec].length) target[sec] = r[sec]; else delete target[sec];
     }
-    changed(); select(target);
+    if (!changed()) throw new Error("it can't be changed here");
+    select(target);
     toast('Applied – Undo to revert');
     return;
   }
+  target = homeOf(target, true);
   if (!isSuite(target)) throw new Error('parent must be a suite');
   let node;
   try { node = JSON.parse(body); } catch (e) { throw new Error('invalid JSON: ' + e.message); }
-  const errs = bistLib.validate({ bist: bistLib.FORMAT, type: 'script', id: '__check', name: 'check', units: [node] }).filter((m) => !/^(Root|Script)/.test(m));
+  const errs = bistLib.validate({ bist: bistLib.FORMAT, type: 'script', id: '__check', name: 'check', units: [node] }).filter((m) => !/^(Root|Script)|: needs "[^"]*": no unit with this id/.test(m));
   if (errs.length) throw new Error(errs[0]);
   const ids = new Set(); walkAll(root, (n) => n.id && ids.add(n.id));
   let dup = null; walk(node, (n) => { if (n.id && ids.has(n.id)) dup = n.id; });
   if (dup) throw new Error(`id "${dup}" already exists`);
   target.units.push(node); collapsed.delete(target);
-  changed(); select(node);
+  if (!changed()) throw new Error("it can't be added there");
+  select(node);
   toast('Added – Undo to revert');
 }
 $('aiSend').onclick = () => { if (aiAbort) aiAbort.abort(); else aiSend(); };
@@ -3427,9 +3749,10 @@ async function init() {
   if (!window.CodeMirror) { toast("Couldn't load CodeMirror from cdnjs – check the network and reload", true); return; }
   bistLib = window.bistLib; bistDocs = window.bistDocs ?? {};
   if (!bistLib) { toast('bist.ts is not embedded – run npm run build in tools/editor', true); return; }
-  bistNameSet = new Set(Object.keys(bistLib.BIST_SIGNATURES));
+  const lib = bistLib.bistLibNames();
+  bistNameSet = new Set([...Object.keys(bistLib.BIST_SIGNATURES), ...lib.testcase.map((x) => `testcase.${x}`), ...lib.components.map((x) => `components.${x}`)]);
   $('repo').href = bistLib.REPO_URL;
-    $('repo').title = `BIST Editor ${EDITOR_VERSION} · writes BIST format ${bistLib.FORMAT}\nOpen flutter_bist on GitHub`;
+    $('repo').title = `BIST Editor ${EDITOR_VERSION} · writes BIST format ${bistLib.NEWEST_FORMAT}\nOpen flutter_bist on GitHub`;
   if (host) { host.postMessage({ type: 'ready' }); $('welcome').hidden = true; return; }
   const h = await idb.get('file');
   if (h && h.requestPermission) {
@@ -3438,7 +3761,7 @@ async function init() {
   }
 }
 // Debugging / automated testing: bistEditor.openRoot(json, 'x.bist')
-window.bistEditor = { openFiles, openInFolder, splitSel, mergeSel, goToDeclaration, idOwners, nodeItems, get files() { return files; }, get filePath() { return filePath; }, get validation() { return validation; }, get diags() { return editorDiags; }, addFiles, save, get aiPending() { return aiPending; }, get ai() { return ai; }, aiStream, autoApply, aiSystemPrompt, applyAction, renderChat, get chat() { return chat; }, set chat(v) { chat = v; }, toggleAgent, openSearch, refreshSearch, replaceHits, get search() { return search; }, duplicateLine, closeNode, openFind, closeFind, findMove, replaceOne, replaceAll, undo, redo, openRoot, select, commitEditor, toJson, toMini, appJson, setExport, nodeCode, evalNodeCode, openText, bistText, jsonText, saveJson, ui, cm, bistHint, showSignature, validateAll, addNode, moveSel, indentSel, outdentSel, duplicateSel, deleteSel, formatEditor, setView, folderMenu, moveFiles, renameEntry, deleteFiles, newFileIn, exportSel, importInto, selectField, get removedFiles() { return removedFiles; }, get view() { return view; }, get history() { return history; }, openNodeMenu, openPlusMenu, get root() { return root; }, get sel() { return sel; } };
+window.bistEditor = { openFiles, openInFolder, splitSel, goToDeclaration, idOwners, nodeItems, get files() { return files; }, get filePath() { return filePath; }, get validation() { return validation; }, get diags() { return editorDiags; }, addFiles, save, get aiPending() { return aiPending; }, get ai() { return ai; }, aiStream, autoApply, aiSystemPrompt, applyAction, renderChat, get chat() { return chat; }, set chat(v) { chat = v; }, toggleAgent, openSearch, refreshSearch, replaceHits, get search() { return search; }, duplicateLine, closeNode, openFind, closeFind, findMove, replaceOne, replaceAll, undo, redo, openRoot, select, commitEditor, toJson, toMini, appJson, setExport, nodeCode, evalNodeCode, openText, bistText, jsonText, saveJson, ui, cm, bistHint, showSignature, validateAll, addNode, moveSel, indentSel, outdentSel, duplicateSel, deleteSel, formatEditor, setView, folderMenu, moveFiles, renameEntry, deleteFiles, newFileIn, exportSel, importInto, selectField, get removedFiles() { return removedFiles; }, get view() { return view; }, get history() { return history; }, openNodeMenu, openPlusMenu, get root() { return root; }, get sel() { return sel; } };
 init();
 })();
 </script>

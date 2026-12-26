@@ -39,11 +39,18 @@ class BistTouch {
     await wait(d);
   }
 
-  /// Rectangle of [element] on screen (logical pixels), `null` when not laid out
+  /// Rectangle of [element] in the window (logical pixels), `null` when not laid out
   static Rect? rectOf(Element element) {
     final ro = element.renderObject;
     if (ro is! RenderBox || !ro.attached || !ro.hasSize) return null;
-    return ro.localToGlobal(Offset.zero) & ro.size;
+    // The app may be drawn smaller than it is ([BistScreenFrame])
+    return MatrixUtils.transformRect(ro.getTransformTo(null), Offset.zero & ro.size);
+  }
+
+  /// Size [element] is laid out at, `null` when it is not
+  static Size? sizeOf(Element element) {
+    final ro = element.renderObject;
+    return ro is RenderBox && ro.attached && ro.hasSize ? ro.size : null;
   }
 
   static int _viewIdOf(Element element) => View.maybeOf(element)?.viewId ?? 0;
@@ -74,6 +81,83 @@ class BistTouch {
     _event(PointerUpEvent(pointer: pointer, position: rect.center, viewId: viewId, timeStamp: _timeStamp, kind: PointerDeviceKind.touch));
     await _wait(after);
     return null;
+  }
+
+  // The finger of [down], until [up] / [release]
+  static ({int pointer, int viewId, Offset pos})? _held;
+
+  /// Whether a finger put down by [down] is still on the screen
+  static bool get isDown => _held != null;
+
+  /// Puts a finger on the center of [element] and keeps it there
+  static Future<String?> down(Element element, {String? name}) async {
+    final label = name ?? element.widget.runtimeType.toString();
+    if (isDown) return '$label >>> A finger is already down (touchUp first)';
+    final rect = rectOf(element);
+    if (rect == null) return '$label >>> Not displayed';
+    if (!isHittable(element, rect.center)) return '$label >>> Covered, cannot touch';
+    final f = _held = (pointer: _pointer++, viewId: _viewIdOf(element), pos: rect.center);
+    _event(PointerDownEvent(pointer: f.pointer, position: f.pos, viewId: f.viewId, timeStamp: _timeStamp, kind: PointerDeviceKind.touch));
+    await _wait(tapHold);
+    return null;
+  }
+
+  /// Moves the finger of [down] by [offset]
+  static Future<String?> moveBy(Offset offset) async {
+    if (!isDown) return 'No finger on the screen (touchDown first)';
+    final steps = (offset.distance / 12).ceil().clamp(2, 60);
+    final step = offset / steps.toDouble();
+    for (var i = 0; i < steps; i++) {
+      await _wait(_frame);
+      final f = _held;
+      if (f == null) return 'The finger was taken away while it moved';
+      final pos = f.pos + step;
+      _held = (pointer: f.pointer, viewId: f.viewId, pos: pos);
+      _event(PointerMoveEvent(pointer: f.pointer, position: pos, delta: step, viewId: f.viewId, timeStamp: _timeStamp, kind: PointerDeviceKind.touch));
+    }
+    await _wait(_frame);
+    return null;
+  }
+
+  /// Moves the finger of [down] off [element]: to a side of it with room on the screen, left or right first (up and down
+  /// would scroll most pages)
+  static Future<String?> moveOff(Element element, {String? name}) async {
+    final label = name ?? element.widget.runtimeType.toString();
+    final f = _held;
+    if (f == null) return 'No finger on the screen (touchDown first)';
+    final rect = rectOf(element);
+    final view = View.maybeOf(element);
+    if (rect == null || view == null) return '$label >>> Not displayed';
+    final screen = BistScreenFrame.rect ?? Offset.zero & view.physicalSize / view.devicePixelRatio;
+    // Far enough to stop being a tap even when the finger was already near the edge
+    const gap = 8.0, far = kTouchSlop + 6;
+    for (final to in [
+      Offset(math.min(rect.left - gap, f.pos.dx - far), f.pos.dy),
+      Offset(math.max(rect.right + gap, f.pos.dx + far), f.pos.dy),
+      Offset(f.pos.dx, math.max(rect.bottom + gap, f.pos.dy + far)),
+      Offset(f.pos.dx, math.min(rect.top - gap, f.pos.dy - far)),
+    ]) {
+      if (screen.contains(to)) return moveBy(to - f.pos);
+    }
+    return '$label >>> Fills the screen, nowhere to move the finger to';
+  }
+
+  /// Lifts the finger of [down]
+  static Future<String?> up() async {
+    final f = _held;
+    if (f == null) return 'No finger on the screen (touchDown first)';
+    _held = null;
+    _event(PointerUpEvent(pointer: f.pointer, position: f.pos, viewId: f.viewId, timeStamp: _timeStamp, kind: PointerDeviceKind.touch));
+    await _wait(settle);
+    return null;
+  }
+
+  /// Takes the finger of [down] away without a tap (a test ended in the middle of a touch)
+  static void release() {
+    final f = _held;
+    if (f == null) return;
+    _held = null;
+    _event(PointerCancelEvent(pointer: f.pointer, position: f.pos, viewId: f.viewId, timeStamp: _timeStamp, kind: PointerDeviceKind.touch));
   }
 
   // The mouse BIST moves (web, desktop); added on its first use
@@ -112,9 +196,16 @@ class BistTouch {
     return null;
   }
 
-  /// Two taps on the center of [element], the second within `kDoubleTapTimeout` (300 ms) – not after the usual [settle]
+  /// Two taps on the center of [element], the second within `kDoubleTapTimeout` (300 ms) – not after the usual [settle].
+  /// The first tap may already have covered or closed it (it opened a page): the second then has nothing to hit.
   static Future<String?> doubleTap(Element element, {String? name}) async =>
-      await tap(element, after: const Duration(milliseconds: 100), name: name) ?? await tap(element, name: name);
+      await tap(element, after: const Duration(milliseconds: 100), name: name) ??
+      (element.mounted && isHittable(element) ? await tap(element, name: name) : await _settled());
+
+  static Future<String?> _settled() async {
+    await _wait(settle);
+    return null;
+  }
 
   /// Long press on the center of [element]
   static Future<String?> longPress(Element element, {String? name}) => tap(element, hold: longPressHold, name: name);
@@ -195,11 +286,12 @@ class BistTouch {
       AxisDirection.right => Offset(-distance, 0),
       AxisDirection.left => Offset(distance, 0),
     };
+    // Read before the swipe: the page may close during it, and an element that is gone has no state
+    final state = scrollable is StatefulElement && scrollable.state is ScrollableState ? scrollable.state as ScrollableState : null;
     final err = await drag(scrollable, offset, fling: fling, name: 'Scrollable');
     if (err != null) return err;
 
-    final position = scrollable is StatefulElement && scrollable.state is ScrollableState ? (scrollable.state as ScrollableState).position : null;
-    for (var i = 0; i < 300 && position != null && position.isScrollingNotifier.value; i++) {
+    for (var i = 0; i < 300 && state != null && state.mounted && state.position.isScrollingNotifier.value; i++) {
       await _wait(_frame);
     }
     return null;

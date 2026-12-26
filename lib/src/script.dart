@@ -24,7 +24,7 @@ enum BistSettingType {
 /// ]
 /// ```
 class BistSetting {
-  /// Key in `data` (`{{data.<id>}}`): letters, digits, `_`, `-`
+  /// Key in `data` (`{{data.<id>}}`): letters, digits, `_`, not starting with a digit
   final String id;
 
   /// Shown in the popup
@@ -117,6 +117,13 @@ class BistScript extends BistSuite {
   final String? publish, publishDate, createDate, lastModify;
   final List<BistSetting> settings;
 
+  /// Languages a full run covers ([Bist.runVariants]), [locale] among them
+  final List<String> locales;
+
+  /// Texts of the app the steps read as `{{arb.<key>}}`, in each language: `{"close": {"vi": "Đóng", "en": "Close"}}` – filled from
+  /// the .arb files of the app when the .json is made
+  final Map<String, Map<String, String>> texts;
+
   /// `pre` / `after` of the script: units run once before / after the whole script
   final List<BistUnit> preUnits, afterUnits;
 
@@ -140,6 +147,9 @@ class BistScript extends BistSuite {
     super.data,
     List<BistSetting>? settings,
     super.locale,
+    List<String>? locales,
+    super.sizes,
+    Map<String, Map<String, String>>? texts,
     super.writes,
     super.tags,
     List<BistUnit>? pre,
@@ -150,6 +160,8 @@ class BistScript extends BistSuite {
     this.wrapped,
   }) : appIds = Map.unmodifiable(appIds ?? const {}),
        settings = List.unmodifiable(settings ?? const []),
+       locales = List.unmodifiable(locales ?? const []),
+       texts = Map.unmodifiable(texts ?? const {}),
        preUnits = List.unmodifiable(pre ?? const []),
        afterUnits = List.unmodifiable(after ?? const []),
        warnings = List.unmodifiable(warnings ?? const []) {
@@ -203,6 +215,9 @@ class BistScript extends BistSuite {
     if (lastModify != null) 'lastModify': lastModify,
     if (writes) 'writes': true,
     if (this.locale != null) 'locale': this.locale,
+    if (locales.isNotEmpty) 'locales': locales,
+    if (sizes.isNotEmpty) 'sizes': sizes,
+    if (texts.isNotEmpty) 'texts': texts,
     if (tags.isNotEmpty) 'tags': tags,
     if (data.isNotEmpty) 'data': data,
     if (settings.isNotEmpty) 'settings': settings.map((s) => s.toJson()).toList(),
@@ -212,7 +227,10 @@ class BistScript extends BistSuite {
   };
 
   @override
-  Map<String, Object?> toRootJson() => {'bist': kBistFormat, ...toJson()};
+  Map<String, Object?> toRootJson() {
+    final json = toJson();
+    return {'bist': _formatFor(json), ...json};
+  }
 
   /// [root] as a script: itself when it is one; a plain suite (the old format) becomes the root of a new script with
   /// the same name and id – its units move into the script, or (a root with `pre` / `after` actions, `manual`, or a
@@ -230,6 +248,7 @@ class BistScript extends BistSuite {
       id: root.id,
       writes: root.writes,
       locale: root.locale,
+      sizes: root.sizes,
       tags: root.tags,
       data: root.data,
       units: root.units,
@@ -262,6 +281,9 @@ class BistScript extends BistSuite {
       settings: [for (final s in (j['settings'] as List?) ?? const []) BistSetting.fromJson(s as Map)],
       writes: j['writes'] == true,
       locale: j['locale'] as String?,
+      locales: (j['locales'] as List?)?.cast<String>(),
+      sizes: (j['sizes'] as List?)?.cast<String>(),
+      texts: j['texts'] == null ? null : {for (final t in (j['texts']! as Map).entries) '${t.key}': Map<String, String>.from(t.value as Map)},
       tags: (j['tags'] as List?)?.cast<String>(),
       pre: units('pre'),
       after: units('after'),
@@ -297,6 +319,8 @@ class BistScript extends BistSuite {
       _validateCase(json, 'Root', ids, e, root: true, old: true);
     } else if (type == 'script') {
       _validateScript(json, ids, e);
+      _validateNeeds(json, ids, e);
+      _validateVariants(json, json['name'] is String ? 'Script "${json['name']}"' : 'Script', e);
     }
     return e;
   }
@@ -326,6 +350,9 @@ class BistScript extends BistSuite {
       'lastModify',
       'writes',
       'locale',
+      'locales',
+      'sizes',
+      'texts',
       'tags',
       'data',
       'settings',
@@ -405,7 +432,7 @@ class BistScript extends BistSuite {
     }
     final id = raw['id'];
     if (id is! String || !kDataKeyPattern.hasMatch(id)) {
-      e.add('$p: id may only contain letters, digits, _ and -');
+      e.add('$p: id may only contain letters, digits and _, and not start with a digit');
     } else if (!seen.add(id)) {
       e.add('$p: id "$id" is duplicated');
     }
@@ -479,7 +506,7 @@ Map<String, Object?> migrateScriptJson(Map json) {
   if (json['type'] == 'script') {
     if (_formatError(json) != null) return Map<String, Object?>.from(json);
     return {
-      'bist': kBistFormat,
+      'bist': _formatFor(json),
       for (final e in json.entries)
         if (e.key != 'bist' && e.key != 'schema') e.key as String: e.value,
     };
@@ -507,7 +534,7 @@ Map<String, Object?> migrateScriptJson(Map json) {
       if (e.key != 'schema' && e.key != 'id') e.key: e.value,
   };
   return {
-    'bist': kBistFormat,
+    'bist': _formatFor(root),
     'type': 'script',
     'id': ?root['id'],
     'name': root['name'],

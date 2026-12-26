@@ -4,9 +4,33 @@
 
 A script usually has pre-conditions and many actions that repeat. To keep it short and easy to change, you can group the tests of one feature, run tests that depend on each other in the right order, call an existing test again instead of copying it, share data, prepare before and clean up after.
 
-This lesson takes the login script of [Lesson 1. Getting started](01_getting_started.md) and adds to it, one part per section, until it covers the whole login screen of the demo app: wrong sign-in, correct sign-in, sign out, switch account. The complete script is [examples/lesson_organize.bist](examples/lesson_organize.bist); copy it in and it runs.
+The script of every project follows the same tree, in three groups:
 
-Every piece of code below keeps the outer `script(…)` so you can see where the new part goes. The comment `// new` marks what was just added, and `// …` marks a part that stays the same and is left out.
+```text
+Demo                      # the script of the project
+├── Components            # what other tests use again (suite)
+│   ├── Account
+│   └── InputText
+├── Screens               # each screen (suite)
+│   ├── Login
+│   └── Orders
+└── Workflows             # each business flow (suite)
+    └── New order
+```
+
+| Group | Each item is | What it checks |
+|---|---|---|
+| **Components** | Something used again in several places: a test other tests call, such as signing in, signing out, opening the settings; or a shared component, such as an input field | The part works by itself, so the other tests only call it |
+| **Screens** | One screen | Each component on it, components that work together, moving to another screen and back, sending the app to the background and opening it again |
+| **Workflows** | One business flow, such as a leave request: send, approve, see the result | The main flow, from the start until the goal is reached, and the other flows: refused, canceled, no network, server errors |
+
+When you are not sure where a test goes, ask in this order: other tests call it: **Components**; it does a piece of business, or shows what happens when that goes wrong: **Workflows**; anything else: **Screens**. A group shows in the tree once there is a test in it.
+
+In the BIST box, tap **▶** on the part you want to check: on **Login** for one screen, on **Screens** for all of them, on **Demo** for the whole project, which is **Screens** and **Workflows**. The group **Components** has no **▶**: its tests run when another test calls them, and each one can also be run by itself.
+
+Sections 1 to 5 below write one item of the tree in full, the login screen; section 6 puts the items together into the tree of the whole project. This lesson takes the login script of [Lesson 1. Getting started](01_getting_started.md) and adds to it, one part per section, until it covers the whole login screen of the demo app: wrong sign-in, correct sign-in, sign out, switch account. The complete script is [examples/lesson_organize.bist](examples/lesson_organize.bist); copy it in and it runs.
+
+So that you can run it by itself, sections 1 to 5 write the login screen as a single file with everything in it, inside `script(…)`; section 6 shows what goes where in a project. Every piece of code below keeps the outer `script(…)` so you can see where the new part goes. The comment `// new` marks what was just added, and `// …` marks a part that stays the same and is left out.
 
 ## 1. Groups and groups in order
 
@@ -15,7 +39,7 @@ Lesson 1 has a single test, **Empty password**. Now add the test **Wrong passwor
 Next comes signing out. You can only sign out after signing in, so the tests **Sign in as admin** and **Sign out** go in a **group in order** (sequence): BIST runs them from top to bottom, and when one fails the rest are skipped.
 
 ```dart
-main() => script(
+script(
   'Login screen',
   id: 'lesson_organize',
   locale: 'en',
@@ -33,8 +57,8 @@ main() => script(
           id: 'lesson_organize.wrong.empty_password',
           steps: [
             nav('/login'),
-            input('alice', text: 'Username'),
-            input('', text: 'Password'),
+            input('alice', label: 'Username'),
+            input('', label: 'Password'),
             tap('SIGN IN', type: WidgetType.button),
             expect('Please enter your username and password.'),
           ],
@@ -44,8 +68,8 @@ main() => script(
           id: 'lesson_organize.wrong.password',
           steps: [
             nav('/login'),
-            input('alice', text: 'Username'),
-            input('x', text: 'Password'),
+            input('alice', label: 'Username'),
+            input('x', label: 'Password'),
             tap('SIGN IN', type: WidgetType.button),
             expect('Wrong password.'),
           ],
@@ -61,8 +85,8 @@ main() => script(
           id: 'lesson_organize.sign_in.admin',
           steps: [
             nav('/login'),
-            input('bob', text: 'Username'), // demo app: bob is an admin, any other name is staff
-            input('secret', text: 'Password'), // the demo app accepts this password
+            input('bob', label: 'Username'), // demo app: bob is an admin, any other name is staff
+            input('secret', label: 'Password'), // the demo app accepts this password
             tap('SIGN IN', type: WidgetType.button),
             expect('(Admin)', match: TextMatch.contains), // a line that contains (Admin) shows
           ],
@@ -94,7 +118,7 @@ In the BIST box, each group is a row with its own **▶**. If you run only the t
 Now add the test **Sign in with another account**: after signing the admin out, sign in as staff and check that admin rights are gone. The sign-in steps start to repeat in many tests. Instead of copying them, put them in a group **Correct sign-in**, give each test an `id`, and call `runTest('<test id>')` wherever you need it. When the login screen changes, you fix only one place.
 
 ```dart
-main() => script(
+script(
   'Login screen',
   id: 'lesson_organize',
   // … locale, appIds as in section 1
@@ -109,8 +133,8 @@ main() => script(
           id: 'lesson_organize.sign_in.admin',
           steps: [
             nav('/login'),
-            input('bob', text: 'Username'),
-            input('secret', text: 'Password'),
+            input('bob', label: 'Username'),
+            input('secret', label: 'Password'),
             tap('SIGN IN', type: WidgetType.button),
             expect('(Admin)', match: TextMatch.contains),
           ],
@@ -120,8 +144,8 @@ main() => script(
           id: 'lesson_organize.sign_in.staff',
           steps: [
             nav('/login'),
-            input('alice', text: 'Username'),
-            input('secret', text: 'Password'),
+            input('alice', label: 'Username'),
+            input('secret', label: 'Password'),
             tap('SIGN IN', type: WidgetType.button),
             expect('(Staff)', match: TextMatch.contains),
           ],
@@ -161,27 +185,25 @@ When the called test fails, the `runTest` step fails too. A called test can call
 
 ## 3. Shared data
 
-The names `alice` and `bob` are spread over many tests. Write them once in the `data` of `script(…)`, then read them in a step with `dataValue('<key>')`. To let the tester choose a value before each run, add `settings` with the same key as in `data`:
+The names `alice` and `bob` are spread over many tests. Write them once in the `data` of `script(…)`, then read them in a step with `data.<name>`. To let the tester choose a value before each run, write it in `setting` instead, and read it with `setting.<name>`:
 
 ```dart
-main() => script(
+script(
   'Login screen',
   id: 'lesson_organize',
   // … locale, appIds as in section 1
   data: { // new: data shared by every test
-    'admin': 'bob', // admin account
-    'staff': 'alice', // staff account
+    admin: 'bob', // admin account
   },
-  settings: [ // new: asked before every run
-    BistSetting.choice(
-      'staff', // the data key it replaces
+  setting: { // new: asked before every run
+    staff: choice( // key the steps read it with
       'Staff account', // label in the run popup
       ['alice', 'carol'], // the values to choose from
       'alice', // default value
     ),
-  ],
+  },
   units: [
-    // … the Wrong sign-in group: 'alice' becomes dataValue('staff')
+    // … the Wrong sign-in group: 'alice' becomes setting.staff
     suite(
       'Correct sign-in',
       id: 'lesson_organize.sign_in',
@@ -191,8 +213,8 @@ main() => script(
           id: 'lesson_organize.sign_in.admin',
           steps: [
             nav('/login'),
-            input(dataValue('admin'), text: 'Username'), // new: instead of 'bob'
-            input('secret', text: 'Password'),
+            input(data.admin, label: 'Username'), // new: instead of 'bob'
+            input('secret', label: 'Password'),
             tap('SIGN IN', type: WidgetType.button),
             expect('(Admin)', match: TextMatch.contains),
           ],
@@ -202,8 +224,8 @@ main() => script(
           id: 'lesson_organize.sign_in.staff',
           steps: [
             nav('/login'),
-            input(dataValue('staff'), text: 'Username'), // new: instead of 'alice'
-            input('secret', text: 'Password'),
+            input(setting.staff, label: 'Username'), // new: instead of 'alice'
+            input('secret', label: 'Password'),
             tap('SIGN IN', type: WidgetType.button),
             expect('(Staff)', match: TextMatch.contains),
           ],
@@ -215,9 +237,9 @@ main() => script(
 );
 ```
 
-When you tap **▶**, the run popup has a new field, **Staff account**; choose **carol** and tap **Run**, and every `dataValue('staff')` gets `carol`. Besides a list of choices there is a text field, `BistSetting.text(…)`, and a switch, `BistSetting.toggle(…)`, also written in `settings`.
+When you tap **▶**, the run popup has a new field, **Staff account**; choose **carol** and tap **Run**, and every `setting.staff` gets `carol`. Besides a list of choices there is a text field, `text(…)`, and a switch, `bool(…)`, also written in `setting`. A name in `data` or `setting` has only letters without accents, digits and `_`, does not start with a digit, and is declared in only one of the two. To put a value inside a text, write `'Hello {{setting.staff}}'`. In a project of several files, data and settings have files of their own ([section 6](#6-put-the-whole-project-together)).
 
-**Never write passwords or verification codes in a script**, because anyone who opens the file can read them. The demo app accepts the password `secret`, so the example writes it as is. A real app has its own test data, read with `tc('<group>', '<field>')`, for example `input(tc('Admin', 'password'), text: 'Password')`; ask the developer for the group and field names.
+**Never write passwords or verification codes in a script**, because anyone who opens the file can read them. The demo app accepts the password `secret`, so the example writes it as is. A real app has its own test data, read with `tc('<group>', '<field>')`, for example `input(tc('Admin', 'password'), label: 'Password')`; ask the developer for the group and field names.
 
 ## 4. Check and prepare before testing (pre-condition)
 
@@ -234,10 +256,10 @@ A `test(…)` can also have its own `pre`, which runs just before its steps. Whe
 **`pre` in `script(…)` and `suite(…)`.** The whole script has to start on the login screen, so the `pre` of `script(…)` opens that screen once and checks that the **SIGN IN** button shows. Both wrong sign-in tests start with `nav('/login')`; move that line up into the `pre` of `suite(…)` and no test has to write it again:
 
 ```dart
-main() => script(
+script(
   'Login screen',
   id: 'lesson_organize',
-  // … locale, appIds, data, settings as in section 3
+  // … locale, appIds, data, setting as in section 3
   pre: [ // new: runs once, before all tests
     test(
       'Open the login screen',
@@ -260,8 +282,8 @@ main() => script(
           'Empty password',
           id: 'lesson_organize.wrong.empty_password',
           steps: [ // no nav('/login') needed any more
-            input(dataValue('staff'), text: 'Username'),
-            input('', text: 'Password'),
+            input(setting.staff, label: 'Username'),
+            input('', label: 'Password'),
             tap('SIGN IN', type: WidgetType.button),
             expect('Please enter your username and password.'),
           ],
@@ -287,10 +309,10 @@ The script's `pre` is not shown in the editor's tree: select the script (the top
 "If it is not right, do…" is written as `expect` with `onError`: when `expect` passes, `onError` is skipped; when it does not, BIST runs the steps in `onError`, and if those pass the preparing counts as done and the run goes on.
 
 ```dart
-main() => script(
+script(
   'Login screen',
   id: 'lesson_organize',
-  // … locale, appIds, data, settings, pre as above
+  // … locale, appIds, data, setting, pre as above
   units: [
     // … the Wrong sign-in group, the Correct sign-in group
     sequence(
@@ -350,10 +372,10 @@ After a run, put the app back the way it was (sign out, delete the data you made
 The test **Sign in with another account** leaves the staff account signed in, so this group has to sign out when it is done; the whole script ends on the login screen:
 
 ```dart
-main() => script(
+script(
   'Login screen',
   id: 'lesson_organize',
-  // … locale, appIds, data, settings, pre as in section 4
+  // … locale, appIds, data, setting, pre as in section 4
   units: [
     // … the Wrong sign-in group, the Correct sign-in group
     sequence(
@@ -383,6 +405,124 @@ main() => script(
 `after` always runs, even when a test or a `pre` fails. In the editor, add an `after` to the script with **⋯** → **Add after unit to the script code…**.
 
 The login script is now complete: two wrong sign-ins, two correct sign-ins, sign out and switch account, preparing itself before and cleaning up after. Open [examples/lesson_organize.bist](examples/lesson_organize.bist) to see it all and run it.
+
+## 6. Put the whole project together
+
+A real project has many screens, so each item of the tree gets its own file. Every project has the same four folders and two files beside its file `project.bist`. A sample that runs on the demo app is in [examples/project](examples/project):
+
+```text
+project/
+├── project.bist              # the project: name, language, apps
+├── api/                      # fake API answers
+│   └── orders.bist
+├── components/               # group Components
+│   ├── account.bist          # signing in, signing out
+│   ├── common.bist           # steps many tests share, such as signing in
+│   └── input_text.bist
+├── screens/                  # group Screens
+│   ├── login.bist
+│   └── orders.bist
+├── workflows/                # group Workflows
+│   └── new_order.bist
+├── data.bist                 # data the tests share
+└── setting.bist              # what to ask before a run
+```
+
+The four folders and the files `data.bist`, `setting.bist` are required. A folder with nothing in it yet holds an empty file named `.gitkeep`; `data.bist` and `setting.bist` can be empty too. Put nothing else beside `project.bist`: other files and folders there are ignored when exporting, and can't be imported. BIST Editor and the export command report an error when a folder or file is missing, or a file holds something that does not belong there.
+
+`project.bist` only says what the project is. Every other file holds one item, a `suite(…)`, a `sequence(…)` or a `test(…)`, and is in the tree by itself, in the group with the name of its folder:
+
+```dart
+script(
+  'Demo app', // project name
+  id: 'project',
+  locale: 'en',
+  appIds: {
+    'android:com.example.flutter_bist_example': '1.0.0',
+    'ios:com.example.flutterBistExample': '1.0.0',
+  },
+);
+```
+
+```dart
+// screens/orders.bist
+import '../components/common.bist'; // signIn(…) and other shared steps
+
+suite('Orders', id: 'orders', units: [
+  // … test(…), sequence(…), suite(…)
+]);
+```
+
+A new screen is a new file, with nothing to add anywhere else. The items are in the order of their file names. To change that, drag them in the tree; the editor then writes the new order in `project.bist`, for example `order: ['screens/orders']`: the files named there come first. When a group gets long, give files that belong together the same `group: 'Account'`, next to `id`: they are then shown under **Account**.
+
+In the editor, click **Open folder…** and choose the folder `project`. The top row of the tree is the project: click its name to open `project.bist`. **New project…** makes all of this, with a sample in each folder and file. To move a test or group that got long into a file of its own, select it, click **⋯** → **Move to its own file…** and type the file name, such as `screens/login.bist`. The editor moves the item there, with the `import` lines it needs.
+
+**Components.** Give each test an `id`, and the other files call it with `runTest`, without an `import`: `new_order.bist` starts with `runTest('account.staff')` and ends with `runTest('account.sign_out')`. `runTest` finds the test only when both files are in the project, so run the project, or an item inside it. Running the whole project does not run this group by itself.
+
+For the usual kinds of components (input fields, buttons, switches, lists…) BIST has the cases ready, and you only fill in the details. `input_text.bist` gets four tests from one command:
+
+```dart
+components.input(
+  name: 'Username',
+  label: 'Username', // label of the field
+  value: 'alice', // a text this field accepts
+  required: true, // must not be empty
+  submit: tap('SIGN IN', type: WidgetType.button), // the button that checks the form
+  error: expect('Please enter your username and password.'), // the message when it is empty
+  pre: [
+    nav('/login'), // open a screen that uses this component
+  ],
+),
+```
+
+The other kinds: [Writing scripts](references/scripts.md#test-cases).
+
+**Data and settings.** What the whole project shares, and what to ask before a run, each has its file:
+
+```dart
+// data.bist
+data(
+  admin: 'bob', // admin account
+);
+```
+
+```dart
+// setting.bist
+setting(
+  staff: choice('Staff account', ['alice', 'carol'], 'alice'),
+);
+```
+
+The steps read them with `data.admin` and `setting.staff`, as in section 3. Data that only one test needs can stay in that test.
+
+**Workflows.** The steps of a flow depend on each other, so write it with `sequence(…)`, and mark the main flow with `tags: ['main']`. A **Quick test** of the whole project only runs the tests and flows with this mark; for a screen, mark the test of the main thing that screen does. With no mark at all, a quick test only runs the first screen.
+
+### 6.1. Fake API answers: the folder api
+
+Sometimes a test needs an answer the server cannot give: the API is not deployed yet, the list must be empty, the server must fail. `mockApi` gives a fake answer. When several tests need the same one, write it once as a function, in a file of the folder `api/`:
+
+```dart
+// api/orders.bist
+mockOrders() => true; // true: fake answers; false: the real API
+
+orderList() => [
+  mockApi(
+    '/orders', // every request whose address contains this text
+    enable: mockOrders(),
+    body: {
+      'data': [
+        {'id': 1, 'name': 'Order 1'},
+      ],
+    },
+  ),
+];
+```
+
+A test takes the file with `import '../api/orders.bist';` and calls `orderList()` before the step that loads the data. When the API is ready, change `true` to `false` in this one place: every test then uses the real API.
+
+- `enable: false` sends the requests to the real server, so check that the test may write data there. Do not put this switch on a mock whose job is to **stop** requests, such as one that blocks sending messages.
+- A mock that only one test needs, such as a server error, stays in that test.
+- A file with only functions is not a row in the tree. The folder `api` only holds functions; a test of the API itself goes in **Components** or **Workflows**.
 
 ---
 

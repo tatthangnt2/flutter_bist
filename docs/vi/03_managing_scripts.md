@@ -22,7 +22,7 @@ Bài **Xoá đơn (chưa viết xong)** trong kịch bản ví dụ có `export:
 
 ## 2. Nhiều tệp, tìm và thay
 
-Kịch bản dài thì nên tách mỗi chức năng một tệp. Bấm **Open folder…** để mở cả thư mục; nút **Folder** phía trên cây cho xem theo tệp: mỗi tệp có mấy bài, tệp nào chưa lưu. Trong **⋯** của một mục, **Move to its own file…** tách mục ra tệp riêng, **Merge into the file that uses it** gộp lại; **Save** ghi mọi tệp đã đổi.
+Kịch bản dài thì nên tách mỗi component, màn hình, luồng nghiệp vụ một tệp, đặt trong ba thư mục `components`, `screens`, `workflows` (xem [Bài 2, mục 6](02_organizing_scripts.md#6-ghép-thành-cây-của-cả-dự-án)). Bấm **Open folder…** để mở cả thư mục; nút **Folder** phía trên cây cho xem theo tệp: mỗi tệp có mấy bài, tệp nào chưa lưu. Trong **⋯** của một mục, **Move to its own file…** tách mục ra tệp riêng; **Save** ghi mọi tệp đã đổi.
 
 <img src="../images/bist_editor_folder.png" alt="BIST Editor ở kiểu xem Folder: các tệp, số bài trong mỗi tệp" width="700">
 
@@ -30,7 +30,7 @@ Khi ứng dụng đổi chữ trên một nút, dùng thẻ **Search** (Ctrl/Cmd
 
 <img src="../images/bist_editor_search.png" alt="BIST Editor ở kiểu xem Search: thay Username bằng Email, xem trước từng chỗ" width="700">
 
-Trong ứng dụng chỉ nạp kịch bản chung hoặc các tệp con, không nạp cả hai, vì các bài trùng `id`.
+Cả dự án xuất ra một tệp JSON cho ứng dụng, `<id dự án>.json`, có đủ mọi mục.
 
 ## 3. Thói quen tốt
 
@@ -52,13 +52,13 @@ Thói quen 4 trong kịch bản ví dụ: bài **Xem đơn hàng** cần đang �
 ```dart
 signIn(user) => [
   nav('/login'),
-  input(user, text: 'Username'),
-  input('secret', text: 'Password'),
+  input(user, label: 'Username'),
+  input('secret', label: 'Password'),
   tap('SIGN IN', type: WidgetType.button),
   expect(route: '/orders', timeout: 3000),
 ];
 
-main() => script('Thói quen tốt', id: 'lesson_habits', locale: 'en',
+script('Thói quen tốt', id: 'lesson_habits', locale: 'en',
   appIds: {'android:com.example.flutter_bist_example': '1.0.0', 'ios:com.example.flutterBistExample': '1.0.0'},
   units: [
     test('Đăng nhập', id: 'lesson_habits.sign_in', steps: signIn('alice')),

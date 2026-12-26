@@ -172,7 +172,7 @@ entry and check it is saved". A typical session goes like this:
 3. `snapshot` with `find` or `only` gives only the lines asked for, such as `e3 button "Save" #save @120,640`. That
    costs far fewer tokens than a screenshot. The whole screen is still in its snapshot file (with `--out`).
 4. `tap_ref` taps one element, and `run_steps` runs a whole flow
-   (`[{"cmd":"tap","text":"Diary"},{"cmd":"input","text":"Title","value":"Hi"}]`).
+   (`[{"cmd":"tap","label":"Diary"},{"cmd":"input","label":"Title","value":"Hi"}]`).
 5. When a step fails, `logs` with `errors: true` shows what went wrong, then `read_file` opens the log of the step.
 6. `screenshot` is only for when someone needs to see the screen. With `out`, the picture is saved to a file and only
    the path comes back.
@@ -184,13 +184,13 @@ entry and check it is saved". A typical session goes like this:
 | `app_info` | none | Facts about the app, the device and the server it uses (details below). |
 | `list_scripts` | `node?`, `depth?` | An outline of the scripts and their cases (details below). |
 | `get_script` | `node` | The JSON of the node: its steps, its `pre` / `after` units and its children. |
-| `run` | `node`, `wait?` (true), `skipTester?` (true), `settings?` | Runs a script or case and gives the result tree (details below). |
+| `run` | `node`, `wait?` (true), `skipTester?` (true), `settings?`, `tags?`, `locales?`, `sizes?` | Runs a script or case and gives the result tree (details below). |
 | `run_steps` | `steps`, `name?`, `writes?`, `locale?`, `find?`, `only?` | Runs steps written on the spot and gives the screen it ended on (details below). |
 | `results` | `run?` | The list of runs so far, where 0 is the newest. With `run`, the result tree of that run. |
 | `read_file` | `path` | A `.log` file as text, or a `.jpg` as an image. Only files under `tempDir()/bist` can be read. |
 | `screenshot` | `out?` | The screen now, as a JPEG. With `out` (bridge only), the picture is saved to that file, relative to `--out`, and only the path is given, so the picture stays out of the agent's context. |
 | `screen` | none | The texts on screen now (at most 40) and the route. |
-| `snapshot` | `find?`, `only?`, `max?` (60), `diff?` | What is on screen, as short lines, one per element (details below). |
+| `snapshot` | `find?`, `only?`, `max?` (60), `diff?`, `look?` | What is on screen, as short lines, one per element (details below). |
 | `check_scripts` | none | Steps of the loaded scripts that would fail on this screen (details below). |
 | `tap_ref` | `ref` | Taps the element with this ref from the last `snapshot`, then gives a new snapshot. A ref is valid only until the next snapshot. If the BIST box is open, it is closed first. |
 | `logs` | `errors?`, `tag?`, `find?`, `limit?` (30) | The newest app logs, one short line each (details below). |
@@ -218,19 +218,27 @@ version. Tests outside the target are left out.
 
 - `settings: {"account": "review"}` sets the script's run settings, which a tester would choose in a popup. Unknown ids
   and wrong values are refused; settings you leave out take their default.
-- When a `pre` unit fails, the result is "Blocked". A script made for another app gives "Not applicable".
+- `locales: ["en"]`, `sizes: ["phone"]` run only these [languages and screen sizes](scripts.md#locales) of the script. Without them it
+  runs on all it has; with more than one, the answer is `runs`, one result tree each, with its `variant`.
+- `tags: ["DN-001"]` runs only the tests of the node that have one of these tags, and what they need, in one run. No test
+  with such a tag is an error.
+- `mode` is `quick` (only the main scenarios, flagged `main` in `list_scripts`), `full` (the default) or `deep` (full, then
+  tests BIST makes itself from the forms; they create data and never run on production). See
+  [Quick, Full and Deep test](scripts.md#run-modes). The status `review` of a made test means a person or the agent must
+  read its `note` and decide.
+- When a `pre` unit fails, the result is "Blocked". A test whose `needs` did not pass is "Blocked" too, and names the id. A script made for another app gives "Not applicable".
 
 **`run_steps`** runs steps the agent writes now, as one test that is not saved. The steps use the script JSON, with the
-command in `cmd`, for example `{"cmd":"tap","text":"Save"}` or `{"cmd":"runTest","script":"login"}`. `steps` may also
+command in `cmd`, for example `{"cmd":"tap","label":"Save"}` or `{"cmd":"runTest","script":"login"}`. `steps` may also
 be JSON text or a single step.
 
 - When the steps are done, it gives the screen they ended on: `Ended on: screen <name> · route … · N elements`. With
   `find` or `only` it also gives the matching lines, as `snapshot` does. The bridge saves the snapshot file of that
   screen unless the steps failed.
 - Agents often use other names for the keys. These are renamed and each change is listed: `command` / `action` → `cmd`,
-  `key` → `id`, `label` → `text`, runTest `id` → `script`, nav `route` → `path`, mockApi `url` → `api`…
+  `key` → `id`, `text` → `label`, runTest `id` → `script`, nav `route` → `path`, mockApi `url` → `api`…
 - Wrong steps are not run at all. The answer has one line per problem, such as
-  `step 2 (tap): tap has no parameter "txt" – did you mean "text"?`, and then `Screen now:`.
+  `step 2 (tap): tap has no parameter "labl" – did you mean "label"?`, and then `Screen now:`.
 - `locale` is the language the steps are written for. The app switches to it first and back afterwards. When steps that
   find by text fail and no `locale` was given, the answer adds a line with the app's language.
 
@@ -249,6 +257,8 @@ gets one line such as `e3 button "Save" #save disabled @x,y`, which gives its re
   `KeyedSubtree`), and so do the state and the centre.
 - Text inside a button that is already listed is not repeated. Password fields show `***`.
 - A `tap` step by text also accepts a joined label copied from a snapshot line (`Me · AF`).
+- `look: true` adds the colour, background, contrast, font and size of each element to its line, to compare with the
+  design or to write a [look condition](scripts.md#look).
 - When a dialog, bottom sheet or menu is open, what lies under its barrier is left out, and the first line says
   `(N under the dialog left out)`.
 - With the bridge and `--out`, every element is saved to the screen's file (see "Snapshot files" below).

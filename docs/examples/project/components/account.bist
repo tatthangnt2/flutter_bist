@@ -1,0 +1,20 @@
+// Signing in and signing out, for other files to call: runTest('account.staff')
+import 'common.bist';
+
+suite('Account', id: 'account', units: [
+  test(
+    'Sign in as staff',
+    id: 'account.staff',
+    steps: [
+      signIn(setting.staff),
+    ],
+  ),
+  test(
+    'Sign out',
+    id: 'account.sign_out',
+    steps: [
+      tap(icon: 'logout'),
+      expect('SIGN IN'),
+    ],
+  ),
+]);

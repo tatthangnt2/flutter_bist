@@ -1,0 +1,23 @@
+// Màn hình Đơn hàng
+import '../components/common.bist';
+
+suite('Đơn hàng', id: 'orders', units: [
+  test(
+    'Có sẵn hai đơn',
+    id: 'orders.list',
+    tags: ['main'],
+    steps: [
+      signIn(setting.staff),
+      expect(r'^Order \d+$', match: TextMatch.regex, count: 2),
+    ],
+  ),
+  test(
+    'Đăng xuất',
+    id: 'orders.sign_out',
+    steps: [
+      signIn(setting.staff),
+      tap(icon: 'logout'),
+      expect('SIGN IN'),
+    ],
+  ),
+]);

@@ -1,16 +1,16 @@
-import '../shared.bist';
+import '../components/common.bist';
 
-main() => script('Panels', id: 'look', locale: 'en', units: [
+suite('Panels', id: 'look', units: [
   test('Light and dark', id: 'look.theme', tags: ['FST-0101', 'FST-0201', 'DST-0103'], steps: [
     nav('/editor'),
     tap(id: 'btnTheme'),
-    expect(id: 'state:theme', text: r'^(dark|light)$', match: TextMatch.regex),
+    expect(id: 'state:theme', label: r'^(dark|light)$', match: TextMatch.regex),
     getText('first', id: 'state:theme'),
     tap(id: 'btnTheme'),
-    notExpect(id: 'state:theme', text: '{{first}}'),
+    notExpect(id: 'state:theme', label: '{{first}}'),
     getText('second', id: 'state:theme'),
     nav('/editor/again'),
-    expect(id: 'state:theme', text: '{{second}}'),
+    expect(id: 'state:theme', label: '{{second}}'),
   ]),
   test('Analysis: collapse and expand', id: 'look.analysis', steps: [
     openOne(),
@@ -24,7 +24,7 @@ main() => script('Panels', id: 'look', locale: 'en', units: [
   test('A problem leads to its item', id: 'look.problem', steps: [
     openOne(),
     input(
-      "main() => script('One', id: 'one', units: [test('A', id: 'a', steps: [expect('A')]), test('B', id: 'b', steps: [tap('B')])]);",
+      "script('One', id: 'one', units: [test('A', id: 'a', steps: [expect('A')]), test('B', id: 'b', steps: [tap('B')])]);",
       id: 'code',
     ),
     analysis('0 errors · 2 warnings'),
@@ -33,7 +33,7 @@ main() => script('Panels', id: 'look', locale: 'en', units: [
   ]),
   test('Name and version lead to GitHub', id: 'look.version', tags: ['CAV-0205'], steps: [
     nav('/editor'),
-    expect(id: 'repo', text: r'^BIST Editor ?v\d+\.\d+\.\d+$', match: TextMatch.regex),
+    expect(id: 'repo', label: r'^BIST Editor ?v\d+\.\d+\.\d+$', match: TextMatch.regex),
   ]),
   test('API key: hidden, shown, hidden again', id: 'look.agent.key', tags: ['IIP-0803'], steps: [
     openOne(),
@@ -73,13 +73,13 @@ main() => script('Panels', id: 'look', locale: 'en', units: [
     steps: [
       nav('/editor'),
       tap(id: 'wNew'),
-      expect(id: 'state:focus', text: 'askInput'),
+      expect(id: 'state:focus', label: 'askInput'),
       // Behind it nothing can be reached
       notExpect(id: 'wOpen'),
       tap(id: 'key:Esc'),
       notExpect(id: 'askMsg'),
-      expect(id: 'state:focus', text: 'wNew'),
-      expect(id: 'projName', text: 'No project'),
+      expect(id: 'state:focus', label: 'wNew'),
+      expect(id: 'projName', label: 'No project'),
       expect(id: 'wOpen'),
     ],
   ),
@@ -107,26 +107,26 @@ main() => script('Panels', id: 'look', locale: 'en', units: [
     tags: ['UAC-0101', 'UAC-0104'],
     steps: [
       nav('/editor'),
-      expect(id: 'state:unnamed', text: 'none'),
+      expect(id: 'state:unnamed', label: 'none'),
       tap(id: 'wNew'),
-      expect(id: 'state:unnamed', text: 'none'),
+      expect(id: 'state:unnamed', label: 'none'),
       tap(id: 'askCancel'),
       tap(id: 'wOpen'),
       tap(id: 'row:First'),
       tap(id: 'key:Ctrl+F'),
       tap(id: 'findToggle'),
       expect(id: 'replInput'),
-      expect(id: 'state:unnamed', text: 'none'),
+      expect(id: 'state:unnamed', label: 'none'),
       tap(id: 'vSearch'),
       input('tap', id: 'sInput'),
-      expect(id: 'sCount', text: '3 results'),
-      expect(id: 'state:unnamed', text: 'none'),
+      expect(id: 'sCount', label: '3 results'),
+      expect(id: 'state:unnamed', label: 'none'),
       tap(id: 'btnAgent'),
       expect(id: 'aiOk'),
-      expect(id: 'state:unnamed', text: 'none'),
+      expect(id: 'state:unnamed', label: 'none'),
       tap(id: 'aiCancel'),
       expect(id: 'aiInput'),
-      expect(id: 'state:unnamed', text: 'none'),
+      expect(id: 'state:unnamed', label: 'none'),
     ],
   ),
 ]);

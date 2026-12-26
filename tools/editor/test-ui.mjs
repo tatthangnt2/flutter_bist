@@ -16,14 +16,17 @@ const example = path.join(root, 'example'), web = path.join(example, 'build', 'w
 const arg = (n) => { const i = process.argv.indexOf(n); return i < 0 ? null : process.argv[i + 1]; };
 const sh = (cmd, args, cwd = root) => { const r = spawnSync(cmd, args, { cwd, encoding: 'utf8', shell: process.platform === 'win32' }); if (r.status !== 0) { console.error(`${cmd} ${args.join(' ')}\n${r.stdout}${r.stderr}`); process.exit(1); } };
 
-const script = path.join(example, 'assets', 'bist_editor', 'editor.json');
-sh('node', ['bin/bist.mjs', 'example/bist', 'example/assets/bist_editor', '--entry', 'editor.bist']);
+// `--no-build` runs may go side by side: each writes its own copy of the script (the server below hands it to the app)
+const out = process.argv.includes('--no-build') ? fs.mkdtempSync(path.join(os.tmpdir(), 'bist-ui-')) : path.join(example, 'assets', 'bist_editor');
+const script = path.join(out, 'editor.json');
+sh('node', ['bin/bist.mjs', 'example/bist', out]);
 fs.copyFileSync(path.join(root, 'bin', 'editor.html'), path.join(example, 'web', 'editor.html'));
 if (process.argv.includes('--prepare')) { console.log('example/ is ready: cd example && flutter run -d chrome -t lib/bist_editor.dart'); process.exit(0); }
 
 if (!process.argv.includes('--no-build')) sh('flutter', ['build', 'web', '--profile', '-t', 'lib/bist_editor.dart', '--dart-define=BIST_RUN_IDS=editor'], example);
 for (const f of ['editor.html', 'bist_editor_bridge.js']) fs.copyFileSync(path.join(example, 'web', f), path.join(web, f));
 const json = JSON.parse(fs.readFileSync(script, 'utf8')), only = arg('--only');
+if (out.startsWith(os.tmpdir())) fs.rmSync(out, { recursive: true, force: true });
 if (only) {
   const re = new RegExp(only), keep = (n) => { if (n.type === 'case') return re.test(n.id); n.units = n.units.filter(keep); return n.units.length > 0; };
   if (!keep(json)) { console.error(`No test matches ${only}`); process.exit(1); }

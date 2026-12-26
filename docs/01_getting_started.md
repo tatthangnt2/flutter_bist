@@ -15,7 +15,7 @@ Say you test the login by hand in four steps:
 | 3 | Leave the **Password** field empty | The password field is empty |
 | 4 | Tap **SIGN IN** | The message **Please enter your username and password.** shows |
 
-A test script is this table, written again as lines of commands so that BIST does the work for you on the real app. Each row of the table becomes a **step**; a group of steps that checks one thing is a **test**; a file that gathers the tests of one app is a **script**. You write it once, and after that you only tap run: BIST tells you which tests passed, which failed and at which step, with a screenshot taken at the moment of the failure.
+A test script is this table, written again as lines of commands so that BIST does the work for you on the real app. Each row of the table becomes a **step**; a group of steps that checks one thing is a **test**; tests are put in **groups** (suites) by component, screen and business flow, and together they make the **script** of the app. You write it once, and after that you only tap run: BIST tells you which tests passed, which failed and at which step, with a screenshot taken at the moment of the failure.
 
 You don't need to know how to program. You only need to know what you want to check, how to do it and what the right result looks like. Write the table of actions first, as above, then turn it into a script.
 
@@ -24,7 +24,7 @@ You don't need to know how to program. You only need to know what you want to ch
 You need two things: BIST Editor to write the script, and an app with BIST to run it. The flutter_bist folder you get from the developer (or download yourself as in [Step 1. Install](../README.md#step-1-install)) has both.
 
 1. In the flutter_bist folder, double-click `bin/editor.html` to open it in Chrome or Edge. That is BIST Editor; there is nothing else to install.
-2. Click **New project…** and type the app's name when asked **Project name (e.g. My App):**, for example `Demo`. The editor makes a script with one test, **Test 1**. On the left is the tree of tests (the **Tests** tab), on the right the code of the selected item, and below it the list of errors:
+2. Click **New project…** and type the app's name when asked **Project name (e.g. My App):**, for example `Demo`. The editor makes a project with three groups of tests: **Components** (what other tests use again), **Screens** (each screen) and **Workflows** (each business flow). Each group has one sample item with a test, **Test 1**. On the left is the tree of tests (the **Tests** tab), on the right the code of the selected item, and below it the list of errors:
 
    <img src="images/bist_editor.png" alt="BIST Editor: the tree of tests on the left, the code on the right, the errors below" width="700">
 
@@ -37,29 +37,24 @@ A real project app only has the **BIST** button in builds made for testing; if y
 
 ## 3. Write your first test
 
-Now turn the table of section 1 into a test. In the editor, select **Test 1** in the tree on the left, click **⋯**, then **Rename**, and name it `Empty password`. In the code on the right, delete the line `expect('Hello')` that is there already and write the steps from the table, one command per line, each ending with a comma. The editor suggests commands as you type, and underlines mistakes in red and says what is wrong:
+Now turn the table of section 1 into a test. It checks the login screen, so it belongs in **Screens**. In the tree on the left, select **Screen 1**, click **⋯**, then **Rename**, and name it `Login`; select the test **Test 1** inside it and rename it `Empty password` in the same way. In the code on the right, delete the line `expect('Hello')` that is there already and write the steps from the table, one command per line, each ending with a comma. The editor suggests commands as you type, and underlines mistakes in red and says what is wrong:
 
 <img src="images/bist_editor_errors.png" alt="BIST Editor underlines mistakes in red, lists the errors with their lines, and suggests commands while you type a command name" width="700">
 
-When the list of errors has no red line left, click **Save** to save the `.bist` file. The whole file looks like this (example file [examples/lesson_login.bist](examples/lesson_login.bist)):
+When the list of errors has no red line left, click **Save** and choose an empty folder for the project; the editor puts all its files there, and the screen you just wrote is in `screens/screen_1.bist`. The file now looks like this:
 
 ```dart
-main() => script(
-  'Login', // script name, shown in the BIST box
-  id: 'lesson_login', // script id, the same as the file name
-  locale: 'en', // language of the screen texts the steps look for
-  appIds: { // which app and version the script is written for
-    'android:com.example.flutter_bist_example': '1.0.0', // Android build
-    'ios:com.example.flutterBistExample': '1.0.0', // iOS build
-  },
-  units: [ // the list of tests
+suite(
+  'Login', // name of the screen, shown in the BIST box
+  id: 'screen_1', // screen id, not used by anything else
+  units: [ // the tests of this screen
     test(
       'Empty password', // test name
-      id: 'lesson_login.empty_password', // test id, not used by any other test
+      id: 'screen_1.1', // test id, not used by any other test
       steps: [ // the steps, run from top to bottom
         nav('/login'), // open the login screen
-        input('alice', text: 'Username'), // type alice into the Username field
-        input('', text: 'Password'), // leave the Password field empty
+        input('alice', label: 'Username'), // type alice into the Username field
+        input('', label: 'Password'), // leave the Password field empty
         tap('SIGN IN', type: WidgetType.button), // tap the SIGN IN button
         expect('Please enter your username and password.'), // this message must show
       ],
@@ -68,7 +63,21 @@ main() => script(
 );
 ```
 
-The text after `//` is a comment for the reader, and BIST ignores it; you don't need to type it. The editor writes the top of the file for you; you only write what goes inside `steps: [ … ]`.
+What is true for the whole project is in one place, the file `project.bist`. Click the project name, the top row of the tree, and add the lines `locale` and `appIds`:
+
+```dart
+script(
+  'Demo', // project name
+  id: 'project',
+  locale: 'en', // language of the screen texts the steps look for
+  appIds: { // which app and version the tests are written for
+    'android:com.example.flutter_bist_example': '1.0.0', // Android build
+    'ios:com.example.flutterBistExample': '1.0.0', // iOS build
+  },
+);
+```
+
+The text after `//` is a comment for the reader, and BIST ignores it; you don't need to type it. The editor writes everything around it for you; you only write what goes inside `steps: [ … ]`. The example [examples/lesson_login.bist](examples/lesson_login.bist) has all of this in a single file, so it can be tried on its own. [Lesson 2](02_organizing_scripts.md) tells what the other groups and folders of the project are for. Sample items you don't use yet can stay or be deleted; if they stay, running the whole project reports a failure there.
 
 In this example you make a script that tests the Android app whose app id is `com.example.flutter_bist_example` and the iOS app whose id is `com.example.flutterBistExample`, both written for version 1.0.0. On an app with another id, BIST does not run the script and shows **Not applicable**. On the right app with another version, even a newer one, BIST still runs it and shows a warning, because the screens may have changed since the script was written.
 
@@ -96,7 +105,7 @@ To run the script right away, without waiting for the developer to make a new bu
 
    <img src="images/bist_add.png" alt="Adding a script source: Name, URL or script JSON, Use it now" width="220">
 
-4. Tap **‹** twice to go back to the BIST box. Under **Test script**, tap **▶** on the row **Empty password**.
+4. Tap **‹** twice to go back to the BIST box. Under **Test script**, open **Demo** → **Screens** → **Login**, then tap **▶** on the row **Empty password**.
 5. A popup shows the test that will run. Keep **Screenshot on failure** ticked and tap **Run**:
 
    <img src="images/bist_run.png" alt="The run popup: Screenshot on failure, Cancel, Run" width="220">

@@ -171,7 +171,7 @@ Bạn không phải tự gọi công cụ. AI Agent tự gọi; bạn chỉ cầ
 3. `snapshot` kèm `find` hoặc `only` chỉ trả về các dòng cần, ví dụ `e3 button "Save" #save @120,640`. Cách này tốn ít
    token hơn nhiều so với ảnh chụp màn hình. Toàn bộ màn hình vẫn nằm trong tệp snapshot (khi có `--out`).
 4. `tap_ref` chạm vào một phần tử, còn `run_steps` chạy cả một luồng
-   (`[{"cmd":"tap","text":"Diary"},{"cmd":"input","text":"Title","value":"Hi"}]`).
+   (`[{"cmd":"tap","label":"Diary"},{"cmd":"input","label":"Title","value":"Hi"}]`).
 5. Khi một bước thất bại, `logs` với `errors: true` cho thấy lỗi gì, sau đó `read_file` mở log của bước đó.
 6. `screenshot` chỉ dùng khi có người cần xem màn hình. Có `out` thì ảnh được lưu ra tệp và chỉ trả về đường dẫn.
 
@@ -182,13 +182,13 @@ Bạn không phải tự gọi công cụ. AI Agent tự gọi; bạn chỉ cầ
 | `app_info` | không có | Thông tin về ứng dụng, thiết bị và máy chủ ứng dụng đang dùng (chi tiết ở dưới). |
 | `list_scripts` | `node?`, `depth?` | Dàn ý các kịch bản và ca kiểm thử (chi tiết ở dưới). |
 | `get_script` | `node` | JSON của node: các bước, các unit `pre` / `after` và các node con. |
-| `run` | `node`, `wait?` (true), `skipTester?` (true), `settings?` | Chạy một kịch bản hoặc ca kiểm thử và trả về cây kết quả (chi tiết ở dưới). |
+| `run` | `node`, `wait?` (true), `skipTester?` (true), `settings?`, `tags?`, `locales?`, `sizes?` | Chạy một kịch bản hoặc ca kiểm thử và trả về cây kết quả (chi tiết ở dưới). |
 | `run_steps` | `steps`, `name?`, `writes?`, `locale?`, `find?`, `only?` | Chạy các bước vừa viết và cho biết màn hình lúc kết thúc (chi tiết ở dưới). |
 | `results` | `run?` | Danh sách các lần chạy, trong đó 0 là lần mới nhất. Có `run` thì trả cây kết quả của lần chạy đó. |
 | `read_file` | `path` | Tệp `.log` trả về dạng văn bản, tệp `.jpg` trả về dạng ảnh. Chỉ đọc được các tệp trong `tempDir()/bist`. |
 | `screenshot` | `out?` | Ảnh màn hình hiện tại (JPEG). Có `out` (chỉ qua cầu nối) thì ảnh được lưu ra tệp đó, tính tương đối theo `--out`, và chỉ trả về đường dẫn, nhờ vậy ảnh không chiếm ngữ cảnh của AI Agent. |
 | `screen` | không có | Các văn bản đang hiển thị (tối đa 40) và route hiện tại. |
-| `snapshot` | `find?`, `only?`, `max?` (60), `diff?` | Nội dung màn hình dưới dạng các dòng ngắn, mỗi phần tử một dòng (chi tiết ở dưới). |
+| `snapshot` | `find?`, `only?`, `max?` (60), `diff?`, `look?` | Nội dung màn hình dưới dạng các dòng ngắn, mỗi phần tử một dòng (chi tiết ở dưới). |
 | `check_scripts` | không có | Các bước của kịch bản đã nạp sẽ lỗi ở màn này (chi tiết ở dưới). |
 | `tap_ref` | `ref` | Chạm vào phần tử có mã ref này trong lần `snapshot` gần nhất, rồi trả về snapshot mới. Mã ref chỉ dùng được tới lần snapshot tiếp theo. Nếu bảng BIST đang mở thì nó được đóng trước. |
 | `logs` | `errors?`, `tag?`, `find?`, `limit?` (30) | Các log mới nhất của ứng dụng, mỗi log một dòng ngắn (chi tiết ở dưới). |
@@ -216,18 +216,26 @@ Sau đó công cụ trả về cây kết quả: với mỗi bài kiểm thử c
 
 - `settings: {"account": "review"}` đặt cài đặt lần chạy của kịch bản, thay cho hộp thoại mà kiểm thử viên chọn. Id lạ
   hoặc giá trị sai bị từ chối; cài đặt nào không ghi thì dùng giá trị mặc định.
-- Khi một unit `pre` hỏng, kết quả là "Blocked". Kịch bản dành cho ứng dụng khác cho kết quả "Not applicable".
+- `locales: ["en"]`, `sizes: ["phone"]` chỉ chạy các [ngôn ngữ, khổ màn](scripts.md#locales) này của kịch bản. Không ghi thì chạy hết;
+  từ hai lượt trở lên thì câu trả lời là `runs`, mỗi lượt một cây kết quả, kèm `variant`.
+- `tags: ["DN-001"]` chỉ chạy các bài trong node có một trong các nhãn này, kèm những gì chúng cần, trong một lần chạy.
+  Không có bài nào mang nhãn đó thì báo lỗi.
+- `mode` là `quick` (chỉ các kịch bản chính, có cờ `main` trong `list_scripts`), `full` (mặc định) hoặc `deep` (chạy full rồi
+  thêm các bài BIST tự sinh từ biểu mẫu; các bài này tạo dữ liệu và không bao giờ chạy trên Production). Xem
+  [Quick test, Full test và Deep test](scripts.md#run-modes). Bài tự sinh có trạng thái `review` thì người hoặc AI Agent
+  phải đọc `note` của nó rồi kết luận.
+- Khi một unit `pre` hỏng, kết quả là "Blocked". Bài có `needs` chưa đạt cũng là "Blocked", kèm `id` của bài chưa đạt. Kịch bản dành cho ứng dụng khác cho kết quả "Not applicable".
 
 **`run_steps`** chạy các bước AI Agent vừa viết, như một bài kiểm thử không được lưu lại. Các bước viết bằng JSON của
-kịch bản, tên lệnh nằm ở khoá `cmd`, ví dụ `{"cmd":"tap","text":"Save"}` hoặc `{"cmd":"runTest","script":"login"}`.
+kịch bản, tên lệnh nằm ở khoá `cmd`, ví dụ `{"cmd":"tap","label":"Save"}` hoặc `{"cmd":"runTest","script":"login"}`.
 `steps` cũng có thể là một chuỗi JSON hoặc chỉ một bước.
 
 - Chạy xong, công cụ cho biết màn hình lúc kết thúc: `Ended on: screen <tên> · route … · N elements`. Có `find` hoặc
   `only` thì kèm các dòng khớp, giống `snapshot`. Cầu nối lưu tệp snapshot của màn đó, trừ khi các bước bị lỗi.
 - AI Agent hay viết nhầm tên khoá. Các tên này được tự đổi và liệt kê lại: `command` / `action` → `cmd`, `key` → `id`,
-  `label` → `text`, runTest `id` → `script`, nav `route` → `path`, mockApi `url` → `api`…
+  `text` → `label`, runTest `id` → `script`, nav `route` → `path`, mockApi `url` → `api`…
 - Bước viết sai thì không được chạy. Kết quả có một dòng cho mỗi lỗi, ví dụ
-  `step 2 (tap): tap has no parameter "txt" – did you mean "text"?`, rồi tới `Screen now:` (màn hình hiện tại).
+  `step 2 (tap): tap has no parameter "labl" – did you mean "label"?`, rồi tới `Screen now:` (màn hình hiện tại).
 - `locale` là ngôn ngữ mà các bước được viết theo. Ứng dụng chuyển sang ngôn ngữ đó trước, chạy xong thì chuyển lại. Nếu
   bước tìm theo chữ bị lỗi mà không có `locale`, kết quả thêm một dòng nêu ngôn ngữ của ứng dụng.
 
@@ -246,6 +254,8 @@ ví dụ `e3 button "Save" #save disabled @x,y`, lần lượt là mã ref, lo�
   cùng với trạng thái và tâm.
 - Văn bản nằm trong một nút đã liệt kê thì không lặp lại. Ô mật khẩu hiển thị `***`.
 - Bước `tap` theo chữ nhận cả nhãn gộp chép từ một dòng snapshot (`Me · AF`).
+- `look: true` thêm màu, nền, độ tương phản, phông và cỡ của từng phần tử vào dòng của nó, để so với thiết kế hoặc để
+  viết [điều kiện giao diện](scripts.md#look).
 - Khi đang mở hộp thoại, bottom sheet hay menu, phần tử nằm dưới lớp chắn của nó bị bỏ qua, và dòng đầu ghi
   `(N under the dialog left out)`.
 - Khi dùng cầu nối có `--out`, mọi phần tử được lưu vào tệp của màn (xem "Tệp snapshot" ở dưới). `diff: true` trả về các

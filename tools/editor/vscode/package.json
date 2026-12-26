@@ -2,7 +2,7 @@
   "name": "bist-editor",
   "displayName": "BIST Editor",
   "description": "Edit flutter_bist test scripts (.bist, a small subset of Dart): the tree of suites and tests next to their code, problems while typing.",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "publisher": "flutter-bist",
   "license": "MIT",
   "repository": { "type": "git", "url": "https://github.com/tatthangnt2/flutter_bist", "directory": "tools/editor/vscode" },

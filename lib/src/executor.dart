@@ -47,6 +47,32 @@ class _BistExecutor {
   /// Content of the file a `snapshot` step saves (written next to the screenshots by [_runStep])
   String? _snapText;
 
+  /// Deep run ([_BistDeepRun]): what was on the screen of each form just before it was sent (test → step index), the
+  /// screen each test started on, errors of the app while the written tests ran, values of the generated test running
+  final _formScreens = <BistCase, Map<int, _FormScreen>>{};
+  final _startScreens = <BistCase, ({String name, String route})>{};
+  final _knownErrors = <String>{};
+  Set<String> _generatedValues = const {};
+
+  /// A run that is not the first of its script ([BistVariant.isFirst]): what looks wrong, by test; what was said already;
+  /// status of the tests before the run; errors of the app
+  final _looks = <BistResult, List<String>>{};
+  final _seenLooks = <String>{};
+  final _before = <BistUnit, BistStatus>{};
+  _AppErrors? _variantErrors;
+  Map<String, String>? _others;
+
+  bool get _isFirst => result.variant?.isFirst ?? true;
+
+  /// Status of [u] in the list of scripts: a test that failed in one language, size stays failed after it passed in another
+  void _setLast(BistUnit u, BistStatus s) {
+    final old = _before.putIfAbsent(u, () => bist._lastStatus[u] ?? BistStatus.none);
+    final keep = !_isFirst && s != BistStatus.running && old != BistStatus.none && old != BistStatus.notApplicable && !s.isFailure;
+    bist._lastStatus[u] = keep && (old.isFailure || s != BistStatus.review) ? old : s;
+  }
+
+  bool get _isDeep => result.mode == BistRunMode.deep;
+
   _BistExecutor(this.bist, this.result, [this.settings = const {}]) {
     _stopLogs = _p.listenLogs(_logs.add);
     _stopOwnLogs = bist._listenOwnLogs(_logs.add);
@@ -118,11 +144,107 @@ class _BistExecutor {
 
   // ==== Tree ====
 
-  /// Runs [node] (limited to [target] when [target] is inside it). Returns false when a test failed.
-  Future<bool> _exec(BistUnit node, BistUnit? target) async {
-    final full = target == null || identical(node, target);
-    final scopeTarget = full ? null : target;
-    if (node is BistScript) return _execScript(node, scopeTarget);
+  /// Running a part of a script: what runs – the node, the items before it in its sequences, what they need
+  /// ([BistUnit.needs]). `null`: everything.
+  Set<BistUnit>? _only;
+
+  /// Whether [u] runs: it is in [_only], or inside / above a node of it
+  bool _inScope(BistUnit u) {
+    final only = _only;
+    if (only == null) return true;
+    final path = u.path;
+    return path.any(only.contains) || only.any((o) => o.path.contains(u));
+  }
+
+  /// What runs when only [targets] are run
+  Set<BistUnit> _scopeOf(List<BistUnit> targets) {
+    final scope = Set<BistUnit>.identity();
+    void add(BistUnit u) {
+      if (!scope.add(u)) return;
+      void needsOf(BistUnit x) {
+        for (final n in _neededBy(x)) {
+          add(n);
+        }
+      }
+
+      void inside(BistUnit x) {
+        needsOf(x);
+        if (x is BistSuite) x.units.forEach(inside);
+      }
+
+      inside(u);
+      for (final x in u.path) {
+        needsOf(x);
+        final p = x.parent;
+        if (p is BistSequence) p.units.takeWhile((s) => !identical(s, x)).forEach(add);
+      }
+    }
+
+    targets.forEach(add);
+    return scope;
+  }
+
+  Iterable<BistUnit> _neededBy(BistUnit u) => u.needs.map((n) => u.path.first.findId(n)).nonNulls;
+
+  /// The first unit [u] needs that has not passed in this run (`null`: it can run)
+  BistUnit? _missingNeed(BistUnit u) {
+    for (final n in _neededBy(u)) {
+      final cases = n is BistSuite ? n.cases : [n as BistCase];
+      if (cases.any((c) => !const {BistStatus.passed, BistStatus.review}.contains(result.find(c)?.status))) return n;
+    }
+    return null;
+  }
+
+  /// Why [u] is not for the language, screen size of this run (`null`: it is), or for what it needs
+  String? _notHere(BistUnit u) {
+    final v = result.variant;
+    if (v == null) return null;
+    final sizes = u.effectiveSizes;
+    if (v.size != null && sizes.isNotEmpty && !sizes.contains(v.size!.name)) return 'Only for ${sizes.join(', ')}, not ${v.size!.name}';
+    final own = u.locale, base = result.unit.script?.locale;
+    // In the language of the first run it is switched to, as there
+    final other = v.locale != null && base != null && !sameLocale(v.locale!, base);
+    if (!_isFirst && other && own != null && !sameLocale(own, base) && !sameLocale(own, v.locale!)) return 'Only for $own, not ${v.locale}';
+    for (final n in _neededBy(u)) {
+      final cases = n is BistSuite ? n.cases : [n as BistCase];
+      if (cases.isNotEmpty && cases.every((c) => result.find(c)?.status == BistStatus.notApplicable)) return 'Needs "${n.name}", which is not for this run';
+    }
+    return null;
+  }
+
+  /// Marks [u] "Blocked" when a unit it needs has not passed; true when it did
+  bool _blockedByNeed(BistUnit u) {
+    final need = _missingNeed(u);
+    if (need == null) return false;
+    _mark(u, BistStatus.blocked, 'Blocked: needs "${need.name}", which did not pass');
+    return true;
+  }
+
+  /// Runs [target] of the tree [root], or only the nodes [only] in it, and what they need first. Returns false when a
+  /// test failed.
+  Future<bool> runTarget(BistUnit root, BistUnit target, [Iterable<BistUnit>? only]) async {
+    final part = only?.toList() ?? (identical(root, target) ? null : [target]);
+    if (root is BistScript) return _execScript(root, part);
+    return _within(part, () => _exec(root));
+  }
+
+  /// Runs [body] limited to [part] of the tree and what it needs (`null`: everything)
+  Future<bool> _within(List<BistUnit>? part, Future<bool> Function() body) async {
+    _only = part == null ? null : _scopeOf(part);
+    try {
+      return await body();
+    } finally {
+      _only = null;
+    }
+  }
+
+  /// Runs [node] (the nodes in it that are in scope). Returns false when a test failed.
+  Future<bool> _exec(BistUnit node) async {
+    if (_notHere(node) case final why?) {
+      _mark(node, BistStatus.notApplicable, why);
+      return true;
+    }
+    if (_blockedByNeed(node)) return false;
     if (node.manual != null) {
       _mark(node, BistStatus.manual, node.manual);
       return true;
@@ -136,11 +258,11 @@ class _BistExecutor {
     final g = node as BistSuite;
     final (old, err) = await _enterLocale(g);
     if (err != null) {
-      _mark(scopeTarget ?? g, BistStatus.preFailed, err);
+      _mark(g, BistStatus.preFailed, err);
       return false;
     }
     try {
-      return await _execSuite(g, scopeTarget);
+      return await _execSuite(g);
     } finally {
       await _leaveLocale(old);
     }
@@ -148,33 +270,53 @@ class _BistExecutor {
 
   /// The script: not for this app → "Not applicable"; else its `pre` units once, the units (like a suite), its `after`
   /// units (always). A `pre` unit fails → the units are "Blocked". Running a `pre` / `after` unit alone runs only it.
-  Future<bool> _execScript(BistScript s, BistUnit? scopeTarget) async {
+  Future<bool> _execScript(BistScript s, List<BistUnit>? part) async {
+    void mark(BistStatus status, String reason) {
+      for (final u in part ?? [s]) {
+        _mark(u, status, reason);
+      }
+    }
+
     final na = bist.notForApp(s);
     if (na != null) {
-      _mark(scopeTarget ?? s, BistStatus.notApplicable, na);
+      mark(BistStatus.notApplicable, na);
       return true;
     }
     final (old, err) = await _enterLocale(s);
     if (err != null) {
-      _mark(scopeTarget ?? s, BistStatus.preFailed, err);
+      mark(BistStatus.preFailed, err);
       return false;
     }
     try {
-      if (scopeTarget != null && s.isSetup(scopeTarget)) {
-        final top = scopeTarget.path[1];
-        return await _exec(top, identical(top, scopeTarget) ? null : scopeTarget);
+      if (part != null && part.length == 1 && s.isSetup(part.single)) {
+        return await _within(part, () => _exec(part.single.path[1]));
       }
       var ok = true;
       for (final u in s.preUnits) {
-        if (await _exec(u, null)) continue;
+        if (await _exec(u)) continue;
         ok = false;
         final failed = lastError;
-        _mark(scopeTarget ?? s, BistStatus.blocked, 'Blocked: pre "${u.name}" failed${failed == null ? '' : ' ($failed)'}');
+        mark(BistStatus.blocked, 'Blocked: pre "${u.name}" failed${failed == null ? '' : ' ($failed)'}');
         break;
       }
-      if (ok) ok = await _execSuite(s, scopeTarget);
+      if (ok) {
+        ok = await _within(part, () async {
+          final errors = _AppErrors()..start();
+          if (!_isFirst) _variantErrors = errors;
+          final bool written;
+          try {
+            written = await _execSuite(s);
+          } finally {
+            errors.stop();
+          }
+          if (errors.found.isNotEmpty && _isFirst) result.warnings.add('App errors while the written tests ran: ${errors.found.take(5).join(' | ')}');
+          if (!_isDeep) return written;
+          _knownErrors.addAll(errors.found);
+          return await _deep(s, part) && written;
+        });
+      }
       for (final u in s.afterUnits) {
-        ok = await _exec(u, null) && ok;
+        ok = await _exec(u) && ok;
       }
       return ok;
     } finally {
@@ -182,13 +324,8 @@ class _BistExecutor {
     }
   }
 
-  Future<bool> _execSuite(BistSuite g, BistUnit? scopeTarget) async {
-    var scope = g.units;
-    if (scopeTarget != null) {
-      final i = g.units.indexWhere((x) => identical(x, scopeTarget) || scopeTarget.path.any((p) => identical(p, x)));
-      scope = g is BistSequence ? g.units.sublist(0, i + 1) : [g.units[i]];
-    }
-    BistUnit? childTarget(BistUnit c) => identical(c, scope.last) ? scopeTarget : null;
+  Future<bool> _execSuite(BistSuite g) async {
+    final scope = g.runOrder.where(_inScope).toList();
 
     if (g is BistSequence) {
       if (!await _actions(g.pre, g, 'pre')) {
@@ -204,7 +341,7 @@ class _BistExecutor {
           _mark(c, BistStatus.skipped, 'A previous item in the sequence failed');
           continue;
         }
-        ok = await _exec(c, childTarget(c));
+        ok = await _exec(c);
       }
       await _actions(g.after, g, 'after', always: true);
       return ok;
@@ -212,11 +349,19 @@ class _BistExecutor {
 
     var ok = true;
     for (final c in scope) {
+      if (_notHere(c) != null) {
+        await _exec(c); // before the pre actions of the suite
+        continue;
+      }
+      if (_blockedByNeed(c)) {
+        ok = false;
+        continue;
+      }
       if (!await _actions(g.pre, g, 'pre')) {
         _mark(c, BistStatus.preFailed, lastError);
         ok = false;
       } else {
-        ok = await _exec(c, childTarget(c)) && ok;
+        ok = await _exec(c) && ok;
       }
       await _actions(g.after, g, 'after', always: true);
     }
@@ -226,14 +371,16 @@ class _BistExecutor {
   Future<bool> _execCase(BistCase u) async {
     final r = _case = result.node(u, bist.numberOf)..status = BistStatus.running;
     _flushPending(r);
-    bist._lastStatus[u] = BistStatus.running;
+    _setLast(u, BistStatus.running);
     bist._changed();
     bist.currentCase.value = u;
     final start = _caseStart = DateTime.now();
     _stepStarts.clear();
 
+    if (_isDeep) _startScreens[u] = (name: _BistScreen.name(_route()), route: _route());
     var status = BistStatus.passed;
     final (old, localeError) = await _enterLocale(u);
+    final started = _appLocale();
     if (localeError != null) {
       // Wrong language and no way to switch: no step run (every text step would fail for nothing)
       status = BistStatus.preFailed;
@@ -247,8 +394,17 @@ class _BistExecutor {
       r.error = lastError;
       _writeError(r);
     }
+    if (status == BistStatus.passed) {
+      if (_looks[r] case final looks?) {
+        status = BistStatus.review;
+        r.error = looks.join('\n');
+      }
+    }
     if (localeError == null) {
       await _actions(u.after, u, 'after', always: true);
+      // Stopped between two `locale` steps: the next test must not get the language of this one
+      final now = _appLocale();
+      if (status != BistStatus.passed && started != null && now != null && !sameLocale(now, started)) await _leaveLocale(started);
       await _leaveLocale(old);
     }
 
@@ -256,7 +412,7 @@ class _BistExecutor {
       ..duration = DateTime.now().difference(start)
       ..status = status;
     Bist._print({'case': r.number, 'name': u.name, 'status': status.name, 'error': ?r.error, 'dir': ?r.dir});
-    bist._lastStatus[u] = status;
+    _setLast(u, status);
     bist.currentCase.value = null;
     result.changed();
     bist._changed();
@@ -265,11 +421,11 @@ class _BistExecutor {
 
   /// Sets the status of every test in [c] (without running them)
   void _mark(BistUnit c, BistStatus status, String? reason) {
-    for (final u in c is BistCase ? [c] : (c as BistSuite).cases) {
+    for (final u in c is BistCase ? [c] : (c as BistSuite).cases.where(_inScope)) {
       final r = result.node(u, bist.numberOf)
         ..error = reason
         ..status = status;
-      bist._lastStatus[u] = status;
+      _setLast(u, status);
       if (_pendingLines.isNotEmpty || _pendingShots.isNotEmpty) _flushPending(r);
       if (status.isFailure) _writeError(r);
       Bist._print({'case': r.number, 'name': u.name, 'status': status.name, 'reason': ?reason, 'dir': ?r.dir});
@@ -284,22 +440,34 @@ class _BistExecutor {
     var ok = true;
     for (var i = 0; i < list.length; i++) {
       final label = phase == 'step' ? '${i + 1}' : '$phase${i + 1}';
+      if (_isDeep && phase == 'step' && owner is BistCase) _scanForm(owner, i);
       final rs = await _runStep(owner, list[i], label, 1);
       ok = ok && rs;
+      if (rs && !_isFirst && phase == 'step' && _case != null) await _lookOver(_case!, label);
       if (!rs && !always) break;
     }
+    BistTouch.release();
     _phase = old;
     return ok;
   }
 
   /// Runs [c] inside a `runTest` action (no separate test row in Test results); a whole script: its units only
   Future<bool> _execInline(BistUnit c, String prefix, int depth) async {
+    if (_notHere(c) case final why?) {
+      lastError = 'runTest "${c.name}": $why';
+      return false;
+    }
     if (c is BistScript) {
       final na = bist.notForApp(c);
       if (na != null) {
         lastError = 'runTest "${c.name}": $na';
         return false;
       }
+    }
+    final need = c is BistScript ? null : _missingNeed(c);
+    if (need != null) {
+      lastError = 'runTest: "${c.name}" needs "${need.name}", which has not passed in this run';
+      return false;
     }
     if (c.manual != null) {
       lastError = 'runTest: "${c.name}" needs a tester (${c.manual})';
@@ -350,10 +518,18 @@ class _BistExecutor {
 
   // ==== Language ====
 
+  /// Language [u] itself asks for: its `locale`; that of the run where the script, or [u], says the one the script is written for
+  String? _localeOf(BistUnit u) {
+    final own = u.locale, run = result.variant?.locale, base = result.unit.script?.locale;
+    if (run == null) return own;
+    if (identical(u, result.unit)) return run;
+    return own != null && base != null && sameLocale(own, base) ? run : own;
+  }
+
   /// Puts the app in the own `locale` of [u] (if any and different). Returns (the language to switch back to after [u],
   /// error): the error when the app is in another language and cannot switch – then nothing of [u] may run.
   Future<(String?, String?)> _enterLocale(BistUnit u) async {
-    final want = u.locale;
+    final want = _localeOf(u);
     if (want == null) return (null, null);
     final now = _appLocale();
     if (now != null && sameLocale(now, want)) return (null, null);
@@ -394,8 +570,8 @@ class _BistExecutor {
 
   /// Why a step that finds by text may have failed: the app shows another language than the script is written for
   String? _localeHint(BistUnit owner, BistAction step) {
-    final want = owner.effectiveLocale;
-    if (want == null || step.text == null || step.id != null) return null;
+    final want = owner.path.reversed.map(_localeOf).nonNulls.firstOrNull;
+    if (want == null || step.label == null || step.id != null) return null;
     final now = _appLocale();
     if (now == null || sameLocale(now, want)) return null;
     return 'the app is in locale "$now", the script is written for "$want": texts are translated (find by id, or switch with locale)';
@@ -435,10 +611,13 @@ class _BistExecutor {
           error = await _runTest(owner, step, template, label, depth);
         } else if (step.cmd == 'loop' || step.cmd == 'loopWhile') {
           error = await _loop(owner, step, label, depth);
+        } else if (step.cmd == 'if') {
+          error = await _if(owner, step, label, depth);
         } else {
           // The step's timeout covers everything it does: waiting for the screen to calm down, finding, scrolling
           final limit = Duration(milliseconds: step.timeout ?? 5000);
-          await _waitIdle(max: limit ~/ 4 < const Duration(seconds: 2) ? limit ~/ 4 : const Duration(seconds: 2));
+          // (not with a finger on the screen: the wait would turn a press into a long press)
+          if (!BistTouch.isDown) await _waitIdle(max: limit ~/ 4 < const Duration(seconds: 2) ? limit ~/ 4 : const Duration(seconds: 2));
           error = await _exec1(step, logStart, limit - DateTime.now().difference(start));
         }
       } on BistUnsupportedError catch (e) {
@@ -538,10 +717,31 @@ class _BistExecutor {
         if (step.cmd == 'tapLong') return BistTouch.longPress(e, name: name);
         return step.cmd == 'tapDouble' ? BistTouch.doubleTap(e, name: name) : BistTouch.tap(e, name: name);
 
+      case 'compare' || 'and' || 'or' || 'not':
+        final (:ok, :error) = await _holds(step);
+        return ok ? null : error ?? 'Not true: ${step.describe()}';
+
       case 'hover':
         final (e, err) = await _find(q, timeout, hittable: true);
         if (e == null) return err;
         return BistTouch.hover(e, name: q.describe());
+
+      case 'touchDown':
+        final (e, err) = await _find(q, timeout, hittable: true);
+        if (e == null) return err;
+        await _hideKeyboardIfCovering(e);
+        return BistTouch.down(e, name: q.describe());
+
+      case 'touchMove':
+        final dx = step['dx'] as num?, dy = step['dy'] as num?;
+        if (dx != null || dy != null) return BistTouch.moveBy(Offset((dx ?? 0).toDouble(), (dy ?? 0).toDouble()));
+        if (!BistTouch.isDown) return 'No finger on the screen (touchDown first)';
+        final (e, err) = await _find(q, timeout, hittable: false);
+        if (e == null) return err;
+        return BistTouch.moveOff(e, name: q.describe());
+
+      case 'touchUp':
+        return BistTouch.up();
 
       case 'input':
         return _input(q, _value(step.value!), timeout);
@@ -608,7 +808,7 @@ class _BistExecutor {
       case 'expect':
         if (!q.hasTarget) return _waitRoute(q.route!, timeout, equal: true, match: step.match);
         if (step.count != null) return _waitCount(q, step, timeout, equal: true);
-        final (e, err) = await _find(q, timeout, hittable: false, where: _stateCheck(step));
+        final (e, err) = await _find(q, timeout, hittable: false, asIs: _asIs(step), where: _stateCheck(step), stateOf: (e) => _stateOf(e, step));
         return e == null ? err : null;
 
       case 'notExpect':
@@ -617,7 +817,15 @@ class _BistExecutor {
         final state = _stateCheck(step);
         if (state != null) {
           // With state conditions: the widget must be there, but not meet them
-          final (e, err) = await _find(q, timeout, hittable: false, where: (e) => !state(e), whereLabel: 'Still meets the condition');
+          final (e, err) = await _find(
+            q,
+            timeout,
+            hittable: false,
+            asIs: _asIs(step),
+            where: (e) => !state(e),
+            whereLabel: 'Still meets the condition',
+            stateOf: (e) => _stateOf(e, step),
+          );
           return e == null ? err : null;
         }
         final end = DateTime.now().add(timeout);
@@ -637,6 +845,16 @@ class _BistExecutor {
 
       case 'wait':
         await Future<void>.delayed(Duration(milliseconds: step.ms ?? 0));
+        return null;
+
+      case 'toBackground':
+        try {
+          _lifecycle(AppLifecycleState.paused);
+          await Future<void>.delayed(Duration(milliseconds: step.ms ?? 0));
+        } finally {
+          _lifecycle(AppLifecycleState.resumed);
+        }
+        await BistTouch.wait(BistTouch.settle);
         return null;
 
       case 'perf':
@@ -695,6 +913,10 @@ class _BistExecutor {
         return null;
 
       case 'mockApi':
+        if (!step.enable) {
+          _info = 'off (enable: false): ${step.api} goes to the real API';
+          return null;
+        }
         _api.add(
           _ApiMock(_value(step.api!), step.status ?? 200, step.body == null ? null : _value(step.body!), step.delay, step.times, step.method, keep: step.keep),
         );
@@ -774,7 +996,7 @@ class _BistExecutor {
     }
 
     final target = BistTouch.findEditableText(field) ?? _editableNear(field);
-    if (target?.widget case EditableText(obscureText: true) when value.isNotEmpty) _secrets.add(value);
+    if (target?.widget case EditableText(obscureText: true) when value.isNotEmpty && !_generatedValues.contains(value)) _secrets.add(value);
     final custom = _p.enterText(field, value);
     if (custom != null) return custom;
 
@@ -869,6 +1091,8 @@ class _BistExecutor {
       'route' => _route(),
       'app.version' => _p.appVersion,
       'server.name' => _p.serverName,
+      'locale' => _appLocale(),
+      'size' => BistScreenFrame.sizeName(result.variant?.size),
       _ => null,
     };
   }
@@ -959,6 +1183,12 @@ class _BistExecutor {
 
   static final _tcPattern = RegExp(r'\{\{tc:[^{}]+\}\}');
 
+  // ==== Background (`toBackground`) ====
+
+  /// Moves the app to [state] the way the platform does: Flutter adds the states in between and tells every observer
+  static void _lifecycle(AppLifecycleState state) =>
+      ui.channelBuffers.push(SystemChannels.lifecycle.name, const StringCodec().encodeMessage(state.toString()), (_) {});
+
   // ==== Frame timing (`perf`) ====
 
   final _frames = <ui.FrameTiming>[];
@@ -1021,7 +1251,9 @@ class _BistExecutor {
     final cond = step.condition!;
     for (var n = 1; n <= max + 1; n++) {
       // Condition false → stop, passed
-      if (await _exec1(cond, _prevStepStart, Duration(milliseconds: cond.timeout ?? 5000)) != null) return null;
+      final (:ok, :error) = await _holds(cond);
+      if (error != null) return error;
+      if (!ok) return null;
       if (n > max) break;
       for (var k = 0; k < step.steps.length; k++) {
         if (!await _runStep(owner, step.steps[k], '$label.$n.${k + 1}', depth)) return 'Failed at iteration $n: $lastError';
@@ -1029,6 +1261,62 @@ class _BistExecutor {
     }
     return 'Still true after $max iterations: ${cond.describe()}';
   }
+
+  /// `if`: runs the child actions, or those of `else`
+  Future<String?> _if(BistUnit owner, BistAction step, String label, int depth) async {
+    final cond = step.condition!;
+    final (:ok, :error) = await _holds(cond);
+    if (error != null) return error;
+    // The values it was decided with: they may change in the child actions
+    final seen = cond.cmd == 'expect' || cond.cmd == 'notExpect' ? '' : ' (${_resolveAll(cond).describe()})';
+    final list = ok ? step.steps : step.orElse;
+    for (var k = 0; k < list.length; k++) {
+      if (!await _runStep(owner, list[k], '$label.${ok ? '' : 'else'}${k + 1}', depth)) return 'Failed inside ${ok ? 'if' : 'else'}: $lastError';
+    }
+    _info = '$ok$seen${!ok && list.isEmpty ? ', skipped' : ''}';
+    return null;
+  }
+
+  /// Whether the condition of an `if` / `loopWhile` holds; [error]: it can't be decided
+  Future<({bool ok, String? error})> _holds(BistAction cond) async {
+    if (cond.cmd == 'compare') return _compare(_resolve(cond));
+    if (cond.cmd == 'not') {
+      final r = await _holds(cond.condition!);
+      return r.error != null ? r : (ok: !r.ok, error: null);
+    }
+    if (cond.cmd == 'and' || cond.cmd == 'or') {
+      final any = cond.cmd == 'or';
+      for (final c in cond.conditions) {
+        final r = await _holds(c);
+        if (r.error != null || r.ok == any) return r;
+      }
+      return (ok: !any, error: null);
+    }
+    return (ok: await _exec1(cond, _prevStepStart, Duration(milliseconds: cond.timeout ?? 5000)) == null, error: null);
+  }
+
+  /// [cond] with the values it is compared with, for the log
+  BistAction _resolveAll(BistAction cond) => cond.cmd == 'not'
+      ? BistAction.custom('not', {'condition': _resolveAll(cond.condition!).toJson()})
+      : cond.conditions.isEmpty
+      ? _resolve(cond, hideSecrets: true)
+      : BistAction.custom(cond.cmd, {
+          'conditions': [for (final c in cond.conditions) _resolveAll(c).toJson()],
+        });
+
+  ({bool ok, String? error}) _compare(BistAction c) {
+    final sides = [c.left!, c.right!];
+    for (final (i, v) in sides.indexed) {
+      // Information the app does not have (e.g. the user's name before signing in) is empty; anything else is a mistake
+      final text = v is! String ? v : v.replaceAllMapped(_envPattern, (m) => kSecretPattern.hasMatch(m[1]!) ? m[0]! : '');
+      final m = text is String ? kTestValuePattern.firstMatch(text) : null;
+      if (m != null) return (ok: false, error: '${m[0]} has no value');
+      sides[i] = text;
+    }
+    return compareValues(sides[0], c.op!, sides[1]);
+  }
+
+  static final _envPattern = RegExp(r'\{\{env:([^{}]+)\}\}');
 
   Future<String?> _swipe(SwipeDirection direction, _Query q, Duration timeout) async {
     final axis = switch (direction) {
@@ -1102,7 +1390,7 @@ class _BistExecutor {
           (!canScroll || _canScroll(((e as StatefulElement).state as ScrollableState).position)),
     );
     double area(Element e) {
-      final s = BistTouch.rectOf(e)?.size;
+      final s = BistTouch.sizeOf(e);
       return s == null ? 0 : s.width * s.height;
     }
 
@@ -1132,13 +1420,15 @@ class _BistExecutor {
     final value = step.fieldValue == null ? null : _value(step.fieldValue!);
     final noField = value == null && step.focused == null && step.obscured == null && step.maxLength == null;
     final enabled = step.enabledState;
-    if (enabled == null && noField && step.checked == null && step.selected == null) return null;
+    final look = kLookKeys.any((k) => step[k] != null);
+    if (enabled == null && noField && step.checked == null && step.selected == null && !look) return null;
     final valueQ = value == null ? null : _Query(text: value, match: step.match);
     return (e) {
       // Unknown (no button / input around): not enabled, not disabled either
       if (enabled != null && _isEnabled(e) != enabled) return false;
       if (step.checked != null && _checkedOf(e) != step.checked) return false;
       if (step.selected != null && _selectedOf(e) != step.selected) return false;
+      if (look && _lookErrors(e, step).isNotEmpty) return false;
       if (noField) return true;
       final ed = BistTouch.findEditableText(e) ?? _editableNear(e);
       final w = ed?.widget;
@@ -1161,11 +1451,36 @@ class _BistExecutor {
     return tf?.maxLength;
   }
 
-  /// State of an input / button for error messages, e.g. `value "abc", focused false`
-  String _stateOf(Element e) {
+  List<String> _lookErrors(Element e, BistAction step) => [
+    ..._Look.mismatches(e, step, _value, (id) => _visible(_match(_Query(id: id))).firstOrNull),
+    ..._keyboardErrors(e, step),
+  ];
+
+  /// Conditions `keyboard`, `aboveKeyboard` of [step] that [e] does not meet
+  List<String> _keyboardErrors(Element e, BistAction step) {
+    final view = _view, open = (view?.viewInsets.bottom ?? 0) > 0;
+    final want = step['keyboard'] as bool?, above = step['aboveKeyboard'] as bool?;
+    if (want != null && want != open || above != null && !open) {
+      final hardware = open ? '' : ' (a simulator with "Connect Hardware Keyboard" on never shows it)';
+      return ['the keyboard is ${open ? 'open' : 'closed'}$hardware'];
+    }
+    final r = above == null || view == null ? null : BistTouch.rectOf(e);
+    if (r == null) return const [];
+    final top = (view!.physicalSize.height - view.viewInsets.bottom) / view.devicePixelRatio;
+    if ((r.bottom <= top + .5) == above) return const [];
+    return [above! ? 'the keyboard covers ${_Look._num(r.bottom - top)} of it' : 'all of it is above the keyboard'];
+  }
+
+  /// Whether [step] looks at the page with the keyboard as it is: finding the widget must not scroll or close the keyboard
+  static bool _asIs(BistAction step) => step['keyboard'] != null || step['aboveKeyboard'] != null;
+
+  /// State of an input / button for error messages, e.g. `value "abc", focused false`; with [step], first what does not look
+  /// as it asks
+  String _stateOf(Element e, [BistAction? step]) {
     final ed = BistTouch.findEditableText(e) ?? _editableNear(e);
     final w = ed?.widget;
     return [
+      if (step != null) ..._lookErrors(e, step),
       'enabled ${_isEnabled(e)}',
       if (w is EditableText) ...[
         'value "${w.obscureText ? '***' : _mask(w.controller.text)}"',
@@ -1441,7 +1756,7 @@ class _BistExecutor {
   /// Elements shown: hittable, or on screen and on the top route
   static List<Element> _visible(List<Element> list, {bool hittable = false}) {
     final view = _view;
-    final screen = Offset.zero & (view == null ? Size.zero : view.physicalSize / view.devicePixelRatio);
+    final screen = BistScreenFrame.rect ?? Offset.zero & (view == null ? Size.zero : view.physicalSize / view.devicePixelRatio);
     return list.where((e) {
       if (BistTouch.isHittable(e)) return true;
       if (hittable) return false;
@@ -1450,7 +1765,7 @@ class _BistExecutor {
     }).toList();
   }
 
-  /// Finds [q], waiting up to [timeout]. With an `id` or an exact `text` (an element that may sit further down the page),
+  /// Finds [q], waiting up to [timeout]. With an `id` or an exact `label` (an element that may sit further down the page),
   /// after 500 ms without a match it scrolls the largest scrollable that can scroll (up to 20 swipes, back to the top once
   /// at the end of the list); `contains` / `regex`, a type or an icon alone do not scroll. Scrolling only uses what is left
   /// of [timeout] (a swipe starts only when it can end in time), so the search, its scrolls and the way back end within
@@ -1463,8 +1778,10 @@ class _BistExecutor {
     required bool hittable,
     bool input = false,
     bool autoScroll = true,
+    bool asIs = false,
     bool Function(Element e)? where,
     String? whereLabel,
+    String Function(Element e)? stateOf,
   }) async {
     final origin = <ScrollPosition, double>{};
     final rs = await _search(
@@ -1474,18 +1791,27 @@ class _BistExecutor {
       hittable: hittable,
       input: input,
       // An exact Key / text only (a Key compared by contains / regex does not scroll either)
-      autoScroll: autoScroll && ((q.id != null && (q.text != null || q.match == TextMatch.exact)) || (q.text != null && q.match == TextMatch.exact)),
+      autoScroll: autoScroll && !asIs && ((q.id != null && (q.text != null || q.match == TextMatch.exact)) || (q.text != null && q.match == TextMatch.exact)),
+      asIs: asIs,
       where: where,
       whereLabel: whereLabel,
+      stateOf: stateOf,
     );
     if (rs.$1 == null && origin.isNotEmpty) {
       for (final MapEntry(key: pos, value: px) in origin.entries) {
-        if (pos.hasPixels && pos.hasContentDimensions) pos.jumpTo(px.clamp(pos.minScrollExtent, pos.maxScrollExtent));
+        if (_isAttached(pos) && pos.hasPixels && pos.hasContentDimensions) pos.jumpTo(px.clamp(pos.minScrollExtent, pos.maxScrollExtent));
       }
       // A jump, no animation: one frame redraws the page
       await BistTouch.wait(const Duration(milliseconds: 50));
     }
     return rs;
+  }
+
+  /// Whether [pos] still belongs to a list on the screen: the page may have closed, or the list been rebuilt with another
+  /// position, while the search was running
+  static bool _isAttached(ScrollPosition pos) {
+    final c = pos.context;
+    return c is! ScrollableState || (c.mounted && identical(c.position, pos));
   }
 
   /// Longest a search swipe takes (drag, list stopping, settle): one starts only with this much time left (see [_find])
@@ -1503,8 +1829,10 @@ class _BistExecutor {
     required bool hittable,
     required bool input,
     required bool autoScroll,
+    required bool asIs,
     bool Function(Element e)? where,
     String? whereLabel,
+    String Function(Element e)? stateOf,
   }) async {
     final start = DateTime.now();
     final end = start.add(timeout);
@@ -1517,15 +1845,17 @@ class _BistExecutor {
       if (input) all = all.map((e) => _W.isField(e.widget) ? e : (_inputNear(e) ?? e)).toSet().toList();
       final list = _visible(all, hittable: hittable);
       covered = all.isNotEmpty && list.isEmpty;
+      // Read once: time running out between two looks at the clock would call an element that is there "Not found"
+      final now = DateTime.now();
       if (list.isNotEmpty) {
         final ranked = q.type == WidgetType.button && list.length > 1 ? _closestToButton(list) : list;
         if (where == null) return (ranked.first, null);
         final ok = ranked.where(where);
         if (ok.isNotEmpty) return (ok.first, null);
-        if (DateTime.now().isAfter(end)) return (null, '${whereLabel ?? 'Condition not met'}: ${q.describe()} (${_stateOf(list.first)})');
+        if (now.isAfter(end)) return (null, '${whereLabel ?? 'Condition not met'}: ${q.describe()} (${(stateOf ?? _stateOf)(list.first)})');
       }
       // Found but off screen inside a scrollable (a tab of a scrolling TabBar, a row of a side list): scroll it into view
-      if (list.isEmpty && all.isNotEmpty && !_keyboardOpen()) {
+      if (list.isEmpty && all.isNotEmpty && !asIs && !_keyboardOpen()) {
         final e = all.where((e) => !revealed.contains(e) && (ModalRoute.of(e)?.isCurrent ?? true) && Scrollable.maybeOf(e) != null).firstOrNull;
         if (e != null) {
           revealed.add(e);
@@ -1540,12 +1870,11 @@ class _BistExecutor {
       }
       // Covered / not found while the keyboard is open (button under the keyboard, overflowing screen, app hides buttons
       // while typing): close the keyboard like a user and look again
-      if (list.isEmpty && (covered ? hittable : DateTime.now().difference(start) > const Duration(milliseconds: 500)) && _keyboardOpen()) {
+      if (list.isEmpty && !asIs && (covered ? hittable : DateTime.now().difference(start) > const Duration(milliseconds: 500)) && _keyboardOpen()) {
         FocusManager.instance.primaryFocus?.unfocus();
         await _waitKeyboardClosed();
         continue;
       }
-      final now = DateTime.now();
       if (now.isAfter(end)) break;
       if (autoScroll && list.isEmpty && now.difference(start) > const Duration(milliseconds: 500) && scrolls < 20 && end.difference(now) > _swipeTime) {
         final s = _largestScrollable(AxisDirection.down, true);
@@ -1566,7 +1895,10 @@ class _BistExecutor {
       final rest = end.difference(DateTime.now());
       await Future<void>.delayed(rest < const Duration(milliseconds: 100) && rest > Duration.zero ? rest : const Duration(milliseconds: 100));
     }
-    return (null, _ownUiError(q) ?? (covered ? 'Covered: ${q.describe()}' : 'Not found: ${q.describe()}'));
+    return (
+      null,
+      _ownUiError(q) ?? (covered ? 'Covered${asIs && _keyboardOpen() ? ', with the keyboard open' : ''}: ${q.describe()}' : 'Not found: ${q.describe()}'),
+    );
   }
 
   /// Closest input below / right of the label text [label] (a label placed next to the input, not its `labelText`)
@@ -1665,6 +1997,9 @@ class _BistExecutor {
 
   /// Elements of the last [_snapshot], by ref (`e1`, `e2`…)
   static final _refs = <String, Element>{};
+
+  /// How the element [ref] of the last [_snapLines] looks ([_Look.describe])
+  static String lookOf(String ref) => _refs[ref] == null ? '' : _Look.describe(_refs[ref]!);
 
   /// What is on screen, one short line each – `e3 button "Save" @200,640`, `e4 input "Phone" value "09…"`, `e5 text "Total"`:
   /// buttons, inputs, checkboxes… with their label and state, then the other texts; a ref per line for `tap_ref`. Texts inside
@@ -1875,7 +2210,9 @@ class _BistExecutor {
     if (view == null || layer is! OffsetLayer || view.debugNeedsPaint) return null;
     final ratio = view.flutterView.devicePixelRatio;
     // The root layer draws in physical pixels: take all of them, scaled back to logical size (smaller file)
-    final image = await layer.toImage(Offset.zero & view.size * ratio, pixelRatio: 1 / ratio);
+    // The app at a size of the script: only that part, at that size
+    final area = BistScreenFrame.rect ?? Offset.zero & view.size;
+    final image = await layer.toImage(area.topLeft * ratio & area.size * ratio, pixelRatio: 1 / (ratio * BistScreenFrame.scale));
     final png = await image.toByteData(format: ui.ImageByteFormat.png);
     image.dispose();
     if (png == null) return null;
@@ -1888,6 +2225,7 @@ class _BistExecutor {
     final key = m[1]!;
     if (key == 'now') return _two(startTime.hour) + _two(startTime.minute) + _two(startTime.second);
     if (key.startsWith('env:')) return _env(key.substring(4)) ?? m[0]!;
+    if (key.startsWith('arb.')) return _arb(key.substring(4)) ?? m[0]!;
     if (key.startsWith('data.')) return _data(key.substring(5)) ?? m[0]!;
     if (key.startsWith('date')) {
       // date[:±n][|format] – format tokens yyyy, MM, M, dd, d (default dd/MM/yyyy)
@@ -1910,6 +2248,21 @@ class _BistExecutor {
     _testData.add(v);
     return v;
   });
+
+  /// `{{arb.<key>}}`: the text of the app in the language it shows now, else that of the run, of the script. A script made on the
+  /// spot (MCP `run_steps`) reads those of the loaded scripts.
+  String? _arb(String key) {
+    final own = _owner?.script;
+    for (final s in [?own, ...bist.scripts]) {
+      final of = s.texts[key];
+      if (of == null || of.isEmpty) continue;
+      for (final l in [_appLocale(), result.variant?.locale, s.locale].nonNulls) {
+        if (_textIn(of, l) case final t?) return _value(t);
+      }
+      return _value(of.values.first);
+    }
+    return null;
+  }
 
   /// `{{data.<path>}}`: the owner's merged `data` with the run's settings on top; `user.name` reads inside an object
   /// (a key with the whole path is read first). Objects / lists as JSON.
@@ -1968,14 +2321,14 @@ class _Query {
   final TextMatch match;
   final RegExp? _re;
 
-  /// `match` compares the Key (no `text` in the step)
+  /// `match` compares the Key (no `label` in the step)
   final RegExp? _idRe;
 
   _Query({this.text, this.id, this.type, this.icon, this.route, this.inside, this.match = TextMatch.exact})
     : _re = match == TextMatch.regex && text != null ? RegExp(text) : null,
       _idRe = match == TextMatch.regex && text == null && id != null ? RegExp(id) : null;
 
-  /// Key [key] is [id]: compared by `match` when the step has no `text` (`lab-job-` contains, `^lab-job-\d+$` regex),
+  /// Key [key] is [id]: compared by `match` when the step has no `label` (`lab-job-` contains, `^lab-job-\d+$` regex),
   /// else exactly
   bool idMatches(String? key) {
     if (key == null) return false;
@@ -1987,7 +2340,7 @@ class _Query {
     };
   }
 
-  /// Whether [s] (trimmed) matches `text` according to [match]
+  /// Whether [s] (trimmed) matches `label` according to [match]
   bool textMatches(String s) => switch (match) {
     TextMatch.exact => s == text,
     TextMatch.contains => s.contains(text!),
@@ -1995,7 +2348,7 @@ class _Query {
   };
 
   factory _Query.of(BistAction s, String Function(String) value) => _Query(
-    text: s.text == null ? null : value(s.text!),
+    text: s.label == null ? null : value(s.label!),
     id: s.id == null ? null : value(s.id!),
     type: s.type,
     icon: s.icon,
@@ -2007,7 +2360,7 @@ class _Query {
   bool get hasTarget => text != null || id != null || icon != null || type != null;
 
   String describe() => [
-    if (text != null) match == TextMatch.exact ? 'text "$text"' : 'text ${match.name} "$text"',
+    if (text != null) match == TextMatch.exact ? 'label "$text"' : 'label ${match.name} "$text"',
     if (id != null) text == null && match != TextMatch.exact ? 'id ${match.name} "$id"' : 'id "$id"',
     if (type != null) 'type ${type!.name}',
     if (icon != null) 'icon $icon',

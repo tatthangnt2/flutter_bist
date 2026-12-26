@@ -22,7 +22,7 @@ The test **Delete an order (not finished)** in the example script has `export: f
 
 ## 2. Several files, find and replace
 
-A long script is better kept as one file per feature. Click **Open folder…** to open a whole folder; the **Folder** button above the tree shows the files: how many tests each has, which are not saved. In an item's **⋯** menu, **Move to its own file…** splits the item off into its own file and **Merge into the file that uses it** puts it back; **Save** writes every changed file.
+A long script is better kept as one file per component, screen and workflow, in the folders `components`, `screens` and `workflows` (see [Lesson 2, section 6](02_organizing_scripts.md#6-put-the-whole-project-together)). Click **Open folder…** to open a whole folder; the **Folder** button above the tree shows the files: how many tests each has, which are not saved. In an item's **⋯** menu, **Move to its own file…** splits the item off into its own file; **Save** writes every changed file.
 
 <img src="images/bist_editor_folder.png" alt="BIST Editor in the Folder view: the files and how many tests each has" width="700">
 
@@ -30,7 +30,7 @@ When the app changes the text of a button, use the **Search** tab (Ctrl/Cmd + Sh
 
 <img src="images/bist_editor_search.png" alt="BIST Editor in the Search view: Username replaced with Email, each change previewed" width="700">
 
-Load either the whole script or its part files in the app, not both, because their tests have the same `id`.
+A project gives one JSON file for the app, `<project id>.json`, with every item in it.
 
 ## 3. Good habits
 
@@ -41,7 +41,7 @@ Ten habits that keep a script running again and again, on many builds of the app
 3. **Every test has an `expect`**; check with `expect`, don't wait a fixed time with `wait`.
 4. **At the start of a test, check the state first and act only when it is wrong** (see the example below).
 5. **Give the sign-in test an `id`** so other tests can call it with `runTest`.
-6. **Find elements by identifier** when there is one; when you find by text, the top of the script must have `locale` set to the right language.
+6. **Find elements by identifier** when there is one; when you find by text, `project.bist` must have `locale` set to the right language.
 7. **Plain values go in `data`; passwords and verification codes come from `tc()`**, and are never written in the script.
 8. **Mark `writes: true`** on tests that create or change data: BIST refuses to run them on the production server.
 9. **Put wrong sign-in and sign-out tests at the end**: they end the session of the tests after them.
@@ -52,13 +52,13 @@ Habit 4 in the example script: the test **View orders** needs a signed-in user, 
 ```dart
 signIn(user) => [
   nav('/login'),
-  input(user, text: 'Username'),
-  input('secret', text: 'Password'),
+  input(user, label: 'Username'),
+  input('secret', label: 'Password'),
   tap('SIGN IN', type: WidgetType.button),
   expect(route: '/orders', timeout: 3000),
 ];
 
-main() => script('Good habits', id: 'lesson_habits', locale: 'en',
+script('Good habits', id: 'lesson_habits', locale: 'en',
   appIds: {'android:com.example.flutter_bist_example': '1.0.0', 'ios:com.example.flutterBistExample': '1.0.0'},
   units: [
     test('Sign in', id: 'lesson_habits.sign_in', steps: signIn('alice')),

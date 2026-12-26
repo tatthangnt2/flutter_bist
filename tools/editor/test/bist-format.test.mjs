@@ -34,9 +34,9 @@ import  "b.bist";
 // About f
 f(x) => [tap(x)]; // end
 
-main() => script('S', id: 's', data: {'k': 1}, units: [
+script('S', id: 's', data: {'k': 1}, units: [
   // first
-  a.main(), // keep
+  a.b(), // keep
 
   /* two */
   test('It\\'s', steps: [tap(r'\\d'), wait(-1)]),

@@ -1,0 +1,43 @@
+// The screen Login
+import '../components/common.bist';
+
+suite('Login', id: 'login', units: [
+  suite(
+    'Wrong sign-in',
+    id: 'login.wrong',
+    pre: [
+      nav('/login'),
+    ],
+    units: [
+      test(
+        'Empty password',
+        id: 'login.wrong.empty_password',
+        steps: [
+          input(setting.staff, label: 'Username'),
+          input('', label: 'Password'),
+          tap('SIGN IN', type: WidgetType.button),
+          expect('Please enter your username and password.'),
+        ],
+      ),
+      test(
+        'Wrong password',
+        id: 'login.wrong.password',
+        steps: [
+          input(setting.staff, label: 'Username'),
+          input('x', label: 'Password'),
+          tap('SIGN IN', type: WidgetType.button),
+          expect('Wrong password.'),
+        ],
+      ),
+    ],
+  ),
+  test(
+    'Correct sign-in',
+    id: 'login.ok',
+    tags: ['main'], // the main thing this screen does
+    steps: [
+      signIn(setting.staff),
+      expect('(Staff)', match: TextMatch.contains),
+    ],
+  ),
+]);
