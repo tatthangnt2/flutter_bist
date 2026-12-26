@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>BIST Editor</title>
 <!--
   BIST Editor. Double-click to open in Chrome / Edge (file://),
@@ -78,7 +78,7 @@
   #tree li.file .nm, #tree li.dir .nm { font-weight: 500; }
   #tree li .ic svg { width: 14px; height: 14px; color: var(--faint); display: block; }
   #tree .note { flex: none; font-size: 11px; color: var(--faint); }
-  #tree .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; margin-left: 2px; }
+  #tree .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text); flex: none; margin-left: 2px; }
   #tree li.drop-in { background: color-mix(in srgb, var(--link) 18%, transparent); }
   #dragTag { position: fixed; z-index: 99; pointer-events: none; padding: 3px 9px; border-radius: 7px; background: var(--text); color: var(--bg); font-size: 12.5px; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #tree { list-style: none; margin: 0; padding: 4px 8px 16px; overflow: auto; flex: 1; outline: none; }
@@ -142,7 +142,7 @@
   #findBar:not(.repl) .rrow { display: none; }
   .cm-find { background: color-mix(in srgb, #f5c542 45%, transparent); border-radius: 2px; }
   .cm-find-cur { background: color-mix(in srgb, #f08c00 70%, transparent); outline: 1px solid #d97706; border-radius: 2px; }
-  #dirty { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-left: 6px; display: none; flex: none; }
+  #dirty { width: 7px; height: 7px; border-radius: 50%; background: var(--text); margin-left: 6px; display: none; flex: none; }
   #dirty.on { display: inline-block; }
   #work { display: grid; grid-template-columns: minmax(0, 1fr) var(--props-w, 300px); min-height: 0; }
   #work.noprops { grid-template-columns: minmax(0, 1fr) 0; }
@@ -390,17 +390,136 @@
   #toast.on { opacity: 1; }
   #toast.bad { background: var(--err); color: #fff; }
 
+  /* VS Code in a narrow column; elsewhere a narrow window gets the phone layout below */
   @media (max-width: 900px) {
-    body { grid-template-columns: minmax(0, 1fr); grid-template-rows: 38vh minmax(0, 1fr); }
-    #side { border-right: 0; border-bottom: 1px solid var(--line); }
-    #work { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
-    #work.noprops { grid-template-rows: minmax(0, 1fr); }
-    #props { border-left: 0; border-top: 1px solid var(--line); }
+    body.host { grid-template-columns: minmax(0, 1fr); grid-template-rows: 38vh minmax(0, 1fr); }
+    body.host #side { border-right: 0; border-bottom: 1px solid var(--line); }
+    body.host #work { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
   }
+
+  /* ===== Phone: one page at a time (the list, the code), sheets from the bottom instead of menus ===== */
+  .ph { display: none; }
+  body.phone { display: flex; flex-direction: column; height: var(--vvh, 100dvh); padding-top: env(safe-area-inset-top); --side: var(--bg); -webkit-tap-highlight-color: transparent; }
+  body.phone .ph { display: flex; }
+  body.phone .split, body.phone #top, body.phone #hintDoc, body.phone #tip, body.phone #sideEmpty, body.phone #vSearch, body.phone #btnUndo, body.phone #btnRedo, body.phone #sig { display: none !important; }
+  body.phone #main { display: contents; }
+  body.phone[data-page="list"] #work, body.phone[data-page="list"] #phTop, body.phone[data-page="list"] #phPath, body.phone[data-page="list"] #phKeys { display: none; }
+  body.phone[data-page="code"] #side { display: none; }
+  body.phone[data-page="home"] :is(#phTop, #phPath, #phKeys, #analysis, #sig, #views, #search, #tree, #btnPlus, #phSearch) { display: none !important; }
+  body.phone #work { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr) 0; }
+  body.phone .tbtn { width: 44px; height: 44px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; color: var(--muted); padding: 0; }
+  body.phone .tbtn:active { background: var(--hover); }
+  body.phone .tbtn:disabled { opacity: .35; }
+  body.phone .tbtn svg { width: 21px; height: 21px; }
+  .phdot { display: none; width: 8px; height: 8px; border-radius: 50%; background: var(--text); margin-left: 8px; flex: none; vertical-align: middle; }
+  .phdot.on { display: inline-block; }
+  /* The bar over the list */
+  body.phone #side { flex: 1; border: 0; }
+  body.phone[data-page="home"] #side { flex: none; }
+  body.phone #brand { height: 56px; padding: 0 6px 0 18px; border-bottom: 1px solid var(--line); flex: none; }
+  body.phone #brand b { font-size: 18px; }
+  body.phone #brand #btnPlus { width: 44px; height: 44px; border-radius: 12px; }
+  body.phone #brand #btnPlus svg { width: 21px; height: 21px; }
+  body.phone:not([data-page="home"]) #repo, body.phone[data-page="home"] #phProject, body.phone:not([data-page="home"]) #phTheme { display: none; }
+  #phProject { align-items: center; min-width: 0; font-size: 18px; font-weight: 700; }
+  #phProject > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body.phone #views { margin: 10px 14px 4px; padding: 3px; border-radius: 11px; }
+  body.phone #views button { height: 36px; border-radius: 9px; font-size: 14px; }
+  body.phone #tree { padding: 4px 8px; }
+  body.phone #tree li { height: 46px; border-radius: 10px; font-size: 16px; gap: 8px; }
+  body.phone #tree li:hover:not(.on) { background: none; }
+  body.phone #tree .tw { width: 24px; height: 44px; align-items: center; justify-content: center; }
+  body.phone #tree .tw svg { width: 16px; height: 16px; }
+  body.phone #tree .num { font-size: 13.5px; }
+  body.phone #tree .badge { font-size: 13px; }
+  body.phone #tree .id { display: none; }
+  body.phone #tree .more { opacity: 1; width: 44px; height: 44px; flex: none; color: var(--faint); }
+  body.phone #tree .more svg { width: 19px; height: 19px; }
+  body.phone .srow { margin: 8px 14px 0; border-radius: 10px; }
+  body.phone .srow input { height: 42px; font-size: 16px; padding: 0 12px; }
+  body.phone .srow .tg { height: 36px; min-width: 36px; font-size: 13px; }
+  body.phone #sCount { padding: 10px 18px 4px; font-size: 13px; }
+  body.phone #sList .sh { height: 44px; font-size: 15px; }
+  body.phone #sList .sr { height: 40px; font-size: 13.5px; }
+  /* The page of the code */
+  #phTop { align-items: center; min-height: 56px; padding: 4px 6px 0 4px; flex: none; }
+  #phName { flex: 1; min-width: 0; font-size: 16.5px; font-weight: 700; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+  #phPath { height: 34px; flex: none; align-items: center; padding: 0 18px; font-size: 13px; color: var(--muted); white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+  #phPath::-webkit-scrollbar { display: none; }
+  #phPath.r { -webkit-mask: linear-gradient(90deg, #000 86%, #0000); mask: linear-gradient(90deg, #000 86%, #0000); }
+  #phPath.l { -webkit-mask: linear-gradient(270deg, #000 86%, #0000); mask: linear-gradient(270deg, #000 86%, #0000); }
+  #phPath.l.r { -webkit-mask: linear-gradient(90deg, #0000, #000 14%, #000 86%, #0000); mask: linear-gradient(90deg, #0000, #000 14%, #000 86%, #0000); }
+  body.phone #center { border-top: 1px solid var(--line); }
+  body.phone[data-page="home"] #center { border: 0; }
+  body.phone .CodeMirror { font: 14.5px/1.75 Menlo, ui-monospace, Consolas, monospace; }
+  body.phone .CodeMirror-lines { padding: 8px 0 45vh; }
+  body.phone .CodeMirror-linenumber { font-size: 12px; }
+  body.phone #findBar .rrow { flex-wrap: wrap; }
+  /* The keys over the keyboard */
+  #phKeys { height: 48px; flex: none; align-items: center; justify-content: space-between; padding: 0 4px; border-top: 1px solid var(--line); background: var(--hover); touch-action: manipulation; }
+  #phKeys button { flex: 1; min-width: 0; height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font: 17px Menlo, ui-monospace, Consolas, monospace; border-radius: 8px; }
+  #phKeys button:active { background: var(--sel); }
+  #phKeys button:disabled { opacity: .35; }
+  #phKeys svg { width: 20px; height: 20px; color: var(--muted); }
+  body.phone:not(.typing) #phKeys { display: none; }
+  body.phone.typing #analysis { display: none; }
+  body.phone .CodeMirror-hints { position: fixed; left: 10px !important; right: 10px; top: auto !important; bottom: calc(56px + var(--kb, 0px)); max-width: none; max-height: 172px; border-radius: 12px; font-size: 15px; }
+  body.phone .CodeMirror-hint { height: 40px; align-items: center; padding: 0 12px; border-radius: 9px; }
+  body.phone .hint-src { margin-left: 2px; font-size: 13px; }
+  /* Sheets */
+  #shade { display: none; position: fixed; inset: 0; background: #0005; z-index: 79; }
+  body.phone.sheet #shade { display: block; }
+  body.phone .menu { left: 0 !important; right: 0; top: auto !important; bottom: 0; width: 100%; max-width: none; max-height: 82vh; border: 0; border-radius: 20px 20px 0 0; padding: 8px 10px calc(26px + env(safe-area-inset-bottom)); }
+  body.phone .menu button { min-height: 50px; font-size: 16px; gap: 14px; padding: 6px 12px; border-radius: 10px; }
+  body.phone .menu button svg { width: 20px; height: 20px; color: var(--muted); }
+  body.phone .menu button.danger svg { color: inherit; }
+  body.phone .menu button .k { display: none; }
+  body.phone .menu hr { margin: 6px 12px; }
+  .grab { width: 38px; height: 5px; border-radius: 3px; background: var(--line); margin: 2px auto 12px; }
+  .mhead { padding: 0 12px 8px; }
+  .mhead b { display: block; font-size: 17px; overflow-wrap: anywhere; }
+  .mhead span { display: block; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+  body.phone #analysis { height: calc(48px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); flex: none; background: var(--bg); }
+  body.phone #anaHead { height: 48px; padding: 0 6px 0 18px; font-size: 14px; cursor: pointer; }
+  body.phone #analysis:not(.open) #anaHead b, body.phone #analysis:not(.open) #anaList { display: none; }
+  body.phone #btnAna { height: 44px; min-width: 44px; }
+  body.phone #btnAna svg { transform: rotate(180deg); }
+  body.phone #analysis.open { position: fixed; left: 0; right: 0; bottom: 0; z-index: 80; height: auto; max-height: 78vh; border: 0; border-radius: 20px 20px 0 0; background: var(--menu); padding: 8px 10px calc(20px + env(safe-area-inset-bottom)); }
+  body.phone #analysis.open::before { content: ''; width: 38px; height: 5px; border-radius: 3px; background: var(--line); margin: 2px auto 6px; flex: none; }
+  body.phone #analysis.open #anaHead { padding: 0 12px; }
+  body.phone #analysis.open #anaHead b { font-size: 17px; }
+  body.phone #analysis.open #btnAna { display: none; }
+  body.phone #anaList li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 2px 10px; padding: 10px 12px; font-size: 16px; line-height: 1.4; border-radius: 10px; }
+  body.phone #anaList .where { order: 3; grid-column: 2; font-size: 13px; color: var(--muted); }
+  body.phone #anaList .where:empty { display: none; }
+  /* The start page, the dialogs, the assistant */
+  body.phone #welcome > div { width: 100%; max-width: 460px; padding: 0 28px; }
+  body.phone #welcome h2 { font-size: 24px; font-weight: 700; }
+  body.phone #welcome .row { flex-direction: column; gap: 12px; margin-top: 24px; }
+  body.phone #welcome .btn { height: 50px; border-radius: 13px; justify-content: center; font-size: 16px; gap: 12px; min-width: 0; }
+  body.phone #welcome .btn svg { width: 20px; height: 20px; }
+  body.phone #welcome .btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body.phone #wReopen { order: -1; }
+  body.phone:has(#wReopen:not([hidden])) #wOpen { background: var(--bg); color: var(--text); border-color: var(--line); }
+  body.phone #wReopen { background: var(--text); color: var(--bg); border-color: var(--text); }
+  body.phone dialog.ask input { height: 44px; font-size: 16px; }
+  body.phone dialog.ask .btn { height: 44px; flex: 1; }
+  body.phone dialog.ask .msg { font-size: 16px; }
+  body.phone #toast { bottom: calc(64px + env(safe-area-inset-bottom)); max-width: calc(100vw - 32px); width: max-content; }
+  body.phone #work:not(.noprops) #props { position: fixed; inset: 0; z-index: 70; background: var(--bg); border: 0; padding-top: env(safe-area-inset-top); height: var(--vvh, 100dvh); }
+  body.phone #aiInput { font-size: 16px; }
+  body.phone #aiBar { height: 56px; font-size: 17px; font-weight: 700; }
+  body.phone #aiBar .ibtn { height: 44px; min-width: 44px; }
+  #aiClose { display: none; }
+  body.phone #aiClose { display: inline-flex; }
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5 13.5h6L10 21l8.5-11H12.5z"/></symbol>
+  <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 7.5 12 3.5l4 4M5 13v6h14v-6"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
@@ -413,7 +532,7 @@
   <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
-  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/></symbol>
   <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M15 4v16"/></symbol>
   <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
@@ -442,12 +561,14 @@
 
 <aside id="side">
   <div id="brand">
-    <a id="repo" target="_blank" rel="noopener"><b>BIST Editor</b><span class="ver" id="ver"></span></a><span class="sp"></span>
+    <a id="repo" target="_blank" rel="noopener"><b>BIST Editor</b><span class="ver" id="ver"></span></a><span class="ph" id="phProject"><span></span><span class="phdot" title="Unsaved changes"></span></span><span class="sp"></span>
+    <button class="ph tbtn" id="phTheme" title="Light / dark"></button>
+    <button class="ph tbtn" id="phSearch" title="Search all files"><svg class="i"><use href="#i-search"/></svg></button>
     <button class="ibtn" id="btnUndo" disabled title="Undo project change (Ctrl+Z outside the code)"><svg class="i"><use href="#i-undo"/></svg></button>
     <button class="ibtn" id="btnRedo" disabled title="Redo project change (Ctrl+Shift+Z / Ctrl+Y outside the code)"><svg class="i"><use href="#i-redo"/></svg></button>
-    <button class="ibtn" id="btnPlus" title="New suite, test, or project"><svg class="i"><use href="#i-plus"/></svg></button>
+    <button class="ibtn" id="btnPlus" title="Project actions"><svg class="i"><use href="#i-more"/></svg></button>
   </div>
-  <div id="views" hidden><button id="vTests" class="on" title="The tests in the order they run">Tests</button><button id="vFolder" title="The .bist files of the folder">Folder</button><button id="vSearch">Search</button></div>
+  <div id="views" hidden><button id="vTests" class="on" title="The tests in the order they run">Testcase</button><button id="vFolder" title="The .bist files of the folder">Folder</button><button id="vSearch">Search</button></div>
   <div id="search" hidden>
     <div class="srow" id="sRow">
       <input type="text" id="sInput" placeholder="Search" aria-label="Search" spellcheck="false">
@@ -462,12 +583,20 @@
     <div id="sCount"></div>
     <ul id="sList" tabindex="0"></ul>
   </div>
-  <ul id="tree" tabindex="0" role="tree" aria-label="Tests"></ul>
+  <ul id="tree" tabindex="0" role="tree" aria-label="Testcase"></ul>
   <div class="split split-v" id="splitSide" title="Drag to resize"></div>
   <div id="sideEmpty">No project open. <a id="lnkOpen">Open a .bist file</a> or <a id="lnkNew">create one</a>.</div>
 </aside>
 
 <div id="main">
+  <div class="ph" id="phTop">
+    <button class="tbtn" id="phBack" title="Back to the list"><svg class="i"><use href="#i-back"/></svg></button>
+    <div id="phName"></div>
+    <button class="tbtn" id="phUndo" title="Undo"><svg class="i"><use href="#i-undo"/></svg></button>
+    <button class="tbtn" id="phRedo" title="Redo"><svg class="i"><use href="#i-redo"/></svg></button>
+    <button class="tbtn" id="phMore" title="Actions"><svg class="i"><use href="#i-more"/></svg></button>
+  </div>
+  <div class="ph" id="phPath"></div>
   <div id="top">
     <div id="crumb">
       <span id="projBtn"><span id="projName">No project</span></span>
@@ -524,6 +653,7 @@
         <div id="aiBar">
           <span class="muted">Chat</span><span class="sp"></span>
           <button class="ibtn" id="aiClear" title="New chat"><svg class="i"><use href="#i-edit"/></svg></button>
+          <button class="ibtn" id="aiClose" title="Close"><svg class="i"><use href="#i-x"/></svg></button>
         </div>
         <dialog id="aiDlg" class="aidlg">
           <div class="dh"><b>AI source &amp; mode</b><button class="ibtn" id="aiDlgX" title="Cancel (Esc)"><svg class="i"><use href="#i-x"/></svg></button></div>
@@ -565,6 +695,7 @@
     </section>
   </div>
 
+  <div class="ph" id="phKeys"></div>
   <section id="analysis">
     <div class="split split-h" id="splitAna" title="Drag to resize"></div>
     <div id="anaHead">
@@ -575,6 +706,7 @@
   </section>
 </div>
 
+<div id="shade"></div>
 <div class="menu" id="menu"></div>
 <div id="hintDoc"></div>
 <div id="tip"></div>
@@ -594,6 +726,7 @@
 <input type="file" id="filePick" accept=".bist,.json,application/json" hidden>
 <input type="file" id="dirPick" webkitdirectory hidden>
 <input type="file" id="textsPick" webkitdirectory hidden>
+<input type="file" id="arbPick" multiple hidden>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
@@ -649,12 +782,61 @@ const readOpts = (over = {}) => ({ file: filePath || fileName, project: projectO
 // Found in the open folder, by the host above it, or in the folder of the app the user chose (remembered with the folder)
 let appFiles = new Map(), appPicked = false, appDir = null, textsError = '', textsSeen = null, textsAsked = null;
 const textsCache = new Map();
+/** A file of texts: `localizations/*.arb` of a project are among its files, but hold no code */
+const isArb = (p) => /\.arb$/i.test(p);
+/** The .bist files of the folder */
+const codeFiles = () => [...(files?.keys() ?? [])].filter((p) => !isArb(p));
+/** A folder of the project of [main]: `screens`, or `test/bist/screens` when the project is in test/bist */
+const inside = (main, folder) => (dirOf(main) ? `${dirOf(main)}/` : '') + folder;
+/** The .arb files in the project of [main] */
+const arbsOf = (main) => (main == null || !files ? [] : [...files.keys()].filter((p) => isArb(p) && dirOf(p) === inside(main, bistLib.TEXTS_FOLDER)));
+let ownTexts = { list: [], r: null };
+/** The texts in localizations of the project, the same object while the files are the same; undefined: it has none */
+function textsInProject(main) {
+  const list = arbsOf(main).map((p) => [p, curText(p)]);
+  if (!list.length) return undefined;
+  if (list.length !== ownTexts.list.length || list.some(([p, t], i) => ownTexts.list[i][0] !== p || ownTexts.list[i][1] !== t)) {
+    const r = bistLib.findAppTexts(new Map(list), dirOf(main));
+    ownTexts = { list, r: r?.error ? null : r, error: r?.error ?? '' };
+    infoCache.clear();
+  }
+  textsError = ownTexts.error;
+  return ownTexts.r;
+}
+const arbSeen = new Map();
+/** What an .arb file holds: { lang, count, issues } */
+function arbInfo(p, text = curText(p) ?? '') {
+  const had = arbSeen.get(p);
+  if (had?.text === text) return had;
+  const r = bistLib.readTexts([{ name: baseName(p), text }]), lang = r.error ? '' : r.base;
+  const at = r.error ? jsonErrorAt(text, r.error) : null;
+  const info = { text, lang, count: lang ? Object.keys(r.of[lang]).length : 0, issues: at ? [{ ...at, message: r.error.replace(/^[^:]*: /, '') }] : [] };
+  arbSeen.set(p, info);
+  return info;
+}
+/** Where JSON.parse stopped: V8 says "position 12" or "line 2 column 3", others nothing */
+function jsonErrorAt(text, message) {
+  const l = /line (\d+) column (\d+)/.exec(message), n = /position (\d+)/.exec(message);
+  let from = l ? text.split('\n').slice(0, l[1] - 1).join('\n').length + (l[1] > 1 ? 1 : 0) + +l[2] - 1 : n ? +n[1] : 0;
+  from = Math.min(from, text.length);
+  const before = text.slice(0, from).split('\n');
+  return { line: before.length, col: before.at(-1).length + 1, from, to: from + 1 };
+}
+/** `Tiếng Việt`: a language in its own words */
+function langName(l) {
+  try { const n = new Intl.DisplayNames([l], { type: 'language' }).of(l); return n[0].toLocaleUpperCase(l) + n.slice(1); } catch { return l; }
+}
+const arbNote = (p) => { const i = arbInfo(p); return i.lang ? `${langName(i.lang)} · ${i.count}` : ''; };
+/** Reads the code of the open file: a .bist, or the JSON of an .arb file */
+const readCode = (code) => (isArb(fileName) ? { json: null, library: true, helpers: [], issues: arbInfo(filePath, code).issues } : bistLib.parseBist(code, readOpts()));
 /** The texts for the `texts:` of the project ('' = found by itself); null: not known here, the keys are not checked */
 function textsFor(pattern) {
   textsSeen = pattern;
   if (host && textsAsked !== null && textsAsked !== pattern) { textsAsked = pattern; setTimeout(() => readTextsAgain(false)); }
+  const p = projectOf(filePath), own = textsInProject(p);
+  if (own !== undefined) return own;
   if (!appFiles.size) return null;
-  const p = projectOf(filePath), key = `${p}|${pattern}`;
+  const key = `${p}|${pattern}`;
   if (!textsCache.has(key)) {
     let r = bistLib.findAppTexts(appFiles, appPicked || !p ? '' : dirOf(p), appPicked ? '' : pattern);
     textsError = r?.error ?? '';
@@ -674,13 +856,13 @@ function renderTexts() {
   b.lastElementChild.textContent = t ? textsLang(t) : 'Texts';
   b.title = t ? `Texts of the app (arb.…) shown in ${textsLang(t)} – ${plural(Object.keys(t.of[t.base]).length, 'text')}, ${plural(Object.keys(t.of).length, 'language')}` : textsError || 'Texts of the app (arb.…): not found here – choose the folder of the app';
 }
-function textsMenu() {
+function textsMenu(anchor) {
   const t = textsNow(), now = textsLang(t);
-  openMenu($('btnTexts'), [
+  openMenu(anchor?.getBoundingClientRect || anchor?.x != null ? anchor : $('btnTexts'), [
     ...(t ? [...Object.keys(t.of).map((l) => ({ label: l, checked: l === now, icon: l === now ? 'check' : null, run: () => { textsWant = l; try { localStorage.setItem('bist-texts-lang', l); } catch { /* ignore */ } renderTexts(); refreshDiagnostics(); } })), '-'] : []),
     ...(host || appDir || dirHandle ? [{ label: 'Read the texts again', run: async () => { await readTextsAgain(true); } }] : []),
     ...(host ? [] : [{ label: 'Choose the folder of the app…', icon: 'folder', run: pickTexts }]),
-  ]);
+  ], { title: 'Texts' });
 }
 /** The .arb files the open script reads are [map] now */
 function setAppFiles(map, picked = false) {
@@ -753,8 +935,13 @@ function dropFile(p, to) {
   if (f && f.saved != null) removedFiles.set(p, { ...f, to });
 }
 /** Keeps the result of reading the open file */
-function setParsed(r) { isProject = !!r.project; isUnit = !!r.unit; fileNote = bistLib.bistNote(r); fileHelpers = r.helpers; parsedFiles = r.files ?? new Map(); }
-const collapsed = new WeakSet();
+function setParsed(r) { isProject = !!r.project; isUnit = !!r.unit; fileNote = isArb(fileName) ? 'Texts of the app: arb.<key> in the scripts' : bistLib.bistNote(r); fileHelpers = r.helpers; parsedFiles = r.files ?? new Map(); }
+/** What is folded in the tree, kept by id: the same item is another object when its file was opened again */
+const collapsed = (() => {
+  let ids = new Set(), rest = new WeakSet();
+  const has = (n) => (n.id == null ? rest.has(n) : ids.has(n.id));
+  return { has, add: (n) => (n.id == null ? rest.add(n) : ids.add(n.id)), delete: (n) => (n.id == null ? rest.delete(n) : ids.delete(n.id)), clear() { ids = new Set(); rest = new WeakSet(); } };
+})();
 const errNodes = new Map();
 const codeOf = new WeakMap();
 
@@ -985,10 +1172,14 @@ function setExport(on) {
   for (const [k, v] of all) { n[k] = v; if (k === 'name' && !on) n.export = false; }
   changed(); revalidate();
 }
-const nodeLabel = (n) => (numberOf(n) ? numberOf(n) + '. ' : '') + (n.name || '(untitled)');
+/** The number shown: in a project it starts inside the folder (Screens has none, `1.` is its first screen) */
+const shownNum = (num) => (isProject ? num.split('.').slice(1).join('.') : num);
+const nodeLabel = (n) => (shownNum(numberOf(n)) ? shownNum(numberOf(n)) + '. ' : '') + (n.name || '(untitled)');
+/** Where a problem is, in the list */
+const nodePlace = (n) => (n === root ? 'root' : shownNum(numberOf(n)) || n.name || 'root');
 
 // Item has errors: from validating the whole script, or (item being edited) code editor errors / steps that couldn't be written
-const hasError = (n) => errNodes.has(n) || (n === sel && (!!stepError || editorDiags.length > 0));
+const hasError = (n) => errNodes.has(n) || !!draftOf(n) || (n === sel && (!!stepError || editorDiags.length > 0));
 function childHasError(g) { let r = false; walk(g, (x) => { if (x !== g && hasError(x)) r = true; }); return r; }
 /** What a screen reader says about a row of the tree: its level, selected or not, open or folded ([open] null: nothing in it) */
 function treeRow(li, depth, on, open) {
@@ -1010,61 +1201,225 @@ function renderTree() {
   placeNodes();
   if (v === 'search') { refreshSearch(); return; }
   if (v === 'folder') { renderFolder(ul); return; }
-  const hidden = new Set(), offs = new Set();
-  walk(root, (n, num, parent, depth) => {
-    if (bistLib.isOff(n) || offs.has(parent)) offs.add(n);
-    if (parent && (hidden.has(parent) || collapsed.has(parent))) { hidden.add(n); return; }
-    // A file with one unit: the script around it is written nowhere
-    if (isUnit && n === root) return;
-    if (isUnit) depth--;
-    const on = n === sel || (isUnit && sel === root && n === topNode());
+  renderTests(ul);
+}
+/** What a folder of a project holds, in the words of the menus */
+const FOLDERS = {
+  api: { name: 'Api', one: 'mock API' }, components: { name: 'Components', one: 'component' }, screens: { name: 'Screens', one: 'screen' },
+  workflows: { name: 'Workflows', one: 'workflow' }, localizations: { name: 'Localizations' },
+};
+const isOwnFile = (f) => bistLib.PROJECT_FILES.includes(baseName(f));
+// The folder selected in the tree when no item of the script stands for it (it is empty, or holds files only); such folders are closed until opened
+let dirSel = null;
+const openDirs = new Set();
+/** The project whose tree is shown: the open file, or the one around it when the open file has no tree (functions, data, texts) */
+function treeOf() {
+  if (!files) return null;
+  if (bistLib.isProjectFile(filePath)) return { main: filePath, top: root, far: false };
+  if ((!isLibrary && brokenText == null) || (host && hostTabs)) return null;
+  const main = projectOf(filePath);
+  if (!main) return null;
+  const i = fileInfo(main), json = i.r.json;
+  return { main, far: true, top: json && !i.bad ? json : { type: 'script', id: 'project', name: json?.name ?? (baseName(dirOf(main)) || folderName), units: [] } };
+}
+const folderNode = (folder, top = root) => top?.units?.find((x) => x.id === `${top.id}.${folder}`) ?? null;
+/** The folder of the project that is selected: its summary is shown, it has no code */
+function folderNow() {
+  if (!root) return null;
+  if (dirSel) return dirSel;
+  const g = sel && sel !== root && groupAt(sel);
+  return g && !g.name ? g.folder : null;
+}
+const filesOf = (main, folder) => [...files.keys()].filter((p) => p.startsWith(`${inside(main, folder)}/`) && (folder === bistLib.TEXTS_FOLDER) === isArb(p));
+function folderSummary(folder) {
+  const main = projectOf(filePath), list = filesOf(main, folder);
+  if (folder === bistLib.TEXTS_FOLDER) {
+    const t = textsNow(), langs = t ? Object.keys(t.of).join(', ') : '';
+    if (list.length) return t ? `${plural(Object.keys(t.of).length, 'language')}: ${langs}` : textsError;
+    return `No .arb files here.${t ? ` The texts are read from the app: ${langs}` : ''}`;
+  }
+  if (!list.length) return `No ${FOLDERS[folder].one} yet`;
+  let tests = 0; const n = folderNode(folder);
+  if (n) walk(n, (x) => x.type === 'case' && tests++);
+  return folder === 'api' ? plural(list.length, 'mock API file') : `${plural(list.length, FOLDERS[folder].one)}, ${plural(tests, 'testcase')}`;
+}
+/** The rows of the tree the arrow keys go through */
+let treeRows = [];
+function renderTests(ul) {
+  const at = treeOf(), top = at?.top ?? root, far = !!at?.far, small = phone();
+  treeRows = [];
+  // The script around a file with one unit is written nowhere; on a phone the name of the project is in the bar above
+  const noTop = isUnit && !far || (!!at && small), hidden = new Set(), offs = new Set();
+  const fileOf = (n) => { if (!far) return nodeFiles.get(n); const f = bistLib.bistFileOf(n); return f === at.main ? undefined : f; };
+  /** Does [run] with the item of the open script that [n] is: in the tree of another file, the project is opened first */
+  const own = (n, num, run) => {
+    if (!far) { run(n); return; }
+    openInFolder(at.main);
+    if (filePath === at.main) run(num ? nodeByNumber(num) : root);
+  };
+  const line = (depth, on, open, cls) => {
     const li = document.createElement('li');
-    const bad = hasError(n), inner = !bad && isSuite(n) && childHasError(n);
-    li.className = [on ? 'on' : '', n === root ? 'root' : isSuite(n) ? 'grp' : '', bad ? 'err' : '', nodeFiles.has(n) ? 'ext' : '', offs.has(n) ? 'off' : ''].join(' ');
-    li.style.paddingLeft = depth * 16 + 4 + 'px';
-    const hasKids = kidCount(n) > 0;
-    treeRow(li, depth, on, hasKids ? !collapsed.has(n) : null);
-    li.innerHTML = `<span class="tw ${hasKids && !collapsed.has(n) ? 'open' : ''}">${hasKids ? icon('chev') : ''}</span>` +
+    li.className = [on ? 'on' : '', ...cls].join(' '); li.style.paddingLeft = depth * (small ? 18 : 16) + 4 + 'px';
+    treeRow(li, depth, on, open);
+    li.innerHTML = `<span class="tw ${open ? 'open' : ''}">${open == null ? '' : icon('chev')}</span>` +
       `<span class="num"></span><span class="nm"></span><span class="id"></span><span class="badge"></span><span class="fill"></span>` +
       `<button class="ibtn more" title="Actions">${icon('more')}</button>`;
-    li.querySelector('.num').textContent = num ? num + '.' : '';
-    li.querySelector('.nm').textContent = (n.name || '(untitled)') + (n.type === 'sequence' ? ' ⇢' : '');
-    li.querySelector('.id').textContent = n.id ? `#${n.id}` : '';
-    li.querySelector('.badge').textContent = [n.writes ? '✎' : '', n.manual ? '✋' : '', bad ? '⚠' : ''].join(' ');
-    // Where another file starts: its name
-    const file = nodeFiles.get(n);
-    if (file && file !== nodeFiles.get(parent)) { const d = document.createElement('span'); d.className = 'infile'; d.textContent = baseName(file) + (files?.get(file)?.text !== files?.get(file)?.saved ? ' ●' : ''); li.querySelector('.badge').after(d); }
-    if (bistLib.isOff(n)) li.querySelector('.badge').after(offBadge());
-    if (inner) { const d = document.createElement('span'); d.className = 'errdot'; d.title = 'Contains items with errors'; li.querySelector('.badge').after(d); }
-    li.title = [n.type === 'case' ? 'Test' : n.type === 'sequence' ? 'Sequence (runs in order)' : isScript(n) ? 'Script' : 'Suite', n.writes ? 'writes data' : '', n.manual ? 'manual: ' + n.manual : '', offs.has(n) ? OFF_TEXT : '', n.type === 'case' ? plural((n.steps ?? []).length, 'step') : '', file ? `In ${file}` : '', ...(errNodes.get(n) ?? [])].filter(Boolean).join('\n');
-    li.querySelector('.tw').onclick = (e) => { e.stopPropagation(); toggle(n); };
-    li.querySelector('.more').onclick = (e) => {
-      e.stopPropagation();
-      // select() redraws the tree and replaces this … button → take the position first, or the menu lands top-left (a removed button's rect = 0)
-      const r = e.currentTarget.getBoundingClientRect();
-      if (select(n)) openNodeMenu({ getBoundingClientRect: () => r }, n);
-    };
-    li.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); if (select(n)) openMenu({ x: e.clientX, y: e.clientY }, nodeItems(n)); };
-    li.onclick = () => select(n);
-    li.ondblclick = () => toggle(n);
     ul.appendChild(li);
     if (on) requestAnimationFrame(() => li.scrollIntoView({ block: 'nearest' }));
-  });
-  // Last: the files with the data and the settings of the project
-  if (!files || !isProject || collapsed.has(root)) return;
-  for (const f of bistLib.PROJECT_FILES) {
-    const p = filePath.slice(0, filePath.length - baseName(filePath).length) + f;
-    if (!files.has(p)) continue;
-    const li = document.createElement('li');
-    treeRow(li, 1, false, null);
-    li.className = 'file'; li.style.paddingLeft = '20px'; li.title = p;
-    li.innerHTML = `<span class="tw">${icon('file')}</span><span class="nm"></span><span class="fill"></span>`;
-    li.querySelector('.nm').textContent = f;
-    li.onclick = async () => { await openInFolder(p); if (filePath === p && hasFolderView()) setView('folder'); };
-    ul.appendChild(li);
+    return li;
+  };
+  /** The … button and the right click: [menu](anchor) */
+  const actions = (li, menu) => {
+    li.querySelector('.more').onclick = (e) => {
+      e.stopPropagation();
+      // The tree is drawn again and this … button is gone → its place first, or the menu lands top-left (a removed button's rect = 0)
+      const r = e.currentTarget.getBoundingClientRect();
+      menu({ getBoundingClientRect: () => r });
+    };
+    li.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); menu({ x: e.clientX, y: e.clientY }); };
+  };
+  const unitRow = (n, num, parent, depth) => {
+    if (bistLib.isOff(n) || offs.has(parent)) offs.add(n);
+    if (parent && (hidden.has(parent) || collapsed.has(parent))) { hidden.add(n); return; }
+    if (noTop && n === top) return;
+    if (noTop) depth--;
+    const on = !far && (n === sel || (isUnit && sel === root && n === topNode()));
+    const bad = !far && hasError(n), inner = !bad && !far && isSuite(n) && childHasError(n);
+    const folder = at && parent === top, hasKids = kidCount(n) > 0, file = fileOf(n), open = hasKids ? !collapsed.has(n) : null;
+    const li = line(depth, on, open, [n === top ? 'root' : isSuite(n) ? 'grp' : '', bad ? 'err' : '', file ? 'ext' : '', offs.has(n) ? 'off' : '']);
+    const shown = at ? num.split('.').slice(1).join('.') : num, badge = li.querySelector('.badge');
+    li.querySelector('.num').textContent = shown ? shown + '.' : '';
+    li.querySelector('.nm').textContent = (n.name || '(untitled)') + (n.type === 'sequence' ? ' ⇢' : '');
+    li.querySelector('.id').textContent = n.id && !folder ? `#${n.id}` : '';
+    badge.textContent = [n.writes ? '✎' : '', n.manual ? '✋' : '', bad ? '⚠' : ''].join(' ');
+    // Where another file starts: is it saved
+    if (file && file !== fileOf(parent) && fileDirty(file)) { const d = document.createElement('span'); d.className = 'dot'; d.title = `${file} is not saved yet`; badge.after(d); }
+    if (bistLib.isOff(n)) badge.after(offBadge());
+    if (inner) { const d = document.createElement('span'); d.className = 'errdot'; d.title = 'Contains items with errors'; badge.after(d); }
+    li.title = [folder ? 'Folder' : n.type === 'case' ? 'Test' : n.type === 'sequence' ? 'Sequence (runs in order)' : isScript(n) ? 'Script' : 'Suite', n.writes ? 'writes data' : '', n.manual ? 'manual: ' + n.manual : '', offs.has(n) ? OFF_TEXT : '', n.type === 'case' ? plural((n.steps ?? []).length, 'step') : '', file ? `In ${file}` : '', ...(errNodes.get(n) ?? [])].filter(Boolean).join('\n');
+    li.querySelector('.tw').onclick = (e) => { e.stopPropagation(); toggle(n); };
+    actions(li, (anchor) => own(n, num, (x) => { if (select(x)) openNodeMenu(anchor, x); }));
+    const go = () => own(n, num, (x) => select(x));
+    // On a phone a folder has nothing to show but what is in it
+    li.onclick = folder && small ? () => toggle(n) : () => own(n, num, (x) => { if (select(x)) toCode(); });
+    li.ondblclick = () => toggle(n);
+    treeRows.push({ on, go, open, fold: () => toggle(n) });
+  };
+  if (!at) { walk(top, unitRow); return; }
+  unitRow(top, '', null, 0);
+  if (!noTop && collapsed.has(top)) return;
+  const fileRow = (p, depth, note = '') => {
+    const bad = fileInfo(p).bad, li = line(depth, far && p === filePath, null, ['file', bad ? 'err' : '']);
+    li.querySelector('.nm').textContent = baseName(p); li.querySelector('.badge').textContent = note; li.title = p;
+    if (fileDirty(p)) { const d = document.createElement('span'); d.className = 'dot'; d.title = 'Not saved yet'; li.querySelector('.badge').after(d); }
+    li.onclick = () => { openInFolder(p); if (filePath === p) toCode(); };
+    actions(li, (anchor) => openMenu(anchor, fileItems(p), { title: baseName(p), sub: p }));
+  };
+  const up = noTop ? 0 : 1;
+  for (const folder of Object.keys(FOLDERS)) {
+    const n = folderNode(folder, top);
+    if (n && kidCount(n)) { walk(n, unitRow, String(top.units.indexOf(n) + 1), top, 1); continue; }
+    // No items to show: it is empty, or holds files only
+    const list = filesOf(at.main, folder), on = dirSel === folder && !(far && filePath.startsWith(`${inside(at.main, folder)}/`)), open = list.length ? openDirs.has(folder) : null;
+    const li = line(up, on, open, ['grp']), fold = () => { if (list.length) { if (!openDirs.delete(folder)) openDirs.add(folder); } renderTree(); };
+    li.querySelector('.nm').textContent = FOLDERS[folder].name; li.title = 'Folder';
+    if (!open && list.some((p) => fileInfo(p).bad)) { const d = document.createElement('span'); d.className = 'errdot'; d.title = 'Contains files with errors'; li.querySelector('.badge').after(d); }
+    li.querySelector('.tw').onclick = (e) => { e.stopPropagation(); fold(); };
+    li.onclick = small ? fold : () => selectDir(folder);
+    li.ondblclick = fold;
+    actions(li, (anchor) => { if (selectDir(folder)) openMenu(anchor, dirItems(folder, anchor), { title: FOLDERS[folder].name, sub: 'folder' }); });
+    treeRows.push({ on, go: () => selectDir(folder), open, fold });
+    if (open) for (const p of list) fileRow(p, up + 1, isArb(p) ? arbNote(p) : '');
   }
+  // Last: the files with the data and the settings of the project
+  for (const f of bistLib.PROJECT_FILES) if (files.has(inside(at.main, f))) fileRow(inside(at.main, f), up);
 }
-function toggle(n) { if (!kidCount(n)) return; if (collapsed.has(n)) collapsed.delete(n); else collapsed.add(n); renderTree(); }
+/** Selects a folder of the project no item stands for; false: not now (see select) */
+function selectDir(folder, lose = false) {
+  const n = isProject && folderNode(folder);
+  if (n) return select(n);
+  if (!leaveCode(() => selectDir(folder, true), lose)) return false;
+  if (!isProject) return openAt(projectOf(filePath)) && selectDir(folder);
+  clearCode(); dirSel = folder;
+  renderTree(); renderAnalysis(); refreshCrumb();
+  return true;
+}
+/** Opens [p]; false: it can't be left now */
+const openAt = (p) => { openInFolder(p); return filePath === p; };
+/** The ⋮ of a folder of the project */
+function dirItems(folder, anchor) {
+  if (folder === bistLib.TEXTS_FOLDER) return [
+    { icon: 'plus', label: 'Add .arb files…', disabled: readOnly, run: pickArbs },
+    { icon: 'globe', label: `Show texts in: ${textsLang() || '–'}`, disabled: !textsNow(), run: () => setTimeout(() => textsMenu(anchor)) },
+  ];
+  const n = isProject && folderNode(folder);
+  return [
+    { icon: 'plus', label: `New ${FOLDERS[folder].one}…`, disabled: readOnly, run: () => newItemIn(folder) },
+    { icon: 'open', label: 'Import from a file…', disabled: readOnly, run: () => importInto(n || root, folder) },
+    ...(folder === 'api' ? [] : ['-', { icon: 'save', label: 'Export to a file…', disabled: !n || !kidCount(n), run: exportSel }]),
+  ];
+}
+/** The ⋮ of a file that is no item of the tree: functions, texts, the data, the settings */
+function fileItems(p) {
+  return [
+    { icon: 'open', label: 'Open', disabled: p === filePath && !phone(), run: () => { openInFolder(p); if (filePath === p) toCode(); } },
+    { icon: 'save', label: 'Export to a file…', run: () => saveText(withEolOf(p), baseName(p)) },
+    ...(isOwnFile(p) ? [] : ['-', { icon: 'trash', label: 'Delete', danger: true, disabled: readOnly, run: () => deleteFiles({ kind: 'file', path: p }) }]),
+  ];
+}
+const withEolOf = (p) => { const t = curText(p) ?? ''; return files.get(p)?.eol === '\r\n' ? t.replace(/\n/g, '\r\n') : t; };
+/** Letters, digits and _ of a name: for a file, an id */
+const slugOf = (name, otherwise) => String(name ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || otherwise;
+/** A new file in a folder of the project, with one small item to start from */
+async function newItemIn(folder) {
+  const one = FOLDERS[folder].one, name = ((await ui.prompt(`Name of the ${one}:`, '')) ?? '').trim();
+  if (!name || !leaveCode(null)) return;
+  const main = projectOf(filePath);
+  if (!isProject && !openAt(main)) return;
+  const dir = inside(main, folder), base = slugOf(name, one.replace(' ', '_').toLowerCase()), q = bistLib.dartString;
+  const taken = (id) => hasFile(`${dir}/${id}.bist`) || uniqueId(id) !== id || idOwners().has(id);
+  let id = base; for (let i = 2; taken(id); i++) id = `${base}_${i}`;
+  const p = `${dir}/${id}.bist`, call = `${/^[0-9]/.test(id) ? 'a_' : ''}${id}`.replace(/_+([a-z0-9])/g, (_, c) => c.toUpperCase()), mock = `mock${call[0].toUpperCase()}${call.slice(1)}`;
+  record();
+  putFile(p, folder === 'api'
+    ? `// ${name.replace(/\s+/g, ' ')}. true: fake answers, false: the real API\n${mock}() => true;\n\n${call}Api() => [\n  mockApi('/${id}', enable: ${mock}(), body: {'data': []}),\n];\n`
+    : bistLib.formatBist(`suite(${q(name)}, id: ${q(id)}, units: [\n  test('Test 1', id: ${q(`${id}.1`)}, ${folder === 'workflows' ? "tags: ['main'], " : ''}steps: [\n    expect('Hello'),\n  ]),\n]);\n`));
+  files = new Map([...files].sort(([a], [b]) => a.localeCompare(b)));
+  reopen(); record(); openDirs.add(folder);
+  let n = null; if (brokenText == null) walk(root, (x) => { if (!n && nodeFiles.get(x) === p && !groupAt(x)) n = x; });
+  if (n) { collapsed.delete(folderNode(folder)); select(n); } else openInFolder(p);
+  toCode();
+}
+// ===== The .arb files of a project =====
+function pickArbs() { $('arbPick').click(); }
+$('arbPick').onchange = async (e) => {
+  const list = await Promise.all([...e.target.files].map(async (f) => ({ name: f.name, text: lf(await f.text()) })));
+  e.target.value = '';
+  await addArbs(list);
+};
+/** Puts .arb files in localizations; one of a language that is there already takes its place when the user agrees */
+async function addArbs(list) {
+  const main = projectOf(filePath);
+  if (!main || !list.length) return;
+  const no = [], done = [], dir = inside(main, bistLib.TEXTS_FOLDER), langOf = new Map(arbsOf(main).map((p) => [arbInfo(p).lang, p]));
+  for (const { name, text } of list) {
+    const r = isArb(name) ? bistLib.readTexts([{ name, text }]) : { error: `${name}: not an .arb file` };
+    if (r.error) { no.push(r.error); continue; }
+    const had = langOf.get(r.base) ?? (files.has(`${dir}/${name}`) ? `${dir}/${name}` : null), p = had ?? `${dir}/${name}`;
+    if (had && curText(had) === text) { done.push(p); continue; }
+    if (had && !(await ui.confirm(`${langName(r.base)} is here already: ${baseName(had)}, ${plural(arbInfo(had).count, 'text')}. Replace it with ${name}, ${plural(Object.keys(r.of[r.base]).length, 'text')}?`, { ok: 'Replace' }))) continue;
+    putFile(p, text); langOf.set(r.base, p); done.push(p);
+    if (p === filePath) { fileText = text; brokenText = text; }
+  }
+  if (done.length) {
+    files = new Map([...files].sort(([a], [b]) => a.localeCompare(b)));
+    openDirs.add(bistLib.TEXTS_FOLDER);
+    reopen(); record(); renderTexts(); refreshDiagnostics(); refreshCrumb();
+    toast(`Added ${done.map(baseName).join(', ')}`);
+  }
+  if (no.length) await ui.alert(`Not added:\n${no.join('\n')}`);
+}
+function toggle(n) { if (!kidCount(n)) { renderTree(); return; } if (collapsed.has(n)) collapsed.delete(n); else collapsed.add(n); renderTree(); }
 
 function uniqueId(base) {
   const ids = new Set(); walkAll(root, (n) => n.id && ids.add(n.id));
@@ -1140,9 +1495,14 @@ async function deleteSel() {
 }
 
 // ===== Claude-style menu =====
-function openMenu(anchor, items) {
+function openMenu(anchor, items, { title = '', sub = '' } = {}) {
   const m = $('menu');
   m.innerHTML = '';
+  if (phone()) {
+    m.innerHTML = '<div class="grab"></div><div class="mhead"><b></b><span></span></div>';
+    m.children[1].hidden = !title; m.children[1].children[0].textContent = title; m.children[1].children[1].textContent = sub;
+    document.body.classList.add('sheet'); m.scrollTop = 0;
+  }
   for (const it of items) {
     if (it === '-') { m.appendChild(document.createElement('hr')); continue; }
     const b = document.createElement('button');
@@ -1160,8 +1520,10 @@ function openMenu(anchor, items) {
   m.style.left = Math.max(6, Math.min(r.left, innerWidth - w - 6)) + 'px';
   m.style.top = (r.bottom + 4 + h > innerHeight ? Math.max(6, r.top - h - 4) : r.bottom + 4) + 'px';
 }
-function closeMenu() { $('menu').className = 'menu'; }
-document.addEventListener('mousedown', (e) => { if (!e.target.closest('#menu')) closeMenu(); });
+function closeMenu() { $('menu').className = 'menu'; $('analysis').classList.remove('open'); document.body.classList.remove('sheet'); }
+document.addEventListener('mousedown', (e) => { if (!e.target.closest('#menu, #shade, #analysis')) closeMenu(); });
+// With the click, not before it: it would land on what is under the shade
+$('shade').addEventListener('click', closeMenu);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
 
 // Actions on a tree item (… button / right-click on the row)
@@ -1173,36 +1535,47 @@ function exportItem(n) {
     label: outer ? `Include in the app's JSON (off in “${shortName(by.name || '(untitled)')}”)` : "Include in the app's JSON", run: () => setExport(!!by),
   };
 }
-function nodeItems(n) {
-  const isRoot = n === root;
-  return [
-    { icon: 'folder', label: isSuite(n) ? 'Add suite inside' : 'Add suite below', run: () => addNode('suite', n) },
-    { icon: 'test', label: isSuite(n) ? 'Add test inside' : 'Add test below', run: () => addNode('case', n) },
+function nodeItems(n, all = !phone(), anchor = null) {
+  const isRoot = n === root, folder = isProject && isFolder(n) && !isRoot ? groupAt(n).folder : null, suite = isSuite(n);
+  if (folder) return dirItems(folder, anchor);
+  const add = [
+    // A project holds folders: tests go in one of them
+    ...(isRoot && isProject ? [] : [
+      { icon: 'plus', label: suite ? 'New testcase' : 'New testcase below', run: () => { addNode('case', n); toCode(); } },
+      { icon: 'folder', label: isRoot ? 'New suite' : suite ? 'New suite inside' : 'New suite below', run: () => addNode('suite', n) },
+      { icon: 'open', label: suite ? 'Import from a file…' : 'Import from a file, below…', disabled: readOnly || isLibrary, run: () => importInto(n) },
+      '-',
+    ]),
+  ], edit = [
+    { icon: 'edit', label: isRoot ? 'Rename project' : 'Rename', run: () => focusName(n) },
+    ...(isRoot ? [] : [{ icon: 'copy', label: 'Duplicate', disabled: !isPart(n) || !!groupAt(n), run: duplicateSel }]),
+  ], del = { icon: 'trash', label: 'Delete', key: 'Delete', danger: true, disabled: !isPart(n), run: deleteSel };
+  const rest = [
     ...(isRoot ? [
       { icon: 'test', label: 'Add pre unit to the script code (runs once first, e.g. log in)', run: () => addNode('case', root, 'pre') },
       { icon: 'test', label: 'Add after unit to the script code (runs once last, always)', run: () => addNode('case', root, 'after') },
-    ] : []),
-    '-',
-    { icon: 'edit', label: isRoot ? 'Rename project' : 'Rename', disabled: isFolder(n), run: () => focusName(n) },
-    { icon: 'copy', label: 'Duplicate', disabled: !isPart(n) || !!groupAt(n), run: duplicateSel },
-    ...(isRoot || isJsonFile() ? [] : [
       '-',
+    ] : isJsonFile() ? [] : [
       ...(nodeFiles.get(n) ? [{ icon: 'file', label: `Open ${nodeFiles.get(n)}`, run: () => openInFolder(nodeFiles.get(n)) }] : []),
       { icon: 'out', label: 'Move to its own file…', disabled: !isProject || !nodeCtx || nodeCtx.readOnly || !!nodeCtx.whole, run: splitSel },
+      '-',
     ]),
-    '-',
     ...(isJsonFile() ? [] : [exportItem(n)]),
     { icon: 'save', label: 'Export to a file…', run: exportSel },
-    { icon: 'open', label: isSuite(n) ? 'Import from a file, inside…' : 'Import from a file, below…', disabled: readOnly || isLibrary, run: () => importInto(n) },
-    '-',
-    { icon: 'up', label: 'Move up', key: 'Alt+↑', disabled: !canMove(n, -1), run: () => moveSel(-1) },
-    { icon: 'dn', label: 'Move down', key: 'Alt+↓', disabled: !canMove(n, 1), run: () => moveSel(1) },
-    { icon: 'out', label: 'Move out of suite', key: 'Alt+←', disabled: !canOut(n), run: outdentSel },
-    { icon: 'in', label: 'Move into suite above', key: 'Alt+→', disabled: !prevSuite(n), run: indentSel },
-    '-',
-    { icon: 'trash', label: 'Delete', key: 'Delete', danger: true, disabled: !isPart(n), run: deleteSel },
+    ...(isRoot ? [] : [
+      '-',
+      { icon: 'up', label: 'Move up', key: 'Alt+↑', disabled: !canMove(n, -1), run: () => moveSel(-1) },
+      { icon: 'dn', label: 'Move down', key: 'Alt+↓', disabled: !canMove(n, 1), run: () => moveSel(1) },
+      { icon: 'out', label: 'Move out of suite', key: 'Alt+←', disabled: !canOut(n), run: outdentSel },
+      { icon: 'in', label: 'Move into suite above', key: 'Alt+→', disabled: !prevSuite(n), run: indentSel },
+    ]),
   ];
+  // A phone shows what is used most; the rest is one tap further
+  if (!all) return [...add, ...edit, ...(isRoot ? [] : [del]), '-', { icon: 'more', label: 'More actions…', run: () => setTimeout(() => openMenu(anchor ?? { x: 0, y: 0 }, rest, menuHead(n))) }];
+  return [...add, ...edit, '-', ...rest, ...(isRoot ? [] : ['-', del])];
 }
+/** The name of an item and its file, over its menu */
+const menuHead = (n) => ({ title: n.name || '(untitled)', sub: folderNow() ? 'folder' : nodeFiles.get(n) ?? filePath });
 async function focusName(n) {
   if (!select(n)) return;
   const group = groupAt(n);
@@ -1212,6 +1585,11 @@ async function focusName(n) {
     return;
   }
   if (nodeCtx?.readOnly) { toast('It is made by a function: change its name there', true); return; }
+  if (phone()) {
+    const name = ((await ui.prompt('Name:', n.name ?? '')) ?? '').trim();
+    if (name && name !== n.name && sel === n) { n.name = name; changed(); }
+    return;
+  }
   selectField('name');
 }
 /** Selects the text of the name / id / manual in the code of the selected item ([at], [len]: only this part of it) */
@@ -1225,8 +1603,8 @@ function selectField(kind, at = 0, len = null) {
   const doc = cm.getDoc(), a = len == null ? from : Math.min(to, from + at), b = len == null ? to : Math.min(to, from + at + len);
   cm.focus(); cm.setSelection(doc.posFromIndex(a), doc.posFromIndex(b)); cm.scrollIntoView(doc.posFromIndex(a), 80);
 }
-function openNodeMenu(anchor, n) { openMenu(anchor, nodeItems(n)); }
-// + button menu (also the right-click menu on empty space in the left panel): project, add item, save, JSON
+function openNodeMenu(anchor, n) { openMenu(anchor, nodeItems(n, !phone(), anchor), menuHead(n)); }
+// ⋮ button menu (also the right-click menu on empty space in the left panel): project, save, JSON
 function plusItems() {
   const reopen = lastHandle && (!fileHandle || lastHandle.name !== fileName)
     ? [{ icon: 'file', label: `Reopen “${lastHandle.name}”`, run: () => reopenFile(lastHandle) }] : [];
@@ -1240,9 +1618,6 @@ function plusItems() {
     ]),
     ...(host && hostTabs && files ? [{ icon: 'folder', label: 'Show in Explorer', run: () => host.postMessage({ type: 'reveal' }) }] : []),
     ...(files && files.size > 1 ? [{ icon: 'file', label: `Files of ${folderName || 'the folder'}…`, run: openFilesMenu }, '-'] : []),
-    { icon: 'folder', label: 'New suite', disabled: !root || isLibrary, run: () => addNode('suite') },
-    { icon: 'test', label: 'New test', disabled: !root || isLibrary, run: () => addNode('case') },
-    '-',
     { icon: 'save', label: 'Save', key: isMac ? '⌘S' : 'Ctrl+S', disabled: !root, run: () => save(false) },
     ...(host ? [] : [{ icon: 'save', label: 'Save as…', disabled: !root, run: () => save(true) }]),
     { icon: 'save', label: 'Save JSON for the app…', disabled: !root || isLibrary, run: saveJson },
@@ -1252,12 +1627,21 @@ function plusItems() {
     { icon: 'code', label: 'View JSON for the app', disabled: !root || isLibrary, run: showJsonDlg },
   ];
 }
-function openPlusMenu() { openMenu($('btnPlus'), plusItems()); }
+function openPlusMenu() { openMenu($('btnPlus'), phone() ? phoneItems() : plusItems(), root ? { title: treeOf()?.top.name || root.name, sub: folderName || fileName } : {}); }
 
 // ===== Select item =====
+/** Before the code on screen is left; false: it has a mistake – the user is asked, [again] runs when its change can be lost */
+function leaveCode(again, lose = false) {
+  if (!sel || commitEditor() || lose) return true;
+  if (keepDraft()) return true;
+  if (!again) { toast('Fix the code first', true); return false; }
+  ui.confirm(`The code of "${sel.name ?? ''}" has errors, so this change is not in the file yet.\n\nGo on without it?`, { ok: 'Lose the change', cancel: 'Back to the code', danger: true }).then((ok) => { if (ok) again(); else cm.focus(); });
+  return false;
+}
 /** Shows [n]; false: not now – the code being written has a mistake, the user is asked first ([lose]: its change is given up) */
 function select(n, lose = false) {
   if (!n) return false;
+  dirSel = null;
   // The open item again: what is being written in it stays, also with a mistake
   if (sel === n) {
     const whole = n === root;
@@ -1267,10 +1651,7 @@ function select(n, lose = false) {
   if (sel !== n && !$('findBar').hidden) setTimeout(() => findRefresh(false), 0);
   if (sel && sel !== n) {
     const num = numberOf(n);
-    if (!commitEditor() && !lose) {
-      ui.confirm(`The code of "${sel.name ?? ''}" has errors, so this change is not in the file yet.\n\nGo on without it?`, { ok: 'Lose the change', cancel: 'Back to the code', danger: true }).then((ok) => { if (ok) select(n, true); else cm.focus(); });
-      return false;
-    }
+    if (!leaveCode(() => select(n, true), lose)) return false;
     // The code of a suite was applied: its children are new objects – take the item with the same number
     if (n !== root && !numberOf(n) && num) n = nodeByNumber(num);
   }
@@ -1281,11 +1662,15 @@ function select(n, lose = false) {
 }
 function refreshCrumb() {
   $('projName').textContent = root ? root.name || root.id || 'Project' : 'No project';
-  $('nodeName').textContent = sel ? (sel !== root ? nodeLabel(sel) : '(root)') : '';
-  $('btnCloseNode').hidden = !sel;
-  document.querySelector('#crumb .sepc').hidden = !sel;
-  $('noNode').hidden = !root || !!sel;
+  const folder = folderNow(), far = root && !isProject ? treeOf() : null;
+  if (far) $('projName').textContent = far.top.name;
+  $('nodeName').textContent = folder ? FOLDERS[folder].name : far ? fileName : sel ? (sel !== root ? nodeLabel(sel) : '(root)') : '';
+  $('btnCloseNode').hidden = !sel && !folder;
+  document.querySelector('#crumb .sepc').hidden = !sel && !folder;
+  $('noNode').hidden = !root || (!!sel && !folder);
+  $('noNode').firstElementChild.textContent = folder ? folderSummary(folder) : 'Select a suite or test in the tree to edit its steps.';
   $('dirty').className = isDirty() ? 'on' : '';
+  refreshPhone();
   const other = sel && nodeCtx?.file && files?.has(nodeCtx.file) ? nodeCtx.file : '';
   $('btnOpenIn').hidden = !other; $('btnOpenIn').textContent = other ? `Open ${other}` : '';
   $('btnOpenIn').onclick = () => openInFolder(other);
@@ -1301,6 +1686,8 @@ function loadEditor(keepCursor = false) {
   const code = nodeCode(sel), cur = cm.getCursor(), top = cm.getScrollInfo().top;
   cm.setValue(code); cm.clearHistory(); cm.setOption('readOnly', readOnly || !!nodeCtx?.readOnly);
   codeOf.set(sel, code);
+  const draft = draftOf(sel);
+  if (draft) { cm.setValue(draft.code); cm.clearHistory(); }
   loading = false;
   stepError = '';
   refreshCrumb();
@@ -1313,14 +1700,20 @@ function loadEditor(keepCursor = false) {
 }
 
 let commitTimer = 0;
+/** Puts the code on screen into the file; false: it has a mistake */
 function commitEditor() {
+  const key = sel && !loading && drafts.size ? draftKey(sel) : null, ok = commitCode();
+  if (ok && key && drafts.delete(key)) scheduleSave();
+  return ok;
+}
+function commitCode() {
   clearTimeout(commitTimer);
   if (!sel || loading) return true;
   const code = cm.getValue();
   if (code === codeOf.get(sel)) { if (stepError) { stepError = ''; renderAnalysis(); renderTree(); } return true; }
   // The script view: the whole file – its tree is replaced, the item numbers stay
   if (sel === root) {
-    const r = bistLib.parseBist(code, readOpts());
+    const r = readCode(code);
     if (r.library && !r.issues.length) {
       // Functions only: the text is the file
       const was = !isLibrary;
@@ -1375,6 +1768,7 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 /** The AI assistant, on the right (browser only) */
 function toggleAgent(on = $('work').classList.contains('noprops')) {
   if (host) on = false;
+  if (on) toCode();
   $('work').classList.toggle('noprops', !on);
   $('btnAgent').classList.toggle('on', on);
   try { localStorage.setItem('bist-agent', on ? '1' : '0'); } catch { /* ignore */ }
@@ -1456,7 +1850,7 @@ function idOwners() {
   const texts = JSON.stringify([...(files ?? [])].map(([p, f]) => [p, p === filePath ? fileText : f.text]));
   if (ownersOf.texts === texts) return ownersOf.map;
   const map = new Map();
-  for (const p of files?.keys() ?? []) {
+  for (const p of codeFiles()) {
     const r = fileInfo(p).r;
     if (!r.json || r.issues.length) continue;
     // An item counts for the file it is written in; the folders of a project and the script around a unit are in none
@@ -1478,12 +1872,16 @@ function renderAnalysis() {
   if (!root) { $('anaSum').textContent = ''; return; }
   const items = [];
   // The problems of the code are listed by line: the summary "not applied" only when there is none
-  if (stepError && !editorDiags.length) items.push({ level: 'bad', where: sel ? (numberOf(sel) || 'root') : '', message: stepError, node: sel });
+  if (stepError && !editorDiags.length) items.push({ level: 'bad', where: sel ? nodePlace(sel) : '', message: stepError, node: sel });
   for (const d of editorDiags) items.push({ level: 'bad', where: `line ${d.line + 1}`, message: d.message, line: d.line, ch: d.ch, file: d.file, off: d.off });
   if (isLibrary) { ul.innerHTML = '<li class="ok"><span class="lv">ⓘ</span><span></span></li>'; ul.firstChild.children[1].textContent = fileNote; if (!items.length) { $('anaSum').textContent = ''; return; } }
-  for (const e of validation) items.push({ level: e.level, where: numberOf(e.node) || 'root', message: e.message, node: e.node });
+  for (const e of validation) items.push({ level: e.level, where: nodePlace(e.node), message: e.message, node: e.node });
   const bad = items.filter((i) => i.level === 'bad').length, warn = items.length - bad;
-  $('anaSum').innerHTML = bad || warn
+  if (phone()) {
+    // The place in words, under the message
+    for (const i of items) i.where = [i.node && i.node !== root ? nodeLabel(i.node) : i.file ? baseName(i.file) : i.line != null && sel && sel !== root ? nodeLabel(sel) : '', i.line != null ? `line ${i.line + 1}` : ''].filter(Boolean).join(' · ');
+    $('anaSum').innerHTML = bad || warn ? `<span style="color:var(--${bad ? 'err' : 'warn'})">${bad ? '✕' : '!'}</span> ${plural(bad, 'error')} · ${plural(warn, 'warning')}` : '<span style="color:var(--ok)">✓</span> No problems';
+  } else $('anaSum').innerHTML = bad || warn
     ? `<span style="color:var(--err)">${bad} error${bad === 1 ? '' : 's'}</span> · <span style="color:var(--warn)">${warn} warning${warn === 1 ? '' : 's'}</span>${bad ? ' – the app skips files with errors' : ''}`
     : '<span style="color:var(--ok)">Valid – ready for the app</span>';
   if (!items.length) { ul.innerHTML = '<li class="ok"><span class="lv">✓</span><span>No problems.</span></li>'; return; }
@@ -1494,6 +1892,7 @@ function renderAnalysis() {
     li.children[1].textContent = it.where;
     li.children[2].textContent = it.message;
     li.onclick = () => {
+      closeMenu(); if (it.line != null || it.node) toCode();
       if (it.file && files?.has(it.file)) openInFolder(it.file, it.off);
       else if (it.line != null) { cm.focus(); cm.setCursor({ line: it.line, ch: it.ch }); }
       else if (it.node && it.node !== sel) select(it.node);
@@ -1551,6 +1950,7 @@ function changed(redraw = true, fromCode = false) {
   if (redraw) renderTree();
   if (!fromCode && sel && brokenText == null && numberOf(sel) + (sel === root ? '0' : '')) loadEditor(true);
   hostEdit();
+  scheduleSave();
   return true;
 }
 // ===== Text of the file: .bist (Dart subset) or .json (pretty), with the file's own line ending =====
@@ -1562,6 +1962,7 @@ const fileContent = () => (isJsonFile() ? jsonText() : withEol(bistText()));
 function readFileText(text, name) {
   fileEol = /\r\n/.test(text) ? '\r\n' : '\n';
   const t = text.replace(/\r\n/g, '\n');
+  if (isArb(name)) { const { issues } = arbInfo(filePath, t); return { json: null, helpers: [], library: !issues.length, text: t, issues, isJson: false }; }
   if (/\.json$/i.test(name) || /^\s*\{/.test(t)) return { json: JSON.parse(t), helpers: [], text: null, isJson: true };
   const r = bistLib.parseBist(t, readOpts());
   return { json: r.issues.length ? null : r.json, helpers: r.helpers, parsed: r, library: !!r.library && !r.issues.length, text: t, issues: issuesOf(r), isJson: false };
@@ -1654,6 +2055,8 @@ function record() {
   if (!root || restoring) return;
   const s = snapshot();
   if (history[hIndex] && history[hIndex].json === s.json && sameTexts(history[hIndex], s)) { history[hIndex].sel = s.sel; updateUndoButtons(); return; }
+  // On a phone one button undoes the code and the project: a step undone in the code is that step, not a new one
+  if (phone()) for (const d of [-1, 1]) if (history[hIndex + d] && sameTexts(history[hIndex + d], s)) { hIndex += d; updateUndoButtons(); return; }
   history = history.slice(0, hIndex + 1);
   history.push(s);
   if (history.length > 200) history.shift();
@@ -1663,6 +2066,7 @@ function record() {
 function updateUndoButtons() {
   $('btnUndo').disabled = !root || hIndex <= 0;
   $('btnRedo').disabled = !root || hIndex >= history.length - 1;
+  refreshPhoneUndo();
 }
 function nodeByNumber(num) { let r = topNode(); if (num) walk(root, (n, x) => { if (x === num) r = n; }); return r; }
 function goHistory(d) {
@@ -1686,7 +2090,7 @@ function goHistory(d) {
   restoring = true;
   fileText = now.text;
   {
-    const r = bistLib.parseBist(now.text, readOpts()), ok = r.json && !r.issues.length;
+    const r = readCode(now.text), ok = r.json && !r.issues.length;
     isLibrary = !!r.library && !r.issues.length;
     root = ok ? r.json : JSON.parse(now.json); setParsed(r);
     brokenText = ok ? null : now.text;
@@ -1721,8 +2125,16 @@ function checkText(text, name) {
   if (!isScriptJson(json)) throw new Error(NO_SCRIPT);
   if (newer) throw new Error(`Needs a newer BIST Editor: the file is in BIST ${newer}, this one reads ${bistLib.NEWEST_FORMAT}`);
 }
+/** A phone starts with the list; a file without a tree has only its code */
+function firstPage() {
+  if (!phone()) return;
+  declined.clear(); page = 'list';
+  if (!files && (isLibrary || brokenText != null)) toCode(); else { showPage('list'); renderTree(); renderAnalysis(); }
+  waiting = false; scheduleSave(false);
+  refreshPhone();
+}
 /** Opens a file on its own, without a folder */
-function openAlone(text, name, handle) { checkText(text, name); files = null; folderName = ''; openText(text, name, handle); findTextsHere(); }
+function openAlone(text, name, handle) { checkText(text, name); files = null; folderName = ''; drafts.clear(); openText(text, name, handle); findTextsHere(); firstPage(); }
 /** Opens the text of a file (.bist in Dart, .json, or an old .bist holding JSON) */
 function openText(text, name, handle, fromHost = false) {
   readText(text, name, handle, fromHost);
@@ -1733,7 +2145,7 @@ function readText(text, name, handle, fromHost) {
   // Opened on its own: without the files of its folder
   if (!files?.has(filePath) || baseName(filePath) !== name) { if (!fromHost) files = null; filePath = files ? filePath : name; }
   const r = readFileText(text, name);
-  fromJson = r.isJson;
+  fromJson = r.isJson; fileName = name;
   fileText = r.text; fileTextJson = '';
   if (r.parsed) setParsed(r.parsed); else setParsed({ helpers: [] });
   brokenText = null; isLibrary = !!r.library;
@@ -1757,6 +2169,11 @@ const skipDir = (n) => n.startsWith('.') || n === 'node_modules' || n === 'build
 /** Takes [list] = [{ path, text, handle }] as the open folder and shows one of them */
 async function openFiles(list, name) {
   if (!list.length) { await ui.alert('No .bist files in this folder.'); return; }
+  // The .arb files in localizations beside a project.bist are files of the project
+  for (const [p, text] of [...(list.app ?? [])]) {
+    const d = dirOf(p), up = dirOf(d);
+    if (isArb(p) && baseName(d) === bistLib.TEXTS_FOLDER && list.some((f) => f.path === (up ? `${up}/` : '') + bistLib.PROJECT_FILE)) { list.push({ path: p, text, handle: list.handles?.get(p) }); list.app.delete(p); }
+  }
   list.sort((a, b) => a.path.localeCompare(b.path));
   // The project comes first (the one nearest to the folder that was opened), then main.bist, then a script
   const depth = (f) => f.path.split('/').length, near = (test) => list.filter(test).sort((a, b) => depth(a) - depth(b))[0];
@@ -1768,17 +2185,18 @@ async function openFiles(list, name) {
   folderName = name; newFolder(); unplaced = false;
   filePath = first.path; dirty = false; root = null; sel = null;
   openText(first.text, baseName(first.path), first.handle ?? null);
-  toast(`Opened ${first.path} · ${files.size} file(s) in ${name}`);
+  if (!phone()) toast(`Opened ${first.path} · ${files.size} file(s) in ${name}`);
+  firstPage();
   await findTextsHere(list.app);
 }
-async function readDir(dir, at = '', out = Object.assign([], { app: new Map() })) {
+async function readDir(dir, at = '', out = Object.assign([], { app: new Map(), handles: new Map() })) {
   for await (const [name, h] of dir.entries()) {
     if (out.length >= MAX_FILES) break;
     if (h.kind === 'directory') { if (!skipDir(name)) await readDir(h, `${at}${name}/`, out); }
     else if (/\.bist$/i.test(name)) {
       try { out.push({ path: at + name, text: await (await h.getFile()).text(), handle: h }); }
       catch (e) { throw new Error(`${at}${name}: ${e.message}`); }
-    } else if (isAppFile(name)) out.app.set(at + name, await (await h.getFile()).text());
+    } else if (isAppFile(name)) { out.app.set(at + name, await (await h.getFile()).text()); out.handles.set(at + name, h); }
   }
   return out;
 }
@@ -1825,7 +2243,22 @@ const shownView = () => (view === 'folder' && !hasFolderView() ? 'tests' : view)
 /** Files can be written: the desktop app, or a folder opened by a browser that can write */
 const canEditFiles = () => !!files && (host ? !hostTabs : !!dirHandle || unplaced);
 const NO_WRITE = "This browser only reads the folder: use Chrome, Edge or the BIST Editor app to change its files";
+/** The tab Testcase is the tree of the project: a file of it that is open on its own goes back to its place there */
+function backToProject() {
+  if (!root || !files || (host && hostTabs) || treeOf()) return;
+  const from = filePath, id = sel?.id, main = projectOf(from);
+  if (!main || outside(from) || fileInfo(main).bad) return;
+  openInFolder(main);
+  if (filePath !== main) return;
+  let at = null;
+  walk(root, (x) => {
+    if (x === root || (at && (!id || at.id === id))) return;
+    if (bistLib.bistUnitAt(fileText, pathOf(x), readOpts())?.file === from && (!at || x.id === id)) at = x;
+  });
+  if (at) select(at);
+}
 function setView(v) {
+  if (v === 'tests') backToProject();
   view = v;
   if (v !== 'search') try { localStorage.setItem('bist-view', v); } catch { /* ignore */ }
   if (v === 'folder') revealSel();
@@ -1836,10 +2269,11 @@ const dirOf = (p) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '');
 let emptyDirs = new Set(), folderAt = '';
 const closedDirs = new Set(), openedFiles = new Set(), closedKeys = new Set();
 /** Another folder is open: nothing of the last one stays */
-function newFolder() { removedFiles = new Map(); emptyDirs = new Set(); infoCache.clear(); folderAt = ''; }
+function newFolder() { removedFiles = new Map(); emptyDirs = new Set(); infoCache.clear(); folderAt = ''; dirSel = null; drafts.clear(); collapsed.clear(); openDirs.clear(); }
 /** What a file holds, read again only when its text or the text of a file it imports changed */
 const infoCache = new Map();
 function fileInfo(p) {
+  if (isArb(p)) { const { text, issues } = arbInfo(p); return { text, r: { json: null, issues, holds: arbNote(p) }, bad: issues.length > 0, library: !issues.length, tests: 0, unit: null }; }
   const text = curText(p) ?? '', had = infoCache.get(p), list = bistLib.isProjectFile(p) ? [...files.keys()].join('\n') : '';
   if (had && had.text === text && had.list === list && had.project === projectOf(p) && [...had.deps].every(([f, t]) => curText(f) === t)) return had;
   const r = bistLib.parseBist(text, { file: p, project: projectOf(p) ?? undefined, read: (f) => curText(f), list: () => files.keys(), texts: textsFor });
@@ -1850,7 +2284,7 @@ function fileInfo(p) {
   if (!info.bad) infoCache.set(p, info); else infoCache.delete(p);
   return info;
 }
-const fileDirty = (p) => { const f = files.get(p); return !!f && ((p === filePath && dirty) || curText(p) !== f.saved); };
+const fileDirty = (p) => { if (phone()) return [...drafts.keys()].some((k) => k.startsWith(`${p}|`)); const f = files.get(p); return !!f && ((p === filePath && dirty) || curText(p) !== f.saved); };
 /** Opens the folders, the file and the suites that hold the selected item */
 function revealSel() {
   if (!sel || !hasFolderView()) return;
@@ -1872,6 +2306,7 @@ function outside(p, isDir = false) {
   const m = projectOf(p);
   if (!m) return null;
   const at = dirOf(m) ? dirOf(m).length + 1 : 0, rel = p.slice(at);
+  if (isDir && rel === bistLib.TEXTS_FOLDER) return null;
   return bistLib.inProject(isDir ? rel + '/' : rel, baseName(m)) ? null : bistLib.outsideProject(rel, baseName(m));
 }
 /** The project file among the [paths] of one folder */
@@ -1956,17 +2391,19 @@ function openItem(it) {
 }
 function openItemMenu(anchor, it) {
   folderAt = it.key;
-  if (it.kind === 'node') { if (openItem(it) && sel) openMenu(anchor, nodeItems(sel)); return; }
-  renderTree(); openMenu(anchor, folderMenu(it));
+  if (it.kind === 'node') { if (openItem(it) && sel) openNodeMenu(anchor, sel); return; }
+  renderTree(); openMenu(anchor, folderMenu(it), { title: baseName(it.path) || folderName, sub: it.path });
 }
 function folderMenu(it) {
   const off = !canEditFiles(), dir = it.kind === 'dir' ? it.path : dirOf(it.path), isRoot = it.kind === 'dir' && !it.path;
   if (it.kind === 'gone') return [{ icon: 'undo', label: 'Restore', run: () => restoreFile(it.path) }];
   return [
     ...(it.kind === 'file' ? [{ icon: 'open', label: 'Open', disabled: it.path === filePath, run: () => openInFolder(it.path) }, '-'] : []),
-    { icon: 'test', label: 'New script file…', disabled: off, run: () => newFileIn(dir) },
-    { icon: 'code', label: 'New file of shared functions…', disabled: off, run: () => newFileIn(dir, true) },
-    { icon: 'folder', label: 'New folder…', disabled: off, run: () => newDirIn(dir) },
+    ...(baseName(dir) === bistLib.TEXTS_FOLDER ? [{ icon: 'plus', label: 'Add .arb files…', disabled: off, run: pickArbs }] : [
+      { icon: 'test', label: 'New script file…', disabled: off, run: () => newFileIn(dir) },
+      { icon: 'code', label: 'New file of shared functions…', disabled: off, run: () => newFileIn(dir, true) },
+      { icon: 'folder', label: 'New folder…', disabled: off, run: () => newDirIn(dir) },
+    ]),
     '-',
     { icon: 'edit', label: 'Rename / move…', key: 'F2', disabled: off || isRoot, run: () => renameEntry(it) },
     { icon: 'trash', label: 'Delete', key: 'Delete', danger: true, disabled: off || isRoot, run: () => deleteFiles(it) },
@@ -1992,7 +2429,7 @@ async function goodPath(name, isDir = false) {
   name = name.trim().replace(/\/+$/, '');
   if (!name) return null;
   if (/^\/|^\w:|[\\<>:"|?*\u0000-\u001f]|(^|\/)\.|\/\/|[. ](\/|$)/.test(name)) { await ui.alert('Write a path inside the open folder, such as name.bist or sub-folder/name.bist. Names can\'t start with a dot or hold \\ : * ? " < > |'); return null; }
-  if (!isDir && !/\.bist$/i.test(name)) name += '.bist';
+  if (!isDir && !/\.bist$/i.test(name) && !isArb(name)) name += '.bist';
   const no = outside(name, isDir);
   if (no) { await ui.alert(no); return null; }
   return name;
@@ -2014,6 +2451,7 @@ async function newFileIn(dir, library = false) {
   const p = await goodPath((await ui.prompt(library ? 'New file of functions other scripts can use:' : 'New script file:', `${dir ? dir + '/' : ''}${library ? 'common' : 'new_script'}.bist`)) ?? '');
   if (!p) return;
   if (hasFile(p)) { await ui.alert(`${p} already exists.`); return; }
+  if (isArb(p)) { await ui.alert('Add .arb files with the ⋮ of the folder Localizations.'); return; }
   if (!commitEditor()) { toast('Fix the code first', true); return; }
   const id = baseName(p).replace(/\.bist$/i, ''), q = bistLib.dartString;
   if (!library && !ID_RE.test(id)) { await ui.alert(`"${id}" can't be the id of a script: use letters without accents, digits, _ . - only.`); return; }
@@ -2050,8 +2488,8 @@ async function moveFiles(moves) {
   if (no) { await ui.alert(no); return false; }
   if (!canEditFiles()) { toast(NO_WRITE, true); return false; }
   if (!commitEditor()) { toast('Fix the code first', true); return false; }
-  const texts = new Map([...files.keys()].map((p) => [p, curText(p)]));
-  const r = bistLib.moveBist(texts, moves);
+  const texts = new Map([...files.keys()].map((p) => [p, curText(p)])), code = new Map([...texts].filter(([p]) => !isArb(p)));
+  const r = bistLib.moveBist(code, new Map([...moves].filter(([p]) => !isArb(p))));
   if (r.error) { await ui.alert(r.error); return false; }
   const news = new Set(moves.values()), also = [...r.files.keys()].filter((p) => !news.has(p));
   if (also.length || r.notes.length) {
@@ -2083,12 +2521,12 @@ async function deleteFiles(it) {
   if (!commitEditor()) { toast('Fix the code first', true); return; }
   const left = [...files.keys()].filter((p) => !list.includes(p));
   if (!left.length) { await ui.alert('These are the last files of the folder: keep at least one.'); return; }
-  const texts = new Map([...files.keys()].map((p) => [p, curText(p)]));
+  const texts = new Map(codeFiles().map((p) => [p, curText(p)]));
   const users = [...new Set(list.flatMap((p) => bistLib.bistImporters(texts, p)))].filter((p) => !list.includes(p));
   const ask = [`Delete ${it.kind === 'dir' ? `the folder ${it.path} and its ${plural(list.length, 'file')}` : it.path}? It leaves the disk with the next Save.`, users.length ? `Still used by ${users.join(', ')}: they can't be read until their import is removed.` : ''].filter(Boolean).join('\n\n');
   if (!(await ui.confirm(ask, { ok: 'Delete', danger: true }))) return;
   if (list.includes(filePath)) {
-    openInFolder(left.find((p) => p === projectOf(filePath)) ?? left.find((p) => ITEM.test(texts.get(p))) ?? left[0]);
+    openInFolder(left.find((p) => p === projectOf(filePath)) ?? left.find((p) => ITEM.test(texts.get(p) ?? '')) ?? left[0]);
     if (list.includes(filePath)) return;
   }
   record();
@@ -2108,6 +2546,7 @@ function restoreFile(p) {
 }
 /** Drags a file or folder of the Folder view onto a folder (pointer events: the desktop app keeps the system's drag and drop) */
 function dragRow(li, it) {
+  if (phone()) return; // a finger scrolls the list; Rename / move… moves a file
   li.addEventListener('pointerdown', (e) => {
     if (e.button || e.target.closest('button, .tw')) return;
     const x0 = e.clientX, y0 = e.clientY;
@@ -2164,15 +2603,16 @@ async function exportSel() {
   await saveText(r.text, `${name}.bist`);
 }
 let importAt = null;
-function importInto(n) {
+function importInto(n, folder = null) {
   if (!commitEditor() || brokenText != null || isLibrary) { toast('Fix the code first', true); return; }
-  importAt = numberOf(n); $('nodePick').click();
+  importAt = folder && n === root ? { folder } : numberOf(n); $('nodePick').click();
 }
 $('nodePick').onchange = async (e) => {
-  const f = e.target.files[0], n = importAt == null ? null : nodeByNumber(importAt);
+  const f = e.target.files[0], empty = importAt?.folder, n = importAt == null || empty ? null : nodeByNumber(importAt);
   importAt = null;
-  if (!f || !n) return;
+  if (!f || (!n && !empty)) return;
   const text = await f.text(); e.target.value = '';
+  if (empty) { await importFirst(empty, f.name, lf(text)); return; }
   const to = homeOf(n);
   if (!to) { await ui.alert('Choose a folder of the project to put it in.'); return; }
   const p = pathOf(to), inside = isSuite(to), last = p.at(-1);
@@ -2184,11 +2624,31 @@ $('nodePick').onchange = async (e) => {
   if (x) select(x);
 };
 
+/** The first file of a folder of the project comes from [text]; api takes files of functions */
+async function importFirst(folder, name, text) {
+  const dir = inside(filePath, folder), id = slugOf(name.replace(/\.[^.]*$/, ''), FOLDERS[folder].one.replace(' ', '_').toLowerCase());
+  let r;
+  try { r = /\.json$/i.test(name) || /^\s*\{/.test(text) ? { json: bistLib.migrate(JSON.parse(text)), issues: [] } : bistLib.parseBist(text, { file: name }); } catch (e) { await ui.alert(`Couldn't read ${name}: ${e.message}`); return; }
+  if (r.issues.length) { await ui.alert(`${name} ${issueText(r.issues[0])}`); return; }
+  if (folder === 'api' ? !r.library || (r.holds && r.holds !== 'function') : r.library || !r.json) { await ui.alert(folder === 'api' ? 'Api holds files of functions with mockApi(…) only.' : `${name} holds no tests.`); return; }
+  let p = `${dir}/${id}.bist`; for (let i = 2; hasFile(p); i++) p = `${dir}/${id}_${i}.bist`;
+  record();
+  if (folder === 'api' || r.unit) putFile(p, text);
+  else {
+    const { name: label, units } = r.json, u = JSON.parse(JSON.stringify({ type: 'suite', id: uniqueId(r.json.id ?? id), name: label ?? id, units: units ?? [] }));
+    root.units.push({ type: 'suite', id: `${root.id}.${folder}`, name: FOLDERS[folder].name, units: [u] });
+    if (changed()) toast(`Imported ${name}`);
+    return;
+  }
+  files = new Map([...files].sort(([a], [b]) => a.localeCompare(b)));
+  openDirs.add(folder); reopen(); record();
+  toast(`Imported ${name}`);
+}
 /** Shows another file of the folder ([at]: go to this place in it). Unsaved changes of both stay */
 function openInFolder(p, at = null) {
   if (!files?.has(p)) { toast(`${p} is not in the open folder`, true); return; }
   if (p === filePath) { if (at != null) goToOffset(at); return; }
-  if (!commitEditor()) { toast('Fix the code first', true); return; }
+  if (!leaveCode(null)) return;
   if (host && hostTabs) { postEdit(); host.postMessage({ type: 'openFile', file: p, at }); return; }
   const me = files.get(filePath);
   if (me) { me.text = brokenText ?? bistText(); me.handle = fileHandle ?? me.handle; me.eol = fileEol; }
@@ -2205,6 +2665,7 @@ function goToOffset(off) {
   if (!root) return;
   if (sel !== root && !select(topNode())) return;
   const pos = cm.getDoc().posFromIndex(off);
+  toCode();
   cm.focus(); cm.setCursor(pos); cm.scrollIntoView(pos, 120);
 }
 function openFilesMenu() {
@@ -2228,9 +2689,9 @@ async function applyRefactor(r, done) {
 }
 async function splitSel() {
   if (!sel || sel === root || !commitEditor()) return;
-  if (!isProject) { await ui.alert('Only a project has several files of tests: ＋ → New project…, or open the folder with its project.bist'); return; }
+  if (!isProject) { await ui.alert('Only a project has several files of tests: ⋮ → New project…, or open the folder with its project.bist'); return; }
   const from = nodeCtx?.file ?? filePath, at = placeIn(dirOf(from), 'screens'), dir = `${at}/`;
-  const slug = (sel.id ?? sel.name ?? 'test').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'test';
+  const slug = slugOf(sel.id ?? sel.name, 'test');
   const path = pathOf(sel), name = ((await ui.prompt('New file for this item (the script stays the same):', `${dir}${slug}.bist`)) ?? '').trim();
   if (!name) return;
   if (/^\/|^\w:|\\|(^|\/)\.\.(\/|$)/.test(name)) { await ui.alert('The file must be inside the open folder: name.bist or sub-folder/name.bist'); return; }
@@ -2245,7 +2706,8 @@ async function openFile() {
   if (window.showOpenFilePicker) {
     let h;
     try { [h] = await window.showOpenFilePicker({ id: 'bist', types: [{ description: 'BIST script', accept: { 'text/plain': ['.bist', '.json'] } }] }); } catch { return; }
-    try { const file = await h.getFile(); openAlone(await file.text(), file.name, h); lastHandle = h; await idb.set('file', h); toast(`Opened ${file.name}`); }
+    try { const file = await h.getFile(); if (phone()) try { await h.requestPermission({ mode: 'readwrite' }); } catch { /* it stays in this browser */ }
+      openAlone(await file.text(), file.name, h); lastHandle = h; await idb.set('file', h); toast(`Opened ${file.name}`); }
     catch (e) { await ui.alert(`Couldn't open ${h.name}: ${e.message}`); }
     return;
   }
@@ -2253,7 +2715,7 @@ async function openFile() {
 }
 $('filePick').onchange = async (e) => {
   const file = e.target.files[0]; if (!file) return;
-  try { openAlone(await file.text(), file.name, null); toast(`Opened ${file.name} – this browser can't overwrite files, Save will download a copy`); }
+  try { openAlone(await file.text(), file.name, null); toast(phone() ? `Opened ${file.name} – changes are kept in this browser: “Share or download the file…” in ⋮ takes them out` : `Opened ${file.name} – this browser can't overwrite files, Save will download a copy`); }
   catch (er) { await ui.alert(`Couldn't open ${file.name}: ${er.message}`); }
   e.target.value = '';
 };
@@ -2273,7 +2735,7 @@ async function newFile() {
   folderName = name; newFolder(); dirHandle = null; unplaced = true;
   filePath = bistLib.PROJECT_FILE; root = null; sel = null;
   openText(text, bistLib.PROJECT_FILE, null);
-  savedKey = null; dirty = true; refreshCrumb();
+  savedKey = null; dirty = true; refreshCrumb(); firstPage();
 }
 let saving = false;
 async function save(as = false) {
@@ -2328,10 +2790,12 @@ async function saveNow(as) {
   toast(`Saved ${fileName || suggested} · ${(new Blob([text]).size / 1024).toFixed(1)} KB${bad ? ` · ${bad} error(s)` : ''}`, !!bad);
 }
 /** Saves every changed file of the open folder (a download each when the browser can't write files) */
-async function saveFolder(bad) {
+async function saveFolder(bad, quiet = false) {
   if (unplaced && window.showDirectoryPicker) {
     try { dirHandle = await window.showDirectoryPicker({ id: 'bist-dir', mode: 'readwrite' }); } catch { return; }
     folderName = dirHandle.name;
+    // A folder every new project has, for its .arb files
+    if (isProject) try { await dirHandle.getDirectoryHandle(bistLib.TEXTS_FOLDER, { create: true }); } catch { /* Save tells what is wrong */ }
   }
   unplaced = false;
   const me = files.get(filePath);
@@ -2373,6 +2837,7 @@ async function saveFolder(bad) {
     if (dirHandle) await remove(false);
   } catch (e) { toast(`Couldn't write ${at}: ${e.message}`, true); refreshCrumb(); return; }
   refreshCrumb(); renderTree();
+  if (quiet) return;
   toast(done.length || gone.length ? `${[done.length ? `Saved ${done.join(', ')}` : '', gone.length ? `deleted ${gone.join(', ')}` : ''].filter(Boolean).join(' · ')}${bad ? ` · ${bad} error(s)` : ''}` : 'Nothing to save', !!bad);
 }
 /** The host wrote every changed file */
@@ -2411,8 +2876,9 @@ async function publish() {
   changed();
   await save(false);
 }
-async function confirmDiscard() { commitEditor(); return !isDirty() || ui.confirm('The open project has unsaved changes – discard them?', { ok: 'Discard', danger: true }); }
-window.addEventListener('beforeunload', (e) => { commitEditor(); if (isDirty() && !host) { e.preventDefault(); e.returnValue = ''; } });
+async function confirmDiscard() { commitEditor(); return !(isDirty() || drafts.size) || ui.confirm(phone() ? 'Changes of the open project are kept in this browser only – discard them? “Share or download…” keeps a copy.' : 'The open project has unsaved changes – discard them?', { ok: 'Discard', danger: true }); }
+window.addEventListener('beforeunload', (e) => { commitEditor(); if ((phone() ? waiting : isDirty()) && !host) { e.preventDefault(); e.returnValue = ''; } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && phone() && saveWait) { clearTimeout(saveWait); autoSave(); } });
 const idb = {
   open: () => new Promise((ok, no) => { const r = indexedDB.open('bist-editor', 2); r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains('kv')) r.result.createObjectStore('kv'); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }),
   async get(k) { try { const db = await this.open(); return await new Promise((ok) => { const r = db.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => ok(r.result); r.onerror = () => ok(undefined); }); } catch { return undefined; } },
@@ -2452,16 +2918,20 @@ cm.addOverlay({
 });
 // ===== Close the open item's code (× on the top bar) =====
 async function closeNode() {
-  if (!sel) return;
+  if (!sel && !dirSel) return;
   if (!commitEditor() && !(await ui.confirm('The code has errors and was not applied – close anyway (changes are lost)?', { ok: 'Close', danger: true }))) return;
-  sel = null;
+  clearCode();
+  renderTree(); renderAnalysis(); refreshCrumb();
+}
+/** No item is selected: the code editor is empty */
+function clearCode() {
+  sel = null; dirSel = null;
   loading = true; cm.setValue(''); cm.clearHistory(); loading = false;
   cm.setOption('readOnly', 'nocursor');
   stepError = ''; editorDiags = [];
   marks.forEach((m) => m.clear()); marks = []; cm.clearGutter('gutter-err');
   closeFind();
-  $('sig').textContent = SIG_HELP;
-  renderTree(); renderAnalysis(); refreshCrumb();
+  $('sig').textContent = sigHelp();
 }
 
 // Ctrl+D: duplicate the line at the cursor, or the selection (like Android Studio)
@@ -2491,7 +2961,7 @@ const sOpt = { case: false, word: false, regex: false };
 // hits: what is on screen; of: the texts and the words it was made for; at: the row the keyboard is on; off: rows taken out (file → places)
 let search = { hits: [], more: false, of: null, at: null, off: new Map(), closed: new Set() };
 /** The texts now, by path (one file opened on its own: only it) */
-const searchTexts = () => new Map((files ? [...files.keys()] : [filePath]).map((p) => [p, (p === filePath ? bistText() : curText(p)) ?? '']));
+const searchTexts = () => new Map((files ? codeFiles() : [filePath]).map((p) => [p, (p === filePath ? bistText() : curText(p)) ?? '']));
 const hitKey = (h) => `${h.file}:${h.from}`;
 /** Searches again when the words or a text changed */
 function refreshSearch(now = false) {
@@ -2516,7 +2986,7 @@ function renderSearch(error = '') {
   const by = new Map();
   for (const h of hits) { if (!by.has(h.file)) by.set(h.file, []); by.get(h.file).push(h); }
   $('sCount').className = q && !hits.length ? 'none' : '';
-  $('sCount').textContent = error ? `Wrong regex: ${error}` : !q ? (files ? `Searches the ${plural(files.size, 'file')} of the folder` : 'Searches this file') : !hits.length ? 'No results' : `${searchCount(hits.length)}${files ? ` in ${plural(by.size, 'file')}` : ''}`;
+  $('sCount').textContent = error ? `Wrong regex: ${error}` : !q ? (files ? `Searches the ${plural(codeFiles().length, 'file')} of the folder` : 'Searches this file') : !hits.length ? 'No results' : `${searchCount(hits.length)}${files ? ` in ${plural(by.size, 'file')}` : ''}`;
   $('sAll').disabled = !hits.some((h) => h.says == null) || readOnly;
   $('sAll').title = `Replace every result below${rep ? '' : ' with nothing (deletes it)'} (Ctrl+Alt+Enter)`;
   const btn = (li, ic, title, run) => {
@@ -2564,7 +3034,7 @@ function openHit(h, focus = true) {
   const back = focus ? null : document.activeElement;
   // VS Code opens the file in a tab of its own, at this place
   if (h.file !== filePath) { openInFolder(h.file, host && hostTabs ? h.from : null); if (h.file !== filePath) return; }
-  if (!commitEditor()) { toast('Fix the code first', true); return; }
+  if (!leaveCode(null)) return;
   let n = root, at = null;
   if (brokenText == null && !isLibrary) walk(root, (x) => {
     if (x === root) return;
@@ -2572,6 +3042,7 @@ function openHit(h, focus = true) {
     if (p && !p.file && !p.via && p.from <= h.from && h.to <= p.to) { n = x; at = p; }
   });
   if (sel !== n && !select(n)) return;
+  if (focus) toCode();
   // The code of an item starts at its call, without the indentation of the file
   const before = (at ? fileText.slice(at.from, h.from) : fileText.slice(0, h.from)).split('\n'), line = before.length - 1;
   const ch = before[line].length - (at && line ? at.ind.length : 0), doc = cm.getDoc();
@@ -2780,6 +3251,7 @@ cm.on('changes', () => { if (!$('findBar').hidden) { clearTimeout(findTimer); fi
 
 cm.on('changes', () => {
   if (loading || !sel) return;
+  scheduleSave(); refreshPhone();
   scheduleDiagnostics();
   clearTimeout(commitTimer); commitTimer = setTimeout(commitEditor, 500);
 });
@@ -2837,7 +3309,7 @@ async function paste() {
 }
 function formatEditor() {
   if (!sel || readOnly || !commitEditor()) return;
-  const cur = cm.getCursor(), code = cm.getValue(), out = nodeCtx?.readOnly ? code : bistLib.formatBist(code);
+  const cur = cm.getCursor(), code = cm.getValue(), out = nodeCtx?.readOnly ? code : isArb(fileName) ? JSON.stringify(JSON.parse(code), null, 2) + '\n' : bistLib.formatBist(code);
   if (out !== code) { cm.setValue(out); commitEditor(); }
   cm.setCursor(cur); refreshDiagnostics(); toast('Formatted');
 }
@@ -2846,7 +3318,7 @@ function formatEditor() {
 const helperNames = () => helpersOf(nodeCtx?.file).map((h) => h.name);
 /** Problems of the code in the editor (line / column from 1) */
 function codeIssues(code) {
-  if (sel === root) { const r = bistLib.parseBist(code, readOpts()); if (!r.issues.length) fileHelpersLive = r.helpers; return r.issues; }
+  if (sel === root) { const r = readCode(code); if (!r.issues.length) fileHelpersLive = r.helpers; return r.issues; }
   if (nodeCtx?.whole) return bistLib.parseBist(code, { ...readOpts(), ...(nodeCtx.file ? { file: nodeCtx.file } : {}) }).issues;
   return nodeCtx?.readOnly ? [] : bistLib.parseBistUnit(code, helpersOf(nodeCtx?.file), textsNow()).issues;
 }
@@ -2869,7 +3341,7 @@ function refreshDiagnostics() {
     const g = document.createElement('span'); g.className = 'gutter-err'; g.textContent = '●'; g.title = message;
     cm.setGutterMarker(from.line, 'gutter-err', g);
   }
-  const t = textsNow();
+  const t = isArb(fileName) ? null : textsNow();
   if (t) for (const a of bistLib.arbMarks(cm.getValue(), t, textsLang(t))) {
     const at = doc.posFromIndex(a.to);
     if (/comment/.test(cm.getTokenTypeAt(at) ?? '')) continue;
@@ -2884,8 +3356,9 @@ function refreshDiagnostics() {
 // --- Completion ---
 const docOf = (name) => bistDocs[name] ?? bistLib.bistLibDoc(name);
 function showHint(manual) {
-  if (!bistLib || !sel || readOnly || (cm.state.completionActive && !manual)) return;
-  cm.showHint({ hint: bistHint, completeSingle: false, closeOnUnfocus: false, closeCharacters: /[\s()\[\]{};:>,=]/ });
+  if (!bistLib || !sel || readOnly || isArb(fileName) || (cm.state.completionActive && !manual)) return;
+  cm.showHint({ hint: bistHint, completeSingle: false, ...(phone() ? { alignWithWord: false } : {}), closeOnUnfocus: false, closeCharacters: /[\s()\[\]{};:>,=]/ });
+  clearOfHints();
 }
 /** What `data.`, `setting.`, `env.` can be followed by: declared in the project, the item and the groups around it; for env also what the project reads already */
 function valueNames(src) {
@@ -2895,7 +3368,7 @@ function valueNames(src) {
   // A file of a project on its own: what the project declares
   const project = files && bistLib.projectNames({ ...readOpts(), read: curText });
   if (project) { for (const n of project.data) data.add(n); for (const n of project.setting) setting.add(n); }
-  const text = [JSON.stringify(root), src, ...(files ? [...files.keys()].map(curText) : [])].join('\n');
+  const text = [JSON.stringify(root), src, ...codeFiles().map(curText)].join('\n');
   for (const m of text.matchAll(/\{\{env:([A-Za-z_][A-Za-z0-9_.]*)\}\}|(?<![A-Za-z0-9_.])env\.([A-Za-z_][A-Za-z0-9_.]*[A-Za-z0-9_])(?=[^A-Za-z0-9_.(])/g)) env.add(m[1] ?? m[2]);
   return { data: [...data].filter((n) => !setting.has(n)), setting: [...setting], env: [...env] };
 }
@@ -2966,6 +3439,7 @@ function fillDoc(box, name, plain) {
   return true;
 }
 function showHintDoc(it, el) {
+  if (phone()) return;
   const box = $('hintDoc');
   if (!fillDoc(box, it.text, it.kind === 'param' && it.detail ? `${it.text}${it.detail}` : it.detail)) { box.style.display = 'none'; return; }
   const r = el.closest('ul').getBoundingClientRect();
@@ -2997,19 +3471,24 @@ const awayFromHint = (e) => { if (cm.state.completionActive && !e.target.closest
 document.addEventListener('mousedown', awayFromHint, true);
 document.addEventListener('focusin', awayFromHint, true);
 addEventListener('blur', () => setTimeout(() => { if (document.hasFocus()) return; if (!$('hintDoc').contains(document.activeElement)) cm.closeHint(); if (!tipHeld()) hideTip(); }, 100));
-cm.on('inputRead', (editor, change) => {
-  const ch = change.text.join('');
+// The input of a phone (contenteditable) tells of a change only, not of what was typed
+cm.on('change', (editor, change) => { if (phone() && !loading && change.origin === '+input') setTimeout(() => { if (cm.hasFocus()) hintAfter(change); }, 0); });
+cm.on('inputRead', (editor, change) => { if (!phone()) hintAfter(change); });
+function hintAfter(change) {
+  // A phone types more than one character at once: a word that was suggested or swiped
+  const all = change.text.join(''), ch = phone() && change.text.length === 1 ? all.slice(-1) : all;
   if (/^[A-Za-z_]$/.test(ch) || ch === '.' || ch === "'" || ch === '"' || ch === '(' || ch === ',') showHint(false);
-});
+}
 
 let sigTimer = 0;
-const SIG_HELP = 'Type for suggestions (Ctrl+Space) · hover a command for docs · Ctrl+Alt+L to format · Ctrl+D duplicate line · Ctrl+Shift+F search all files · Ctrl+S to save';
+const SIG_KEYS = 'Type for suggestions (Ctrl+Space) · hover a command for docs · Ctrl+Alt+L to format · Ctrl+D duplicate line · Ctrl+Shift+F search all files · Ctrl+S to save';
+const sigHelp = () => (phone() ? '' : SIG_KEYS);
 function scheduleSignature(delay = 120) { clearTimeout(sigTimer); sigTimer = setTimeout(showSignature, delay); }
 function showSignature() {
-  if (!bistLib || !sel) return;
+  if (!bistLib || !sel || isArb(fileName)) return;
   const s = bistLib.bistSignatureAt(cm.getValue(), cm.getDoc().indexFromPos(cm.getCursor()));
   const box = $('sig');
-  if (!s) { box.textContent = SIG_HELP; return; }
+  if (!s) { box.textContent = sigHelp(); return; }
   box.innerHTML = '';
   const add = (t, cls) => { const sp = document.createElement('span'); if (cls) sp.className = cls; sp.textContent = t; box.appendChild(sp); };
   // name(a, b, {c, d}) with the parameter being typed in bold
@@ -3131,7 +3610,7 @@ $('btnAgent').onclick = () => toggleAgent();
 $('vTests').onclick = () => setView('tests');
 $('vFolder').onclick = () => setView('folder');
 $('vSearch').onclick = () => openSearch();
-$('btnTexts').onclick = textsMenu;
+$('btnTexts').onclick = () => textsMenu();
 $('btnJson').onclick = showJsonDlg;
 $('wOpen').onclick = $('lnkOpen').onclick = openFile;
 $('wNew').onclick = $('lnkNew').onclick = newFile;
@@ -3139,21 +3618,21 @@ $('wFolder').onclick = openFolder;
 $('jsonPretty').onclick = () => { jsonPretty = !jsonPretty; showJsonDlg(); };
 $('jsonCopy').onclick = async () => { try { await navigator.clipboard.writeText($('jsonText').textContent); toast('JSON copied'); } catch { toast("Couldn't copy – select the text and press Ctrl+C", true); } };
 $('jsonClose').onclick = () => $('jsonDlg').close();
-$('btnAna').onclick = () => { $('analysis').classList.toggle('min'); $('btnAna').firstElementChild.style.transform = $('analysis').classList.contains('min') ? 'rotate(180deg)' : ''; cm.refresh(); };
+$('anaHead').onclick = () => { if (phone() && !$('analysis').classList.contains('open')) { closeMenu(); $('analysis').classList.add('open'); document.body.classList.add('sheet'); } };
+$('btnAna').onclick = () => { if (phone()) return; $('analysis').classList.toggle('min'); $('btnAna').firstElementChild.style.transform = $('analysis').classList.contains('min') ? 'rotate(180deg)' : ''; cm.refresh(); };
 $('tree').addEventListener('keydown', (e) => {
   if (root && shownView() === 'folder') { folderKey(e); return; }
-  if (!root || !sel) return;
-  const order = [], hidden = new Set();
-  walk(root, (n, _num, p) => { if (p && (hidden.has(p) || collapsed.has(p))) { hidden.add(n); return; } order.push(n); });
-  const i = order.indexOf(sel);
+  if (!root) return;
+  const i = treeRows.findIndex((x) => x.on), row = treeRows[i];
+  if (!sel && e.altKey) return;
   if (e.altKey && e.key === 'ArrowUp') moveSel(-1);
   else if (e.altKey && e.key === 'ArrowDown') moveSel(1);
   else if (e.altKey && e.key === 'ArrowLeft') outdentSel();
   else if (e.altKey && e.key === 'ArrowRight') indentSel();
-  else if (e.key === 'ArrowUp' && i > 0) select(order[i - 1]);
-  else if (e.key === 'ArrowDown' && i < order.length - 1) select(order[i + 1]);
-  else if (e.key === 'ArrowLeft' && isSuite(sel) && !collapsed.has(sel)) toggle(sel);
-  else if (e.key === 'ArrowRight' && isSuite(sel) && collapsed.has(sel)) toggle(sel);
+  else if (e.key === 'ArrowUp' && i > 0) treeRows[i - 1].go();
+  else if (e.key === 'ArrowDown' && i < treeRows.length - 1) treeRows[i + 1].go();
+  else if (e.key === 'ArrowLeft' && row?.open) row.fold();
+  else if (e.key === 'ArrowRight' && row?.open === false) row.fold();
   else if (e.key === 'Delete') deleteSel();
   else return;
   e.preventDefault(); $('tree').focus();
@@ -3161,7 +3640,7 @@ $('tree').addEventListener('keydown', (e) => {
 function applyTheme(t) {
   if (t) document.documentElement.dataset.theme = t;
   const dark = (document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
-  $('btnTheme').innerHTML = icon(dark ? 'sun' : 'moon');
+  $('btnTheme').innerHTML = $('phTheme').innerHTML = icon(dark ? 'sun' : 'moon');
 }
 $('btnTheme').onclick = () => {
   const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
@@ -3181,6 +3660,257 @@ document.addEventListener('keydown', (e) => {
   // Also with the focus in the tree (in the code the code editor has it)
   if (!inText && root && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && k === 'f' && !document.querySelector('dialog[open]')) { e.preventDefault(); openFind(false); }
 });
+
+// ===== Phone: two pages, the keys over the keyboard, everything saved by itself =====
+const narrow = matchMedia('(max-width: 900px)');
+/** The page the phone shows: the list or the code (the start page while nothing is open) */
+let page = 'list';
+/** The layout for a phone; VS Code keeps its own */
+function phone() { return !host && narrow.matches; }
+function showPage(p) {
+  page = p;
+  if (p === 'list') cm.getInputField().blur();
+  refreshPhone(); cm.refresh();
+}
+/** Shows the code of what is selected (on a phone it is a page of its own); the back button of the phone leaves it */
+function toCode() {
+  if (!phone() || !root || page === 'code') return;
+  closeMenu(); showPage('code'); cm.scrollTo(0, null);
+  try { window.history.pushState({ bist: 'code' }, ''); } catch { /* a page without history */ }
+}
+function toList() {
+  if (page === 'list') return;
+  takeTyped(); cm.getInputField().blur();
+  leaveCode(null);
+  if (view === 'tests') backToProject();
+  showPage('list'); renderTree(); renderAnalysis();
+  try { if (window.history.state?.bist === 'code') window.history.back(); } catch { /* ignore */ }
+}
+addEventListener('popstate', () => { if (!phone()) return; closeMenu(); if (!$('work').classList.contains('noprops')) toggleAgent(false); toList(); });
+/** Not saved yet: the change is on its way, or has a mistake */
+const phoneDirty = () => waiting || drafts.size > 0;
+function refreshPhone() {
+  const on = phone(), c = document.body.classList;
+  if (c.contains('phone') !== on) {
+    c.toggle('phone', on);
+    cm.setOption('lineWrapping', on);
+    if (!on) closeMenu();
+  }
+  document.body.dataset.page = !root ? 'home' : page;
+  if (!on) return;
+  const dot = phoneDirty() ? 'phdot on' : 'phdot', far = root && !isProject ? treeOf() : null, folder = folderNow();
+  const main = files && root && !isProject ? projectOf(filePath) : null;
+  $('phProject').children[0].textContent = root ? far?.top.name || (main && fileInfo(main).r.json?.name) || root.name || root.id : '';
+  $('phProject').children[1].className = dot;
+  // The name of the item, the groups around it in a row of their own
+  const own = !!far || (isLibrary && !!files), up = [];
+  if (own) { const d = dirOf(filePath).slice(dirOf(projectOf(filePath) ?? '').length).split('/').filter(Boolean); up.push(...d.map((x) => FOLDERS[x]?.name ?? x)); }
+  else if (sel && sel !== root) for (let n = parentOf(sel); n && n !== root; n = parentOf(n)) up.unshift(n.name || '(untitled)');
+  $('phName').textContent = own ? fileName : folder ? FOLDERS[folder].name : sel && sel !== root ? sel.name || '(untitled)' : fileName;
+  const d = document.createElement('span'); d.className = dot; d.title = 'Unsaved changes'; $('phName').append(d);
+  const path = up.join(' › ');
+  if ($('phPath').textContent !== path) { $('phPath').textContent = path; $('phPath').scrollLeft = 0; }
+  $('phPath').hidden = !path;
+  fadePath(); refreshPhoneUndo();
+}
+/** The edges of the path fade where more of it is hidden */
+function fadePath() { const p = $('phPath'); p.classList.toggle('l', p.scrollLeft > 2); p.classList.toggle('r', p.scrollLeft + p.clientWidth < p.scrollWidth - 2); }
+$('phPath').addEventListener('scroll', fadePath, { passive: true });
+/** Undo in the code first, then the changes of the project before it */
+function phoneUndo(d) {
+  const has = cm.historySize();
+  if (page === 'code' && sel && (d < 0 ? has.undo : has.redo)) { if (d < 0) cm.undo(); else cm.redo(); } else goHistory(d);
+  refreshPhoneUndo();
+}
+function refreshPhoneUndo() {
+  if (!phone()) return;
+  const has = page === 'code' ? cm.historySize() : { undo: 0, redo: 0 };
+  for (const x of document.querySelectorAll('#phUndo, #phKeys [data-k=undo]')) x.disabled = !root || (!has.undo && hIndex <= 0);
+  for (const x of document.querySelectorAll('#phRedo, #phKeys [data-k=redo]')) x.disabled = !root || (!has.redo && hIndex >= history.length - 1);
+}
+$('phUndo').onclick = () => phoneUndo(-1);
+$('phRedo').onclick = () => phoneUndo(1);
+$('phBack').onclick = toList;
+$('phTheme').onclick = () => $('btnTheme').click();
+$('phSearch').onclick = () => { if (view === 'search') setView('tests'); else openSearch(); };
+$('aiClose').onclick = () => toggleAgent(false);
+const themeItem = () => { const dark = $('btnTheme').innerHTML.includes('i-sun'); return { icon: dark ? 'sun' : 'moon', label: dark ? 'Light theme' : 'Dark theme', run: () => $('btnTheme').click() }; };
+$('phMore').onclick = () => {
+  cm.getInputField().blur();
+  const code = isLibrary || brokenText != null, file = nodeCtx?.file && files?.has(nodeCtx.file) ? nodeCtx.file : filePath;
+  openMenu({ x: 0, y: 0 }, [
+    { icon: 'search', label: 'Find and replace', disabled: !sel, run: () => openFind(true) },
+    { icon: 'fmt', label: 'Format code', disabled: !sel || readOnly, run: formatEditor },
+    '-',
+    { icon: 'share', label: 'Share or download the file…', run: () => { commitEditor(); shareText(files ? withEolOf(file) : fileContent(), baseName(file)); } },
+    { icon: 'code', label: 'View JSON', disabled: code, run: showJsonDlg },
+    '-',
+    ...(textsNow() ? [{ icon: 'globe', label: `Show texts in: ${textsLang()}`, run: () => setTimeout(() => textsMenu()) }] : []),
+    { icon: 'panel', label: 'AI assistant', run: () => toggleAgent(true) },
+    themeItem(),
+  ], { title: $('phName').textContent, sub: file });
+};
+/** The ⋮ over the list: the project */
+function phoneItems() {
+  const code = isLibrary || brokenText != null;
+  return [
+    { icon: 'undo', label: 'Undo', disabled: hIndex <= 0, run: undo },
+    { icon: 'redo', label: 'Redo', disabled: hIndex >= history.length - 1, run: redo },
+    '-',
+    { icon: 'open', label: 'Open .bist / .json…', run: openFile },
+    { icon: 'folder', label: 'Open folder…', run: openFolder },
+    { icon: 'plus', label: 'New project…', run: newFile },
+    '-',
+    ...(files && !dirHandle && window.showDirectoryPicker ? [{ icon: 'save', label: 'Save to a folder…', run: () => { unplaced = true; save(false); } }] : []),
+    { icon: 'share', label: files ? 'Share or download the project…' : 'Share or download the file…', run: shareAll },
+    { icon: 'save', label: 'Save JSON for the app…', disabled: code, run: saveJson },
+    { icon: 'send', label: 'Publish…', disabled: code || isUnit, run: publish },
+    '-',
+    { icon: 'edit', label: 'Rename project', disabled: code || isUnit, run: () => focusName(root) },
+    { icon: 'code', label: 'View JSON for the app', disabled: code, run: showJsonDlg },
+    themeItem(),
+  ];
+}
+// --- The keys over the keyboard: what the code needs and a phone keyboard hides ---
+const KEYS = [['hint', 'bolt', 'Suggestions'], ['undo', 'undo', 'Undo'], ['redo', 'redo', 'Redo'], "'", '(', ')', '[', ']', ':', ',', ['hide', 'keyboard', 'Hide the keyboard']];
+const PAIRS = { '(': ')', '[': ']', "'": "'" };
+/** A word the keyboard still holds (being composed, or typed a moment ago) goes into the code first, or the next change of the code drops it */
+function takeTyped() {
+  const i = cm.display.input;
+  if (!i.updateFromDOM) return;
+  if (i.composing) i.forceCompositionEnd();
+  else if (i.readDOMTimeout != null) { clearTimeout(i.readDOMTimeout); i.readDOMTimeout = null; i.updateFromDOM(); }
+}
+function typeKey(k) {
+  takeTyped();
+  if (k === 'hint') { showHint(true); return; }
+  if (k === 'undo' || k === 'redo') { phoneUndo(k === 'undo' ? -1 : 1); return; }
+  if (k === 'hide') { cm.closeHint(); cm.getInputField().blur(); return; }
+  if (cm.getOption('readOnly')) return;
+  const c = cm.getCursor(), next = cm.getLine(c.line)[c.ch], picked = cm.getSelection();
+  if (!picked && next === k && Object.values(PAIRS).includes(k)) { cm.setCursor({ line: c.line, ch: c.ch + 1 }); return; }
+  if (PAIRS[k]) {
+    cm.replaceSelection(k + picked + PAIRS[k], picked ? 'around' : 'end', '+input');
+    if (!picked) { const e = cm.getCursor(); cm.setCursor({ line: e.line, ch: e.ch - 1 }); showHint(false); }
+  } else { cm.replaceSelection(k, 'end', '+input'); if (k === ',') showHint(false); }
+}
+for (const k of KEYS) {
+  const b = document.createElement('button'), id = Array.isArray(k) ? k[0] : k;
+  b.dataset.k = id; b.title = Array.isArray(k) ? k[2] : k;
+  if (Array.isArray(k)) b.innerHTML = icon(k[1]); else b.textContent = k;
+  // The code keeps the focus, or the keyboard goes away
+  for (const ev of ['pointerdown', 'mousedown']) b.addEventListener(ev, (e) => { e.preventDefault(); if (id !== 'hide') e.stopPropagation(); });
+  b.onclick = () => typeKey(id);
+  $('phKeys').append(b);
+}
+cm.on('focus', () => { document.body.classList.toggle('typing', phone()); if (phone()) requestAnimationFrame(() => { cm.refresh(); cm.scrollIntoView(null, 40); }); });
+cm.on('blur', () => setTimeout(() => { if (!cm.hasFocus() && document.body.classList.contains('typing')) { document.body.classList.remove('typing'); cm.refresh(); } }, 60));
+// The keyboard takes a part of the screen: the page is as high as what is left (Safari moves the page instead)
+const vv = window.visualViewport;
+function fitKeyboard() {
+  if (!phone()) return;
+  const h = Math.round(vv.height * vv.scale), st = document.documentElement.style;
+  if (Math.abs(vv.scale - 1) > 0.01) return;
+  st.setProperty('--vvh', `${h}px`); st.setProperty('--kb', `${Math.max(0, innerHeight - h)}px`);
+  if (vv.offsetTop > 0) scrollTo(0, 0);
+}
+vv?.addEventListener('resize', () => { fitKeyboard(); if (phone() && cm.hasFocus()) { cm.refresh(); cm.scrollIntoView(null, 40); } });
+vv?.addEventListener('scroll', fitKeyboard);
+/** The line being typed stays over the suggestions */
+function clearOfHints() {
+  const box = document.querySelector('.CodeMirror-hints');
+  if (!phone() || !box) return;
+  const over = cm.cursorCoords(null, 'window').bottom + 6 - box.getBoundingClientRect().top;
+  if (over > 0) cm.scrollTo(null, cm.getScrollInfo().top + over);
+}
+narrow.addEventListener('change', () => { page = 'list'; refreshCrumb(); renderTree(); renderAnalysis(); cm.refresh(); fitKeyboard(); });
+
+// --- Code with a mistake is kept as a draft of its item, until it is right ---
+const drafts = new Map();
+const draftKey = (n) => `${filePath}|${n === root ? '' : n.id ?? `at ${numberOf(n)}`}`;
+/** Keeps the code on screen, that can't go into the file yet; false: no phone, the user is asked */
+function keepDraft() {
+  if (!phone() || !sel) return false;
+  drafts.set(draftKey(sel), { code: cm.getValue(), base: codeOf.get(sel) });
+  scheduleSave();
+  return true;
+}
+const draftOf = (n) => { const d = drafts.size ? drafts.get(draftKey(n)) : null; return d && (n.id || d.base === codeOf.get(n)) ? d : null; };
+
+// --- Saved by itself: into the file when the browser may write it, always in this browser ---
+let saveWait = 0, waiting = false, writing = false;
+const declined = new Set();
+/** [changed]: false – only kept in this browser, as it was opened */
+function scheduleSave(changed = true) {
+  if (!phone() || !root) return;
+  waiting ||= changed;
+  clearTimeout(saveWait); saveWait = setTimeout(autoSave, 900);
+}
+const mayWriteNow = async (h) => { try { return !!h && (await h.queryPermission({ mode: 'readwrite' })) === 'granted'; } catch { return false; } };
+async function autoSave() {
+  if (writing || saving || document.querySelector('dialog[open]')) { scheduleSave(waiting); return; }
+  const mine = saveWait;
+  writing = true;
+  try {
+    if (sel && !commitEditor()) keepDraft();
+    if (root && (brokenText == null || isLibrary) && !readOnly && isDirty()) {
+      if (files) { if (await mayWriteNow(dirHandle)) await saveFolder(0, true); }
+      else if (!declined.has(fileName) && await mayWriteNow(fileHandle)) {
+        const text = fileContent();
+        if (await mayWrite(fileHandle, fileName, diskText, text)) { await writeFile(fileHandle, fileName, text); diskText = lf(text); savedKey = contentKey(); dirty = false; }
+        else declined.add(fileName);
+      }
+    }
+    await keepWork();
+  } catch (e) { toast(`Couldn't save: ${e.message}`, true); }
+  writing = false;
+  // Typed meanwhile: that change has its own turn
+  if (saveWait === mine) { saveWait = 0; waiting = false; }
+  refreshCrumb();
+}
+/** The open project, as it is, in this browser: a phone may close the page at any time */
+async function keepWork() {
+  if (!root) return;
+  await idb.set('work', {
+    name: files ? folderName : fileName, title: treeOf()?.top.name || root.name || fileName, fileName, filePath, folderName, unplaced, dirHandle, drafts: [...drafts],
+    ...(files ? { files: [...files].map(([p, f]) => [p, { ...f, text: curText(p) ?? f.text }]), app: [...appFiles], removed: [...removedFiles] } : { text: brokenText ?? fileContent(), saved: diskText, handle: fileHandle }),
+  });
+}
+/** Opens what keepWork kept */
+async function openWork(w) {
+  if (!(await confirmDiscard())) return;
+  // Asked while the tap still counts as one: later the browser refuses
+  const h = w.files ? w.dirHandle : w.handle;
+  if (h?.requestPermission) try { await h.requestPermission({ mode: 'readwrite' }); } catch { /* it stays in this browser */ }
+  const keep = () => { drafts.clear(); for (const [k, d] of w.drafts ?? []) drafts.set(k, d); };
+  if (w.files) {
+    files = new Map(w.files); newFolder(); folderName = w.folderName; dirHandle = w.dirHandle ?? null; unplaced = !!w.unplaced; removedFiles = new Map(w.removed ?? []); keep();
+    filePath = w.filePath; root = null; sel = null; const f = files.get(filePath);
+    openText(f.text, baseName(filePath), f.handle ?? null); fileEol = f.eol ?? '\n'; dirty = f.text !== f.saved;
+    setAppFiles(new Map(w.app ?? []));
+  } else {
+    files = null; folderName = ''; dirHandle = null; filePath = w.fileName; keep(); openText(w.text, w.fileName, w.handle ?? null);
+    diskText = w.saved ?? null; dirty = diskText == null || lf(w.text) !== diskText; if (dirty) savedKey = null;
+  }
+  page = 'list'; refreshCrumb(); renderTree(); renderAnalysis();
+}
+/** Hands [text] to another app, or downloads it when this browser can't */
+async function shareText(text, name, type = 'text/plain') {
+  const file = new File([text], name, { type });
+  try {
+    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: name }); return true; }
+  } catch (e) { if (e.name === 'AbortError') return false; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast(`Downloaded ${name}`);
+  return true;
+}
+async function shareAll() {
+  if (!commitEditor()) keepDraft();
+  if (!files) { if (await shareText(fileContent(), fileName || 'script.bist')) { dirty = false; savedKey = contentKey(); refreshCrumb(); } return; }
+  const all = [...files.keys()].map((p) => [p, withEolOf(p)]);
+  if (await shareText(new Blob([bistLib.projectZip(new Map(all))]), `${slugOf(treeOf()?.top.name || folderName, 'project')}.zip`, 'application/zip') && !dirHandle) { markSaved(); dirty = false; refreshCrumb(); scheduleSave(); }
+}
 
 // ===== Agent: the user picks the AI source, its settings and the automation level =====
 // Each source's settings (URL, key, model) are stored only in this browser (localStorage), never in the .bist file.
@@ -3699,7 +4429,7 @@ $('aiComposer').addEventListener('drop', (e) => { e.preventDefault(); addFiles([
 $('aiInput').addEventListener('input', () => { const t = $('aiInput'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, innerHeight * 0.4) + 'px'; });
 setSendIcon(false);
 $('aiInput').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); aiSend(); } });
-try { if (!host && localStorage.getItem('bist-agent') === '1') setTimeout(() => toggleAgent(true), 0); } catch { /* ignore */ }
+try { if (!host && !phone() && localStorage.getItem('bist-agent') === '1') setTimeout(() => toggleAgent(true), 0); } catch { /* ignore */ }
 
 // ===== Resize handles (remembered in localStorage) =====
 const SIZES = { 'side-w': [200, 600], 'props-w': [220, 640], 'ana-h': [80, 600] };
@@ -3754,14 +4484,18 @@ async function init() {
   $('repo').href = bistLib.REPO_URL;
     $('repo').title = `BIST Editor ${EDITOR_VERSION} · writes BIST format ${bistLib.NEWEST_FORMAT}\nOpen flutter_bist on GitHub`;
   if (host) { host.postMessage({ type: 'ready' }); $('welcome').hidden = true; return; }
-  const h = await idb.get('file');
-  if (h && h.requestPermission) {
+  if (vv) fitKeyboard();
+  const h = await idb.get('file'), w = phone() ? await idb.get('work') : null;
+  if (w) {
+    lastHandle = h?.requestPermission ? h : null;
+    const b = $('wReopen'); b.innerHTML = icon('file') + '<span></span>'; b.children[1].textContent = `Reopen “${w.title}”`; b.hidden = false; b.onclick = () => openWork(w);
+  } else if (h && h.requestPermission) {
     lastHandle = h;
     const b = $('wReopen'); b.innerHTML = icon('file') + '<span></span>'; b.children[1].textContent = `Reopen “${h.name}”`; b.hidden = false; b.onclick = () => reopenFile(h);
   }
 }
 // Debugging / automated testing: bistEditor.openRoot(json, 'x.bist')
-window.bistEditor = { openFiles, openInFolder, splitSel, goToDeclaration, idOwners, nodeItems, get files() { return files; }, get filePath() { return filePath; }, get validation() { return validation; }, get diags() { return editorDiags; }, addFiles, save, get aiPending() { return aiPending; }, get ai() { return ai; }, aiStream, autoApply, aiSystemPrompt, applyAction, renderChat, get chat() { return chat; }, set chat(v) { chat = v; }, toggleAgent, openSearch, refreshSearch, replaceHits, get search() { return search; }, duplicateLine, closeNode, openFind, closeFind, findMove, replaceOne, replaceAll, undo, redo, openRoot, select, commitEditor, toJson, toMini, appJson, setExport, nodeCode, evalNodeCode, openText, bistText, jsonText, saveJson, ui, cm, bistHint, showSignature, validateAll, addNode, moveSel, indentSel, outdentSel, duplicateSel, deleteSel, formatEditor, setView, folderMenu, moveFiles, renameEntry, deleteFiles, newFileIn, exportSel, importInto, selectField, get removedFiles() { return removedFiles; }, get view() { return view; }, get history() { return history; }, openNodeMenu, openPlusMenu, get root() { return root; }, get sel() { return sel; } };
+window.bistEditor = { openFiles, openInFolder, splitSel, goToDeclaration, idOwners, nodeItems, get files() { return files; }, get filePath() { return filePath; }, get validation() { return validation; }, get diags() { return editorDiags; }, addFiles, save, get aiPending() { return aiPending; }, get ai() { return ai; }, aiStream, autoApply, aiSystemPrompt, applyAction, renderChat, get chat() { return chat; }, set chat(v) { chat = v; }, toggleAgent, openSearch, refreshSearch, replaceHits, get search() { return search; }, duplicateLine, closeNode, openFind, closeFind, findMove, replaceOne, replaceAll, undo, redo, openRoot, select, commitEditor, toJson, toMini, appJson, setExport, nodeCode, evalNodeCode, openText, bistText, jsonText, saveJson, ui, cm, bistHint, showSignature, validateAll, addNode, moveSel, indentSel, outdentSel, duplicateSel, deleteSel, formatEditor, setView, folderMenu, moveFiles, renameEntry, deleteFiles, newFileIn, exportSel, importInto, selectField, get removedFiles() { return removedFiles; }, get view() { return view; }, get history() { return history; }, openNodeMenu, openPlusMenu, phoneItems, toCode, toList, autoSave, shareAll, get drafts() { return drafts; }, addArbs, newItemIn, selectDir, get root() { return root; }, get sel() { return sel; } };
 init();
 })();
 </script>

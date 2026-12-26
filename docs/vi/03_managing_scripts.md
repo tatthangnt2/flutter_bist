@@ -15,14 +15,14 @@ Thường bạn viết kịch bản, chạy thử ngay trên điện thoại, s�
 | Chạy thử ngay, không cần bản build mới | **View JSON for the app** (hoặc nút **JSON** → **Copy**), rồi dán vào ứng dụng như [4. Chạy và đọc kết quả](01_getting_started.md#4-chạy-và-đọc-kết-quả) | Ứng dụng dùng kịch bản vừa dán |
 | Giao cho lập trình viên đưa vào ứng dụng | **Save JSON for the app…** | Tệp `<id>.json`, lập trình viên đặt vào `assets/bist/` |
 | Đánh dấu bản chính thức | **Publish…**, gõ tên bạn | Kịch bản ghi người, ngày xuất bản; bảng BIST hiện dưới tên kịch bản |
-| Gửi một nhóm hoặc một bài sang kịch bản khác | **⋯** → **Export to a file…**; bên nhận dùng **⋯** → **Import from a file, below…** | Tệp `.bist` chỉ chứa mục đó |
-| Bài chưa xong, chưa muốn chạy | **⋯** → bỏ dấu **Include in the app's JSON** | Bài vẫn nằm trong tệp, dòng hiện chữ "not exported", không có trong JSON |
+| Gửi một nhóm hoặc một bài sang kịch bản khác | **⋮** → **Export to a file…**; bên nhận dùng **⋮** → **Import from a file, below…** | Tệp `.bist` chỉ chứa mục đó |
+| Bài chưa xong, chưa muốn chạy | **⋮** → bỏ dấu **Include in the app's JSON** | Bài vẫn nằm trong tệp, dòng hiện chữ "not exported", không có trong JSON |
 
 Bài **Xoá đơn (chưa viết xong)** trong kịch bản ví dụ có `export: false`: đó chính là dấu **Include in the app's JSON** đã bỏ. Nhớ rằng chỉ **Save** thì ứng dụng chưa đổi: phải chép JSON lại hoặc giao tệp JSON mới. Firefox và Safari không ghi thẳng vào thư mục mà tải tệp về, nên dùng Chrome hoặc Edge.
 
 ## 2. Nhiều tệp, tìm và thay
 
-Kịch bản dài thì nên tách mỗi component, màn hình, luồng nghiệp vụ một tệp, đặt trong ba thư mục `components`, `screens`, `workflows` (xem [Bài 2, mục 6](02_organizing_scripts.md#6-ghép-thành-cây-của-cả-dự-án)). Bấm **Open folder…** để mở cả thư mục; nút **Folder** phía trên cây cho xem theo tệp: mỗi tệp có mấy bài, tệp nào chưa lưu. Trong **⋯** của một mục, **Move to its own file…** tách mục ra tệp riêng; **Save** ghi mọi tệp đã đổi.
+Kịch bản dài thì nên tách mỗi component, màn hình, luồng nghiệp vụ một tệp, đặt trong ba thư mục `components`, `screens`, `workflows` (xem [Bài 2, mục 6](02_organizing_scripts.md#6-ghép-thành-cây-của-cả-dự-án)). Bấm **Open folder…** để mở cả thư mục; nút **Folder** phía trên cây cho xem theo tệp: mỗi tệp có mấy bài, tệp nào chưa lưu. Trong **⋮** của một mục, **Move to its own file…** tách mục ra tệp riêng; **Save** ghi mọi tệp đã đổi.
 
 <img src="../images/bist_editor_folder.png" alt="BIST Editor ở kiểu xem Folder: các tệp, số bài trong mỗi tệp" width="700">
 

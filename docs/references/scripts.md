@@ -247,24 +247,24 @@ matches the flutter_bist version inside that app.
 
 What you find in the editor:
 
-- **Two panels.** On the left, the tree: the script and its tests (**Tests**), the files (**Folder**), or find and replace (**Search**). In the middle, the code: the whole `.bist` file when
+- **Two panels.** On the left, the tree: the script and its tests (**Testcase**), the files (**Folder**), or find and replace (**Search**). In the middle, the code: the whole `.bist` file when
   the script is selected, or only the code of the selected item (for a suite `suite('Login', id: 'login', pre: [...],
   units: [ ... ])`, for a test its `test(…)` call). That code is the item's own text in the file – comments, helper
   calls and line breaks kept – and editing it changes only that part of the file; the rest stays byte for byte. An item made by a helper (`login(…)` returning a `test(…)`) shows the helper call, read only: change it
   where the helper is defined. It completes commands, option names and values as you type (inside a suite: `test`,
   `suite`, `sequence`; inside a test: the steps), shows the command's parameters under the code, and underlines
-  mistakes in red with the line and column. Name, id and every other option are in that code too: **Rename** in an item's ⋯ menu selects
+  mistakes in red with the line and column. Name, id and every other option are in that code too: **Rename** in an item's ⋮ menu selects
   the name there.
-- **A copy of one item.** **Export to a file…** in the ⋯ menu writes a suite or a test to a `.bist` file of its own, with
+- **A copy of one item.** **Export to a file…** in the ⋮ menu writes a suite or a test to a `.bist` file of its own, with
   the helper functions it uses – a backup before you delete it, or a piece for another script. **Import from a file…**
   puts such a file back (a function or an id that is already taken gets a new name).
-- **Leaving an item out of the app.** Untick **Include in the app's JSON** in the ⋯ menu: the item gets `export: false`, its
+- **Leaving an item out of the app.** Untick **Include in the app's JSON** in the ⋮ menu: the item gets `export: false`, its
   row says "not exported", and **Save JSON for the app…** and `bin/bist.mjs` leave it out. A suite takes everything inside
   it along. The item can still be edited and exported to a file of its own. A `runTest` that leads to it is a mistake, and
   a script with nothing left to export writes no JSON.
 - **The script's own `pre` / `after` units** (which run once before or after all the units) are not in the tree. They
   are in the script's code (`pre: [test('Log in', steps: [...])]`). To add one, use **Add pre unit** or **Add after
-  unit** in the script's ⋯ menu.
+  unit** in the script's ⋮ menu.
 - **Old files.** A `.json` file, or an old `.bist` file that holds JSON (and an old file whose root is a `BistSuite`),
   opens too; it is shown as code and saved as code.
 - **Saving and publishing.** **Save** writes the `.bist` code, with the line endings the file already had. **Save JSON
@@ -439,6 +439,7 @@ A project is a file `project.bist` with four folders and two files beside it, al
 | `components/` | Tests other tests call; shared components; functions many files share, in `common.bist` | Group `<project id>.components` |
 | `screens/` | One file per screen | Group `<project id>.screens` |
 | `workflows/` | One file per business flow | Group `<project id>.workflows` |
+| `localizations/` | Only `.arb` files, one per language; not required ([Texts of the app](#arb)) | Its files |
 | `data.bist` | `data(name: 'value');` | – |
 | `setting.bist` | `setting(name: choice(…));` | – |
 
@@ -483,18 +484,24 @@ A file uses the functions of another one with `import`:
   separate scripts gives a warning: the app runs the first one it loads.
 
 **In BIST Editor**, open the folder (**Open folder…**; VS Code and the desktop app read it by themselves). The tree
-shows the whole project, each item with the name of its file. Select one to change it here – the
+shows the whole project. Its folders are always there, also the empty ones: select one and
+click **⋮** to add to it, such as **New screen…** or **Import from a file…**. Select one to change it here – the
 change goes into its own file – or click **Open …** above the code to go there. Cmd / Ctrl + click on a helper, an
-`import` or the id in `runTest('…')` goes to where it is written. In an item's ⋯ menu, **Move to its own file…** splits
+`import` or the id in `runTest('…')` goes to where it is written. In an item's ⋮ menu, **Move to its own file…** splits
 it off. **Save** writes every changed file. In Firefox and Safari, which can't write to a folder, it downloads them.
 
 **Folder**, above the tree, shows the files instead: how many tests each one has, which ones hold only functions, what is
-not saved. Click a file or a test to open it; the ⋯ menu of a file or folder makes new files, renames, moves (dragging onto a
+not saved. Click a file or a test to open it; the ⋮ menu of a file or folder makes new files, renames, moves (dragging onto a
 folder too) and deletes. The `import` lines that lead to a moved file are corrected, and so is an item's id when it is the
 file name; before deleting, the editor says which files still use it. Nothing changes on the disk until **Save**, and Undo
 takes it back; the desktop app puts deleted files in the system's trash. VS Code has its own Explorer for this.
 
 <img src="../images/bist_editor_folder.png" alt="BIST Editor in the Folder view: the project Demo app with its folders api, components, screens, workflows, the files data.bist and setting.bist, and the code of components/common.bist" width="800">
+
+<a id="phone"></a>**On a phone**, BIST Editor in the browser shows the list and the code as two screens. Every row has a **⋮** menu; over
+the keyboard are the keys the code needs, with **⚡** for suggestions. Changes are saved by themselves: into the file when the
+browser can write to it, else in the browser, where **Reopen** on the first screen finds them. A black dot by the name means the
+code is not saved yet, or has a mistake. **Share or download the project…** in the ⋮ menu at the top takes the files out.
 
 On the command line:
 
@@ -502,6 +509,20 @@ On the command line:
 node <flutter_bist>/bin/bist.mjs <project folder> <app>/assets/bist                                      # one JSON: <project id>.json
 node <flutter_bist>/bin/bist.mjs --split <project folder>/project.bist login.wrong screens/login_wrong.bist   # item `login.wrong` → its own file
 ```
+
+<a id="pack"></a>**With every build, give the testers the scripts that belong to it:**
+
+```bash
+node <flutter_bist>/bin/bist.mjs --pack <project folder> my_app-1.2.0-34.zip --build "1.2.0 (34) a1b2c3d"
+```
+
+- The zip holds only the files of the project, with the `.arb` files of the app in `localizations`. A script with an error stops
+  it, and no zip is written. `--build` is written on the first line of `project.bist`.
+- The tester unzips it, opens the folder in BIST Editor, corrects what is wrong and sends the folder back; on a phone, **Share or
+  download the project…** makes the zip.
+- The developer copies the corrected scripts into the project. Corrected texts go into the `.arb` files of the app, not into a
+  `localizations` folder in the project: it would be read instead of them.
+- Do not write passwords or keys in the scripts: read them with `env.<name>`. Keep the zip beside the build; do not upload it to a store.
 
 A folder without `project.bist` can hold separate scripts, each a whole `script(…)` in one file: each gives a JSON of its own,
 and `--entry <file>` exports only that one.
@@ -520,7 +541,10 @@ expect('{{arb.total}}: 3', match: TextMatch.contains);
 
 - A step reads the text in the language the app shows at that moment. Plurals and `select` of the `.arb` files work: `arb.items(count: 3)`.
   A text that is not translated is read as the app shows it, in the language of the template file, and there is a warning.
-- **The `.arb` files are the ones of the app; nothing is copied into the scripts.** They are found by the `l10n.yaml` of the nearest
+- **The `.arb` files of the project come first:** those in its folder `localizations`, one per language. Use it when the scripts
+  are not beside the code of the app. Add them in BIST Editor: **Localizations** → **⋮** → **Add .arb files…**; a language that is
+  there already is replaced only after you agree.
+- **Without them, the `.arb` files of the app are read where they are.** They are found by the `l10n.yaml` of the nearest
   folder above the scripts that has a `l10n.yaml` or a `pubspec.yaml`. An app that keeps them somewhere else says where, in
   `project.bist`: `texts: '../assets/lang/app_{locale}.arb'` (from the folder of `project.bist`).
 - A key the app does not have is an error when the script is exported. The JSON takes along only the texts it uses, so export

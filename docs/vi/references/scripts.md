@@ -250,24 +250,24 @@ với phiên bản flutter_bist trong ứng dụng đó.
 
 Những gì có trong editor:
 
-- **Hai khung.** Bên trái là cây: kịch bản và các bài kiểm thử (**Tests**), các tệp (**Folder**), hoặc tìm và thay (**Search**). Ở giữa là mã: cả tệp `.bist` khi chọn kịch bản, hoặc
+- **Hai khung.** Bên trái là cây: kịch bản và các bài kiểm thử (**Testcase**), các tệp (**Folder**), hoặc tìm và thay (**Search**). Ở giữa là mã: cả tệp `.bist` khi chọn kịch bản, hoặc
   chỉ mã của mục đang chọn (với bộ: `suite('Login', id: 'login', pre: [...], units: [ ... ])`, với bài kiểm thử: lời
   gọi `test(…)` của nó). Đó là đúng đoạn chữ của mục trong tệp, giữ chú thích, lời gọi hàm trợ giúp và cách xuống
   dòng; sửa đoạn đó chỉ thay đúng đoạn đó trong tệp, phần còn lại giữ nguyên từng byte.
   Mục do hàm trợ giúp sinh ra (`login(…)` trả về một `test(…)`) chỉ hiện lời gọi hàm, không sửa được ở đây: sửa ở chỗ
   định nghĩa hàm. Khi gõ, editor gợi ý lệnh, tên tuỳ chọn và giá trị (trong bộ: `test`, `suite`, `sequence`; trong bài
   kiểm thử: các bước), hiện tham số của lệnh bên dưới mã, gạch đỏ chỗ sai kèm dòng và cột. Tên, id và mọi
-  tuỳ chọn khác cũng nằm trong mã này: **Rename** trong menu ⋯ của một mục bôi chọn sẵn tên để gõ lại.
-- **Bản sao của một mục.** **Export to a file…** trong menu ⋯ ghi một bộ hoặc một bài ra tệp `.bist` riêng, kèm các hàm
+  tuỳ chọn khác cũng nằm trong mã này: **Rename** trong menu ⋮ của một mục bôi chọn sẵn tên để gõ lại.
+- **Bản sao của một mục.** **Export to a file…** trong menu ⋮ ghi một bộ hoặc một bài ra tệp `.bist` riêng, kèm các hàm
   trợ giúp mà nó dùng: để sao lưu trước khi xoá, hoặc để đem sang kịch bản khác. **Import from a file…** đưa tệp đó trở lại
   (hàm hoặc id trùng thì được đặt tên mới).
-- **Không đưa một mục vào ứng dụng.** Bỏ dấu chọn **Include in the app's JSON** trong menu ⋯: mục đó có thêm
+- **Không đưa một mục vào ứng dụng.** Bỏ dấu chọn **Include in the app's JSON** trong menu ⋮: mục đó có thêm
   `export: false`, dòng của nó hiện chữ "not exported", còn **Save JSON for the app…** và `bin/bist.mjs` bỏ qua nó. Tắt một
   nhóm là tắt mọi bài bên trong. Mục đã tắt vẫn sửa được và vẫn xuất ra tệp riêng được. `runTest` gọi tới mục đã tắt thì
   bị báo lỗi; kịch bản không còn mục nào để xuất thì không ghi tệp JSON.
 - **Các unit `pre` / `after` của kịch bản** (chạy một lần trước hoặc sau mọi unit) không nằm trong cây mà nằm trong mã
   của kịch bản (`pre: [test('Đăng nhập', steps: [...])]`). Muốn thêm một unit vào đó, chọn **Add pre unit** hoặc **Add
-  after unit** trong menu ⋯ của kịch bản.
+  after unit** trong menu ⋮ của kịch bản.
 - **Tệp cũ.** Tệp `.json`, tệp `.bist` cũ chứa JSON (và tệp cũ có gốc là `BistSuite`) vẫn mở được; editor hiện thành mã
   và lưu thành mã.
 - **Lưu và xuất bản.** **Save** ghi mã `.bist`, giữ kiểu xuống dòng sẵn có của tệp. **Save JSON for the app…** ghi tệp
@@ -441,6 +441,7 @@ Một dự án gồm tệp `project.bist`, cạnh nó là bốn thư mục và h
 | `components/` | Bài để bài khác gọi; component dùng chung; hàm nhiều tệp dùng chung, ở `common.bist` | Nhóm `<id dự án>.components` |
 | `screens/` | Mỗi màn hình một tệp | Nhóm `<id dự án>.screens` |
 | `workflows/` | Mỗi luồng nghiệp vụ một tệp | Nhóm `<id dự án>.workflows` |
+| `localizations/` | Chỉ chứa tệp `.arb`, mỗi ngôn ngữ một tệp; không bắt buộc ([Chữ của ứng dụng](#arb)) | Các tệp của nó |
 | `data.bist` | `data(ten: 'giá trị');` | – |
 | `setting.bist` | `setting(ten: choice(…));` | – |
 
@@ -485,19 +486,25 @@ Một tệp dùng hàm của tệp khác bằng `import`:
   ở hai kịch bản rời nhau thì có cảnh báo, vì ứng dụng chạy cái nạp trước.
 
 **Trong BIST Editor**, hãy mở cả thư mục (**Open folder…**; VS Code và app máy tính tự đọc thư mục). Cây hiện đủ cả dự
-án, mỗi mục kèm tên tệp của nó. Chọn một mục để sửa ngay tại đây, thay đổi được ghi vào đúng tệp của
+án. Các thư mục luôn hiện, kể cả khi trống: chọn một thư mục rồi bấm **⋮** để thêm vào đó, vd.
+**New screen…**, **Import from a file…**. Chọn một mục để sửa ngay tại đây, thay đổi được ghi vào đúng tệp của
 nó, hoặc bấm **Open …** phía trên mã để sang tệp đó. Giữ Cmd / Ctrl rồi bấm vào tên hàm, dòng `import` hoặc id trong
-`runTest('…')` thì tới đúng chỗ viết ra nó. Trong menu ⋯ của một mục, **Move to its own file…** tách mục ra tệp riêng.
+`runTest('…')` thì tới đúng chỗ viết ra nó. Trong menu ⋮ của một mục, **Move to its own file…** tách mục ra tệp riêng.
 **Save** ghi mọi tệp đã đổi. Firefox và Safari không ghi được vào thư
 mục nên sẽ tải các tệp về.
 
 Nút **Folder** phía trên cây chuyển sang xem theo tệp: mỗi tệp có mấy bài, tệp nào chỉ chứa hàm, tệp nào chưa lưu. Bấm
-vào tệp hoặc bài để mở; menu ⋯ của tệp, thư mục có tạo tệp mới, đổi tên, chuyển (kéo thả vào thư mục cũng được) và xoá.
+vào tệp hoặc bài để mở; menu ⋮ của tệp, thư mục có tạo tệp mới, đổi tên, chuyển (kéo thả vào thư mục cũng được) và xoá.
 Dòng `import` trỏ tới tệp vừa chuyển được sửa theo, id của mục cũng vậy nếu đang trùng tên tệp; trước khi xoá, editor
 báo tệp nào còn dùng nó. Chưa bấm **Save** thì trên đĩa chưa đổi gì và vẫn hoàn tác được; app máy tính chuyển tệp bị xoá
 vào thùng rác. Trong VS Code thì dùng Explorer sẵn có.
 
 <img src="../../images/bist_editor_folder.png" alt="BIST Editor ở kiểu xem Folder: dự án Demo app có thư mục api, components, screens, workflows, hai tệp data.bist, setting.bist, và mã của components/common.bist" width="800">
+
+<a id="phone"></a>**Trên điện thoại**, BIST Editor mở bằng trình duyệt chia thành hai màn: danh sách và mã. Dòng nào cũng có menu **⋮**; phía
+trên bàn phím có hàng ký hiệu hay dùng, **⚡** để hiện gợi ý. Sửa đến đâu tự lưu đến đó: ghi vào tệp nếu trình duyệt cho phép, không
+thì giữ trong trình duyệt và mở lại bằng **Reopen** ở màn đầu. Chấm đen cạnh tên nghĩa là mã chưa lưu hoặc đang có lỗi.
+**Share or download the project…** trong menu ⋮ phía trên để lấy các tệp ra.
 
 Bằng dòng lệnh:
 
@@ -505,6 +512,20 @@ Bằng dòng lệnh:
 node <flutter_bist>/bin/bist.mjs <thư mục dự án> <app>/assets/bist                                       # một JSON: <id dự án>.json
 node <flutter_bist>/bin/bist.mjs --split <thư mục dự án>/project.bist login.wrong screens/login_wrong.bist    # mục `login.wrong` → tệp riêng
 ```
+
+<a id="pack"></a>**Mỗi lần build, đưa kiểm thử viên kịch bản đúng của bản build đó:**
+
+```bash
+node <flutter_bist>/bin/bist.mjs --pack <thư mục dự án> my_app-1.2.0-34.zip --build "1.2.0 (34) a1b2c3d"
+```
+
+- Tệp zip chỉ có các tệp của dự án kịch bản, kèm tệp `.arb` của ứng dụng trong `localizations`. Kịch bản có lỗi thì lệnh dừng, không
+  tạo zip. Nội dung `--build` được ghi ở dòng đầu `project.bist`.
+- Kiểm thử viên giải nén, mở thư mục bằng BIST Editor, sửa chỗ sai rồi gửi lại thư mục; trên điện thoại, **Share or download the
+  project…** tạo sẵn tệp zip.
+- Lập trình viên chép kịch bản đã sửa vào dự án. Chữ đã sửa thì đưa vào tệp `.arb` của ứng dụng, đừng tạo thư mục `localizations` trong
+  dự án kịch bản: BIST sẽ đọc thư mục đó thay cho tệp của ứng dụng.
+- Không viết mật khẩu, khoá trong kịch bản: đọc bằng `env.<tên>`. Để tệp zip cạnh bản build, không tải lên cửa hàng ứng dụng.
 
 Thư mục không có `project.bist` thì chứa được các kịch bản rời, mỗi tệp là một `script(…)` đầy đủ: mỗi tệp ra một JSON riêng, và
 `--entry <tệp>` chỉ xuất tệp đó.
@@ -523,7 +544,10 @@ expect('{{arb.total}}: 3', match: TextMatch.contains);
 
 - Bước đọc chữ theo ngôn ngữ ứng dụng đang hiển thị lúc đó. Số nhiều và `select` trong tệp `.arb` dùng được: `arb.items(count: 3)`.
   Chữ chưa dịch thì đọc đúng như ứng dụng hiển thị, tức chữ trong tệp mẫu, và có cảnh báo.
-- **Tệp `.arb` lấy thẳng từ ứng dụng, không chép gì vào kịch bản.** BIST tìm theo `l10n.yaml` ở thư mục gần nhất phía trên có
+- **Tệp `.arb` của dự án kịch bản được dùng trước:** các tệp trong thư mục `localizations`, mỗi ngôn ngữ một tệp. Dùng khi kịch bản
+  không nằm cạnh mã nguồn ứng dụng. Thêm trong BIST Editor: **Localizations** → **⋮** → **Add .arb files…**; ngôn ngữ đã có thì chỉ
+  thay sau khi bạn đồng ý.
+- **Không có thì đọc thẳng tệp `.arb` của ứng dụng.** BIST tìm theo `l10n.yaml` ở thư mục gần nhất phía trên có
   `l10n.yaml` hoặc `pubspec.yaml`. Ứng dụng để bản dịch ở chỗ khác thì ghi trong `project.bist`:
   `texts: '../assets/lang/app_{locale}.arb'` (tính từ thư mục chứa `project.bist`).
 - Khoá mà ứng dụng không có thì báo lỗi khi xuất. JSON chỉ mang theo những chữ kịch bản dùng, nên đổi bản dịch thì xuất lại.

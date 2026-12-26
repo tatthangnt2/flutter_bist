@@ -102,7 +102,9 @@ async function rootOf(uri) {
   }
   return root;
 }
-/** Every .bist file under [root]: path from it → text (with the changes not saved yet) */
+/** A file the editor reads and writes: a .bist, or the texts of a project (localizations/app_en.arb) */
+const isOurs = (p) => p.endsWith('.bist') || /(^|\/)localizations\/[^/]+\.arb$/.test(p);
+/** Every .bist file under [root], and the .arb files of its folders `localizations`: path from it → text (with the changes not saved yet) */
 async function readFolder(root) {
   const out = {};
   let n = 0, dirs = 0;
@@ -114,7 +116,7 @@ async function readFolder(root) {
       if (n >= MAX_FILES) return;
       const uri = vscode.Uri.joinPath(dir, name);
       if (type & vscode.FileType.Directory) { if (!name.startsWith('.') && name !== 'node_modules' && name !== 'build') await go(uri, `${at}${name}/`); }
-      else if (name.endsWith('.bist')) { n++; try { out[at + name] = openDoc(uri)?.getText() ?? decode(await vscode.workspace.fs.readFile(uri)); } catch { /* deleted meanwhile */ } }
+      else if (isOurs(at + name)) { n++; try { out[at + name] = openDoc(uri)?.getText() ?? decode(await vscode.workspace.fs.readFile(uri)); } catch { /* deleted meanwhile */ } }
     }
   };
   await go(root, '');
@@ -160,8 +162,8 @@ class BistEditorProvider {
     panel.webview.options = { enableScripts: true, localResourceRoots: [media] };
     const key = document.uri.toString(), fileName = path.basename(document.uri.path), isBist = fileName.endsWith('.bist');
     const root = isBist && document.uri.scheme !== 'git' && document.uri.scheme !== 'untitled' ? await rootOf(document.uri) : null;
-    const relOf = (uri) => (root && uri.scheme === root.scheme && uri.path.startsWith(root.path + '/') && uri.path.endsWith('.bist') ? uri.path.slice(root.path.length + 1) : null);
-    /** A path the page names: only .bist files inside the folder */
+    const relOf = (uri) => (root && uri.scheme === root.scheme && uri.path.startsWith(root.path + '/') && isOurs(uri.path.slice(root.path.length + 1)) ? uri.path.slice(root.path.length + 1) : null);
+    /** A path the page names: only .bist files and the texts of a project, inside the folder */
     const inRoot = (rel) => { const uri = root && typeof rel === 'string' && vscode.Uri.joinPath(root, rel); return uri && relOf(uri) ? uri : null; };
 
     let applying = 0, queue = Promise.resolve();
@@ -199,6 +201,8 @@ class BistEditorProvider {
         if (!uri) return;
         const k = uri.toString(), open = panels.get(k);
         if (m.at != null && !open) goTo.set(k, m.at);
+        // The texts of the app are JSON: VS Code's own editor
+        if (uri.path.endsWith('.arb')) { await vscode.commands.executeCommand('vscode.open', uri); return; }
         await vscode.commands.executeCommand('vscode.openWith', uri, 'flutterBist.editor');
         if (m.at != null && open) open.webview.postMessage({ type: 'goto', at: m.at });
       } else if (m.type === 'reveal') { await vscode.commands.executeCommand('revealInExplorer', document.uri);
@@ -223,7 +227,7 @@ class BistEditorProvider {
     ];
     if (root) {
       // Files changed on the disk (Git, another program), new and deleted ones
-      const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(root, '**/*.bist'));
+      const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(root, '**/*.{bist,arb}'));
       const changed = async (uri) => {
         const rel = relOf(uri);
         if (!rel || openDoc(uri)?.isDirty || rel.split('/').slice(0, -1).some((d) => d.startsWith('.') || d === 'node_modules' || d === 'build')) return;
