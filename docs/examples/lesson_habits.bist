@@ -1,14 +1,20 @@
 // Lesson 3 – good habits: check the state first, act only when it is wrong; an unfinished test stays out of the app
 signIn(user) => [
   nav('/login'),
-  input(user, text: 'Username'),
-  input('secret', text: 'Password'),
+  input(user, label: 'Username'),
+  input('secret', label: 'Password'),
   tap('SIGN IN', type: WidgetType.button),
   expect(route: '/orders', timeout: 3000),
 ];
 
-main() => script('Good habits', id: 'lesson_habits', locale: 'en',
-  appIds: {'android:com.example.flutter_bist_example': '1.0.0', 'ios:com.example.flutterBistExample': '1.0.0'},
+script(
+  'Good habits',
+  id: 'lesson_habits',
+  locale: 'en',
+  appIds: {
+    'android:com.example.flutter_bist_example': '1.0.0',
+    'ios:com.example.flutterBistExample': '1.0.0',
+  },
   units: [
     test('Sign in', id: 'lesson_habits.sign_in', steps: signIn('alice')),
     test('View orders', id: 'lesson_habits.orders', steps: [

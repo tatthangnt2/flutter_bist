@@ -13,7 +13,7 @@ const m = await import(url.pathToFileURL(cli).href);
 const { parseBist, toBist, jsonEquals, migrate, validate, BIST_SIGNATURES, BIST_ENUMS, COMMANDS } = m;
 
 /** A script around [steps] (Dart text of a list of steps) */
-const wrap = (steps, extra = '') => `${extra}main() => script('S', id: 's', units: [test('c', id: 'c', locale: 'en', steps: [${steps}])]);`;
+const wrap = (steps, extra = '') => `${extra}script('S', id: 's', units: [test('c', id: 'c', locale: 'en', steps: [${steps}])]);`;
 const stepsOf = (json) => json.units[0].steps;
 const messages = (src) => parseBist(src).issues.map((i) => i.message);
 /** parse → toBist → parse gives the same JSON */
@@ -27,13 +27,17 @@ function roundTrip(json) {
 
 // A valid value of each parameter type; the commands whose rules need something more precise
 const SAMPLE = { str: "'x'", int: '10', num: '1.5', bool: 'true', steps: '[back()]', step: "expect('x')", map: "{'a': 'b'}", strMap: "{'a': 'b'}", strList: "['a']", any: "'x'", body: "'x'", since: "'case'" };
-const POS = { pickFile: ["'https://example.com/a.png'"], swipe: ['SwipeDirection.up'], locale: ["'en'"], perf: ['PerfMode.start'] };
-const NAMED = { status: '200' };
+const POS = { pickFile: ["'https://example.com/a.png'"], swipe: ['SwipeDirection.up'], locale: ["'en'"], perf: ['PerfMode.start'], not: ["compare('a', '==', 'b')"], compare: ["'x'", "'=='", '3'], loopWhile: ["expect('x')", '[back()]'] };
+const NAMED = { status: '200', color: "'#1A73E8'", background: "'#1A73E8'", contrast: '4.5', fontWeight: '700', else: '[back()]' };
+POS.and = POS.or = ["[expect('x'), compare('a', '==', 'b')]"];
 const enumSample = (key) => {
   const g = Object.keys(BIST_ENUMS).find((n) => n.toLowerCase().includes(key.toLowerCase())) ?? Object.keys(BIST_ENUMS)[0];
   return `${g}.${Object.keys(BIST_ENUMS[g])[0]}`;
 };
 const call = (cmd) => {
+  if (cmd === 'if') return "if ('x' == 'y') { back() }";
+  if (cmd === 'loop') return 'for (var i = 1; i <= 3; i++) { back() }';
+  if (cmd === 'loopWhile') return "while (expect('x')) { back() }";
   const sig = BIST_SIGNATURES[cmd];
   const args = POS[cmd] ?? sig.pos.map(([k, t]) => (t === 'enum' ? enumSample(k) : SAMPLE[t]));
   if (!sig.pos.length && sig.text) args.push("'x'");
@@ -55,8 +59,11 @@ describe('every command', () => {
       const sig = BIST_SIGNATURES[cmd];
       for (const [k, t] of Object.entries(sig.named)) {
         if (sig.pos.some(([p]) => p === k)) continue;
-        const v = NAMED[k] ?? (t === 'enum' ? enumSample(k) : SAMPLE[t] ?? "'x'");
-        const r = parseBist(wrap(call(cmd).replace(/\)$/, `${call(cmd).endsWith('()') ? '' : ', '}${k}: ${v})`)));
+        // `enable: true` is the default and is not written
+        const v = k === 'enable' ? 'false' : NAMED[k] ?? (t === 'enum' ? enumSample(k) : SAMPLE[t] ?? "'x'");
+        if (cmd === 'if' && k === 'else') continue; // written as a block, see 'if'
+        const src = cmd === 'if' ? `if ('x' == 'y', ${k}: ${v}) { back() }` : cmd === 'loop' || cmd === 'loopWhile' ? call(cmd).replace(') {', `, ${k}: ${v}) {`) : null;
+        const r = parseBist(wrap(src ?? call(cmd).replace(/\)$/, `${call(cmd).endsWith('()') ? '' : ', '}${k}: ${v})`)));
         const bad = r.issues.filter((i) => /has no parameter|must be|must only/.test(i.message) && i.message.includes(k));
         assert.deepEqual(bad, [], `${cmd}(${k}: ${v})`);
         if (r.json) assert.ok(k in stepsOf(r.json)[0], `${cmd}: ${k} not in the JSON`);
@@ -69,10 +76,10 @@ describe('values', () => {
   test('strings: quotes, raw, triple, escapes, adjacent', () => {
     const r = parseBist(wrap(`log('a\\'b'), log("c'd"), log(r'^\\d+$'), log('''x\ny'''), log('t\\u00e9\\n\\$'), log('a' 'b')`));
     assert.deepEqual(r.issues, []);
-    assert.deepEqual(stepsOf(r.json).map((s) => s.message ?? s.text), ["a'b", "c'd", '^\\d+$', 'x\ny', 'té\n$', 'ab']);
+    assert.deepEqual(stepsOf(r.json).map((s) => s.message ?? s.label), ["a'b", "c'd", '^\\d+$', 'x\ny', 'té\n$', 'ab']);
   });
   test('numbers, bool, null, lists, maps, placeholders, enums', () => {
-    const r = parseBist(wrap(`wait(-0 + 0), input(tc('Quản lý', 'userName'), text: 'User'), input(env('k'), text: 'A'), input(dataValue('d'), text: 'B'), tap(type: WidgetType.button, timeout: null), mockApi('/x', method: HttpMethod.post, status: 500)`).replace('-0 + 0', '250'));
+    const r = parseBist(wrap(`wait(-0 + 0), input(tc('Quản lý', 'userName'), label: 'User'), input(env.k, label: 'A'), input(data.d, label: 'B'), tap(type: WidgetType.button, timeout: null), mockApi('/x', method: HttpMethod.post, status: 500)`).replace('-0 + 0', '250').replace("id: 's',", "id: 's', data: {d: 1},"));
     assert.deepEqual(r.issues, []);
     const s = stepsOf(r.json);
     assert.equal(s[0].ms, 250);
@@ -83,6 +90,14 @@ describe('values', () => {
     assert.ok(!('timeout' in s[4]), 'null leaves the key out');
     assert.equal(s[5].method, 'POST');
   });
+  test('mockApi enable: one function turns the mocks of every test on or off', () => {
+    const of = (on) => parseBist(`mockOrders() => ${on};\n` + wrap(`mockApi('/a', enable: mockOrders()), mockApi('/b', enable: mockOrders())`));
+    const off = of(false), on = of(true);
+    assert.deepEqual([...off.issues, ...on.issues], []);
+    assert.deepEqual(stepsOf(off.json).map((s) => s.enable), [false, false]);
+    assert.ok(stepsOf(on.json).every((s) => !('enable' in s)), 'on is the default');
+    assert.deepEqual([off.json.bist, on.json.bist], ['1.1', '1.0']);
+  });
   test('enum values may be written as plain strings', () => {
     const r = parseBist(wrap(`tap('x', type: 'button', match: 'contains')`));
     assert.deepEqual(r.issues, []);
@@ -90,7 +105,7 @@ describe('values', () => {
 });
 
 describe('helpers', () => {
-  const src = wrap(`login('a', 'b'), tap('Go')`, `// sign in\nlogin(u, p) => [input(u, text: 'User'), input(p, text: 'Pass'), tap('OK')];\n`);
+  const src = wrap(`login('a', 'b'), tap('Go')`, `// sign in\nlogin(u, p) => [input(u, label: 'User'), input(p, label: 'Pass'), tap('OK')];\n`);
   test('expand in place (nested lists flatten)', () => {
     const r = parseBist(src);
     assert.deepEqual(r.issues, []);
@@ -105,11 +120,221 @@ describe('helpers', () => {
     assert.ok(jsonEquals(parseBist(text).json, r.json));
   });
   test('wrong number of arguments / unknown parameter name', () => {
-    assert.match(messages(wrap(`login('a')`, `login(u, p) => [input(u, text: 'U')];\n`))[0], /login takes 2 argument/);
-    assert.match(messages(wrap(`f('a')`, `f(u) => [input(x, text: 'U')];\n`))[0], /Unknown name "x".*parameters: u/);
+    assert.match(messages(wrap(`login('a')`, `login(u, p) => [input(u, label: 'U')];\n`))[0], /login takes 2 argument/);
+    assert.match(messages(wrap(`f('a')`, `f(u) => [input(x, label: 'U')];\n`))[0], /Unknown name "x".*parameters: u/);
   });
   test('a helper calling itself is stopped', () => {
     assert.match(messages(wrap(`f()`, `f() => [f()];\n`))[0], /too deeply/);
+  });
+});
+
+describe('if', () => {
+  const one = (src) => stepsOf(parseBist(wrap(src)).json)[0].condition;
+  test('every operator; texts, numbers, bools and values of the run', () => {
+    for (const op of m.COMPARE_OPS) {
+      const r = parseBist(wrap(`if ('{{n}}' ${op} 3) { tap('A'), back() }`));
+      assert.deepEqual(r.issues, []);
+      assert.deepEqual(stepsOf(r.json)[0], { cmd: 'if', condition: { cmd: 'compare', left: '{{n}}', op, right: 3 }, steps: [{ cmd: 'tap', label: 'A' }, { cmd: 'back' }] });
+      assert.equal(r.json.bist, '1.1');
+      assert.match(roundTrip(r.json), new RegExp(`if \\('\\{\\{n\\}\\}' ${op} 3\\) \\{\\n`));
+    }
+    assert.equal(one(`if (data.role != tc('Admin', 'role')) { back() }`).right, '{{tc:Admin.role}}');
+    assert.equal(one(`if (env.user.name == '') { back() }`).right, '');
+    assert.equal(one(`if ('{{on}}' == false) { back() }`).right, false);
+    assert.equal(one(`if ('{{n}}' > -1.5) { back() }`).right, -1.5);
+  });
+  test('separators: "," or ";", none after the }', () => {
+    const r = parseBist(wrap(`if ('a' == 'b') { tap('A'); back(); } if ('a' != 'b') { if ('{{n}}' < 2) { back() } tap('B') } back()`));
+    assert.deepEqual(r.issues, []);
+    assert.deepEqual(stepsOf(r.json).map((s) => s.cmd), ['if', 'if', 'back']);
+    assert.deepEqual(stepsOf(r.json)[1].steps.map((s) => s.cmd), ['if', 'tap']);
+    roundTrip(r.json);
+  });
+  test('inside loops, onError and helpers; note and onError', () => {
+    const src = wrap(`for (var i = 1; i <= 3; i++) { if ('{{i}}' == 2) { tap('X') } } tap('Y', onError: [if ('a' == 'a') { back() }]), as_('admin', 'Approve'), if ('a' == 'b', note: 'why', onError: [back(), wait(1)]) { back() }`, `as_(role, label) => [if ('{{role}}' == role) { tap(label) }, back()];\n`);
+    const r = parseBist(src);
+    assert.deepEqual(r.issues, []);
+    assert.equal(stepsOf(r.json)[2].condition.right, 'admin');
+    assert.equal(stepsOf(r.json)[4].note, 'why');
+    roundTrip(r.json);
+    const text = toBist(r.json, { helpers: r.helpers });
+    assert.match(text, /as_\('admin', 'Approve'\)/);
+    assert.match(text, /if \('\{\{role\}\}' == role\) \{/);
+    assert.ok(jsonEquals(parseBist(text).json, r.json));
+  });
+  test('toBist never makes the operator a parameter of a helper', () => {
+    const run = (op, x) => `if ('{{n}}' ${op} 1) { tap('${x}') }, tap('${x}'), wait(5), nav('/a')`;
+    const r = parseBist(wrap(`${run('==', 'A')}, back(), ${run('!=', 'B')}, back(), ${run('==', 'C')}`));
+    assert.deepEqual(r.issues, []);
+    roundTrip(r.json);
+  });
+  test('mistakes', () => {
+    const bad = (src, re) => { const got = messages(wrap(src)); assert.ok(got.length, src); assert.match(got[0], re); };
+    bad(`if (role == 'a') { back() }`, /Unknown name "role" – a value stored during the run is written '\{\{role\}\}'/);
+    bad(`if ('a') { back() }`, /compares two values/);
+    bad(`if ('a' = 'b') { back() }`, /to compare: if \(a == b\)/);
+    bad(`if ('a' == 'b' & 'c' == 'd') { back() }`, /write && between/);
+    bad(`if ('a' == 'b' && ) { back() }`, /./);
+    bad(`if (!env.a == 'b') { back() }`, /Put the comparison in \( \)/);
+    bad(`if ('abc' == true) { back() }`, /not true or false/);
+    bad(`if (role) { back() }`, /Unknown name "role" – a value stored during the run/);
+    bad(`tap(!'a')`, /Unexpected/);
+    bad(`if (('a') == 'b') { back() }`, /./);
+    bad(`if ('a' == 'b' && tap('x')) { back() }`, /needs at least 2 conditions/);
+    bad(`tap('a' && 'b')`, /Expected/);
+    bad(`if (1 < 2 < 3) { back() }`, /two sides/);
+    bad(`if ('a' == 'b') { back() } else { }`, /else needs at least one step/);
+    bad(`if ('a' == 'b') { back() }, else { back() }`, /else goes right after the \}/);
+    bad(`if (tap('a')) { back() }`, /condition/);
+    bad(`if (3) { back() }`, /compares two values/);
+    bad(`if ('a' == 'b') tap('x')`, /Expected "\{" with the steps/);
+    bad(`if ('a' == 'b') { }`, /needs steps/);
+    bad(`if ('{{n}}' > 'abc') { back() }`, /> compares numbers, right "abc" is not one/);
+    bad(`if ('a' == ['b']) { back() }`, /must be a text, a number or true/);
+    bad(`if ('a' == 'b') { test('x', steps: []) }`, /steps must only contain commands/);
+    bad(`tap('a') tap('b')`, /Expected "," or "]"/);
+  });
+  test('format: one step per line, comments kept, stable', () => {
+    const src = `script('S', id: 's', units: [test('c', id: 'c', steps: [if('{{n}}'>=3){tap('A');// why\n back()} // after\n // next\n tap('B')])]);\n`;
+    const out = m.formatBist(src);
+    assert.match(out, /if \('\{\{n\}\}' >= 3\) \{\n +tap\('A'\), \/\/ why\n +back\(\),\n +\}, \/\/ after\n +\/\/ next\n +tap\('B'\),/);
+    assert.equal(m.formatBist(out), out);
+    assert.ok(jsonEquals(parseBist(out).json, parseBist(src).json));
+    const written = toBist(parseBist(src).json);
+    assert.equal(m.formatBist(written), written);
+  });
+  test('suggestions and signature', () => {
+    const at = (text) => { const src = `script('S', id: 's', units: [test('c', steps: [${text}`; return [src, src.length]; };
+    const has = (text, x) => m.bistCompletions(...at(text))?.items.some((i) => i.text === x);
+    assert.ok(has('i', 'if'));
+    assert.ok(has(`if ('a' == 'b') { ta`, 'tap'));
+    assert.ok(has(`if ('a' == 'b') { back(); ta`, 'tap'));
+    assert.ok(has(`if ('a' == 'b') { back() } ta`, 'tap'));
+    assert.ok(has(`if (da`, 'data.') && has(`if ('a' == se`, 'setting.') && has(`input(en`, 'env.'));
+    assert.equal(m.bistSignatureAt(...at(`if ('a' == '`)).param, 'condition');
+    assert.ok(has(`if (ex`, 'expect') && has(`while (`, 'notExpect') && has(`if ('a' == 'b') { back() } else { ta`, 'tap'));
+    assert.ok(has('sw', 'switch') && has('wh', 'while') && has('fo', 'for'));
+    assert.ok(has(`switch ('a') { case 'b': ta`, 'tap') && has(`for (var i = 1; i <= 3; i++) { ta`, 'tap'));
+    assert.match(m.bistSignatureText('if'), /^if \(left == right\) \{ steps \} else \{ steps \}$/);
+  });
+  test('ifThen in a TypeScript script', () => {
+    assert.deepEqual(JSON.parse(JSON.stringify(m.ifThen(m.compare('{{n}}', '>', 1), [m.back()], { else: [m.wait(1)] }))), { cmd: 'if', condition: { cmd: 'compare', left: '{{n}}', op: '>', right: 1 }, steps: [{ cmd: 'back' }], else: [{ cmd: 'wait', ms: 1 }] });
+    assert.throws(() => m.compare('a', '~', 'b'), /op must be/);
+  });
+});
+
+describe('else, switch, while, for', () => {
+  const steps = (src) => { const r = parseBist(wrap(src)); assert.deepEqual(r.issues, [], src); assert.deepEqual(validate(r.json), []); return [stepsOf(r.json), roundTrip(r.json), r.json]; };
+  const cmp = (left, right) => ({ cmd: 'compare', left, op: '==', right });
+  const back = { cmd: 'back' };
+  test('else, else if', () => {
+    const [got, text] = steps(`if ('{{a}}' == 1) { back() } else if ('{{b}}' == 2) { back() } else { wait(1) } back()`);
+    assert.deepEqual(got, [{ cmd: 'if', condition: cmp('{{a}}', 1), steps: [back], else: [{ cmd: 'if', condition: cmp('{{b}}', 2), steps: [back], else: [{ cmd: 'wait', ms: 1 }] }] }, back]);
+    assert.match(text, /\} else if \('\{\{b\}\}' == 2\) \{\n[^]*\} else \{\n/);
+  });
+  test('&&, || and ( )', () => {
+    const A = cmp('{{a}}', 1), B = cmp('{{b}}', 2), C = cmp('{{c}}', 3);
+    const cond = (src) => { const [got, text] = steps(`if (${src}) { back() } else { wait(1) }`); assert.ok(text.includes(`if (${src}) {`), text); return got[0].condition; };
+    const [a, b, c] = ["'{{a}}' == 1", "'{{b}}' == 2", "'{{c}}' == 3"];
+    assert.deepEqual(cond(`${a} && ${b} && ${c}`), { cmd: 'and', conditions: [A, B, C] });
+    assert.deepEqual(cond(`${a} && ${b} || ${c}`), { cmd: 'or', conditions: [{ cmd: 'and', conditions: [A, B] }, C] });
+    assert.deepEqual(cond(`${a} && (${b} || ${c})`), { cmd: 'and', conditions: [A, { cmd: 'or', conditions: [B, C] }] });
+    assert.deepEqual(cond(`(${a} && ${b}) && ${c}`), { cmd: 'and', conditions: [{ cmd: 'and', conditions: [A, B] }, C] });
+    assert.deepEqual(cond(`expect('Hi', timeout: 200) || ${a}`), { cmd: 'or', conditions: [{ cmd: 'expect', label: 'Hi', timeout: 200 }, A] });
+    cond(`env.userName != '' && (env.userRole == 'admin' || env.userRole == 'member')`);
+    const [w] = steps(`while (${a} || ${b}, max: 3) { back() }`);
+    assert.equal(w[0].condition.cmd, 'or');
+    // A long one: still reads after formatting, which changes nothing the second time
+    const long = Array.from({ length: 5 }, (_, k) => `env.some.long.key${k} == 'value ${k}'`).join(' || ');
+    const src = wrap(`if ((${long}) && ${a}) { back() }`), out = m.formatBist(src);
+    assert.ok(jsonEquals(parseBist(out).json, parseBist(src).json), out);
+    assert.equal(m.formatBist(out), out);
+    const written = toBist(parseBist(src).json);
+    assert.equal(m.formatBist(written), written);
+    assert.ok(jsonEquals(parseBist(written).json, parseBist(src).json));
+  });
+  test('a value that is true or false, and !', () => {
+    const cond = (src) => { const [got, text] = steps(`if (${src}) { back() }`); assert.ok(text.includes(`if (${src}) {`), text); const f = `script('S', id: 's', units: [test('c', steps: [if (${src}) { back() }])]);`; assert.ok(m.formatBist(f).includes(`if (${src}) {`), m.formatBist(f)); return got[0].condition; };
+    const on = cmp('{{env:isLogged}}', true), no = (condition) => ({ cmd: 'not', condition });
+    assert.deepEqual(cond(`env.isLogged`), on);
+    assert.deepEqual(cond(`!env.isLogged`), no(on));
+    assert.deepEqual(cond(`'{{on}}'`), cmp('{{on}}', true));
+    assert.deepEqual(cond(`!(env.a == 'b')`), no(cmp('{{env:a}}', 'b')));
+    assert.deepEqual(cond(`!expect('Hi', timeout: 200) && !(env.isLogged || '{{n}}' == 1)`), { cmd: 'and', conditions: [no({ cmd: 'expect', label: 'Hi', timeout: 200 }), no({ cmd: 'or', conditions: [on, cmp('{{n}}', 1)] })] });
+    steps(`while (!env.isLogged, max: 3) { wait(1) }`);
+    assert.deepEqual(steps(`if (env.isLogged == true) { back() }`)[0][0].condition, on);
+    const src = `script('S', id: 's', units: [test('c', steps: [if (!`;
+    assert.ok(m.bistCompletions(src, src.length)?.items.some((i) => i.text === 'expect'));
+  });
+  test('a condition may be a check of the screen or a function of the file', () => {
+    const [got, text] = steps(`if (expect('Sign in', timeout: 500)) { back() }`);
+    assert.deepEqual(got[0].condition, { cmd: 'expect', label: 'Sign in', timeout: 500 });
+    assert.match(text, /if \(expect\('Sign in', timeout: 500\)\) \{/);
+    const r = parseBist(wrap(`if (signedOut()) { back() }`, `signedOut() => expect('Sign in', timeout: 500);\n`));
+    assert.deepEqual(r.issues, []);
+    assert.deepEqual(stepsOf(r.json)[0].condition, got[0].condition);
+  });
+  test('switch: the same as if / else if with one value', () => {
+    const [got, text] = steps(`switch (env.role) { case 'admin': tap('A'); back(); break; case 'user': back(), default: wait(1) } back()`);
+    assert.deepEqual(got[0], { cmd: 'if', condition: cmp('{{env:role}}', 'admin'), steps: [{ cmd: 'tap', label: 'A' }, back], else: [{ cmd: 'if', condition: cmp('{{env:role}}', 'user'), steps: [back], else: [{ cmd: 'wait', ms: 1 }] }] });
+    assert.equal(got.length, 2);
+    assert.match(text, /switch \(env\.role\) \{\n +case 'admin':\n +tap\('A'\),\n +back\(\),\n +case 'user':\n +back\(\),\n +default:\n +wait\(1\),\n +\}/);
+    steps(`switch ('{{n}}') { case 1: back() case 2: back() }`);
+  });
+  test('while: a check or a comparison, with max', () => {
+    const [got, text, json] = steps(`while (expect('More', timeout: 500), max: 5) { swipe(SwipeDirection.up) }`);
+    assert.deepEqual(got[0], { cmd: 'loopWhile', condition: { cmd: 'expect', label: 'More', timeout: 500 }, max: 5, steps: [{ cmd: 'swipe', direction: 'up' }] });
+    assert.equal(json.bist, '1.0');
+    assert.match(text, /while \(expect\('More', timeout: 500\), max: 5\) \{/);
+    const w = steps(`while ('{{n}}' == 'a') { getText('n', id: 'x') }`);
+    assert.deepEqual(w[0][0].condition, cmp('{{n}}', 'a'));
+    assert.equal(w[2].bist, '1.1');
+  });
+  test('for: the command loop, up or down', () => {
+    const back1 = (from, to) => [{ cmd: 'loop', from, to, steps: [back] }];
+    const [got, text, json] = steps(`for (var i = 1; i <= 3; i++) { back() }`);
+    assert.deepEqual(got, back1(1, 3));
+    assert.equal(json.bist, '1.0');
+    assert.match(text, /for \(var i = 1; i <= 3; i\+\+\) \{\n/);
+    assert.deepEqual(steps(`for (i = 0; i < 3; i++) { back() }`)[0], back1(0, 2));
+    assert.deepEqual(steps(`for (var i = 3; i >= 1; i--) { back() }`)[0], back1(3, 1));
+    assert.deepEqual(steps(`for (var i = 1; i <= 2; i++, note: 'why', onError: [wait(1)]) { back() }`)[0][0], { cmd: 'loop', from: 1, to: 2, steps: [back], note: 'why', onError: [{ cmd: 'wait', ms: 1 }] });
+  });
+  test('for between the parameters of a helper, up and down', () => {
+    const helpers = `up(n) => [for (var i = 1; i <= n; i++) { back() }, wait(1)];\ndown(n) => [for (var i = n; i >= 1; i--) { back() }, wait(2)];\n`;
+    const r = parseBist(wrap('up(3), down(4), up(2)', helpers));
+    assert.deepEqual(r.issues, []);
+    const text = toBist(r.json, { helpers: r.helpers }), again = parseBist(text);
+    assert.deepEqual(again.issues, [], text);
+    assert.ok(jsonEquals(again.json, r.json), text);
+    assert.match(text, /up\(3\)/);
+  });
+  test('loop(…) and loopWhile(…) are gone from .bist: the message says what to write', () => {
+    assert.match(messages(wrap(`loop(1, 3, [back()])`))[0], /not used in a \.bist file any more – write for \(var i = 1/);
+    assert.match(messages(wrap(`loopWhile(expect('x'), [back()])`))[0], /any more – write while \(/);
+    const src = `script('S', id: 's', units: [test('c', steps: [lo`;
+    assert.ok(!m.bistCompletions(src, src.length)?.items.some((i) => i.text.startsWith('loop')));
+  });
+  test('mistakes', () => {
+    const bad = (src, re) => { const got = messages(wrap(src)); assert.ok(got.length, src); assert.match(got[0], re); };
+    bad(`for (var j = 1; j <= 3; j++) { back() }`, /always i/);
+    bad(`for (var i = 1; i <= 3; i--) { back() }`, /Expected i\+\+/);
+    bad(`for (var i = 5; i <= 3; i++) { back() }`, /never runs/);
+    bad(`for (var i = 1; i <= 300; i++) { back() }`, /200/);
+    bad(`switch ('a') { }`, /at least one case/);
+    bad(`switch ('a') { default: back() case 'b': back() }`, /default is the last/);
+    bad(`switch ('a') { case 'b': back() case 'b': back() }`, /twice/);
+    bad(`switch ('a') { case 'b': case 'c': back() }`, /case needs at least one step/);
+    bad(`while ('a' == 'b') { }`, /needs/);
+  });
+  test('format: stable, comments kept', () => {
+    const src = `script('S', id: 's', units: [test('c', id: 'c', steps: [if('{{n}}'==1){back()}else{tap('A') // why\n} switch('{{a}}'){case 'x':back();// one\n tap('B'); default:back()} while(expect('M'),max:3){back()} for(var i=1;i<=3;i++){tap('{{i}}')}])]);\n`;
+    const out = m.formatBist(src);
+    for (const x of ["} else {", "switch ('{{a}}') {", "case 'x':", 'default:', "while (expect('M'), max: 3) {", 'for (var i = 1; i <= 3; i++) {', '// why', '// one']) assert.ok(out.includes(x), `${x}\n${out}`);
+    assert.equal(m.formatBist(out), out);
+    assert.ok(jsonEquals(parseBist(out).json, parseBist(src).json));
+    const written = toBist(parseBist(src).json);
+    assert.equal(m.formatBist(written), written);
   });
 });
 
@@ -123,16 +348,15 @@ describe('errors have line:column', () => {
     ['enum value without its group', wrap(`tap('x', type: button)`), /did you mean WidgetType.button\?/],
     ['missing positional argument', wrap(`nav()`), /nav needs path/],
     ['too many positional arguments', wrap(`nav('/a', '/b')`), /nav takes 1 positional argument/],
-    ['parameter given twice', wrap(`tap('x', text: 'y')`), /text is already given/],
+    ['parameter given twice', wrap(`tap('x', label: 'y')`), /label is already given/],
     ['$ in a string', wrap(`log('Hi $name')`), /`\$` in a string is not supported/],
     ['missing comma', wrap(`nav('/a') nav('/b')`), /Expected "," or "]"/],
     ['unclosed string', wrap(`log('abc)`), /string/i],
-    ['missing )', `main() => script('S', id: 's', units: [];`, /Expected/],
+    ['missing )', `script('S', id: 's', units: [];`, /Expected/],
     ['a test among steps', wrap(`test('x', steps: [])`), /steps must only contain commands – a test is not a step/],
-    ['a step among units', `main() => script('S', id: 's', units: [nav('/a')]);`, /units must only contain .* nav\(…\) is a step/],
-    ['suite without units', `main() => script('S', id: 's', units: [suite('A')]);`, /suite needs units/],
+    ['a step among units', `script('S', id: 's', units: [nav('/a')]);`, /units must only contain .* nav\(…\) is a step/],
+    ['suite without units', `script('S', id: 's', units: [suite('A')]);`, /suite needs units/],
     ['variables are not supported', `var x = 1;\n${wrap(`nav('/a')`)}`, /./],
-    ['main() returns something else', `main() => test('c', id: 'c', steps: []);`, /main\(\) must return script/],
     ['a library with a syntax error', `f() => [tap('x');`, /Expected/],
     ['onError inside onError', wrap(`tap('x', onError: [tap('y', onError: [back()])])`), /one level only/],
     ['rules of the command (validateStep)', wrap(`pickFile('ftp://x')`), /url must start with https:\/\//],
@@ -147,7 +371,7 @@ describe('errors have line:column', () => {
     });
   }
   test('the position points at the bad call', () => {
-    const src = `main() => script('S', id: 's', units: [\n  test('c', id: 'c', steps: [\n    nav('/a'),\n    tapp('x'),\n  ]),\n]);`;
+    const src = `script('S', id: 's', units: [\n  test('c', id: 'c', steps: [\n    nav('/a'),\n    tapp('x'),\n  ]),\n]);`;
     const i = parseBist(src).issues[0];
     assert.deepEqual([i.line, i.col], [4, 5]);
     assert.equal(src.slice(i.from, i.to), 'tapp');
@@ -157,10 +381,57 @@ describe('errors have line:column', () => {
   });
 });
 
+describe('data.x, setting.x, env.x', () => {
+  const src = (step, more = '') => `script('S', id: 's', locale: 'en', data: {lop: 'Piano', admin: {ten: 'An', email: 'a@example.com'}}, setting: {coChu: choice('Size', ['l', 'xl'], 'l'), cham: bool('Slow', false)}, ${more}units: [test('c', id: 'c', steps: [${step}])]);`;
+  const read = (step) => { const r = parseBist(src(step)); assert.deepEqual(r.issues, [], step); assert.deepEqual(validate(r.json), []); return [stepsOf(r.json), roundTrip(r.json), r.json]; };
+  const issues = (s) => parseBist(s).issues.map((i) => i.message);
+  const bad = (s, re) => { const m = issues(s); assert.equal(m.length, 1, `${s}\n${m.join('\n')}`); assert.match(m[0], re); };
+  test('they become placeholders in the JSON, and are written back the same way', () => {
+    const [steps, text, json] = read(`input(data.lop, id: 'lop'), expect(data.admin.ten), tap(setting.coChu), tap(id: 'size-{{setting.coChu}}-{{data.lop}}'), expect(env.user.name), expect('Hi {{env:thu.homNay}}')`);
+    assert.deepEqual(steps.map((s) => s.value ?? s.label ?? s.id), ['{{data.lop}}', '{{data.admin.ten}}', '{{data.coChu}}', 'size-{{data.coChu}}-{{data.lop}}', '{{env:user.name}}', 'Hi {{env:thu.homNay}}']);
+    for (const x of ["input(data.lop, id: 'lop')", 'expect(data.admin.ten)', 'tap(setting.coChu)', "'size-{{setting.coChu}}-{{data.lop}}'", 'expect(env.user.name)', "'Hi {{env:thu.homNay}}'", "admin: {ten: 'An'", "coChu: choice('Size'"]) assert.ok(text.includes(x), `${x}\n${text}`);
+    assert.deepEqual(json.data, { lop: 'Piano', admin: { ten: 'An', email: 'a@example.com' } });
+    assert.deepEqual(json.settings, [{ id: 'coChu', label: 'Size', type: 'choice', options: ['l', 'xl'], default: 'l' }, { id: 'cham', label: 'Slow', type: 'bool', default: false }]);
+  });
+  test('as conditions', () => {
+    const [steps, text] = read(`if (setting.cham && !env.isLogged && data.lop == 'Piano') { back() }`);
+    assert.deepEqual(steps[0].condition.conditions.map((c) => c.cmd), ['compare', 'not', 'compare']);
+    assert.ok(text.includes(`if (setting.cham && !env.isLogged && data.lop == 'Piano') {`), text);
+  });
+  test('a name nobody declared, or declared in the other one', () => {
+    for (const x of ['data.no', 'data.admin.no', 'setting.no', 'data.coChu', 'setting.lop', "'{{data.no}}'", "'{{setting.no}}'"]) bad(src(`tap(${x})`), /./);
+    bad(src('tap(setting.coChu.x)'), /./);
+  });
+  test('names are like the names of variables', () => {
+    const decl = (d, s = '') => `script('S', id: 's', data: {${d}}, setting: {${s}}, units: [test('c', steps: [back()])]);`;
+    for (const d of ["'co-chu': 1", "'cỡ': 1", "'1a': 1", "a: {'b-c': 1}"]) bad(decl(d), /./);
+    bad(decl('', "'co-chu': bool('x', true)"), /./);
+    assert.deepEqual(issues(decl('coChu: 1, co_chu: 2, _a1: 3')), []);
+    bad(decl('x: 1', "x: bool('x', true)"), /in data and in setting/);
+  });
+  test('data, setting, env, arb are not names of functions, parameters, imports', () => {
+    const t = "script('S', id: 's', units: [test('c', steps: [back()])]);";
+    for (const n of ['data', 'setting', 'env', 'arb']) { assert.ok(issues(`${n}() => [back()];\n${t}`).length, n); assert.ok(issues(`f(${n}) => [tap(${n})];\n${t}`).length, n); }
+  });
+  test('what a project declares, for a file on its own', () => {
+    const files = { 'data.bist': "data(lop: 'x', admin: {ten: 'An'});", 'setting.bist': "setting(cham: bool('Slow', false));" };
+    const n = m.projectNames({ file: 'screens/a.bist', project: 'project.bist', read: (p) => files[p] ?? null });
+    assert.deepEqual([[...n.data], [...n.setting]], [['lop', 'admin', 'admin.ten'], ['cham']]);
+  });
+  test('suggestions after the dot', () => {
+    const names = { data: ['lop', 'admin.ten', 'admin.email'], setting: ['coChu'], env: ['user.name'] };
+    const at = (code) => { const s = `script('S', id: 's', units: [test('c', steps: [${code}`; return m.bistCompletions(s, s.length, { names })?.items.map((i) => i.text); };
+    assert.deepEqual(at('tap(data.'), ['lop', 'admin']);
+    assert.deepEqual(at('tap(data.admin.'), ['ten', 'email']);
+    assert.deepEqual(at('if (!setting.'), ['coChu']);
+    assert.deepEqual(at('tap(env.us'), ['user']);
+  });
+});
+
 describe('units and script', () => {
   test('script fields, settings, pre / after, suite / sequence', () => {
-    const src = `main() => script('Demo', id: 'demo', appIds: {'ios:a.b': '1.0.0'}, publish: 'Team', locale: 'en', tags: ['smoke'], data: {'user': 'alice'},
-  settings: [BistSetting.text('user', 'User', 'alice', hint: 'h'), BistSetting.toggle('fast', 'Fast', true), BistSetting.choice('lang', 'Lang', ['vi', 'en'], 'vi')],
+    const src = `script('Demo', id: 'demo', appIds: {'ios:a.b': '1.0.0'}, publish: 'Team', locale: 'en', tags: ['smoke'], data: {customer: 'alice'},
+  setting: {user: text('User', 'alice', hint: 'h'), fast: bool('Fast', true), lang: choice('Lang', ['vi', 'en'], 'vi')},
   pre: [test('Start', id: 'start', steps: [nav('/')])],
   after: [test('End', id: 'end', steps: [nav('/')])],
   units: [suite('A', id: 'a', pre: [nav('/a')], units: [test('a1', id: 'a1', manual: 'Check by eye', steps: [])]), sequence('B', id: 'b', units: [test('b1', id: 'b1', writes: true, steps: [back()])])]);`;
@@ -176,38 +447,38 @@ describe('units and script', () => {
   });
 });
 
-describe('main() and libraries', () => {
-  test('helpers before and after main()', () => {
-    const src = `go() => nav('/a');\nmain() => script('S', id: 's', units: [test('c', id: 'c', steps: [go(), back2()])]);\nback2() => back();\n`;
+describe('the item of a file, and files of functions', () => {
+  test('helpers before and after the script', () => {
+    const src = `go() => nav('/a');\nscript('S', id: 's', units: [test('c', id: 'c', steps: [go(), back2()])]);\nback2() => back();\n`;
     const r = parseBist(src);
     assert.deepEqual(r.issues, []);
     assert.deepEqual(stepsOf(r.json).map((x) => x.cmd), ['nav', 'back']);
   });
-  test('main() twice', () => {
-    const b = `main() => script('S', id: 's', units: []);`;
+  test('two items', () => {
+    const b = `script('S', id: 's', units: []);`;
     const i = parseBist(`${b}\n${b}`).issues[0];
-    assert.match(i.message, /main\(\) is declared twice/);
+    assert.match(i.message, /A file holds one item/);
     assert.equal(i.line, 2);
   });
-  test('a file without main() is a library of helpers: read and checked, nothing to export', () => {
-    const r = parseBist(`// shared steps\nlogin(u, p) => [input(u, text: 'User'), input(p, text: 'Pass')];\nout() => tap('Sign out');\n`);
+  test('a file without an item is a library of helpers: read and checked, nothing to export', () => {
+    const r = parseBist(`// shared steps\nlogin(u, p) => [input(u, label: 'User'), input(p, label: 'Pass')];\nout() => tap('Sign out');\n`);
     assert.deepEqual(r.issues, []);
     assert.equal(r.json, null);
     assert.equal(r.library, true);
     assert.deepEqual(r.helpers.map((h) => h.name), ['login', 'out']);
-    assert.match(m.BIST_LIBRARY_NOTE, /No main\(\)/);
+    assert.match(m.BIST_LIBRARY_NOTE, /Only functions/);
   });
-  test('toBist writes main() => script(…);', () => {
-    const text = toBist(parseBist(`main() => script('S', id: 's', units: [test('c', id: 'c', steps: [nav('/a')])]);`).json);
-    assert.match(text, /^main\(\) => script\(/m);
+  test('toBist writes script(…);', () => {
+    const text = toBist(parseBist(`script('S', id: 's', units: [test('c', id: 'c', steps: [nav('/a')])]);`).json);
+    assert.match(text, /^script\(/m);
     assert.match(text, /\);\n?$/);
   });
 });
 
 describe('code of one item', () => {
   const src = `// file
-login(u, p) => [input(u, text: 'User'), input(p, text: 'Pass')];
-main() => script('S', id: 's', units: [
+login(u, p) => [input(u, label: 'User'), input(p, label: 'Pass')];
+script('S', id: 's', units: [
   suite('Login', id: 'login', pre: [nav('/login')], units: [
     // empty fields
     test('Empty', id: 'empty', steps: [
@@ -285,7 +556,7 @@ made(n) => test(n, id: 'm', steps: [back()]);
     const at = (code, o) => m.bistCompletions(code, code.length, o)?.items.map((x) => x.text) ?? [];
     assert.ok(at('', { top: 'units' }).includes('suite'));
     assert.ok(at('', { top: 'units' }).includes('test'));
-    assert.ok(at('main() => ', {}).includes('script'));
+    assert.ok(at('', {}).includes('script'));
     assert.ok(at(`test('a', steps: [`, { top: 'units' }).includes('tap'));
   });
 });
@@ -302,7 +573,7 @@ describe('JSON → .bist → JSON', () => {
     assert.equal(JSON.stringify(r.json), JSON.stringify(demo));
   });
   test('repeated runs of steps become helpers', () => {
-    const run = (n) => [{ cmd: 'input', value: `u${n}`, text: 'User' }, { cmd: 'input', value: 'p', text: 'Pass' }, { cmd: 'tap', text: 'Sign in' }];
+    const run = (n) => [{ cmd: 'input', value: `u${n}`, label: 'User' }, { cmd: 'input', value: 'p', label: 'Pass' }, { cmd: 'tap', label: 'Sign in' }];
     const json = migrate({ bist: '1.0', type: 'script', id: 's', name: 'S', locale: 'en', units: [1, 2, 3].map((n) => ({ type: 'case', id: `c${n}`, name: `c${n}`, steps: run(n) })) });
     const text = roundTrip(json);
     assert.match(text, /^signIn\(\w+\) => \[/m);
@@ -346,8 +617,8 @@ describe('editor help', () => {
   });
   test('help box: a line for each parameter, with its type', () => {
     const tap = m.bistSignatureLines('tap');
-    assert.deepEqual(tap[0], { name: 'text', type: 'string', optional: true });
-    assert.equal(tap.filter((p) => p.name === 'text').length, 1);
+    assert.deepEqual(tap[0], { name: 'label', type: 'string', optional: true });
+    assert.equal(tap.filter((p) => p.name === 'label').length, 1);
     const type = (name, p) => m.bistSignatureLines(name).find((x) => x.name === p)?.type;
     assert.equal(type('tap', 'match'), 'TextMatch');
     assert.equal(type('tap', 'onError'), 'step[]');
@@ -371,10 +642,10 @@ describe('editor help', () => {
     assert.equal(m.bistDocUrl('nothing'), '');
   });
   test('signature of the call at the cursor', () => {
-    const src = wrap(`input('a', text: )`);
-    const s = m.bistSignatureAt(src, src.indexOf('text: ') + 6);
+    const src = wrap(`input('a', label: )`);
+    const s = m.bistSignatureAt(src, src.indexOf('label: ') + 7);
     assert.equal(s.name, 'input');
-    assert.equal(s.param, 'text');
+    assert.equal(s.param, 'label');
     assert.match(s.text, /^input\(value/);
   });
   test('sections of one item', () => {

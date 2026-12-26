@@ -13,6 +13,15 @@ class _Provider extends BistProvider {
   @override
   Future<Directory> tempDir() async => tmp;
 
+  /// The app is not up yet: what it reads from its own state throws
+  bool starting = false;
+
+  @override
+  bool get isReady => starting ? throw StateError('no session') : true;
+
+  @override
+  String? get appVersion => starting ? throw StateError('no package info') : '1.0.0';
+
   @override
   String? get appName => 'Demo';
 
@@ -145,18 +154,18 @@ void main() {
           BistCase(
             id: 'hello',
             name: 'Hello shown',
-            steps: [b.expect(text: 'Hello', timeout: 500)],
+            steps: [b.expect(b.BistFinder(label: 'Hello'), timeout: 500)],
           ),
           BistCase(
             id: 'missing',
             name: 'Missing text',
-            steps: [b.expect(text: 'Nope', timeout: 300)],
+            steps: [b.expect(b.BistFinder(label: 'Nope'), timeout: 300)],
           ),
           BistCase(
             id: 'save',
             name: 'Saves',
             writes: true,
-            steps: [tap(text: 'Hello')],
+            steps: [tap(BistFinder(label: 'Hello'))],
           ),
         ],
       ),
@@ -232,6 +241,64 @@ void main() {
       expect(_jsonOf(await _call(tester, 'results', {'run': 1}))['status'], 'passed');
     });
 
+    testWidgets('run: tags = only the tests with them and what they need, in one run', (tester) async {
+      await screen(tester);
+      BistCase log(String id, {List<String>? tags, List<String>? needs}) => BistCase(id: id, name: id, tags: tags, needs: needs, steps: [b.log(id)]);
+      Bist.instance.add(
+        BistScript(
+          id: 'flow',
+          name: 'Flow',
+          units: [
+            log('send'),
+            log('other'),
+            log('approve', tags: ['AP-0001'], needs: ['send']),
+            log('reject', tags: ['AP-0002']),
+          ],
+        ),
+      );
+      expect(_textOf(await _call(tester, 'list_scripts', {'node': 'flow'})), contains('[case] approve (id: approve) {needs send}'));
+      final rs = _jsonOf(
+        await _call(tester, 'run', {
+          'node': 'flow',
+          'tags': ['AP-0001', 'AP-0002'],
+        }),
+      );
+      expect((rs['children']! as List).map((e) => (e as Map)['id']), ['send', 'approve', 'reject']);
+      expect(rs['status'], 'passed');
+      final none = await _call(tester, 'run', {
+        'node': 'flow',
+        'tags': ['AP-9999'],
+      });
+      expect(none['isError'], isTrue);
+      expect(_textOf(none), contains('AP-9999'));
+    });
+
+    testWidgets('run: mode quick = the main scenarios, flagged in list_scripts; an unknown mode is refused', (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: Scaffold(body: Text('Home'))));
+      Bist.instance
+        ..clear()
+        ..add(
+          BistScript(
+            id: 'modes',
+            name: 'Modes',
+            units: [
+              for (final n in ['first', 'second'])
+                BistCase(
+                  id: n,
+                  name: n,
+                  steps: [b.expect(b.BistFinder(label: 'Home'), timeout: 300)],
+                ),
+            ],
+          ),
+        );
+      final list = '${await _call(tester, 'list_scripts')}';
+      expect(list, matches(RegExp(r'first \(id: first\)[^\n]*\{main\}')));
+      expect(list, isNot(matches(RegExp(r'second \(id: second\)[^\n]*main'))));
+      final quick = '${await _call(tester, 'run', {'node': 'modes', 'mode': 'quick'})}';
+      expect(quick, allOf(contains('"mode": "quick"'), contains('first'), isNot(contains('second'))));
+      expect('${await _call(tester, 'run', {'node': 'modes', 'mode': 'smoke'})}', contains('mode: quick, full, deep'));
+    });
+
     testWidgets('run: settings of the script (others keep their default); unknown / wrong ones are refused', (tester) async {
       await screen(tester);
       Bist.instance.add(
@@ -253,7 +320,7 @@ void main() {
             BistCase(
               id: 'set.show',
               name: 'Shows',
-              steps: [b.expect(text: '{{data.text}}', timeout: 300)],
+              steps: [b.expect(b.BistFinder(label: '{{data.text}}'), timeout: 300)],
             ),
           ],
         ),
@@ -285,8 +352,8 @@ void main() {
       final r = _jsonOf(
         await _call(tester, 'run_steps', {
           'steps': [
-            {'cmd': 'expect', 'text': 'Hello', 'timeout': 500},
-            {'cmd': 'tap', 'text': 'Hello'},
+            {'cmd': 'expect', 'label': 'Hello', 'timeout': 500},
+            {'cmd': 'tap', 'label': 'Hello'},
           ],
         }),
       );
@@ -305,24 +372,24 @@ void main() {
       await screen(tester);
       final ok = await _call(tester, 'run_steps', {
         'steps': [
-          {'command': 'expect', 'label': 'Hello', 'timeout': 500},
+          {'command': 'expect', 'text': 'Hello', 'timeout': 500},
           {'cmd': 'runTest', 'id': 'hello'},
         ],
       });
       expect(ok['isError'], isNot(true));
       expect(jsonDecode(_textOf(ok)), containsPair('status', 'passed'));
       final all = (ok['content']! as List).map((c) => (c as Map)['text']).join('\n');
-      expect(all, contains('renamed: step 1 command → cmd, step 1 label → text, step 2 id → script'));
+      expect(all, contains('renamed: step 1 command → cmd, step 1 text → label, step 2 id → script'));
       // JSON text instead of a list, one step instead of a list
       expect(
-        jsonDecode(_textOf(await _call(tester, 'run_steps', {'steps': '[{"cmd":"expect","text":"Hello","timeout":500}]'}))),
+        jsonDecode(_textOf(await _call(tester, 'run_steps', {'steps': '[{"cmd":"expect","label":"Hello","timeout":500}]'}))),
         containsPair('status', 'passed'),
       );
       expect(
         jsonDecode(
           _textOf(
             await _call(tester, 'run_steps', {
-              'steps': {'cmd': 'expect', 'text': 'Hello', 'timeout': 500},
+              'steps': {'cmd': 'expect', 'label': 'Hello', 'timeout': 500},
             }),
           ),
         ),
@@ -331,13 +398,13 @@ void main() {
       final runs = Bist.instance.results.length;
       final bad = await _call(tester, 'run_steps', {
         'steps': [
-          {'cmd': 'expect', 'text': 'Hello'},
-          {'cmd': 'tap', 'txt': 'Hello'},
+          {'cmd': 'expect', 'label': 'Hello'},
+          {'cmd': 'tap', 'labl': 'Hello'},
         ],
       });
       expect(bad['isError'], isTrue);
       final text = (bad['content']! as List).map((c) => (c as Map)['text']).join('\n');
-      expect(text, contains('step 2 (tap): tap has no parameter "txt" – did you mean "text"?'));
+      expect(text, contains('step 2 (tap): tap has no parameter "labl" – did you mean "label"?'));
       expect(text, contains('Screen now:\nscreen root'));
       expect(Bist.instance.results.length, runs, reason: 'nothing run');
       final none = await _call(tester, 'run_steps', {'cmd': 'tap'});
@@ -398,6 +465,24 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('menu')));
       await tester.pumpAndSettle();
       expect(_textOf(await _call(tester, 'snapshot', {'find': 'xoa'})), contains('button "Xoá bài"'));
+    });
+
+    testWidgets('look: true adds colours, contrast, font and size to the lines', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            backgroundColor: Color(0xFFFFFBF5),
+            body: Text(
+              'Title',
+              key: ValueKey('title'),
+              style: TextStyle(color: Color(0xFF1D1D1F), fontFamily: 'BeVietnamPro_700', fontSize: 20),
+            ),
+          ),
+        ),
+      );
+      final look = _textOf(await _call(tester, 'snapshot', {'find': 'title', 'look': true}));
+      expect(look, allOf(contains('#1D1D1F'), contains('#FFFBF5'), contains('BeVietnamPro_700')));
+      expect(_textOf(await _call(tester, 'snapshot', {'find': 'title'})), isNot(contains('#1D1D1F')));
     });
 
     testWidgets('a page pushed without a route name (9): snapshot names the page class, the screen file follows it', (tester) async {
@@ -468,7 +553,7 @@ void main() {
       // the id shown finds the card, with a text of its label too
       final r = await _call(tester, 'run_steps', {
         'steps': [
-          {'cmd': 'expect', 'id': 'person-100000000000001', 'text': 'Người dùng ở Huế', 'match': 'contains', 'timeout': 500},
+          {'cmd': 'expect', 'id': 'person-100000000000001', 'label': 'Người dùng ở Huế', 'match': 'contains', 'timeout': 500},
           {'cmd': 'tap', 'id': 'person-100000000000001'},
         ],
       });
@@ -545,6 +630,28 @@ void main() {
       expect(errors, isNot(contains('/api/orders')));
       final last = _textOf(await _call(tester, 'logs', {'limit': 1}));
       expect(last, startsWith('… '));
+    });
+
+    testWidgets('logs: values JSON does not know are shown as text', (tester) async {
+      await screen(tester);
+      await _call(tester, 'app_info');
+      _provider.log('GET /api/slow', data: {'took': const Duration(seconds: 2), 'status': 200});
+      _provider.log('odd', data: {1: 'one'});
+      final all = _textOf(await _call(tester, 'logs'));
+      expect(all, contains('"took":"0:00:02.000000"'));
+      expect(all, contains('"status":200'));
+      expect(all, contains('odd "{1: one}"'));
+    });
+
+    testWidgets('app_info answers while the app is starting', (tester) async {
+      await screen(tester);
+      _provider.starting = true;
+      addTearDown(() => _provider.starting = false);
+      final info = _jsonOf(await _call(tester, 'app_info'));
+      expect(info['ready'], false);
+      expect(info['version'], isNull);
+      expect(info['app'], 'Demo');
+      expect(info['production'], false);
     });
 
     testWidgets('PR 10: logs find (accents, case ignored, tag or data); app_info toggles; run_steps toggle', (tester) async {
@@ -723,15 +830,15 @@ void main() {
               name: 'Edit',
               steps: [
                 nav('/'),
-                b.expect(text: 'Tài khoản'),
-                tap(text: 'Cài đặt'),
-                tap(text: 'Not checked: after a tap'),
+                b.expect(b.BistFinder(label: 'Tài khoản')),
+                tap(BistFinder(label: 'Cài đặt')),
+                tap(BistFinder(label: 'Not checked: after a tap')),
               ],
             ),
             BistCase(
               id: 'other',
               name: 'Other',
-              steps: [tap(text: 'Elsewhere', route: '/other')],
+              steps: [tap(BistFinder(label: 'Elsewhere', route: '/other'))],
             ),
           ],
         ),
@@ -750,14 +857,14 @@ void main() {
       final r = await _call(tester, 'run_steps', {
         'locale': 'vi',
         'steps': [
-          {'cmd': 'expect', 'text': 'Hello', 'timeout': 300},
+          {'cmd': 'expect', 'label': 'Hello', 'timeout': 300},
         ],
       });
       expect(_jsonOf(r)['status'], 'passed');
       expect(_provider.locale, 'en', reason: 'switched back after the steps');
       final failed = await _call(tester, 'run_steps', {
         'steps': [
-          {'cmd': 'expect', 'text': 'Xin chào', 'timeout': 300},
+          {'cmd': 'expect', 'label': 'Xin chào', 'timeout': 300},
         ],
       });
       expect(
@@ -770,7 +877,7 @@ void main() {
       await form(tester);
       final r = await _call(tester, 'run_steps', {
         'steps': [
-          {'cmd': 'expect', 'text': 'Tài khoản'},
+          {'cmd': 'expect', 'label': 'Tài khoản'},
         ],
         'find': 'Lưu',
       });
@@ -881,7 +988,7 @@ void main() {
       await app(tester, ValueNotifier(0));
       final r = await _call(tester, 'run_steps', {
         'steps': [
-          {'cmd': 'tap', 'text': 'BIST', 'timeout': 300},
+          {'cmd': 'tap', 'label': 'BIST', 'timeout': 300},
         ],
       });
       expect(jsonDecode(_textOf(r)), containsPair('status', 'failed'));
@@ -937,7 +1044,7 @@ void main() {
       expect(snap, contains('button "Me · AF"'));
       final r = await _call(tester, 'run_steps', {
         'steps': [
-          {'cmd': 'tap', 'text': 'Me · AF', 'timeout': 500},
+          {'cmd': 'tap', 'label': 'Me · AF', 'timeout': 500},
         ],
       });
       expect(jsonDecode(_textOf(r)), containsPair('status', 'passed'), reason: _textOf(r));

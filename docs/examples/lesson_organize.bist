@@ -1,5 +1,5 @@
 // Lesson 2 – the complete script of the login screen: groups, calling tests again, shared data, pre and after
-main() => script(
+script(
   'Login screen',
   id: 'lesson_organize',
   locale: 'en',
@@ -7,19 +7,21 @@ main() => script(
     'android:com.example.flutter_bist_example': '1.0.0',
     'ios:com.example.flutterBistExample': '1.0.0',
   },
-  data: { // data shared by every test
-    'admin': 'bob', // admin account
-    'staff': 'alice', // staff account
+  data: {
+    // data shared by every test
+    admin: 'bob', // admin account
   },
-  settings: [ // asked before every run
-    BistSetting.choice(
-      'staff', // the data key it replaces
+  setting: {
+    // asked before every run
+    staff: choice(
+      // key the steps read it with
       'Staff account', // label in the run popup
       ['alice', 'carol'], // the values to choose from
       'alice', // default value
     ),
-  ],
-  pre: [ // runs once, before all tests
+  },
+  pre: [
+    // runs once, before all tests
     test(
       'Open the login screen',
       id: 'lesson_organize.start',
@@ -30,10 +32,12 @@ main() => script(
     ),
   ],
   units: [
-    suite( // independent tests
+    suite(
+      // independent tests
       'Wrong sign-in',
       id: 'lesson_organize.wrong',
-      pre: [ // runs before each test of the group
+      pre: [
+        // runs before each test of the group
         nav('/login'),
       ],
       units: [
@@ -41,8 +45,8 @@ main() => script(
           'Empty password',
           id: 'lesson_organize.wrong.empty_password',
           steps: [
-            input(dataValue('staff'), text: 'Username'),
-            input('', text: 'Password'),
+            input(setting.staff, label: 'Username'),
+            input('', label: 'Password'),
             tap('SIGN IN', type: WidgetType.button),
             expect('Please enter your username and password.'),
           ],
@@ -51,8 +55,8 @@ main() => script(
           'Wrong password',
           id: 'lesson_organize.wrong.password',
           steps: [
-            input(dataValue('staff'), text: 'Username'),
-            input('x', text: 'Password'),
+            input(setting.staff, label: 'Username'),
+            input('x', label: 'Password'),
             tap('SIGN IN', type: WidgetType.button),
             expect('Wrong password.'),
           ],
@@ -68,8 +72,8 @@ main() => script(
           id: 'lesson_organize.sign_in.admin', // other tests call it by this id
           steps: [
             nav('/login'), // kept in steps because other tests call this one
-            input(dataValue('admin'), text: 'Username'),
-            input('secret', text: 'Password'), // demo app; a real app takes the password from tc()
+            input(data.admin, label: 'Username'),
+            input('secret', label: 'Password'), // demo app; a real app takes the password from tc()
             tap('SIGN IN', type: WidgetType.button),
             expect('(Admin)', match: TextMatch.contains),
           ],
@@ -79,18 +83,20 @@ main() => script(
           id: 'lesson_organize.sign_in.staff',
           steps: [
             nav('/login'),
-            input(dataValue('staff'), text: 'Username'),
-            input('secret', text: 'Password'),
+            input(setting.staff, label: 'Username'),
+            input('secret', label: 'Password'),
             tap('SIGN IN', type: WidgetType.button),
             expect('(Staff)', match: TextMatch.contains),
           ],
         ),
       ],
     ),
-    sequence( // tests that must run in order
+    sequence(
+      // tests that must run in order
       'Sign out, switch account',
       id: 'lesson_organize.sign_out',
-      pre: [ // runs once, before the first test of the group
+      pre: [
+        // runs once, before the first test of the group
         // 1. Signed in? If not, sign in
         expect(
           'Signed in as',
@@ -119,7 +125,8 @@ main() => script(
           ],
         ),
       ],
-      after: [ // runs once, after the last test of the group
+      after: [
+        // runs once, after the last test of the group
         tap(icon: 'logout'),
       ],
       units: [
@@ -142,7 +149,8 @@ main() => script(
       ],
     ),
   ],
-  after: [ // runs once, after all tests
+  after: [
+    // runs once, after all tests
     test(
       'Back to the login screen',
       id: 'lesson_organize.end',

@@ -18,22 +18,25 @@ Hướng dẫn và danh sách công cụ: `docs/vi/references/mcp.md` của flut
 ## Các bước
 1. **Kịch bản có sẵn**: `list_scripts` → `run` (bộ kiểm thử dài: `wait: false`, sau đó `results`). Báo trạng thái và lỗi của từng bài kiểm thử.
    Kịch bản có `settings` (dàn ý hiện kèm giá trị mặc định): truyền giá trị người dùng muốn, vd. `run` với
-   `settings: {"account": "review"}`. "Blocked" = một unit `pre` của kịch bản hỏng (báo lỗi của unit đó); "Not
+   `settings: {"account": "review"}`. "Blocked" = một unit `pre`, hoặc bài ghi trong `needs`, chưa đạt (chỉ báo
+   lỗi của bài đó, một lần); `tags: ["DN-001"]` = chỉ chạy các bài có nhãn này;
+   `mode: "quick"` = chỉ chạy kịch bản chính (bản build mới, xem nhanh), `"deep"` = chạy thêm các bài BIST tự sinh từ biểu
+   mẫu: hỏi người dùng trước vì có tạo dữ liệu; đọc ghi chú của từng kết quả `review` rồi kết luận; "Not
    applicable" = kịch bản dành cho ứng dụng khác (`app_info` → `appId`). Nhắc các `warnings` (định dạng cũ, khác phiên bản).
 2. **Một luồng được mô tả bằng lời**:
    - `snapshot` – màn hình dưới dạng các dòng kèm mã ref, ví dụ `e3 button "Save" #save @120,640`. Hỏi bằng `find` (điều code
      nói phải có) hoặc `only: "button,input"`; không có thì chỉ trả nút và ô nhập. Cả màn nằm trong tệp được nêu (cầu nối
      `--out`): chỉ đọc khi cần. `diff: true` khi cần xem dữ liệu đổi. Dòng thẻ `button "Tên · Admin · …" #me-card`: tìm
-     bằng `id`, thêm `text` + `match: "contains"`, hoặc `inside: "me-card"`.
+     bằng `id`, thêm `label` + `match: "contains"`, hoặc `inside: "me-card"`.
    - Viết kịch bản theo từng màn: `nav` tới route gần nhất, một `snapshot`, các bước của màn trong một `run_steps` (kết
      quả cho biết màn đi tới), rồi sang màn sau; cuối cùng `run` cả kịch bản một lần.
    - `check_scripts` (hoặc dòng `scripts:` của `snapshot`): các bước của kịch bản đã lưu sẽ lỗi ở màn này.
    - Thao tác: `tap_ref` (trả về snapshot mới) hoặc `run_steps` với nhiều bước một lần, ví dụ
-     `[{"cmd":"tap","text":"Diary"},{"cmd":"input","text":"Title","value":"Hi"},{"cmd":"tap","text":"Save"},{"cmd":"expect","text":"Saved"}]`.
-     Ưu tiên tìm bằng `id` (Key trong dòng snapshot, `#save`); chữ đổi theo ngôn ngữ. Chỉ dùng `text` khi bộ / ca đặt
+     `[{"cmd":"tap","label":"Diary"},{"cmd":"input","label":"Title","value":"Hi"},{"cmd":"tap","label":"Save"},{"cmd":"expect","label":"Saved"}]`.
+     Ưu tiên tìm bằng `id` (Key trong dòng snapshot, `#save`); chữ đổi theo ngôn ngữ. Chỉ dùng `label` khi bộ / ca đặt
      `locale` (`run_steps` nhận `locale: "vi"`; `app_info` cho biết ngôn ngữ của ứng dụng). Bước tìm theo chữ lỗi vì khác
      ngôn ngữ thì lỗi ghi rõ. Bước tạo mới / thay đổi dữ liệu: `writes: true`. Khoá: tên lệnh ở `cmd`; `input` nhập `value` vào ô tìm bằng
-     `text` / `id`; `runTest` dùng `script`; `nav` dùng `path`. Bước sai không được chạy: kết quả nêu bước và tên khoá
+     `label` / `id`; `runTest` dùng `script`; `nav` dùng `path`. Bước sai không được chạy: kết quả nêu bước và tên khoá
      đúng, sửa rồi gọi lại.
    - Mạng: `offline` / `mockApi` hết hiệu lực khi lượt `run_steps` xong; muốn giữ qua nhiều lượt thì thêm `"keep": true`
      và kết thúc bằng `{"cmd":"resetApi"}` (`app_info` cho biết cái đang giữ ở `network`). Request bị chặn / giả lập có

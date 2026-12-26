@@ -1,0 +1,8 @@
+// Shared steps: this file has only functions, so it is not a test
+signIn(user) => [
+  nav('/login'),
+  input(user, label: 'Username'),
+  input('secret', label: 'Password'), // demo app; a real app takes the password with tc()
+  tap('SIGN IN', type: WidgetType.button),
+  expect(route: '/orders', timeout: 3000),
+];

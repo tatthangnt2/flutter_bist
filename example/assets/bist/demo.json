@@ -13,7 +13,6 @@
   "lastModify": "2026-12-14T10:00:00",
   "locale": "en",
   "data": {
-    "user": "alice",
     "newOrder": "Order 3"
   },
   "settings": [
@@ -41,7 +40,7 @@
         },
         {
           "cmd": "expect",
-          "text": "SIGN IN"
+          "label": "SIGN IN"
         }
       ]
     }
@@ -79,21 +78,21 @@
             {
               "cmd": "input",
               "value": "",
-              "text": "Username"
+              "label": "Username"
             },
             {
               "cmd": "input",
               "value": "",
-              "text": "Password"
+              "label": "Password"
             },
             {
               "cmd": "tap",
-              "text": "SIGN IN",
+              "label": "SIGN IN",
               "type": "button"
             },
             {
               "cmd": "expect",
-              "text": "Please enter your username and password."
+              "label": "Please enter your username and password."
             }
           ]
         },
@@ -105,21 +104,21 @@
             {
               "cmd": "input",
               "value": "{{data.user}}",
-              "text": "Username"
+              "label": "Username"
             },
             {
               "cmd": "input",
               "value": "x",
-              "text": "Password"
+              "label": "Password"
             },
             {
               "cmd": "tap",
-              "text": "SIGN IN",
+              "label": "SIGN IN",
               "type": "button"
             },
             {
               "cmd": "expect",
-              "text": "Wrong password."
+              "label": "Wrong password."
             }
           ]
         }
@@ -142,16 +141,16 @@
             {
               "cmd": "input",
               "value": "{{data.user}}",
-              "text": "Username"
+              "label": "Username"
             },
             {
               "cmd": "input",
               "value": "secret",
-              "text": "Password"
+              "label": "Password"
             },
             {
               "cmd": "tap",
-              "text": "SIGN IN",
+              "label": "SIGN IN",
               "type": "button"
             },
             {
@@ -168,7 +167,7 @@
           "steps": [
             {
               "cmd": "expect",
-              "text": "^Order \\d+$",
+              "label": "^Order \\d+$",
               "match": "regex",
               "count": 2
             },
@@ -178,11 +177,11 @@
             },
             {
               "cmd": "expect",
-              "text": "{{data.newOrder}}"
+              "label": "{{data.newOrder}}"
             },
             {
               "cmd": "notExpect",
-              "text": "Order 4"
+              "label": "Order 4"
             }
           ]
         }

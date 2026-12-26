@@ -1,0 +1,4 @@
+// Asked before a run: the steps read it with setting.staff
+setting(
+  staff: choice('Staff account', ['alice', 'carol'], 'alice'),
+);

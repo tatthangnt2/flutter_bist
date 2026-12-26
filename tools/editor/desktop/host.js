@@ -13,7 +13,7 @@
   let root = null, file = null;          // the folder of the script, and the open file in it (a/b.bist)
   let disk = {}, others = {};            // files of the folder: text on the disk; texts the page changed
   let removed = [];                      // [{ file, moved }]: to take off the disk
-  const NEW = "main() => script('New script', id: 'new_script', units: [\n  test('First test', id: 'new_script.first', steps: [\n  ]),\n]);\n";
+  const NEW = "script('New script', id: 'new_script', units: [\n  test('First test', id: 'new_script.first', steps: [\n  ]),\n]);\n";
   const base = (p) => (p ? p.split(/[\\/]/).pop() : 'Untitled.bist');
   const toPage = (m) => window.postMessage(m, '*');
   const tellApp = () => invoke('set_doc', { path, dirty: current !== saved || Object.keys(others).length > 0 || removed.length > 0 }).catch(() => {});
@@ -80,6 +80,8 @@
   win.onFocusChanged(({ payload }) => { if (payload) refresh(); });
   async function handle(m) {
     if (m.type === 'ready') await load(path, chosen);
+    // The texts of the app the folder is in (arb.<key>)
+    else if (m.type === 'app') { let files = {}; if (root) try { files = await invoke('read_app', { root, dir: m.dir ?? '', pattern: m.pattern ?? '' }); } catch { /* none */ } toPage({ type: 'app', files }); }
     else if (m.type === 'edit') {
       // The page shows another file of the folder now: it is the window's file
       if (root && m.file && m.file !== file) {

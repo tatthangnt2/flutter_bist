@@ -42,7 +42,7 @@ Future<void> main() async {
 | `provider` | `BistProvider()` | How BIST talks to the app ([step 7](#7-connect-your-app-bistprovider)) |
 | `scriptAssets` | `null` (nothing loaded) | Asset folder of the scripts: every `*.json` in it is loaded (and old `*.bist` files that hold JSON; `.bist` code files are skipped) |
 | `showBistOverlay` | `null` | Show the BIST button: `true` also in release builds, `false` never, `null` debug / profile only unless `SHOW_BIST_OVERLAY=true` ([step 4](#4-the-bist-button-and-box)) |
-| `dartDefine` | `true` | Read `BIST_RUN_IDS`, `BIST_RUN_TAGS`, `BIST_MCP_PORT` from `--dart-define` ([step 6](#6-run-from-the-command-line-or-an-agent)) |
+| `dartDefine` | `true` | Read `BIST_RUN_IDS`, `BIST_RUN_TAGS`, `BIST_RUN_MODE`, `BIST_MCP_PORT` from `--dart-define` ([step 6](#6-run-from-the-command-line-or-an-agent)) |
 
 It completes when the scripts are loaded and returns how many script files were loaded. Without
 `Bist.navigatorObserver` the default provider cannot tell the current route.
@@ -123,9 +123,16 @@ that hides the BIST button ([below](#own-rows-in--settings)).
 ## 6. Run from the command line or an agent
 
 - `flutter run --dart-define=BIST_RUN_IDS=login,orders.add` runs these scripts (ids or numbers like `1.2`) once the app
-  is ready (`BistProvider.isReady`); `--dart-define=BIST_RUN_TAGS=smoke` runs every test with one of these tags. Debug /
-  profile builds only. `--dart-define=BIST_SETTINGS={"account":"review"}` sets the scripts' run settings (otherwise their
+  is ready (`BistProvider.isReady`); `--dart-define=BIST_RUN_TAGS=smoke` runs every test with one of these tags, in one
+  run per script, with what those tests need (`pre`, `needs`, the tests before them in a sequence). Debug / profile builds
+  only. `--dart-define=BIST_SETTINGS={"account":"review"}` sets the scripts' run settings (otherwise their
   defaults).
+- `--dart-define=BIST_RUN_MODE=quick` runs only the [main scenarios](scripts.md#run-modes), `full` (the default) every
+  test, `deep` also the tests BIST makes itself (at most 40 in one run, `--dart-define=BIST_DEEP_MAX=100` for more).
+  Without ids and tags it runs every script. A wrong value runs nothing and prints an error.
+- `--dart-define=BIST_RUN_LOCALES=en,vi`, `--dart-define=BIST_RUN_SIZES=phone,desktop` run only these
+  [languages and screen sizes](scripts.md#locales) of the script; without them, all it has, one run after the other. The `BIST|`
+  lines and `junit.xml` name the language and the size of each run.
 - Every step prints a `BIST|{...}` JSON line – read it in the `flutter run` output or with
   `adb logcat -d | grep "BIST|"` – so a script can be checked without looking at the screen.
 - Each run writes a result folder under `BistProvider.tempDir()/bist/<yyyy-MM-dd HH-mm-ss>/`: one folder per test
@@ -184,7 +191,8 @@ library extends it further (e.g. to add a Dio adapter). The groups of methods:
 | `storageDir()` | iOS `Library/Application Support/flutter_bist`, Android `files/flutter_bist`, else `<tempDir>/flutter_bist` | What ⚙ Settings remembers across app starts (the added script sources and their scripts, the one in use) – e.g. `getApplicationSupportDirectory()` of `path_provider` |
 
 `Bist.instance.values['key'] = () => value;` is checked before `env` – handy for a few app values without a provider.
-Built-in keys: `route`, `app.version`, `server.name`.
+Built-in keys: `route`, `app.version`, `server.name`, `locale` (the language now), `size` (the [screen size](scripts.md#locales) of the
+run; without one: `phone`, `tablet` or `desktop`, by the window).
 
 ### Navigation
 
@@ -215,7 +223,7 @@ true. Return `true` when you aren't sure.
 | `currentLocale` | locale of the app's `Localizations` (`MaterialApp`), else the device's – e.g. `vi`, `en-US`; shown by MCP `app_info` |
 | `switchLocale(code)` (`locale`, suite / case `locale`) | not supported |
 
-Scripts that find widgets by text are written for one language. A suite / case with `locale: 'vi'` switches the app to
+Scripts that find widgets by text are written for one language, unless they use [`arb.<key>`](scripts.md#arb). A suite / case with `locale: 'vi'` switches the app to
 it before its first step and back after; the `locale` command switches it in the middle of a test. Implement
 `switchLocale` like the app's own language setting, wait until the screen is rebuilt and return the language used now:
 

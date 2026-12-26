@@ -1,0 +1,4 @@
+// Dữ liệu của các kịch bản: bước đọc bằng data.admin
+data(
+  admin: 'bob', // tài khoản quản trị
+);

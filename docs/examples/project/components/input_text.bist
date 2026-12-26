@@ -1,0 +1,15 @@
+// The component InputText: the project's input field, checked on a screen that uses it
+suite('InputText', id: 'input_text', units: [
+  components.input(
+    // the cases of an input field, ready-made in BIST
+    name: 'Username',
+    label: 'Username',
+    value: 'alice', // a text this field accepts
+    required: true, // must not be empty
+    submit: tap('SIGN IN', type: WidgetType.button),
+    error: expect('Please enter your username and password.'),
+    pre: [
+      nav('/login'),
+    ],
+  ),
+]);

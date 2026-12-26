@@ -21,7 +21,7 @@ The component and workflow checklists only point to case codes in the library; t
 | Find a case by its code, e.g. `IKB-0201` | The first 3 letters are the subgroup code: look it up in the [catalog](catalog/README.md) to get the file, then find the code in that file |
 | Attach a case to a BIST script | Put the case code in the `tags` of the script, e.g. `"tags": ["IKB-0201"]` |
 | See which cases already have a BIST script | Run `bist-coverage.py`, see [scripts](scripts/README.md) |
-| Add a case | Add a row to the right subgroup file with the next number in its cluster, then run `update-catalog.py` and `check-cases.py` |
+| Add a case | Add a row to the right subgroup file with the next number in its cluster, then run `update-catalog.py`, `check-cases.py` and, in the root folder, `tools/update_testcase.py` (the functions of `testcase`), then `npm run build` in `tools/editor` |
 | Add a subgroup or a component | Copy a template from [templates](templates/README.md) |
 
 You do not need to run the whole library. Each project picks the cases that fit its features and records the codes it picked.

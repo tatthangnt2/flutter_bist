@@ -1,5 +1,5 @@
 // Bài 2 – kịch bản hoàn chỉnh của màn hình đăng nhập: nhóm, gọi lại bài, dữ liệu dùng chung, pre và after
-main() => script(
+script(
   'Màn hình đăng nhập',
   id: 'lesson_organize',
   locale: 'en',
@@ -7,19 +7,21 @@ main() => script(
     'android:com.example.flutter_bist_example': '1.0.0',
     'ios:com.example.flutterBistExample': '1.0.0',
   },
-  data: { // dữ liệu dùng chung cho mọi bài
-    'admin': 'bob', // tài khoản quản trị
-    'staff': 'alice', // tài khoản nhân viên
+  data: {
+    // dữ liệu dùng chung cho mọi bài
+    admin: 'bob', // tài khoản quản trị
   },
-  settings: [ // hỏi người chạy trước mỗi lần chạy
-    BistSetting.choice(
-      'staff', // khoá trong data sẽ được thay
+  setting: {
+    // hỏi người chạy trước mỗi lần chạy
+    staff: choice(
+      // khoá để các bước đọc
       'Staff account', // nhãn hiện trên hộp thoại chạy
       ['alice', 'carol'], // các giá trị để chọn
       'alice', // giá trị mặc định
     ),
-  ],
-  pre: [ // chạy một lần, trước mọi bài
+  },
+  pre: [
+    // chạy một lần, trước mọi bài
     test(
       'Mở màn hình đăng nhập',
       id: 'lesson_organize.start',
@@ -30,10 +32,12 @@ main() => script(
     ),
   ],
   units: [
-    suite( // các bài độc lập
+    suite(
+      // các bài độc lập
       'Đăng nhập sai',
       id: 'lesson_organize.wrong',
-      pre: [ // chạy trước từng bài trong nhóm
+      pre: [
+        // chạy trước từng bài trong nhóm
         nav('/login'),
       ],
       units: [
@@ -41,8 +45,8 @@ main() => script(
           'Bỏ trống mật khẩu',
           id: 'lesson_organize.wrong.empty_password',
           steps: [
-            input(dataValue('staff'), text: 'Username'),
-            input('', text: 'Password'),
+            input(setting.staff, label: 'Username'),
+            input('', label: 'Password'),
             tap('SIGN IN', type: WidgetType.button),
             expect('Please enter your username and password.'),
           ],
@@ -51,8 +55,8 @@ main() => script(
           'Sai mật khẩu',
           id: 'lesson_organize.wrong.password',
           steps: [
-            input(dataValue('staff'), text: 'Username'),
-            input('x', text: 'Password'),
+            input(setting.staff, label: 'Username'),
+            input('x', label: 'Password'),
             tap('SIGN IN', type: WidgetType.button),
             expect('Wrong password.'),
           ],
@@ -68,8 +72,8 @@ main() => script(
           id: 'lesson_organize.sign_in.admin', // bài khác gọi lại bằng id này
           steps: [
             nav('/login'), // để trong steps vì bài này được gọi lại từ nơi khác
-            input(dataValue('admin'), text: 'Username'),
-            input('secret', text: 'Password'), // app demo; app thật lấy mật khẩu bằng tc()
+            input(data.admin, label: 'Username'),
+            input('secret', label: 'Password'), // app demo; app thật lấy mật khẩu bằng tc()
             tap('SIGN IN', type: WidgetType.button),
             expect('(Admin)', match: TextMatch.contains),
           ],
@@ -79,18 +83,20 @@ main() => script(
           id: 'lesson_organize.sign_in.staff',
           steps: [
             nav('/login'),
-            input(dataValue('staff'), text: 'Username'),
-            input('secret', text: 'Password'),
+            input(setting.staff, label: 'Username'),
+            input('secret', label: 'Password'),
             tap('SIGN IN', type: WidgetType.button),
             expect('(Staff)', match: TextMatch.contains),
           ],
         ),
       ],
     ),
-    sequence( // các bài phải chạy theo thứ tự
+    sequence(
+      // các bài phải chạy theo thứ tự
       'Đăng xuất, đổi tài khoản',
       id: 'lesson_organize.sign_out',
-      pre: [ // chạy một lần, trước bài đầu tiên của nhóm
+      pre: [
+        // chạy một lần, trước bài đầu tiên của nhóm
         // 1. Đã đăng nhập chưa? Chưa thì đăng nhập
         expect(
           'Signed in as',
@@ -119,7 +125,8 @@ main() => script(
           ],
         ),
       ],
-      after: [ // chạy một lần, sau bài cuối của nhóm
+      after: [
+        // chạy một lần, sau bài cuối của nhóm
         tap(icon: 'logout'),
       ],
       units: [
@@ -142,7 +149,8 @@ main() => script(
       ],
     ),
   ],
-  after: [ // chạy một lần, sau mọi bài
+  after: [
+    // chạy một lần, sau mọi bài
     test(
       'Về màn hình đăng nhập',
       id: 'lesson_organize.end',

@@ -1,0 +1,12 @@
+name: Idea
+description: Something BIST should be able to test or do
+body:
+  - type: textarea
+    attributes:
+      label: What do you want to test, and what stops you today?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: How would you like to write it?
+      render: dart

@@ -3,9 +3,9 @@
 import { BistScript, BistSetting, BistSuite, BistSequence, BistCase, WidgetType, dataValue, expect, input, nav, notExpect, tap, printJson } from 'flutter_bist';
 
 const login = (user: string, pass: string) => [
-  input(user, { text: 'Username' }),
-  input(pass, { text: 'Password' }),
-  tap({ text: 'SIGN IN', type: WidgetType.button }),
+  input(user, { label: 'Username' }),
+  input(pass, { label: 'Password' }),
+  tap({ label: 'SIGN IN', type: WidgetType.button }),
 ];
 
 printJson(
@@ -22,11 +22,11 @@ printJson(
     // The texts below are English: the app is switched to English first (or the run stops when it can't switch)
     locale: 'en',
     // {{data.user}}: plain values only – passwords come from tc() (BistProvider.testData)
-    data: { user: 'alice', newOrder: 'Order 3' },
+    data: { newOrder: 'Order 3' },
     // Asked in a popup before a run from the BIST box; MCP run settings / --dart-define=BIST_SETTINGS for the others
     settings: [BistSetting.choice('user', 'Sign in as', ['alice', 'bob'], 'alice', { hint: 'Any name works in the demo' })],
     // Runs once before all the units (a failing pre unit blocks them), and once after (always)
-    pre: [BistCase({ id: 'demo.start', name: 'Start on the login screen', steps: [nav('/login'), expect({ text: 'SIGN IN' })] })],
+    pre: [BistCase({ id: 'demo.start', name: 'Start on the login screen', steps: [nav('/login'), expect({ label: 'SIGN IN' })] })],
     after: [BistCase({ id: 'demo.end', name: 'Back to the login screen', steps: [nav('/login')] })],
     units: [
       BistSuite({
@@ -34,8 +34,8 @@ printJson(
         name: 'Login',
         pre: [nav('/login')],
         units: [
-          BistCase({ id: 'login.empty', name: 'Missing fields', steps: [...login('', ''), expect({ text: 'Please enter your username and password.' })] }),
-          BistCase({ id: 'login.wrong', name: 'Wrong password', steps: [...login(dataValue('user'), 'x'), expect({ text: 'Wrong password.' })] }),
+          BistCase({ id: 'login.empty', name: 'Missing fields', steps: [...login('', ''), expect({ label: 'Please enter your username and password.' })] }),
+          BistCase({ id: 'login.wrong', name: 'Wrong password', steps: [...login(dataValue('user'), 'x'), expect({ label: 'Wrong password.' })] }),
         ],
       }),
       BistSequence({
@@ -47,10 +47,10 @@ printJson(
             id: 'orders.add',
             name: 'Add an order',
             steps: [
-              expect({ text: '^Order \\d+$', match: 'regex', count: 2 }),
+              expect({ label: '^Order \\d+$', match: 'regex', count: 2 }),
               tap({ icon: 'add' }),
-              expect({ text: dataValue('newOrder') }),
-              notExpect({ text: 'Order 4' }),
+              expect({ label: dataValue('newOrder') }),
+              notExpect({ label: 'Order 4' }),
             ],
           }),
         ],

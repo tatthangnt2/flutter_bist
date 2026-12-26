@@ -21,7 +21,7 @@ Bộ kiểm thành phần và luồng chỉ dẫn mã ca trong kho, không chép
 | Tìm ca theo mã, vd. `IKB-0201` | 3 chữ đầu là mã nhóm nhỏ: tra ở [catalog](catalog/README.md) ra tệp, rồi tìm mã trong tệp |
 | Gắn ca vào kịch bản BIST | Ghi mã ca vào `tags` của kịch bản, vd. `"tags": ["IKB-0201"]` |
 | Xem ca nào đã có kịch bản BIST | Chạy `bist-coverage.py`, xem [scripts](scripts/README.md) |
-| Thêm ca | Thêm dòng vào đúng tệp nhóm nhỏ, lấy số kế tiếp trong cụm, rồi chạy `update-catalog.py` và `check-cases.py` |
+| Thêm ca | Thêm dòng vào đúng tệp nhóm nhỏ, lấy số kế tiếp trong cụm, rồi chạy `update-catalog.py`, `check-cases.py` và, ở thư mục gốc, `tools/update_testcase.py` (các hàm của `testcase`), rồi `npm run build` trong `tools/editor` |
 | Thêm nhóm nhỏ hoặc thành phần | Chép mẫu ở [templates](templates/README.md) |
 
 Không cần chạy hết kho. Mỗi dự án chọn danh sách ca hợp với tính năng của mình và ghi lại mã đã chọn.

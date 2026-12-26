@@ -1,0 +1,19 @@
+// BIST tests BIST Editor: every feature of bin/editor.html, in the real editor.
+// How it works and how to run it: example/lib/bist_editor.dart
+script(
+  'BIST Editor',
+  id: 'editor',
+  locale: 'en',
+  appIds: {'web:bist_editor': '1.0.0'},
+  order: [
+    'screens/open',
+    'screens/tree',
+    'screens/code',
+    'screens/files',
+    'screens/search',
+    'screens/save',
+    'screens/look',
+    'screens/export',
+    'screens/arb',
+  ],
+);

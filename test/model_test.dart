@@ -2,9 +2,9 @@ import 'package:flutter_bist/flutter_bist.dart';
 import 'package:flutter_test/flutter_test.dart' as t;
 
 List<BistAction> login(String user, String pass) => [
-  input(user, text: 'Username'),
-  input(pass, text: 'Password'),
-  tap(text: 'SIGN IN', type: WidgetType.button),
+  input(user, finder: BistFinder(label: 'Username')),
+  input(pass, finder: BistFinder(label: 'Password')),
+  tap(BistFinder(label: 'SIGN IN', type: WidgetType.button)),
 ];
 
 void main() {
@@ -28,14 +28,14 @@ void main() {
         id: 'login',
         name: 'Login',
         pre: [
-          expect(text: 'SIGN IN', timeout: 500, onError: [runTest('logout')]),
+          expect(BistFinder(label: 'SIGN IN'), timeout: 500, onError: [runTest('logout')]),
         ],
         units: [
           BistCase(
             name: 'Missing fields',
             steps: [
               ...login('', ''),
-              expect(text: 'Please enter username and password.'),
+              expect(BistFinder(label: 'Please enter username and password.')),
             ],
           ),
           BistCase(
@@ -43,7 +43,7 @@ void main() {
             name: 'Admin',
             steps: [
               ...login(tc('Admin', 'userName'), 'x'),
-              notExpect(text: 'SIGN IN'),
+              notExpect(BistFinder(label: 'SIGN IN')),
             ],
           ),
           BistCase(name: 'Google', manual: 'OS account picker'),
@@ -56,7 +56,7 @@ void main() {
           BistCase(
             name: 'Create',
             steps: [
-              tapDouble(icon: 'add', route: '/leave'),
+              tapDouble(BistFinder(icon: 'add', route: '/leave')),
               wait(100),
             ],
           ),
@@ -73,7 +73,7 @@ void main() {
         id: 'logout',
         name: 'Logout',
         steps: [
-          tapLong(id: 'logout'),
+          tapLong(BistFinder(id: 'logout')),
           back(),
         ],
       ),
@@ -101,20 +101,20 @@ void main() {
     });
 
     t.test('version 1.0.0+10', () {
-      t.expect(TestVersion.parse('1.0.21+146').compareTo(TestVersion.parse('1.0.21+140')), 1);
-      t.expect(TestVersion.parse('1.0.21').compareTo(TestVersion.parse('1.0.21+1')), 0);
-      t.expect(() => TestVersion.parse('1.0'), t.throwsFormatException);
-      t.expect(TestVersion.tryFrom('1.2.0-beta', 15).toString(), '1.2.0+15');
+      t.expect(BistVersion.parse('1.0.21+146').compareTo(BistVersion.parse('1.0.21+140')), 1);
+      t.expect(BistVersion.parse('1.0.21').compareTo(BistVersion.parse('1.0.21+1')), 0);
+      t.expect(() => BistVersion.parse('1.0'), t.throwsFormatException);
+      t.expect(BistVersion.tryFrom('1.2.0-beta', 15).toString(), '1.2.0+15');
     });
 
     t.test('invalid scripts are reported', () {
-      t.expect(() => tap(), t.throwsArgumentError);
-      t.expect(() => expect(), t.throwsArgumentError);
+      t.expect(() => tap(BistFinder()), t.throwsArgumentError);
+      t.expect(() => expect(BistFinder()), t.throwsArgumentError);
       t.expect(
         () => expect(
-          text: 'A',
+          BistFinder(label: 'A'),
           onError: [
-            expect(text: 'B', onError: [back()]),
+            expect(BistFinder(label: 'B'), onError: [back()]),
           ],
         ),
         t.throwsArgumentError,
@@ -130,7 +130,7 @@ void main() {
             'id': 'x',
             'name': 'u',
             'steps': [
-              {'cmd': 'see', 'text': 'A'},
+              {'cmd': 'see', 'label': 'A'},
             ],
           },
           {'type': 'case', 'id': 'x', 'name': 'v', 'minVersion': '1.0', 'steps': []},
@@ -145,14 +145,20 @@ void main() {
 
     t.test('input checks, loops, generated data, dates', () {
       final steps = [
-        expect(text: 'Code', type: WidgetType.input, value: 'AB', focused: false, obscured: true, maxLength: 10),
-        notExpect(text: 'Code', focused: true),
-        inputDate('{{date:+1}}', text: 'Leave date'),
-        inputDateRange('01/11/2026', '05/11/2026', text: 'From'),
+        expect(
+          BistFinder(label: 'Code', type: WidgetType.input),
+          value: 'AB',
+          focused: false,
+          obscured: true,
+          maxLength: 10,
+        ),
+        notExpect(BistFinder(label: 'Code'), focused: true),
+        inputDate('{{date:+1}}', finder: BistFinder(label: 'Leave date')),
+        inputDateRange('01/11/2026', '05/11/2026', finder: BistFinder(label: 'From')),
         randInt('no', 1, 99, format: 'Order {value}'),
         randText('code', 3, 8, chars: 'ABC', format: 'BIST-{value}'),
-        loop(1, 3, [input('Line {{i}}', text: 'Note'), runTest('logout')]),
-        loopWhile(expect(text: 'Load more', timeout: 500), [swipe(SwipeDirection.up)], max: 5),
+        loop(1, 3, [input('Line {{i}}', finder: BistFinder(label: 'Note')), runTest('logout')]),
+        loopWhile(expect(BistFinder(label: 'Load more'), timeout: 500), [swipe(SwipeDirection.up)], max: 5),
       ];
       final g = BistSuite(
         id: 'g',
@@ -176,25 +182,89 @@ void main() {
       t.expect(kTestValuePattern.allMatches('{{no}} {{i}}').map((m) => m[1]).toList(), ['no', 'i']);
     });
 
+    t.test('if, compare: JSON, checks, 1.1', () {
+      final step = ifThen(compare(env('user.name'), '==', ''), [runTest('login')], orElse: [back()]);
+      t.expect(step.toJson(), {
+        'cmd': 'if',
+        'condition': {'cmd': 'compare', 'left': '{{env:user.name}}', 'op': '==', 'right': ''},
+        'steps': [
+          {'cmd': 'runTest', 'script': 'login'},
+        ],
+        'else': [
+          {'cmd': 'back'},
+        ],
+      });
+      t.expect(step.describe(), 'if "{{env:user.name}}" == "" (1 actions, else 1)');
+      final g = BistSuite(
+        id: 'g',
+        name: 'g',
+        units: [
+          BistCase(
+            name: 'u',
+            steps: [
+              ifThen(compare('a', '==', 'b'), [back()], orElse: [runTest('logout')]),
+            ],
+          ),
+        ],
+      );
+      t.expect(BistSuite.validate(g.toRootJson()), t.isEmpty);
+      t.expect(g.toRootJson()['bist'], '1.1');
+      t.expect(BistSuite.decode(g.encode()).toRootJson(), g.toRootJson());
+      t.expect(g.runTests, {'logout'});
+      t.expect(() => compare('a', '~', 'b'), t.throwsArgumentError);
+      t.expect(() => compare('{{n}}', '>', 'abc'), t.throwsArgumentError);
+      t.expect(() => ifThen(tap(BistFinder(label: 'A')), [back()]), t.throwsArgumentError);
+      t.expect(() => ifThen(compare(1, '==', 1), []), t.throwsArgumentError);
+      t.expect(() => ifThen(compare(1, '==', 1), [back()], orElse: []), t.throwsArgumentError);
+      final both = and([
+        compare('a', '==', 'b'),
+        or([compare(1, '<', 2), expect(BistFinder(label: 'A'))]),
+      ]);
+      t.expect(ifThen(both, [back()]).condition!.conditions[1].conditions.length, 2);
+      t.expect(both.describe(), t.startsWith('"a" == "b" && (1 < 2 || '));
+      t.expect(() => and([compare(1, '==', 1)]), t.throwsArgumentError);
+      t.expect(() => or([compare(1, '==', 1), back()]), t.throwsArgumentError);
+      t.expect(loopWhile(compare('{{n}}', '<', 3), [back()]).condition!.cmd, 'compare');
+    });
+
+    t.test('compareValues: texts as they are, numbers as numbers', () {
+      bool ok(Object a, String op, Object b) => compareValues(a, op, b).ok;
+      t.expect(ok('Admin', '==', 'admin'), false);
+      t.expect(ok('3.0', '==', 3), true);
+      t.expect(ok('3.0', '==', '3'), false);
+      t.expect(ok('10', '>', '9'), true);
+      t.expect(ok('2', '<=', 2), true);
+      t.expect(ok('true', '==', true), true);
+      t.expect(compareValues('abc', '>', 1).error, t.isNotNull);
+      t.expect(ok('True', '==', true), true);
+      t.expect(ok('', '==', true), false);
+      t.expect(ok('', '!=', true), true);
+      t.expect(ok('false', '==', false), true);
+      t.expect(compareValues('Alice', '==', true).error, t.contains('not true or false'));
+      t.expect(not(compare('{{a}}', '==', true)).describe(), '!("{{a}}" == true)');
+      t.expect(() => not(back()), t.throwsArgumentError);
+      t.expect(() => compare('abc', '==', true), t.throwsArgumentError);
+    });
+
     t.test('invalid new commands are reported', () {
-      t.expect(() => expect(value: 'A'), t.throwsArgumentError);
+      t.expect(() => expect(BistFinder(), value: 'A'), t.throwsArgumentError);
       t.expect(() => randInt('now', 1, 2), t.throwsArgumentError);
       t.expect(() => randInt('x', 5, 2), t.throwsArgumentError);
       t.expect(() => randText('x', 5, 2), t.throwsArgumentError);
       t.expect(() => loop(1, 2, []), t.throwsArgumentError);
-      t.expect(() => loopWhile(tap(text: 'A'), [back()]), t.throwsArgumentError);
-      t.expect(() => loopWhile(expect(text: 'A'), [back()], max: 0), t.throwsArgumentError);
+      t.expect(() => loopWhile(tap(BistFinder(label: 'A')), [back()]), t.throwsArgumentError);
+      t.expect(() => loopWhile(expect(BistFinder(label: 'A')), [back()], max: 0), t.throwsArgumentError);
       t.expect(() => pickFile('http://a.com/x.pdf'), t.throwsArgumentError);
       t.expect(pickFile('https://a.com/files/sample.pdf', name: 'sample.pdf').describe(), 'pickFile https://a.com/files/sample.pdf → "sample.pdf"');
     });
 
     t.test('read values: getText, getLog, getEnv, env()', () {
       final steps = [
-        getText('fullName', text: 'Full name', type: WidgetType.input),
+        getText('fullName', BistFinder(label: 'Full name', type: WidgetType.input)),
         getLog('uid', 'login', path: 'responseBody.data.userId', level: LogLevel.success, timeout: 8000),
         getEnv('ver', 'app.version'),
-        expect(text: env('user.name')),
-        input('{{uid}} - {{fullName}}', text: 'Note'),
+        expect(BistFinder(label: env('user.name'))),
+        input('{{uid}} - {{fullName}}', finder: BistFinder(label: 'Note')),
       ];
       final g = BistSuite(
         id: 'g',
@@ -210,7 +280,7 @@ void main() {
       t.expect(() => getEnv('x', 'user.accessToken'), t.throwsArgumentError);
       t.expect(() => getLog('x', 'login', path: 'requestHeaders.Authorization'), t.throwsArgumentError);
       t.expect(() => getLog('x', 'login', path: 'requestBody.password'), t.throwsArgumentError);
-      t.expect(() => getText('date', text: 'A'), t.throwsArgumentError);
+      t.expect(() => getText('date', BistFinder(label: 'A')), t.throwsArgumentError);
     });
 
     t.test('print, notify, ask the tester', () {
@@ -219,7 +289,7 @@ void main() {
         toast('Creating the order'),
         confirm('Is the "Send" button color right?', yes: 'Right', no: 'Wrong', timeout: 60000),
         ask('otp', 'Type the OTP sent to the phone', hint: '6 digits'),
-        input('{{otp}}', text: 'OTP'),
+        input('{{otp}}', finder: BistFinder(label: 'OTP')),
       ];
       final g = BistSuite(
         id: 'g',
@@ -240,32 +310,33 @@ void main() {
   });
 
   t.test('each command is a BistAction subclass, the command name is its constructor', () {
-    final a = tap(text: 'Send', type: WidgetType.button);
+    final a = tap(BistFinder(label: 'Send', type: WidgetType.button));
     t.expect(a, t.isA<TapBistAction>());
-    t.expect(a.toJson(), TapBistAction(text: 'Send', type: WidgetType.button).toJson());
-    t.expect(a.toJson(), {'cmd': 'tap', 'text': 'Send', 'type': 'button'});
-    t.expect(input('abc', text: 'User'), t.isA<InputBistAction>());
+    t.expect(a.toJson(), TapBistAction(BistFinder(label: 'Send', type: WidgetType.button)).toJson());
+    t.expect(a.toJson(), {'cmd': 'tap', 'label': 'Send', 'type': 'button'});
+    t.expect(input('abc', finder: BistFinder(label: 'User')), t.isA<InputBistAction>());
     t.expect(loop(1, 2, [wait(10)]), t.isA<LoopBistAction>());
-    t.expect(BistAction.fromJson({'cmd': 'tap', 'text': 'Send'}).toJson(), tap(text: 'Send').toJson());
-    t.expect(() => TapBistAction(), t.throwsArgumentError);
+    t.expect(BistAction.fromJson({'cmd': 'tap', 'label': 'Send'}).toJson(), tap(BistFinder(label: 'Send')).toJson());
+    t.expect(() => TapBistAction(BistFinder()), t.throwsArgumentError);
   });
 
   t.test('command classes: own parameters in args, shared ones through super parameters – same JSON as before', () {
-    t.expect(input('abc', text: 'User', shot: true).toJson(), {'cmd': 'input', 'value': 'abc', 'text': 'User', 'shot': true});
-    t.expect(expect(text: 'User', type: WidgetType.input, value: 'abc', focused: false).toJson(), {
-      'cmd': 'expect',
-      'text': 'User',
-      'type': 'input',
-      'value': 'abc',
-      'focused': false,
-    });
+    t.expect(input('abc', finder: BistFinder(label: 'User'), shot: true).toJson(), {'cmd': 'input', 'value': 'abc', 'label': 'User', 'shot': true});
+    t.expect(
+      expect(
+        BistFinder(label: 'User', type: WidgetType.input),
+        value: 'abc',
+        focused: false,
+      ).toJson(),
+      {'cmd': 'expect', 'label': 'User', 'type': 'input', 'value': 'abc', 'focused': false},
+    );
     t.expect(offline().toJson(), {'cmd': 'offline', 'on': true});
     t.expect(getLog('uid', 'login', timeout: 8000).toJson(), {'cmd': 'getLog', 'name': 'uid', 'tag': 'login', 'timeout': 8000});
-    t.expect(swipe(SwipeDirection.up, text: 'List').toJson(), {'cmd': 'swipe', 'direction': 'up', 'text': 'List'});
+    t.expect(swipe(SwipeDirection.up, finder: BistFinder(label: 'List')).toJson(), {'cmd': 'swipe', 'direction': 'up', 'label': 'List'});
     t.expect(wait(100).toJson(), {'cmd': 'wait', 'ms': 100});
-    t.expect(tap(text: 'A', onError: [back()]).toJson(), {
+    t.expect(tap(BistFinder(label: 'A'), onError: [back()]).toJson(), {
       'cmd': 'tap',
-      'text': 'A',
+      'label': 'A',
       'onError': [
         {'cmd': 'back'},
       ],
@@ -273,11 +344,11 @@ void main() {
   });
 
   t.test('BistAction.custom(cmd, json) builds a raw action (custom actions), cmd stays first and wins', () {
-    final a = BistAction.custom('myCommand', {'cmd': 'other', 'text': 'A', 'level': 3});
+    final a = BistAction.custom('myCommand', {'cmd': 'other', 'label': 'A', 'level': 3});
     t.expect(a.cmd, 'myCommand');
-    t.expect(a.toJson(), {'cmd': 'myCommand', 'text': 'A', 'level': 3});
+    t.expect(a.toJson(), {'cmd': 'myCommand', 'label': 'A', 'level': 3});
     t.expect(a.toJson().keys.first, 'cmd');
-    t.expect(a.text, 'A');
+    t.expect(a.label, 'A');
     t.expect(BistAction.custom('back').toJson(), {'cmd': 'back'});
   });
 }

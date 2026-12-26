@@ -1,0 +1,8 @@
+// Các bước dùng chung: tệp này chỉ có hàm nên không phải là một bài kiểm
+signIn(user) => [
+  nav('/login'),
+  input(user, label: 'Username'),
+  input('secret', label: 'Password'), // app demo; app thật lấy mật khẩu bằng tc()
+  tap('SIGN IN', type: WidgetType.button),
+  expect(route: '/orders', timeout: 3000),
+];

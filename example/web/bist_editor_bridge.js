@@ -5,37 +5,39 @@
 (() => {
   // ── The disk the file dialogs of the editor show ──
   const FILES = {
-    'app/main.bist': `import 'shared.bist';
-import 'login/login.bist' as login;
-
-// The whole app
-main() => script('Shop', id: 'main', locale: 'en', units: [
-  login.main(),
-  sequence('Orders', id: 'orders', units: [
-    test('Open orders', id: 'orders.open', steps: [signIn('alice'), tap('Orders')]),
-    test('Add an order', id: 'orders.add', steps: [
-      tap(icon: 'add'), // the round button
-      expect('Order 3'),
-    ]),
-  ]),
-  test('Sign out', id: 'out', steps: [tap('Sign out')]),
-]);
-`,
-    'app/shared.bist': `// Steps other scripts use
+    'app/api/.gitkeep': '',
+    'app/components/common.bist': `// Steps other scripts use
 signIn(user) => [
   input(user, id: 'user'),
   tap('Sign in'),
 ];
 `,
-    'app/login/login.bist': `import '../shared.bist';
+    'app/data.bist': 'data();\n',
+    'app/project.bist': `// The whole app
+script('Shop', id: 'shop', locale: 'en');
+`,
+    'app/screens/login/login.bist': `import '../../components/common.bist';
 
-main() => script('Login', id: 'login', locale: 'en', units: [
+suite('Login', id: 'login', units: [
   test('Right password', id: 'login.ok', steps: [signIn('alice'), expect('Orders')]),
   test('Wrong password', id: 'login.bad', steps: [signIn('bob'), expect('Wrong password')]),
 ]);
 `,
+    'app/screens/orders.bist': `import '../components/common.bist';
+
+sequence('Orders', id: 'orders', units: [
+  test('Open orders', id: 'orders.open', steps: [signIn('alice'), tap('Orders')]),
+  test('Add an order', id: 'orders.add', steps: [
+    tap(icon: 'add'), // the round button
+    expect('Order 3'),
+  ]),
+]);
+`,
+    'app/setting.bist': 'setting();\n',
+    'app/workflows/sign_out.bist': `test('Sign out', id: 'out', steps: [tap('Sign out')]);
+`,
     'one.bist': `// One file
-main() => script('One', id: 'one', locale: 'en', units: [
+script('One', id: 'one', locale: 'en', units: [
   suite('Login', id: 'login', units: [
     test('First', id: 'one.1', steps: [
       tap('Save'), // keep me
@@ -46,14 +48,14 @@ main() => script('One', id: 'one', locale: 'en', units: [
   test('Third', id: 'one.3', steps: [tap('Close')]),
 ]);
 `,
-    'windows.bist': "main() => script('Win', id: 'windows', locale: 'en', units: [\r\n  test('A', id: 'w.1', steps: [tap('A')]),\r\n]);\r\n",
-    'broken.bist': "main() => script('Broken', id: 'broken', locale: 'en', units: [\n  test('A', id: 'b.1', steps: [tapp('A')]),\n]);\n",
+    'windows.bist': "script('Win', id: 'windows', locale: 'en', units: [\r\n  test('A', id: 'w.1', steps: [tap('A')]),\r\n]);\r\n",
+    'broken.bist': "script('Broken', id: 'broken', locale: 'en', units: [\n  test('A', id: 'b.1', steps: [tapp('A')]),\n]);\n",
     'functions.bist': "open() => [nav('/')];\n",
-    'old.json': '{"schema":5,"type":"script","id":"old","name":"Old","locale":"en","units":[{"type":"case","id":"old.1","name":"Old test","steps":[{"cmd":"tap","text":"Go"}]}]}',
-    'piece.bist': "main() => script('Piece', id: 'piece', locale: 'en', units: [\n  test('Imported', id: 'one.1', steps: [tap('Imported button')]),\n]);\n",
+    'old.json': '{"schema":5,"type":"script","id":"old","name":"Old","locale":"en","units":[{"type":"case","id":"old.1","name":"Old test","steps":[{"cmd":"tap","label":"Go"}]}]}',
+    'piece.bist': "script('Piece', id: 'piece', locale: 'en', units: [\n  test('Imported', id: 'one.1', steps: [tap('Imported button')]),\n]);\n",
   };
   // Names a careless page would run as HTML, Vietnamese letters, an emoji made of several characters
-  FILES['names.bist'] = `main() => script('Đặt hàng & <b>thử</b>', id: 'names', locale: 'vi', units: [
+  FILES['names.bist'] = `script('Đặt hàng & <b>thử</b>', id: 'names', locale: 'vi', units: [
   suite('Giỏ hàng 👨‍👩‍👧‍👦', id: 'cart', units: [
     test('<img src=x onerror="hacked=1">', id: 'n.1', steps: [tap('Thêm vào giỏ')]),
   ]),
@@ -66,7 +68,20 @@ main() => script('One', id: 'one', locale: 'en', units: [
   FILES['next.json'] = '{"bist":"2.0","type":"script","id":"next","name":"Next","units":[]}';
   // Put on the disk when a test picks it: the panel at the right shows every file
   const LARGE = {
-    'big.bist': () => `main() => script('Big', id: 'big', locale: 'en', units: [\n${Array.from({ length: 20 }, (_, g) => `  suite('Suite ${g + 1}', id: 'g${g + 1}', units: [\n${Array.from({ length: 50 }, (_, t) => `    test('Test ${g * 50 + t + 1}', id: 'b.${g * 50 + t + 1}', steps: [tap('Button ${g * 50 + t + 1}')]),\n`).join('')}  ]),\n`).join('')}]);\n`,
+    'big.bist': () => `script('Big', id: 'big', locale: 'en', units: [\n${Array.from({ length: 20 }, (_, g) => `  suite('Suite ${g + 1}', id: 'g${g + 1}', units: [\n${Array.from({ length: 50 }, (_, t) => `    test('Test ${g * 50 + t + 1}', id: 'b.${g * 50 + t + 1}', steps: [tap('Button ${g * 50 + t + 1}')]),\n`).join('')}  ]),\n`).join('')}]);\n`,
+  };
+  // An app with its texts, and the scripts in it. Put on the disk when a test picks it
+  const APP = {
+    'store/l10n.yaml': 'arb-dir: lib/l10n\ntemplate-arb-file: app_en.arb\n',
+    'store/lib/l10n/app_en.arb': '{"@@locale":"en","close":"Close","cart":"Your cart","added":"Added {name}","@added":{"placeholders":{"name":{"type":"String"}}},"help":"Help"}',
+    'store/lib/l10n/app_vi.arb': '{"@@locale":"vi","close":"Đóng","cart":"Giỏ hàng","added":"Đã thêm {name}"}',
+    'store/bist/api/.gitkeep': '',
+    'store/bist/components/.gitkeep': '',
+    'store/bist/data.bist': 'data();\n',
+    'store/bist/project.bist': "script('Store', id: 'store', locale: 'vi', locales: ['vi', 'en'], sizes: ['phone', 'desktop']);\n",
+    'store/bist/screens/cart.bist': "test('Cart', id: 'cart', steps: [tap(arb.cart), expect(arb.added(name: 'Tea')), tap(arb.help)]);\n",
+    'store/bist/setting.bist': 'setting();\n',
+    'store/bist/workflows/.gitkeep': '',
   };
   let disk = new Map(), queue = [], clip = '', locked = new Set(), dialogs = 0;
 
@@ -195,6 +210,7 @@ main() => script('One', id: 'one', locale: 'en', units: [
     return JSON.stringify({
       items: items.map(({ el, ...o }) => o),
       state: {
+        texts: [...(d?.querySelectorAll('.CodeMirror .arb-says') ?? [])].map((x) => x.textContent + (x.classList.contains('miss') ? '!' : '')).join(' | ') || 'none',
         title: d?.title ?? '', theme: d?.documentElement?.dataset.theme ?? 'system', selection: cm?.getSelection() || docText(), link: [...(d?.querySelectorAll('#tip a, #hintDoc a') ?? [])].find((a) => a.offsetWidth)?.href ?? '', cursor: c ? `${c.line + 1}:${c.ch + 1}` : '',
         marks: String(d?.querySelectorAll('.cm-err-mark').length ?? 0), folded: String(cm?.getAllMarks().filter((m) => m.__isFold).length ?? 0), clipboard: clip,
         focus: focusOf(d?.activeElement), dialogs: String(dialogs), hacked: String(win()?.hacked ?? 'no'),
@@ -271,7 +287,7 @@ main() => script('One', id: 'one', locale: 'en', units: [
   window.bistBridge = {
     attach: (el) => { box = el; },
     reset, snapshot, act, key, type, cursor, hover,
-    pick: (p) => { if (LARGE[p]) disk.set(p, LARGE[p]()); if (p && p !== 'app' && !p.includes('/') && !disk.has(p)) throw new Error(`No file ${p} on the test disk`); queue.push(p); },
+    pick: (p) => { if (LARGE[p]) disk.set(p, LARGE[p]()); if (/^store(\/|$)/.test(p)) for (const [f, t] of Object.entries(APP)) if (!disk.has(f)) disk.set(f, t); if (p && p !== 'app' && p !== 'store' && !p.includes('/') && !disk.has(p)) throw new Error(`No file ${p} on the test disk`); queue.push(p); },
     left: () => { const n = queue.length; queue = []; return n; },
     /** What another program does meanwhile: `one.bist=text` writes, `delete one.bist`, `lock one.bist` (can't be written), `unlock one.bist` */
     other: (what) => {

@@ -1,11 +1,11 @@
-import '../shared.bist';
+import '../components/common.bist';
 
-main() => script('Tree', id: 'tree', locale: 'en', units: [
+suite('Tree', id: 'tree', units: [
   test('Select: only the code of that item', id: 'tree.select', tags: ['UST-0302'], steps: [
     openOne(),
     tap(id: 'row:First'),
     expect(id: 'row:First', selected: true),
-    expect(id: 'nodeName', text: 'First', match: TextMatch.contains),
+    expect(id: 'nodeName', label: 'First', match: TextMatch.contains),
     code("test('First'"),
     noCode("test('Second'"),
     tap(id: 'row:Login'),
@@ -55,13 +55,13 @@ main() => script('Tree', id: 'tree', locale: 'en', units: [
     tap(id: 'row:Second'),
     tap(id: 'more:Second'),
     tap(id: 'menu:Rename'),
-    expect(id: 'state:selection', text: 'Second'),
+    expect(id: 'state:selection', label: 'Second'),
     input('Renamed', id: 'type'),
     expect(id: 'row:Renamed'),
     notExpect(id: 'row:Second'),
     tap(id: 'btnPlus'),
     tap(id: 'menu:Rename project'),
-    expect(id: 'state:selection', text: 'One'),
+    expect(id: 'state:selection', label: 'One'),
   ]),
   test('Duplicate: a new id, the comment stays', id: 'tree.duplicate', steps: [
     openOne(),

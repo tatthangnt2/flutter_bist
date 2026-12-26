@@ -101,23 +101,23 @@
       "steps": [
         {
           "cmd": "expect",
-          "text": "Đã lưu",
+          "label": "Đã lưu",
           "match": "contains",
           "count": 2
         },
         {
           "cmd": "expect",
-          "text": "Nhận thông báo",
+          "label": "Nhận thông báo",
           "checked": true
         },
         {
           "cmd": "notExpect",
-          "text": "Tất cả",
+          "label": "Tất cả",
           "selected": false
         },
         {
           "cmd": "expect",
-          "text": "Email",
+          "label": "Email",
           "match": "regex",
           "value": "^.+@.+$"
         },
@@ -143,7 +143,7 @@
         },
         {
           "cmd": "tap",
-          "text": "Lưu",
+          "label": "Lưu",
           "type": "button"
         },
         {

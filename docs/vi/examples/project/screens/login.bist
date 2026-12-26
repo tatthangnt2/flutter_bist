@@ -1,0 +1,43 @@
+// Màn hình Đăng nhập
+import '../components/common.bist';
+
+suite('Đăng nhập', id: 'login', units: [
+  suite(
+    'Đăng nhập sai',
+    id: 'login.wrong',
+    pre: [
+      nav('/login'),
+    ],
+    units: [
+      test(
+        'Bỏ trống mật khẩu',
+        id: 'login.wrong.empty_password',
+        steps: [
+          input(setting.staff, label: 'Username'),
+          input('', label: 'Password'),
+          tap('SIGN IN', type: WidgetType.button),
+          expect('Please enter your username and password.'),
+        ],
+      ),
+      test(
+        'Sai mật khẩu',
+        id: 'login.wrong.password',
+        steps: [
+          input(setting.staff, label: 'Username'),
+          input('x', label: 'Password'),
+          tap('SIGN IN', type: WidgetType.button),
+          expect('Wrong password.'),
+        ],
+      ),
+    ],
+  ),
+  test(
+    'Đăng nhập đúng',
+    id: 'login.ok',
+    tags: ['main'], // việc chính của màn hình này
+    steps: [
+      signIn(setting.staff),
+      expect('(Staff)', match: TextMatch.contains),
+    ],
+  ),
+]);

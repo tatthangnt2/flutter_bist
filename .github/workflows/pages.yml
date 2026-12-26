@@ -1,0 +1,42 @@
+# The try-it page: https://tatthangnt2.github.io/flutter_bist/ – the demo app (/demo/) and BIST Editor (/editor/) of the released code
+name: pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.5
+      - run: flutter build web --release --base-href /flutter_bist/demo/ --dart-define=SHOW_BIST_OVERLAY=true
+        working-directory: example
+      - run: |
+          mkdir -p site/editor
+          cp .github/pages/index.html icon/logo.svg icon/icon.svg site/
+          cp bin/editor.html site/editor/index.html
+          cp -r example/build/web site/demo
+          rm -f site/demo/editor.html site/demo/bist_editor_bridge.js
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
