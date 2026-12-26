@@ -25,7 +25,7 @@
     try { text = p ? await invoke('read_text', { path: p }) : NEW; } catch (e) { fail(`Couldn't open ${base(p)}`, e); text = NEW; p = null; }
     path = p; saved = current = text;
     root = file = null; disk = {}; others = {}; removed = []; chosen = folder;
-    if (p && /\.bist$/i.test(p)) {
+    if (p && /\.(bist|arb)$/i.test(p)) {
       try { const f = await invoke('read_folder', { path: p, root: chosen }); root = f.root; file = f.file; disk = f.files; } catch { /* only this file */ }
     }
     toPage({ type: 'load', text, fileName: base(p), readOnly: false, tabs: false, ...(root ? { file, files: disk, folder: base(root) } : {}) });

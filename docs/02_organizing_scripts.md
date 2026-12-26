@@ -107,7 +107,7 @@ script(
 
 After signing in, the demo app shows the line **Signed in as bob (Admin)**. `match: TextMatch.contains` lets the step compare only part of a line.
 
-In the editor, select a test in the tree and click **⋯** → **Add suite below** to add a group right below it; when a group is selected, this item is **Add suite inside** (adds it inside the group). Add tests with **Add test below** or **Add test inside** the same way. For a group in order, change `suite(` to `sequence(` in the code. When you select a group, the code on the right shows only that group:
+In the editor, select a test in the tree and click **⋮** → **New suite below** to add a group right below it; when a group is selected, this item is **New suite inside** (adds it inside the group). Add tests with **New testcase below** or **New testcase** the same way. To add a screen or a workflow, select its folder in the tree and click **⋮** → **New screen…** or **New workflow…**. For a group in order, change `suite(` to `sequence(` in the code. When you select a group, the code on the right shows only that group:
 
 <img src="images/bist_editor_suite.png" alt="BIST Editor with a group selected: the code on the right shows only that group" width="700">
 
@@ -298,7 +298,7 @@ script(
 
 The tests of the group **Correct sign-in** keep `nav('/login')` in their `steps`, because `runTest` runs only the test it calls, not the `pre` of the group that holds it.
 
-The script's `pre` is not shown in the editor's tree: select the script (the top row) and click **⋯** → **Add pre unit to the script code…** to add one.
+The script's `pre` is not shown in the editor's tree: select the script (the top row) and click **⋮** → **Add pre unit to the script code…** to add one.
 
 **`pre` in `sequence(…)`.** The group **Sign out, switch account** has to start with the admin account signed in. In section 2, the test **Sign out** signs in from the start every time. Written in `pre`, the group checks first and only does what is missing:
 
@@ -402,7 +402,7 @@ script(
 );
 ```
 
-`after` always runs, even when a test or a `pre` fails. In the editor, add an `after` to the script with **⋯** → **Add after unit to the script code…**.
+`after` always runs, even when a test or a `pre` fails. In the editor, add an `after` to the script with **⋮** → **Add after unit to the script code…**.
 
 The login script is now complete: two wrong sign-ins, two correct sign-ins, sign out and switch account, preparing itself before and cleaning up after. Open [examples/lesson_organize.bist](examples/lesson_organize.bist) to see it all and run it.
 
@@ -455,7 +455,7 @@ suite('Orders', id: 'orders', units: [
 
 A new screen is a new file, with nothing to add anywhere else. The items are in the order of their file names. To change that, drag them in the tree; the editor then writes the new order in `project.bist`, for example `order: ['screens/orders']`: the files named there come first. When a group gets long, give files that belong together the same `group: 'Account'`, next to `id`: they are then shown under **Account**.
 
-In the editor, click **Open folder…** and choose the folder `project`. The top row of the tree is the project: click its name to open `project.bist`. **New project…** makes all of this, with a sample in each folder and file. To move a test or group that got long into a file of its own, select it, click **⋯** → **Move to its own file…** and type the file name, such as `screens/login.bist`. The editor moves the item there, with the `import` lines it needs.
+In the editor, click **Open folder…** and choose the folder `project`. The top row of the tree is the project: click its name to open `project.bist`. **New project…** makes all of this, with a sample in each folder and file. To move a test or group that got long into a file of its own, select it, click **⋮** → **Move to its own file…** and type the file name, such as `screens/login.bist`. The editor moves the item there, with the `import` lines it needs.
 
 **Components.** Give each test an `id`, and the other files call it with `runTest`, without an `import`: `new_order.bist` starts with `runTest('account.staff')` and ends with `runTest('account.sign_out')`. `runTest` finds the test only when both files are in the project, so run the project, or an item inside it. Running the whole project does not run this group by itself.
 

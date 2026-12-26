@@ -132,7 +132,7 @@ suite('Save and export', id: 'save', units: [
       tap(id: 'row:One'),
       pickFile('https://disk/saved/login.bist'),
       tap(id: 'more:One'),
-      tap(id: 'menu:Import from a file, inside…'),
+      tap(id: 'menu:Import from a file…'),
       message('one.1 → one.1_2'),
       tap(id: 'askOk'),
       valid(),

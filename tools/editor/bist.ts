@@ -2525,18 +2525,22 @@ export interface BistParsed {
 export const PROJECT_FOLDERS = ['api', 'components', 'screens', 'workflows'];
 /** Files every project has, beside project.bist: `data(…);` and `setting(…);` */
 export const PROJECT_FILES = ['data.bist', 'setting.bist'];
+/** The folder of a project for the .arb files of its texts. Not needed: without them the app's own are read */
+export const TEXTS_FOLDER = 'localizations';
 export const PROJECT_FILE = 'project.bist';
 const baseName = (p: string) => p.slice(p.lastIndexOf('/') + 1);
 const baseId = (p: string) => baseName(p).replace(/\.bist$/i, '');
 const folderOf = (p: string) => (p.includes('/') ? p.slice(0, p.indexOf('/')) : '');
 
+/** [file] (path from the folder of the project) is one of its .arb files */
+export const isProjectText = (file: string): boolean => /\.arb$/i.test(file) && file === `${TEXTS_FOLDER}/${baseName(file)}`;
 /** [file] (path from the folder of the project file [main]) is a part of the project: everything else there is ignored */
 export function inProject(file: string, main = PROJECT_FILE): boolean {
-  return file === main || PROJECT_FILES.includes(file) || PROJECT_FOLDERS.includes(folderOf(file));
+  return file === main || PROJECT_FILES.includes(file) || PROJECT_FOLDERS.includes(folderOf(file)) || isProjectText(file);
 }
 /** Why [file] can't be in the project of [main] */
 export const outsideProject = (file: string, main = PROJECT_FILE) =>
-  `${file} is not part of the project: beside ${main} only the folders ${PROJECT_FOLDERS.join(', ')} and the files ${PROJECT_FILES.join(', ')} are read`;
+  `${file} is not part of the project: beside ${main} only the folders ${PROJECT_FOLDERS.join(', ')} and the files ${PROJECT_FILES.join(', ')} are read, and the .arb files of ${TEXTS_FOLDER}`;
 
 /** [file] is the file of a project */
 export const isProjectFile = (file: string): boolean => baseName(file) === PROJECT_FILE;
@@ -3941,7 +3945,9 @@ export function readTexts(files: Iterable<{ name: string; text: string }>, templ
   const all = Object.keys(of);
   if (!all.length) return { error: 'no .arb files' };
   if (template && !base) return { error: `${template} is not there` };
-  base ||= all.reduce((a, b) => (Object.keys(of[b]).length > Object.keys(of[a]).length ? b : a));
+  // The template also says what the values in a message are (`@key`): it wins when the others have all its texts too
+  const keys = (l: string) => Object.keys(raw.get(l)!).length;
+  base ||= all.reduce((a, b) => (keys(b) > keys(a) ? b : a));
   for (const [k, v] of Object.entries(raw.get(base)!)) {
     const p = k.startsWith('@') && !k.startsWith('@@') ? (v as Json | null)?.placeholders : null;
     if (p && typeof p === 'object') values[k.slice(1)] = Object.fromEntries(Object.entries(p).map(([n, x]) => [n, { ...(x as object) }]));
@@ -3964,11 +3970,13 @@ function pathFrom(dir: string, path: string): string {
 }
 /**
  * The texts among the [files] of an app (its .arb files, l10n.yaml: path → text, all from the same folder) for the project in
- * [dir]: those of [pattern], the `texts:` of project.bist, else those of the nearest l10n.yaml above it, else the only .arb files.
+ * [dir]: those in its folder localizations, else those of [pattern], the `texts:` of project.bist, else those of the nearest l10n.yaml above it, else the only .arb files.
  */
 export function findAppTexts(files: Map<string, string>, dir = '', pattern = ''): BistTexts | { error: string } | null {
   const dirOf = (p: string) => p.slice(0, Math.max(0, p.lastIndexOf('/')));
   const at = (d: string, ok: (name: string) => boolean = () => true) => [...files].filter(([p]) => p.endsWith('.arb') && dirOf(p) === d && ok(baseName(p))).sort(([x], [y]) => (x < y ? -1 : 1)).map(([name, text]) => ({ name, text }));
+  const own = at(pathFrom(dir, TEXTS_FOLDER));
+  if (own.length) return readTexts(own);
   if (pattern) {
     const p = pathFrom(dir, pattern), [a, z] = baseName(p).split('{locale}');
     if (z === undefined) return { error: `texts: '${pattern}' needs {locale} in the file name: '../lib/l10n/app_{locale}.arb'` };
@@ -3984,6 +3992,49 @@ export function findAppTexts(files: Map<string, string>, dir = '', pattern = '')
   const dirs = [...new Set([...files.keys()].filter((p) => p.endsWith('.arb')).map(dirOf))];
   if (!dirs.length) return null;
   return dirs.length === 1 ? readTexts(at(dirs[0])) : { error: `.arb files in several folders (${dirs.slice(0, 3).join(', ')}): write texts: '…/app_{locale}.arb' in ${PROJECT_FILE}` };
+}
+
+/** A .zip of [[path, text]], not compressed */
+function zipOf(list: [string, string][]): Uint8Array {
+  const enc = new TextEncoder(), out: Uint8Array[] = [], dir: Uint8Array[] = [], now = new Date();
+  const crcOf = (b: Uint8Array) => { let c = ~0; for (const x of b) { c ^= x; for (let i = 0; i < 8; i++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1)); } return ~c >>> 0; };
+  const date = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate(), time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+  const block = (sig: number, ...f: [number, number][]) => { const v = new DataView(new ArrayBuffer(4 + f.reduce((a, [n]) => a + n, 0))); v.setUint32(0, sig, true); let o = 4; for (const [n, x] of f) { if (n === 2) v.setUint16(o, x, true); else v.setUint32(o, x, true); o += n; } return new Uint8Array(v.buffer); };
+  let at = 0, dirSize = 0;
+  for (const [path, text] of list) {
+    const name = enc.encode(path), data = enc.encode(text), crc = crcOf(data);
+    // 0x0800: the names are UTF-8
+    const same: [number, number][] = [[2, 20], [2, 0x0800], [2, 0], [2, time], [2, date], [4, crc], [4, data.length], [4, data.length], [2, name.length], [2, 0]];
+    out.push(block(0x04034b50, ...same), name, data);
+    const d = block(0x02014b50, [2, 20], ...same, [2, 0], [2, 0], [2, 0], [4, 0], [4, at]);
+    dir.push(d, name); dirSize += d.length + name.length;
+    at += 30 + name.length + data.length;
+  }
+  const all = [...out, ...dir, block(0x06054b50, [2, 0], [2, 0], [2, list.length], [2, list.length], [4, dirSize], [4, at], [2, 0])];
+  const zip = new Uint8Array(all.reduce((a, x) => a + x.length, 0));
+  let o = 0; for (const x of all) { zip.set(x, o); o += x.length; }
+  return zip;
+}
+/** The .zip of [files] (path → text). A folder every project has stays in it when it is empty: with a .gitkeep, as on disk */
+export function projectZip(files: Map<string, string>): Uint8Array {
+  const list: [string, string][] = [...files];
+  for (const p of files.keys()) if (isProjectFile(p)) {
+    const at = p.slice(0, -PROJECT_FILE.length);
+    for (const d of PROJECT_FOLDERS) if (![...files.keys()].some((f) => f.startsWith(`${at}${d}/`))) list.push([`${at}${d}/.gitkeep`, '']);
+  }
+  return zipOf(list);
+}
+const BUILD_LINE = /^\/\/ Build: .*\n/;
+/**
+ * The files of a project to give out with a build: [files] (path → text) with the [arbs] of the app in its folder localizations.
+ * [build]: which build they belong to, written on the first line of project.bist
+ */
+export function packProject(files: Map<string, string>, arbs: { name: string; text: string }[], build = ''): Map<string, string> {
+  const out = new Map([...files].filter(([p]) => inProject(p)));
+  if (![...out.keys()].some(isProjectText)) for (const a of arbs) out.set(`${TEXTS_FOLDER}/${a.name}`, a.text);
+  const main = (out.get(PROJECT_FILE) ?? '').replace(BUILD_LINE, '');
+  out.set(PROJECT_FILE, build ? `// Build: ${build.replace(/\s+/g, ' ').trim()}\n${main}` : main);
+  return new Map([...out].sort(([a], [b]) => (a < b ? -1 : 1)));
 }
 
 type ArbPart = string | { value: string } | { value: string; kind: 'plural' | 'select'; cases: Record<string, ArbPart[]> };
@@ -5014,12 +5065,6 @@ function base64(s: string): string {
   }
   return (globalThis as any).Buffer.from(s, 'utf8').toString('base64');
 }
-declare class TextEncoder {
-  encode(s: string): Uint8Array;
-}
-interface Uint8Array {
-  [Symbol.iterator](): IterableIterator<number>;
-}
 
 /**
  * Standalone `.mjs` file: the library embedded ([bistSource] = contents of `bist.mjs`) + the transpiled script ([code], CommonJS).
@@ -5048,6 +5093,8 @@ ${code}
 //   node bin/bist.mjs --format <file.bist | folder>…           formats the code (a comma after the last item = one per line)
 //   node bin/bist.mjs --to-arb <file.bist | project folder>   texts of the app written in the steps → arb.<key>, those that are
 //       one key only; lists the others. The .arb files are found by the l10n.yaml above the folder, or `texts:` of project.bist.
+//   node bin/bist.mjs --pack <project folder> <out.zip> [--build "1.2.0 (34) a1b2c3d"]
+//       the project to give out with a build: checked, with the .arb files of the app in its folder localizations
 //   node bin/bist.mjs --to-bist <file.json | JSON dir> [<out dir>] [--force]
 //       script JSON → .bist (Dart subset); checks that reading the .bist back gives the same JSON. Existing .bist files are
 //       kept unless --force.
@@ -5067,15 +5114,23 @@ async function main(argv: string[]): Promise<number> {
   /** The .bist files under [dir], hidden folders and node_modules aside */
   const bistTree = (dir: string, at = ''): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d: any) =>
     d.isDirectory() ? (d.name.startsWith('.') || d.name === 'node_modules' ? [] : bistTree(path.join(dir, d.name), `${at}${d.name}/`)) : d.name.endsWith('.bist') ? [`${at}${d.name}`] : []);
-  /** The .arb files of the app [dir] is in: [pattern] from there, else those of the l10n.yaml above it */
+  /** The .arb files for the scripts in [dir]: those in the folder localizations of the project, else [pattern] from there, else those of the l10n.yaml above it */
+  const arbsOf = new Map<BistTexts, { name: string; text: string }[]>();
   const textsIn = (dir: string) => {
     const had = new Map<string, BistTexts | null>();
     const read = (at: string, names: string[], template?: string, escaping = false): BistTexts => {
-      const r = readTexts(names.map((name) => ({ name, text: fs.readFileSync(path.join(at, name), 'utf8') })), template, escaping);
+      const list = names.map((name) => ({ name, text: fs.readFileSync(path.join(at, name), 'utf8') as string }));
+      const r = readTexts(list, template, escaping);
       if ('error' in r) throw new Error(`${rel(at)}: ${r.error}`);
+      arbsOf.set(r, list);
       return r;
     };
+    const arbs = (at: string): string[] => (fs.existsSync(at) ? fs.readdirSync(at).filter((n: string) => n.endsWith('.arb')).sort() : []);
+    let home = path.resolve(dir);
+    while (!fs.existsSync(path.join(home, PROJECT_FILE)) && home !== path.dirname(home)) home = path.dirname(home);
     const find = (pattern: string): BistTexts | null => {
+      const at = path.join(home, TEXTS_FOLDER), own = fs.existsSync(path.join(home, PROJECT_FILE)) ? arbs(at) : [];
+      if (own.length) return read(at, own);
       if (pattern) {
         const p = path.resolve(dir, pattern), at = path.dirname(p), [a, b] = path.basename(p).split('{locale}');
         if (b === undefined) throw new Error(`texts: '${pattern}' needs {locale} in the file name: '../lib/l10n/app_{locale}.arb'`);
@@ -5087,7 +5142,7 @@ async function main(argv: string[]): Promise<number> {
         const yaml = path.join(d, 'l10n.yaml'), own = fs.existsSync(yaml);
         if (own || fs.existsSync(path.join(d, 'pubspec.yaml'))) {
           const c = readL10nYaml(own ? fs.readFileSync(yaml, 'utf8') : ''), at = path.resolve(d, c.dir);
-          const names = fs.existsSync(at) ? fs.readdirSync(at).filter((n: string) => n.endsWith('.arb')).sort() : [];
+          const names = arbs(at);
           return names.length ? read(at, names, own ? c.template : undefined, c.escaping) : null;
         }
         if (d === path.dirname(d)) return null;
@@ -5140,7 +5195,7 @@ async function main(argv: string[]): Promise<number> {
     if (!project) home = one ? path.dirname(at) : at;
     let texts: BistTexts | null;
     try { texts = appTexts({ project, read: readIn(home), texts: textsIn(home) }); } catch (e: any) { console.error(e.message); return 1; }
-    if (!texts) { console.error(`${args[0]}: the .arb files of the app are not found: no l10n.yaml above it – write texts: '…/app_{locale}.arb' in ${PROJECT_FILE}`); return 1; }
+    if (!texts) { console.error(`${args[0]}: the .arb files of the app are not found: no l10n.yaml above it – put them in ${TEXTS_FOLDER}/, or write texts: '…/app_{locale}.arb' in ${PROJECT_FILE}`); return 1; }
     const locale = project ? (parseProgram(readIn(home)(PROJECT_FILE)!).root?.named?.find((x) => x.name === 'locale')?.value.v as string | undefined) ?? texts.base : texts.base;
     const helpers = arbHelpers(bistTree(home).map((x) => fs.readFileSync(path.join(home, x), 'utf8').replace(/\r\n/g, '\n')));
     for (const f of one ? [at] : bistTree(at).map((x) => path.join(at, x))) {
@@ -5151,6 +5206,24 @@ async function main(argv: string[]): Promise<number> {
       for (const x of r.unsure) console.log(`  ${x.line}: "${x.text}" → ${x.keys.join(' | ')}`);
       for (const x of r.unknown) console.log(`  ${x.line}: "${x.text}" – no such text in ${locale}: data, or written in the code of the app`);
     }
+    return 0;
+  }
+  if (flag('--pack')) {
+    const i = args.indexOf('--build'), build: string = i >= 0 ? args.splice(i, 2)[1] ?? '' : '';
+    if (args.length !== 2 || !args[1].endsWith('.zip')) { console.error('Usage: node bist.mjs --pack <project folder> <out.zip> [--build "<version (build number) commit>"]'); return 2; }
+    const [dir, out] = args.map((a: string) => path.resolve(a));
+    if (!fs.existsSync(path.join(dir, PROJECT_FILE))) { console.error(`${args[0]}: no ${PROJECT_FILE} in this folder`); return 1; }
+    // Only scripts the app can read are given out: the same checks as the export
+    const tmp = fs.mkdtempSync(path.join(path.dirname(out), '.bist-pack-'));
+    try { if (cp.spawnSync(process.execPath, [self, dir, tmp], { stdio: ['ignore', 'ignore', 'inherit'] }).status) return 1; } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+    const arbs = path.join(dir, TEXTS_FOLDER), own = fs.existsSync(arbs) ? fs.readdirSync(arbs).filter((n: string) => /\.arb$/i.test(n)).map((n: string) => `${TEXTS_FOLDER}/${n}`) : [];
+    const files = new Map<string, string>([...bistTree(dir), ...own].map((f: string) => [f, fs.readFileSync(path.join(dir, f), 'utf8')]));
+    const texts = appTexts({ project: PROJECT_FILE, read: readIn(dir), texts: textsIn(dir) });
+    if (texts?.escaping) console.warn(`warning: use-escaping of l10n.yaml is not in the package: a text with '…' reads differently there`);
+    const packed = packProject(files, texts ? arbsOf.get(texts) ?? [] : [], build);
+    fs.writeFileSync(out, projectZip(packed));
+    const n = [...packed.keys()].filter(isProjectText).length;
+    console.log(`Wrote ${rel(out)}: ${packed.size - n} .bist, ${n} .arb`);
     return 0;
   }
   if (flag('--format')) {
@@ -5189,7 +5262,7 @@ async function main(argv: string[]): Promise<number> {
   const mjsFlag = args.indexOf('--mjs');
   const mjsArg = mjsFlag >= 0 ? args.splice(mjsFlag, 2)[1] : null;
   if (args.length !== 2) {
-    console.error('Usage: node bist.mjs <scripts dir | file.bist> <JSON dir> [--entry <file.bist>] [--mjs <.mjs dir>]\n       node bist.mjs --split <project.bist> <id> <new.bist>\n       node bist.mjs --format <file.bist | folder>…\n       node bist.mjs --to-arb <file.bist | project folder>\n       node bist.mjs --to-bist <file.json | JSON dir> [<out dir>] [--force]');
+    console.error('Usage: node bist.mjs <scripts dir | file.bist> <JSON dir> [--entry <file.bist>] [--mjs <.mjs dir>]\n       node bist.mjs --split <project.bist> <id> <new.bist>\n       node bist.mjs --format <file.bist | folder>…\n       node bist.mjs --pack <project folder> <out.zip> [--build <text>]\n       node bist.mjs --to-arb <file.bist | project folder>\n       node bist.mjs --to-bist <file.json | JSON dir> [<out dir>] [--force]');
     return 2;
   }
   const [srcArg, outDir] = args.map((a: string) => path.resolve(a));
@@ -5225,7 +5298,7 @@ async function main(argv: string[]): Promise<number> {
     let out = e.length ? null : bistForApp(migrate(json));
     if (out && (!('texts' in out) || texts)) {
       const uses = arbUses(out), full = withTexts(out, texts);
-      if (uses.length && !texts) e.push(`arb.${uses[0]}: the .arb files of the app are not found: no l10n.yaml above the folder – write texts: '…/app_{locale}.arb' in ${PROJECT_FILE}`);
+      if (uses.length && !texts) e.push(`arb.${uses[0]}: the .arb files of the app are not found: no l10n.yaml above the folder – put them in ${TEXTS_FOLDER}/, or write texts: '…/app_{locale}.arb' in ${PROJECT_FILE}`);
       else out = full.json;
       for (const w of full.warnings) if (texts) console.warn(`${f}: warning: ${w}`);
     }

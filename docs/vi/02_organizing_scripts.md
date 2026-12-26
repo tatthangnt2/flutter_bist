@@ -107,7 +107,7 @@ script(
 
 Đăng nhập xong, ứng dụng demo hiện dòng **Signed in as bob (Admin)**. `match: TextMatch.contains` cho phép chỉ so một phần của dòng chữ.
 
-Trong Editor, chọn một bài ở cây rồi bấm **⋯** → **Add suite below** để thêm nhóm ngay dưới bài đó; chọn một nhóm thì mục này là **Add suite inside** (thêm vào trong nhóm). Thêm bài bằng **Add test below** hoặc **Add test inside** theo cùng cách. Muốn nhóm theo trình tự thì sửa chữ `suite(` thành `sequence(` trong mã. Chọn một nhóm, khung bên phải chỉ hiện mã của nhóm đó:
+Trong Editor, chọn một bài ở cây rồi bấm **⋮** → **New suite below** để thêm nhóm ngay dưới bài đó; chọn một nhóm thì mục này là **New suite inside** (thêm vào trong nhóm). Thêm bài bằng **New testcase below** hoặc **New testcase** theo cùng cách. Muốn thêm màn hình hoặc luồng thì chọn thư mục của nó ở cây rồi bấm **⋮** → **New screen…** hoặc **New workflow…**. Muốn nhóm theo trình tự thì sửa chữ `suite(` thành `sequence(` trong mã. Chọn một nhóm, khung bên phải chỉ hiện mã của nhóm đó:
 
 <img src="../images/bist_editor_suite.png" alt="BIST Editor khi chọn một nhóm: khung bên phải chỉ hiện mã của nhóm" width="700">
 
@@ -298,7 +298,7 @@ script(
 
 Các bài trong nhóm **Đăng nhập đúng** thì giữ `nav('/login')` trong `steps`, vì `runTest` chỉ chạy bài được gọi, không chạy `pre` của nhóm chứa bài đó.
 
-`pre` của kịch bản không hiện trong cây của Editor: chọn kịch bản (dòng trên cùng), bấm **⋯** → **Add pre unit to the script code…** để thêm.
+`pre` của kịch bản không hiện trong cây của Editor: chọn kịch bản (dòng trên cùng), bấm **⋮** → **Add pre unit to the script code…** để thêm.
 
 **`pre` trong `sequence(…)`.** Nhóm **Đăng xuất, đổi tài khoản** phải bắt đầu khi tài khoản quản trị đang đăng nhập. Ở mục 2, bài **Đăng xuất** lần nào cũng đăng nhập lại từ đầu. Viết trong `pre` thì kiểm trước được, thiếu gì mới làm thêm phần đó:
 
@@ -402,7 +402,7 @@ script(
 );
 ```
 
-`after` luôn chạy, kể cả khi bài kiểm thử hoặc `pre` lỗi. Trong Editor, thêm `after` cho kịch bản bằng **⋯** → **Add after unit to the script code…**.
+`after` luôn chạy, kể cả khi bài kiểm thử hoặc `pre` lỗi. Trong Editor, thêm `after` cho kịch bản bằng **⋮** → **Add after unit to the script code…**.
 
 Vậy là kịch bản đăng nhập đã đủ: hai bài đăng nhập sai, hai bài đăng nhập đúng, đăng xuất và đổi tài khoản, tự chuẩn bị trước và tự dọn dẹp sau. Mở [examples/lesson_organize.bist](examples/lesson_organize.bist) để xem toàn bộ và chạy thử.
 
@@ -455,7 +455,7 @@ suite('Orders', id: 'orders', units: [
 
 Thêm màn hình mới là thêm một tệp, không phải ghi thêm ở đâu nữa. Các mục xếp theo tên tệp. Muốn thứ tự khác thì kéo thả trong cây; Editor tự ghi thứ tự mới vào `project.bist`, vd. `order: ['screens/orders']`: tệp có tên ở đó đứng trước. Nhóm nào dài thì ghi cùng một `group: 'Tài khoản'`, cạnh `id`, cho những tệp đi với nhau: chúng nằm chung dưới mục **Tài khoản**.
 
-Trong Editor, bấm **Open folder…** và chọn thư mục `project`. Dòng trên cùng của cây là dự án: bấm vào tên dự án để mở `project.bist`. **New project…** tạo sẵn tất cả, thư mục và tệp nào cũng có mẫu. Bài hoặc nhóm nào dài thì tách ra tệp riêng: chọn mục đó, bấm **⋯** → **Move to its own file…** và gõ tên tệp, vd. `screens/login.bist`. Editor chuyển mục đó sang, kèm các dòng `import` nó cần.
+Trong Editor, bấm **Open folder…** và chọn thư mục `project`. Dòng trên cùng của cây là dự án: bấm vào tên dự án để mở `project.bist`. **New project…** tạo sẵn tất cả, thư mục và tệp nào cũng có mẫu. Bài hoặc nhóm nào dài thì tách ra tệp riêng: chọn mục đó, bấm **⋮** → **Move to its own file…** và gõ tên tệp, vd. `screens/login.bist`. Editor chuyển mục đó sang, kèm các dòng `import` nó cần.
 
 **Components.** Mỗi bài đặt một `id`, tệp khác gọi bằng `runTest`, không cần `import`: `new_order.bist` mở đầu bằng `runTest('account.staff')` và kết thúc bằng `runTest('account.sign_out')`. `runTest` chỉ tìm thấy bài khi cả hai tệp cùng nằm trong dự án, nên hãy chạy dự án hoặc một mục bên trong nó. Chạy cả dự án thì nhóm này không tự chạy.
 
