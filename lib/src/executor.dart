@@ -985,6 +985,7 @@ class _BistExecutor {
       final (e, err) = await _find(q, timeout, hittable: false, input: true);
       if (e == null) return err;
       field = e;
+      await _waitPageIn(field, timeout);
     }
     final name = q.describe();
     // A field under the keyboard (after typing in the one above): close it, the tap that focuses the field opens it again
@@ -1019,6 +1020,7 @@ class _BistExecutor {
   Future<String?> _inputDate(_Query q, BistAction step, Duration timeout) async {
     final (field, err) = await _find(q, timeout, hittable: false, input: true);
     if (field == null) return err;
+    await _waitPageIn(field, timeout);
     final range = step.cmd == 'inputDateRange';
     final text = _value(range ? step.start! : step.value!);
     final d = _parseDmy(text);
@@ -1977,6 +1979,14 @@ class _BistExecutor {
     if (r != null && r.bottom > (view.physicalSize.height - view.viewInsets.bottom) / view.devicePixelRatio) {
       focus.unfocus();
       await _waitKeyboardClosed();
+    }
+  }
+
+  /// Waits, at most [max], for the page of [e] to stop moving in: until then the middle of [e] may still be off the screen
+  static Future<void> _waitPageIn(Element e, Duration max) async {
+    final end = DateTime.now().add(max);
+    while (e.mounted && (ModalRoute.of(e)?.animation?.isAnimating ?? false) && DateTime.now().isBefore(end)) {
+      await BistTouch.wait(const Duration(milliseconds: 50));
     }
   }
 
