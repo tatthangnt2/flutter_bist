@@ -134,7 +134,7 @@ suite('Open and create', id: 'open', units: [
     code('open() =>'),
     expect(id: 'btnJson', enabled: false),
     tap(id: 'btnPlus'),
-    expect(id: 'menu:New test', enabled: false),
+    notExpect(id: 'menu:New test'),
     expect(id: 'menu:Save JSON for the app…', enabled: false),
   ]),
   test('A folder: the project with all its files', id: 'open.folder', steps: [

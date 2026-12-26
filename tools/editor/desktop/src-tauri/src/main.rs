@@ -196,14 +196,14 @@ fn to_trash(p: &Path) -> Result<(), trash::Error> {
     t.delete(p)
 }
 
-/// Takes a .bist file of the folder [root] off the disk: [trash] = deleted by the user → the system's trash; else it was
+/// Takes a .bist (or .arb) file of the folder [root] off the disk: [trash] = deleted by the user → the system's trash; else it was
 /// moved (its text is already in the new file) → deleted, with the folders below [root] that are left empty
 #[tauri::command]
 async fn delete_file(path: String, root: String, trash: bool) -> Result<(), String> {
     let (p, root) = (PathBuf::from(&path), PathBuf::from(&root));
     let inside = p.strip_prefix(&root).is_ok_and(|r| r.components().all(|c| matches!(c, std::path::Component::Normal(_))));
-    if !inside || p.extension().is_none_or(|e| e != "bist") {
-        return Err("not a .bist file of the open folder".into());
+    if !inside || !is_ours(&p) {
+        return Err("not a file of the project in the open folder".into());
     }
     if !p.exists() {
         return Ok(());
@@ -232,6 +232,12 @@ struct Folder {
 
 fn is_bist(p: &Path) -> bool {
     p.is_file() && p.extension().is_some_and(|e| e == "bist")
+}
+
+/// A file the page reads and writes: a .bist, or the texts of a project (localizations/app_en.arb)
+fn is_ours(p: &Path) -> bool {
+    let named = |x: Option<&std::ffi::OsStr>, n: &str| x.is_some_and(|x| x == n);
+    named(p.extension(), "bist") || (named(p.extension(), "arb") && named(p.parent().and_then(Path::file_name), "localizations"))
 }
 
 fn named_bist(d: &Path) -> bool {
@@ -269,7 +275,7 @@ fn read_into(dir: &Path, at: &str, files: &mut BTreeMap<String, String>, dirs: &
             if !name.starts_with('.') && name != "node_modules" && name != "build" {
                 read_into(&p, &format!("{at}{name}/"), files, dirs);
             }
-        } else if is_bist(&p) {
+        } else if p.is_file() && is_ours(&p) {
             if let Ok(text) = std::fs::read_to_string(&p) {
                 files.insert(format!("{at}{name}"), text);
             }

@@ -24,7 +24,7 @@ You don't need to know how to program. You only need to know what you want to ch
 You need two things: BIST Editor to write the script, and an app with BIST to run it. The flutter_bist folder you get from the developer (or download yourself as in [Step 1. Install](../README.md#step-1-install)) has both.
 
 1. In the flutter_bist folder, double-click `bin/editor.html` to open it in Chrome or Edge. That is BIST Editor; there is nothing else to install.
-2. Click **New project…** and type the app's name when asked **Project name (e.g. My App):**, for example `Demo`. The editor makes a project with three groups of tests: **Components** (what other tests use again), **Screens** (each screen) and **Workflows** (each business flow). Each group has one sample item with a test, **Test 1**. On the left is the tree of tests (the **Tests** tab), on the right the code of the selected item, and below it the list of errors:
+2. Click **New project…** and type the app's name when asked **Project name (e.g. My App):**, for example `Demo`. The editor makes a project with three groups of tests: **Components** (what other tests use again), **Screens** (each screen) and **Workflows** (each business flow). Each group has one sample item with a test, **Test 1**. On the left is the tree of tests (the **Testcase** tab), on the right the code of the selected item, and below it the list of errors:
 
    <img src="images/bist_editor.png" alt="BIST Editor: the tree of tests on the left, the code on the right, the errors below" width="700">
 
@@ -37,7 +37,7 @@ A real project app only has the **BIST** button in builds made for testing; if y
 
 ## 3. Write your first test
 
-Now turn the table of section 1 into a test. It checks the login screen, so it belongs in **Screens**. In the tree on the left, select **Screen 1**, click **⋯**, then **Rename**, and name it `Login`; select the test **Test 1** inside it and rename it `Empty password` in the same way. In the code on the right, delete the line `expect('Hello')` that is there already and write the steps from the table, one command per line, each ending with a comma. The editor suggests commands as you type, and underlines mistakes in red and says what is wrong:
+Now turn the table of section 1 into a test. It checks the login screen, so it belongs in **Screens**. In the tree on the left, select **Screen 1**, click **⋮**, then **Rename**, and name it `Login`; select the test **Test 1** inside it and rename it `Empty password` in the same way. In the code on the right, delete the line `expect('Hello')` that is there already and write the steps from the table, one command per line, each ending with a comma. The editor suggests commands as you type, and underlines mistakes in red and says what is wrong:
 
 <img src="images/bist_editor_errors.png" alt="BIST Editor underlines mistakes in red, lists the errors with their lines, and suggests commands while you type a command name" width="700">
 

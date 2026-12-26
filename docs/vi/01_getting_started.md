@@ -24,7 +24,7 @@ Bạn không cần biết lập trình. Chỉ cần biết muốn kiểm gì, th
 Bạn cần hai thứ: BIST Editor để viết kịch bản, và ứng dụng có BIST để chạy kịch bản. Thư mục flutter_bist nhận từ lập trình viên (hoặc tự tải theo [Bước 1. Cài đặt](README.md#bước-1-cài-đặt)) có sẵn cả hai.
 
 1. Trong thư mục flutter_bist, bấm đúp tệp `bin/editor.html` để mở bằng Chrome hoặc Edge. Đó là BIST Editor, không cần cài gì thêm.
-2. Bấm **New project…**, gõ tên ứng dụng khi được hỏi **Project name (e.g. My App):**, vd. `Demo`. Editor tạo sẵn một dự án có ba nhóm bài: **Components** (những gì bài khác dùng lại), **Screens** (từng màn hình), **Workflows** (từng luồng nghiệp vụ). Mỗi nhóm có sẵn một mục mẫu chứa bài **Test 1**. Bên trái là cây các bài kiểm thử (thẻ **Tests**), bên phải là mã của mục đang chọn, bên dưới là phần báo lỗi:
+2. Bấm **New project…**, gõ tên ứng dụng khi được hỏi **Project name (e.g. My App):**, vd. `Demo`. Editor tạo sẵn một dự án có ba nhóm bài: **Components** (những gì bài khác dùng lại), **Screens** (từng màn hình), **Workflows** (từng luồng nghiệp vụ). Mỗi nhóm có sẵn một mục mẫu chứa bài **Test 1**. Bên trái là cây các bài kiểm thử (thẻ **Testcase**), bên phải là mã của mục đang chọn, bên dưới là phần báo lỗi:
 
    <img src="../images/bist_editor.png" alt="BIST Editor: cây bài kiểm thử bên trái, mã bên phải, phần báo lỗi bên dưới" width="700">
 
@@ -37,7 +37,7 @@ Bạn cần hai thứ: BIST Editor để viết kịch bản, và ứng dụng c
 
 ## 3. Viết bài kiểm thử đầu tiên
 
-Giờ chuyển bảng ở mục 1 thành bài kiểm thử. Bài này kiểm màn hình đăng nhập nên nằm trong nhóm **Screens**. Ở cây bên trái, chọn **Screen 1**, bấm **⋯** rồi **Rename** để đặt tên `Đăng nhập`; chọn bài **Test 1** bên trong nó và đổi tên thành `Bỏ trống mật khẩu` theo cùng cách. Ở khung bên phải, xoá dòng `expect('Hello')` có sẵn và viết từng bước theo bảng, mỗi dòng một lệnh, kết thúc bằng dấu phẩy. Gõ đến đâu Editor gợi ý lệnh đến đó, gõ sai thì gạch đỏ và nói sai gì:
+Giờ chuyển bảng ở mục 1 thành bài kiểm thử. Bài này kiểm màn hình đăng nhập nên nằm trong nhóm **Screens**. Ở cây bên trái, chọn **Screen 1**, bấm **⋮** rồi **Rename** để đặt tên `Đăng nhập`; chọn bài **Test 1** bên trong nó và đổi tên thành `Bỏ trống mật khẩu` theo cùng cách. Ở khung bên phải, xoá dòng `expect('Hello')` có sẵn và viết từng bước theo bảng, mỗi dòng một lệnh, kết thúc bằng dấu phẩy. Gõ đến đâu Editor gợi ý lệnh đến đó, gõ sai thì gạch đỏ và nói sai gì:
 
 <img src="../images/bist_editor_errors.png" alt="BIST Editor gạch đỏ chỗ sai, danh sách lỗi kèm dòng, và gợi ý khi đang gõ tên lệnh" width="700">
 

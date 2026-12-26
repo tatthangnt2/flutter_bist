@@ -595,9 +595,8 @@
                   "id": "btnPlus"
                 },
                 {
-                  "cmd": "expect",
-                  "id": "menu:New test",
-                  "enabled": false
+                  "cmd": "notExpect",
+                  "id": "menu:New test"
                 },
                 {
                   "cmd": "expect",
@@ -1353,7 +1352,7 @@
                 },
                 {
                   "cmd": "tap",
-                  "id": "menu:Add test inside"
+                  "id": "menu:New testcase"
                 },
                 {
                   "cmd": "expect",
@@ -1376,7 +1375,7 @@
                 },
                 {
                   "cmd": "tap",
-                  "id": "menu:Add suite below"
+                  "id": "menu:New suite below"
                 },
                 {
                   "cmd": "expect",
@@ -1830,11 +1829,11 @@
                 },
                 {
                   "cmd": "tap",
-                  "id": "btnPlus"
+                  "id": "more:One"
                 },
                 {
                   "cmd": "tap",
-                  "id": "menu:New test"
+                  "id": "menu:New testcase"
                 },
                 {
                   "cmd": "expect",
@@ -3387,7 +3386,7 @@
             {
               "type": "case",
               "id": "files.add",
-              "name": "A test added to a folder gets a file of its own",
+              "name": "A workflow added to its folder gets a file of its own",
               "tags": [
                 "FCR-0103"
               ],
@@ -3411,15 +3410,7 @@
                 },
                 {
                   "cmd": "expect",
-                  "id": "code",
-                  "match": "contains",
-                  "value": "// The folder workflows"
-                },
-                {
-                  "cmd": "expect",
-                  "id": "code",
-                  "match": "contains",
-                  "value": "workflows/sign_out.bist"
+                  "label": "1 workflow, 1 testcase"
                 },
                 {
                   "cmd": "tap",
@@ -3427,26 +3418,32 @@
                 },
                 {
                   "cmd": "expect",
-                  "id": "menu:Rename",
-                  "enabled": false
+                  "id": "menu:Import from a file…"
                 },
                 {
-                  "cmd": "expect",
-                  "id": "menu:Delete",
-                  "enabled": false
+                  "cmd": "notExpect",
+                  "id": "menu:Rename"
                 },
                 {
-                  "cmd": "expect",
-                  "id": "menu:Duplicate",
-                  "enabled": false
+                  "cmd": "notExpect",
+                  "id": "menu:Delete"
                 },
                 {
                   "cmd": "tap",
-                  "id": "menu:Add test inside"
+                  "id": "menu:New workflow…"
+                },
+                {
+                  "cmd": "input",
+                  "value": "Pay by card",
+                  "id": "askInput"
+                },
+                {
+                  "cmd": "tap",
+                  "id": "askOk"
                 },
                 {
                   "cmd": "expect",
-                  "id": "row:New test",
+                  "id": "row:Pay by card",
                   "selected": true
                 },
                 {
@@ -3456,14 +3453,10 @@
                   "match": "contains"
                 },
                 {
-                  "cmd": "input",
-                  "value": "test('Pay', id: 'pay', steps: [tap('Pay')]);",
-                  "id": "code"
-                },
-                {
                   "cmd": "expect",
-                  "id": "row:Pay",
-                  "selected": true
+                  "id": "code",
+                  "match": "contains",
+                  "value": "suite('Pay by card', id: 'pay_by_card'"
                 },
                 {
                   "cmd": "expect",
@@ -3476,7 +3469,7 @@
                 },
                 {
                   "cmd": "expect",
-                  "id": "row:new_test.bist"
+                  "id": "row:pay_by_card.bist"
                 },
                 {
                   "cmd": "tap",
@@ -3484,9 +3477,65 @@
                 },
                 {
                   "cmd": "expect",
-                  "label": "test('Pay', id: 'pay'",
-                  "id": "disk:app/workflows/new_test.bist",
+                  "label": "suite('Pay by card'",
+                  "id": "disk:app/workflows/pay_by_card.bist",
                   "match": "contains"
+                }
+              ]
+            },
+            {
+              "type": "case",
+              "id": "files.folders",
+              "name": "Every folder of the project is in the tree, also an empty one",
+              "steps": [
+                {
+                  "cmd": "nav",
+                  "path": "/editor"
+                },
+                {
+                  "cmd": "tap",
+                  "id": "wFolder"
+                },
+                {
+                  "cmd": "expect",
+                  "label": "Shop",
+                  "id": "projName"
+                },
+                {
+                  "cmd": "expect",
+                  "id": "row:Api"
+                },
+                {
+                  "cmd": "expect",
+                  "id": "row:Components"
+                },
+                {
+                  "cmd": "expect",
+                  "id": "row:Screens"
+                },
+                {
+                  "cmd": "expect",
+                  "id": "row:Workflows"
+                },
+                {
+                  "cmd": "expect",
+                  "id": "row:Localizations"
+                },
+                {
+                  "cmd": "tap",
+                  "id": "row:Localizations"
+                },
+                {
+                  "cmd": "expect",
+                  "label": "No .arb files here."
+                },
+                {
+                  "cmd": "tap",
+                  "id": "more:Localizations"
+                },
+                {
+                  "cmd": "expect",
+                  "id": "menu:Add .arb files…"
                 }
               ]
             },
@@ -6794,7 +6843,7 @@
                 },
                 {
                   "cmd": "expect",
-                  "id": "menu:Add suite below"
+                  "id": "menu:New suite below"
                 },
                 {
                   "cmd": "expect",

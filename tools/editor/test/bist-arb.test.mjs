@@ -173,6 +173,11 @@ test('command line: the .arb files are found by l10n.yaml, or by texts:', () => 
     put('bist/project.bist', "script('A', id: 'project', locale: 'vi', texts: '../texts/app_{locale}.arb');\n");
     r = run('bist', 'out');
     assert.equal(r.code, 0, r.out);
+    // Those in the folder localizations of the project come first
+    put('bist/localizations/app_vi.arb', '{"close":"Thôi"}');
+    r = run('bist', 'out');
+    assert.equal(r.code, 0, r.out);
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'out/project.json'), 'utf8')).texts, { close: { vi: 'Thôi' } });
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
@@ -186,6 +191,10 @@ test('findAppTexts: l10n.yaml above the project, texts:, the only .arb files', (
   assert.equal(bist.findAppTexts(new Map([...files].map(([p, t]) => [`../../${p}`, t])), '').base, 'vi');
   assert.match(bist.findAppTexts(new Map([['x/t_en.arb', '{}'], ['y/t_en.arb', '{}']])).error, /several folders/);
   assert.equal(bist.findAppTexts(new Map()), null);
+  // Those of the project itself come before all others
+  const own = new Map([...files, ['test/bist/localizations/app_ja.arb', '{"a":"閉じる"}']]);
+  for (const pattern of ['', '../../x/t_{locale}.arb']) assert.deepEqual(Object.keys(bist.findAppTexts(own, 'test/bist', pattern).of), ['ja']);
+  assert.equal(bist.findAppTexts(own, 'other').base, 'vi');
 });
 
 test('arbMarks, findBist: what each arb.<key> says', () => {
@@ -198,4 +207,30 @@ test('arbMarks, findBist: what each arb.<key> says', () => {
   assert.deepEqual(hits.map((h) => [src.slice(h.from, h.to), h.says]), [['arb.close', 'Đóng']]);
   // The key itself: found once
   assert.equal(bist.findBist(new Map([['a.bist', 'tap(arb.close)']]), 'close', { texts: t }).hits.length, 1);
+});
+
+test('--pack: the project to give out with a build', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'bist-pack-')), app = path.join(root, 'app'), dir = path.join(app, 'bist'), zip = path.join(root, 'app.zip');
+  const put = (p, t) => { fs.mkdirSync(path.dirname(path.join(app, p)), { recursive: true }); fs.writeFileSync(path.join(app, p), t); };
+  const run = (...a) => execFileSync(process.execPath, [CLI, '--pack', dir, zip, ...a], { encoding: 'utf8', stdio: 'pipe' });
+  try {
+    put('l10n.yaml', 'arb-dir: lib/l10n\ntemplate-arb-file: app_en.arb\n');
+    for (const [n, x] of Object.entries(ARB)) put(`lib/l10n/${n}`, JSON.stringify(x));
+    put('bist/project.bist', "// Build: 0.9.0\nscript('A', id: 'a', locale: 'vi');\n");
+    put('bist/screens/one.bist', "test('Đóng', id: 'one', steps: [tap(arb.close)]);\n");
+    for (const n of ['data', 'setting']) put(`bist/${n}.bist`, `${n}();\n`);
+    for (const n of ['api', 'components', 'workflows']) put(`bist/${n}/.gitkeep`, '');
+    put('bist/notes.txt', 'not of the project');
+    assert.match(run('--build', '1.2.0 (34) a1b2c3d'), /4 \.bist, 3 \.arb/);
+    // Stored, not compressed: names and texts are readable in the bytes
+    const bytes = fs.readFileSync(zip, 'utf8');
+    for (const n of ['project.bist', 'screens/one.bist', 'localizations/app_vi.arb', 'api/.gitkeep']) assert.ok(bytes.includes(n), n);
+    assert.ok(bytes.includes("// Build: 1.2.0 (34) a1b2c3d\nscript('A'"));
+    assert.ok(!bytes.includes('0.9.0') && !bytes.includes('not of the project'));
+    assert.deepEqual(fs.readdirSync(root).sort(), ['app', 'app.zip']);
+    // A script with an error is not given out
+    fs.rmSync(zip); put('bist/screens/one.bist', "test('Đóng', id: 'one', steps: [tap(arb.nope)]);\n");
+    assert.throws(() => run(), /nope/);
+    assert.ok(!fs.existsSync(zip));
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });

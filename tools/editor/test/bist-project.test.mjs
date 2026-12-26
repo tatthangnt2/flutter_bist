@@ -8,7 +8,7 @@ import { describe, test } from 'node:test';
 import url from 'node:url';
 
 const cli = path.join(path.dirname(url.fileURLToPath(import.meta.url)), '../../../bin/bist.mjs');
-const { newProjectFiles, projectIssues, isProjectFile, parseBist, validate, formatBist } = await import(url.pathToFileURL(cli).href);
+const { newProjectFiles, inProject, projectIssues, isProjectFile, parseBist, validate, formatBist } = await import(url.pathToFileURL(cli).href);
 const DIRS = ['api', 'components', 'screens', 'workflows'];
 const parse = (files) => parseBist(files.get('project.bist'), { file: 'project.bist', read: (p) => files.get(p) ?? null, list: () => files.keys() });
 /** What the command line and the editor say about the files */
@@ -50,6 +50,11 @@ describe('project folders', () => {
     one(g, /^screens\/screen_1\.bist: Can't import it: notes\.bist is not part of the project/);
     const alone = (project) => parseBist(g.get('screens/screen_1.bist'), { file: 'screens/screen_1.bist', project, read: (p) => g.get(p) ?? null }).issues.length;
     assert.equal(alone('project.bist'), 1); assert.equal(alone(undefined), 0);
+  });
+  test('localizations: only the .arb files right in it, not needed', () => {
+    assert.ok(inProject('localizations/app_en.arb'));
+    for (const p of ['localizations/a.bist', 'localizations/old/app_en.arb', 'screens.arb', 'more/app_en.arb']) assert.ok(!inProject(p), p);
+    assert.deepEqual(messages(project(), [...DIRS, 'localizations']), []);
   });
   test('which file is a project', () => {
     assert.ok(isProjectFile('project.bist') && isProjectFile('a/project.bist'));

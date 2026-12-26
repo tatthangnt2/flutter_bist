@@ -689,7 +689,11 @@ export interface BistParsed {
 export declare const PROJECT_FOLDERS: string[];
 /** Files every project has, beside project.bist: `data(…);` and `setting(…);` */
 export declare const PROJECT_FILES: string[];
+/** The folder of a project for the .arb files of its texts. Not needed: without them the app's own are read */
+export declare const TEXTS_FOLDER = "localizations";
 export declare const PROJECT_FILE = "project.bist";
+/** [file] (path from the folder of the project) is one of its .arb files */
+export declare const isProjectText: (file: string) => boolean;
 /** [file] (path from the folder of the project file [main]) is a part of the project: everything else there is ignored */
 export declare function inProject(file: string, main?: string): boolean;
 /** Why [file] can't be in the project of [main] */
@@ -927,11 +931,21 @@ export declare function readL10nYaml(text: string): {
 export declare const textsLocale: (t: BistTexts, locale: string) => string | null;
 /**
  * The texts among the [files] of an app (its .arb files, l10n.yaml: path → text, all from the same folder) for the project in
- * [dir]: those of [pattern], the `texts:` of project.bist, else those of the nearest l10n.yaml above it, else the only .arb files.
+ * [dir]: those in its folder localizations, else those of [pattern], the `texts:` of project.bist, else those of the nearest l10n.yaml above it, else the only .arb files.
  */
 export declare function findAppTexts(files: Map<string, string>, dir?: string, pattern?: string): BistTexts | {
     error: string;
 } | null;
+/** The .zip of [files] (path → text). A folder every project has stays in it when it is empty: with a .gitkeep, as on disk */
+export declare function projectZip(files: Map<string, string>): Uint8Array;
+/**
+ * The files of a project to give out with a build: [files] (path → text) with the [arbs] of the app in its folder localizations.
+ * [build]: which build they belong to, written on the first line of project.bist
+ */
+export declare function packProject(files: Map<string, string>, arbs: {
+    name: string;
+    text: string;
+}[], build?: string): Map<string, string>;
 /** The values a text needs, in the order the function of the app has them */
 export declare function arbParams(t: BistTexts, key: string): string[];
 /** The text of [key] in [locale] with the values [args]; that of the template where it is not translated ([missing]), as in the app */

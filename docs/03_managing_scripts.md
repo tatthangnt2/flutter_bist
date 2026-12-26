@@ -15,14 +15,14 @@ Usually you write a script, try it on the phone right away, fix it until it pass
 | Run it now, without a new build | **View JSON for the app** (or the **JSON** button → **Copy**), then paste it into the app as in [4. Run and read the result](01_getting_started.md#4-run-and-read-the-result) | The app uses the script you pasted |
 | Hand it to the developer to put into the app | **Save JSON for the app…** | The file `<id>.json`, which the developer puts in `assets/bist/` |
 | Mark the official copy | **Publish…**, type your name | The script records who published it and when; the BIST box shows it under the script name |
-| Send a group or a test to another script | **⋯** → **Export to a file…**; the receiver uses **⋯** → **Import from a file, below…** | A `.bist` file with only that item |
-| Keep an unfinished test from running | **⋯** → untick **Include in the app's JSON** | The test stays in the file, its row says "not exported", and it is left out of the JSON |
+| Send a group or a test to another script | **⋮** → **Export to a file…**; the receiver uses **⋮** → **Import from a file, below…** | A `.bist` file with only that item |
+| Keep an unfinished test from running | **⋮** → untick **Include in the app's JSON** | The test stays in the file, its row says "not exported", and it is left out of the JSON |
 
 The test **Delete an order (not finished)** in the example script has `export: false`: that is the unticked **Include in the app's JSON**. Remember that **Save** alone does not change the app: copy the JSON again or hand over the new JSON file. Firefox and Safari cannot write straight into a folder and download the files instead, so use Chrome or Edge.
 
 ## 2. Several files, find and replace
 
-A long script is better kept as one file per component, screen and workflow, in the folders `components`, `screens` and `workflows` (see [Lesson 2, section 6](02_organizing_scripts.md#6-put-the-whole-project-together)). Click **Open folder…** to open a whole folder; the **Folder** button above the tree shows the files: how many tests each has, which are not saved. In an item's **⋯** menu, **Move to its own file…** splits the item off into its own file; **Save** writes every changed file.
+A long script is better kept as one file per component, screen and workflow, in the folders `components`, `screens` and `workflows` (see [Lesson 2, section 6](02_organizing_scripts.md#6-put-the-whole-project-together)). Click **Open folder…** to open a whole folder; the **Folder** button above the tree shows the files: how many tests each has, which are not saved. In an item's **⋮** menu, **Move to its own file…** splits the item off into its own file; **Save** writes every changed file.
 
 <img src="images/bist_editor_folder.png" alt="BIST Editor in the Folder view: the files and how many tests each has" width="700">
 

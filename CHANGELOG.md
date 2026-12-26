@@ -1,5 +1,18 @@
 # Changelog
 
+## BIST Editor 0.6.0 – 2026-12-26
+
+The library stays 0.3.0.
+
+- **BIST Editor on a phone**: the list and the code are two screens, menus open from the bottom, the keys the code needs are over the
+  keyboard, and changes are saved by themselves ([guide](docs/references/scripts.md#phone)).
+- **New folder `localizations` in a project**: the `.arb` files the steps read with `arb.<key>`, for scripts that are not beside
+  the code of the app. Without it, the files of the app are read as before ([guide](docs/references/scripts.md#arb)).
+- **New command `bin/bist.mjs --pack <project folder> <out.zip>`**: the scripts to give testers with a build, checked, with the
+  `.arb` files of the app inside ([guide](docs/references/scripts.md#pack)).
+- BIST Editor: the tab **Tests** is now **Testcase** and always shows the folders of the project; select one to add a screen,
+  a workflow, a component, a mock API or `.arb` files to it.
+
 ## 0.3.0 – 2026-12-26
 
 With BIST Editor 0.5.0. Try both in the browser: <https://tatthangnt2.github.io/flutter_bist/>.
