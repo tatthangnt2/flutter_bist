@@ -41,6 +41,7 @@ Tham số của `Bist.init`:
 |---|---|---|
 | `provider` | `BistProvider()` | Cách BIST làm việc với ứng dụng ([bước 7](#7-kết-nối-ứng-dụng-bistprovider)). |
 | `scriptAssets` | `null` (không nạp gì) | Thư mục asset chứa kịch bản: nạp mọi tệp `*.json` trong đó (và tệp `*.bist` cũ chứa JSON; tệp `.bist` dạng mã thì bỏ qua). |
+| `scripts` | `[]` | Kịch bản dạng chữ, thay cho asset ([không nằm trong bản lên cửa hàng](#not-in-store)). |
 | `showBistOverlay` | `null` | Hiện nút BIST: `true` hiện cả trong bản Release, `false` không bao giờ hiện, `null` chỉ hiện ở bản debug / profile, trừ khi có `SHOW_BIST_OVERLAY=true` ([bước 4](#4-nút-và-bảng-bist)). |
 | `dartDefine` | `true` | Đọc `BIST_RUN_IDS`, `BIST_RUN_TAGS`, `BIST_RUN_MODE`, `BIST_MCP_PORT` từ `--dart-define` ([bước 6](#6-chạy-từ-dòng-lệnh-hoặc-ai-agent)). |
 
@@ -66,6 +67,30 @@ assets/bist` (thêm `--dry-run` để chỉ xem thay đổi). Có thể thêm k�
 cảnh báo (bước tìm theo chữ trong bộ không đặt `locale`, định dạng cũ, kịch bản viết cho phiên bản khác) chỉ in ra. Kịch
 bản có `appIds` chỉ gồm ứng dụng khác thì hiện "Not applicable" và không chạy; nguồn URL / dán mà mọi kịch bản đều cho
 ứng dụng khác thì bị từ chối. Muốn vậy, trả tên package trong `BistProvider.appPackage` ([bên dưới](#màn-hình-và-ứng-dụng)).
+
+<a id="not-in-store"></a>**Không để kịch bản trong bản lên cửa hàng.** Asset có trong mọi bản build, và ai cũng mở được tệp APK, IPA để đọc. Muốn chỉ bản
+dùng để kiểm thử mới có kịch bản thì xuất thêm ra mã Dart:
+
+```bash
+node <flutter_bist>/bin/bist.mjs <thư mục dự án> <thư mục JSON> --dart bist/scripts.g.dart
+```
+
+Không khai báo thư mục JSON trong `pubspec.yaml`. Bản kiểm thử chạy từ một `main()` riêng (`flutter run -t bist/main.dart`):
+
+```dart
+import 'scripts.g.dart';
+
+await Bist.init(scripts: bistScripts);
+```
+
+Bản lên cửa hàng chạy từ `lib/main.dart`, tệp này không import `scripts.g.dart` nên bản build không có kịch bản. Nếu hai loại bản
+dùng chung một `main()` thì đặt lời gọi sau một hằng số, trình biên dịch sẽ bỏ danh sách này khỏi bản lên cửa hàng:
+
+```dart
+if (const String.fromEnvironment('ENV') != 'production') await Bist.init(scripts: bistScripts);
+```
+
+Kiểm một lần trên tệp thật: `unzip -p app.aab | grep -c '<id một bài của bạn>'` in ra `0`.
 
 ## 4. Nút và bảng BIST
 
@@ -134,9 +159,12 @@ BIST ([bên dưới](#mục-riêng-trong--cài-đặt)).
   nên kiểm được kịch bản mà không cần nhìn màn hình.
 - Mỗi lần chạy ghi một thư mục kết quả trong `BistProvider.tempDir()/bist/<yyyy-MM-dd HH-mm-ss>/`: mỗi bài một thư mục
   (`1.1.1/`) gồm `pre.log` / `step.log` / `after.log` (mỗi thao tác một dòng: `<bước> ✓|✗ <lệnh>`, bước lỗi kèm lỗi, log
-  lỗi của ứng dụng và chữ trên màn), `error.log`, ảnh JPEG `shot_<giai đoạn>_<bước>.jpg` (bước lỗi và bước có
+  lỗi của ứng dụng và chữ trên màn), `error.log`, `app_errors.log`, ảnh JPEG `shot_<giai đoạn>_<bước>.jpg` (bước lỗi và bước có
   `shot: true`), `snapshot_<giai đoạn>_<bước>.txt` (bước `snapshot()`), và `junit.xml` của cả lần chạy. Dòng `BIST|` của
   mỗi bài và mỗi lần chạy ghi thư mục của nó (`dir`).
+- Lỗi ứng dụng ném ra trong lúc bài chạy (ngoại lệ không ai bắt, màn bị tràn) được ghi dưới bài đó với tên `appErrors`,
+  trong bảng BIST, dòng `BIST|`, `app_errors.log` và `junit.xml`. Lỗi này không làm bài hỏng: mọi bước đều qua thì bài vẫn
+  đạt.
 - AI Agent điều khiển ứng dụng qua MCP Server trong ứng dụng và MCP Bridge trên máy tính:
   `--dart-define=BIST_MCP_PORT=7357` và `claude mcp add bist -- dart run flutter_bist:bist_mcp`. Xem [MCP](mcp.md).
 

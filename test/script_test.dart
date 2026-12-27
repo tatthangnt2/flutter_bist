@@ -359,6 +359,8 @@ void main() {
       expect(Bist.instance.results.single.cases.single.status, BistStatus.passed);
 
       // a tap on a test opens its popup, with the settings of its script
+      await tester.tap(find.byIcon(Icons.chevron_right).first);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('1.1. Shows'));
       await tester.pumpAndSettle();
       expect(find.text('Run settings'), findsOneWidget);

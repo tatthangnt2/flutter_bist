@@ -99,7 +99,7 @@ abstract final class _BistScreen {
       String? first;
       void visit(Element c) {
         if (first != null) return;
-        final t = _W.textOf(c.widget)?.trim();
+        final t = _W.textOf(c)?.trim();
         if (t != null && t.isNotEmpty) first = t;
         c.visitChildren(visit);
       }
@@ -266,7 +266,7 @@ abstract final class _BistScreen {
     final q = _Query(text: text, id: key, icon: icon, type: type, match: match);
     final List<Element> base;
     if (text != null) {
-      base = _BistExecutor._all((e) => _W.textsOf(e.widget).any((t) => t != null && q.textMatches(t.trim())));
+      base = _BistExecutor._all((e) => _W.textsOf(e).any((t) => t != null && q.textMatches(t.trim())));
     } else if (key != null) {
       base = _BistExecutor._all((e) => q.idMatches(_BistExecutor._keyOf(e.widget)));
     } else {

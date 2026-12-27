@@ -7,7 +7,7 @@ const kBistLogPrefix = 'BIST|';
 const kBistRunningMarker = 'running';
 
 /// Version of the flutter_bist package (same as `version:` in its pubspec.yaml – a test checks it)
-const kBistVersion = '0.3.0';
+const kBistVersion = '0.4.0';
 
 /// Status of a test in a run
 enum BistStatus {
@@ -69,6 +69,10 @@ class BistResult extends ChangeNotifier {
   final DateTime time = DateTime.now();
   BistStatus _status;
   String? error;
+
+  /// Test: errors of the app while it ran that no step saw (exceptions, a screen that overflows…). They do not change
+  /// [status]: a test whose steps all passed stays passed.
+  List<String> appErrors = const [];
   Duration duration = Duration.zero;
 
   /// Root: run folder; test: its folder (`null` when nothing was written, e.g. a test that did not run)
@@ -216,6 +220,7 @@ extension BistJUnit on BistResult {
       } else if (c.status != BistStatus.passed) {
         b.write('<skipped message="${esc([c.status.label, if (c.status == BistStatus.review) ?c.error].join(': '))}"/>');
       }
+      if (c.appErrors.isNotEmpty) b.write('<system-err>${esc('App errors:\n${c.appErrors.join('\n')}')}</system-err>');
       b.writeln('</testcase>');
     }
     b

@@ -496,7 +496,7 @@ class _UnitRow extends StatefulWidget {
 }
 
 class _UnitRowState extends State<_UnitRow> {
-  late bool _expanded = widget.level == 0;
+  bool _expanded = false;
 
   @override
   Widget build(BuildContext context) {
@@ -775,6 +775,7 @@ class _CaseTile extends StatelessWidget {
                 ),
               ),
               ?sub,
+              if (r.appErrors.isNotEmpty) Text('${text.appErrors}: ${r.appErrors.join('\n')}', style: _subText.copyWith(color: Colors.deepOrange)),
             ],
           ),
           children: [

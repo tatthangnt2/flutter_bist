@@ -112,15 +112,29 @@ class Bist extends ChangeNotifier {
   /// next start loads that one instead of [scriptAssets] ([source], [sources]); a URL loads its saved copy first, then
   /// downloads it again in the background.
   ///
+  /// [scripts]: the texts of script `.json` files, read like the assets of [scriptAssets]. An asset is in every build, code only
+  /// where it is imported: `bin/bist.mjs … --dart <file.dart>` writes them as a Dart list, and a build whose `main()` does not
+  /// import that file does not have the scripts.
+  ///
   /// [bundle] replaces `rootBundle` (tests).
-  static Future<int> init({BistProvider? provider, String? scriptAssets, bool dartDefine = true, AssetBundle? bundle, bool? showBistOverlay}) async {
+  static Future<int> init({
+    BistProvider? provider,
+    String? scriptAssets,
+    List<String> scripts = const [],
+    bool dartDefine = true,
+    AssetBundle? bundle,
+    bool? showBistOverlay,
+  }) async {
     instance.provider = provider ?? BistProvider();
     instance.showOverlay = overlayShown(flag: showBistOverlay, define: SHOW_BIST_OVERLAY, release: kReleaseMode);
     instance._assetPrefix = scriptAssets;
+    instance._texts = scripts;
     instance._bundle = bundle;
     instance._added.clear();
     instance._source = BistSource.app;
+    // No await without assets: an app that does not wait for init() has its scripts at once
     var count = scriptAssets == null ? 0 : await instance.loadAssets(scriptAssets, bundle: bundle);
+    count += instance._addTexts();
     instance._source = BistSource.app.withSuites(instance._appSuites = instance._scripts.length);
     count = await instance._restoreSource() ?? count;
     if (dartDefine) unawaited(instance.reportInterrupted());
@@ -159,6 +173,7 @@ class Bist extends ChangeNotifier {
   // ==== Script sources (⚙ Settings): the app's, added URLs / pasted JSON – one in use at a time, remembered ====
 
   String? _assetPrefix;
+  List<String> _texts = const [];
   AssetBundle? _bundle;
   BistSource _source = BistSource.app;
   final _added = <BistSource>[];
@@ -271,6 +286,7 @@ class Bist extends ChangeNotifier {
       try {
         _scripts.clear();
         if (prefix != null) await loadAssets(prefix, bundle: _bundle);
+        _addTexts();
       } catch (e) {
         _scripts
           ..clear()
@@ -608,21 +624,39 @@ class Bist extends ChangeNotifier {
       try {
         final text = await b.loadString(key);
         if (key.endsWith('.bist') && !text.trimLeft().startsWith('{')) continue;
-        final json = Map<String, Object?>.from(jsonDecode(text) as Map);
-        final script = BistScript.fromJson(json);
-        add(script);
-        count++;
-        // Not errors: old format, not for this app / version, steps that find by text without locale
-        final warnings = scriptWarnings(script);
-        for (final w in warnings.take(10)) {
-          debugPrint('[BIST] $key: $w');
-        }
-        if (warnings.length > 10) debugPrint('[BIST] $key: … ${warnings.length - 10} more warnings');
+        if (_addText(key, text)) count++;
       } catch (e) {
         debugPrint('[BIST] Skipped $key: $e');
       }
     }
     return count;
+  }
+
+  /// Adds the scripts given to [init] as texts. Returns how many.
+  int _addTexts() {
+    var count = 0;
+    for (final (i, text) in _texts.indexed) {
+      if (_addText('script ${i + 1}', text)) count++;
+    }
+    return count;
+  }
+
+  /// Adds the script in [text], the JSON of the file [name]; an invalid one is skipped (printed to the console)
+  bool _addText(String name, String text) {
+    try {
+      final script = BistScript.fromJson(Map<String, Object?>.from(jsonDecode(text) as Map));
+      add(script);
+      // Not errors: old format, not for this app / version, steps that find by text without locale
+      final warnings = scriptWarnings(script);
+      for (final w in warnings.take(10)) {
+        debugPrint('[BIST] $name: $w');
+      }
+      if (warnings.length > 10) debugPrint('[BIST] $name: … ${warnings.length - 10} more warnings');
+      return true;
+    } catch (e) {
+      debugPrint('[BIST] Skipped $name: $e');
+      return false;
+    }
   }
 
   /// Node with [idOrNumber] (an id, or a number like `2.1.3` – numbers of the n-th root start with n). Two scripts may hold
@@ -867,6 +901,11 @@ class Bist extends ChangeNotifier {
       'status': result.status.name,
       for (final s in BistStatus.values)
         if (s != BistStatus.none && result.count(s) > 0) s.name: result.count(s),
+      if (result.cases.any((c) => c.appErrors.isNotEmpty))
+        'withAppErrors': [
+          for (final c in result.cases)
+            if (c.appErrors.isNotEmpty) c.number,
+        ],
       'ms': result.duration.inMilliseconds,
       'dir': ?result.dir,
       if (r.unusedFiles > 0) 'warn': '${r.unusedFiles} pickFile file(s) never used (no file picker opened after them)',

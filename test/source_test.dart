@@ -87,6 +87,16 @@ void main() {
     expect(const BistLocalizationVi().sourceLine(Bist.instance.source), 'trong app · 1 kịch bản');
   });
 
+  test('scripts given as texts: loaded without assets, there again after another source, a bad one is skipped', () async {
+    Bist.instance.clear();
+    expect(await Bist.init(provider: provider, scripts: [_suite('t1'), '{oops', _suite('t2')], dartDefine: false), 2);
+    expect(ids(), ['t1', 't2']);
+    await Bist.instance.addSource(name: 'Mine', json: _suite('p1'));
+    expect(ids(), ['p1']);
+    expect(await Bist.instance.useAppScripts(), isNull);
+    expect(ids(), ['t1', 't2']);
+  });
+
   test('add pasted JSON: one root or a list; invalid JSON / script / name adds nothing and keeps the scripts', () async {
     expect(await Bist.instance.addSource(name: 'Mine', json: '[${_suite('p1')},${_suite('p2')}]'), isNull);
     expect(ids(), ['p1', 'p2']);

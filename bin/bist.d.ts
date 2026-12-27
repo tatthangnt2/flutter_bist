@@ -263,7 +263,7 @@ export declare function newerFormat(json: Json): string | null;
 export declare function formatError(json: Json): string | null;
 /** Validates a script file's JSON (new or old format), returns the list of errors. [fileName]: check the root id matches the file name. [forApp]: it is the app's .json, which has no `export` field. Items with `export: false` are not checked. Not errors: formatWarnings, localeWarnings. */
 export declare function validate(json: Json, fileName?: string, forApp?: boolean): string[];
-/** Warnings that do not stop a script (besides localeWarnings): old format, minVersion / maxVersion ignored, data keys that look secret */
+/** Warnings that do not stop a script (besides localeWarnings): old format, minVersion / maxVersion ignored, data keys that look secret, passwords typed */
 export declare function formatWarnings(json: Json): string[];
 /**
  * A script file's JSON in the new format, with `"bist": "1.0"` instead of `schema` at the root; the old format (root BistSuite / BistSequence, schema 4)
@@ -936,8 +936,9 @@ export declare const textsLocale: (t: BistTexts, locale: string) => string | nul
 export declare function findAppTexts(files: Map<string, string>, dir?: string, pattern?: string): BistTexts | {
     error: string;
 } | null;
+type Deflate = (data: Uint8Array, path: string) => Uint8Array | undefined;
 /** The .zip of [files] (path → text). A folder every project has stays in it when it is empty: with a .gitkeep, as on disk */
-export declare function projectZip(files: Map<string, string>): Uint8Array;
+export declare function projectZip(files: Map<string, string>, deflate?: Deflate): Uint8Array;
 /**
  * The files of a project to give out with a build: [files] (path → text) with the [arbs] of the app in its folder localizations.
  * [build]: which build they belong to, written on the first line of project.bist

@@ -778,7 +778,14 @@ export function validate(json: Json, fileName?: string, forApp = false): string[
   return e;
 }
 
-/** Warnings that do not stop a script (besides localeWarnings): old format, minVersion / maxVersion ignored, data keys that look secret */
+const PASSWORD_FIELD = /pass|mat[-_ ]?khau|secret|(^|[^a-z])pin([^a-z]|$)/i;
+/** A step that types a password written in the script (not one read with env / tc / data) */
+function typesPassword(st: Json): boolean {
+  if (st.cmd !== 'input' || typeof st.value !== 'string' || !st.value.trim() || st.value.includes('{{')) return false;
+  const field = [st.id, st.label].filter((x) => typeof x === 'string').join(' ');
+  return st.obscured === true || PASSWORD_FIELD.test(field.normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+}
+/** Warnings that do not stop a script (besides localeWarnings): old format, minVersion / maxVersion ignored, data keys that look secret, passwords typed */
 export function formatWarnings(json: Json): string[] {
   const w: string[] = [];
   if (json.type !== 'script') w.push(`old format (root ${json.type === 'sequence' ? 'BistSequence' : 'BistSuite'}, schema ${json.schema}): convert it with \`dart run flutter_bist:migrate <file>\` or open it in BIST Editor and save`);
@@ -790,6 +797,9 @@ export function formatWarnings(json: Json): string[] {
     const where = [p, typeof c.name === 'string' ? `"${c.name}"` : ''].filter(Boolean).join(' ');
     for (const k of ['minVersion', 'maxVersion']) if (c[k] != null) w.push(`${where}: ${k} ignored (removed) – put the app version in appIds, a condition in a pre unit`);
     if (c.data && typeof c.data === 'object') for (const k of Object.keys(c.data)) if (SECRET_PATTERN.test(k)) w.push(`${where}: data "${k}" looks secret – data is plain text, give passwords / codes with tc()`);
+    const steps = (x: unknown): number => (Array.isArray(x) ? x.reduce((a, y) => a + steps(y), 0) : x && typeof x === 'object' && !(x as Json).units ? (typesPassword(x as Json) ? 1 : 0) + Object.values(x).reduce((a: number, y) => a + (y && typeof y === 'object' ? steps(y) : 0), 0) : 0);
+    const typed = c.type === 'script' || Array.isArray(c.units) ? 0 : steps([c.pre, c.steps, c.after]);
+    if (typed) w.push(`${where}: ${typed} step${typed > 1 ? 's type' : ' types'} a password written in the script – read it with env.<name>`);
     if (c.type === 'script') {
       if (Array.isArray(c.pre)) c.pre.forEach((x, i) => visit(x, `pre${i + 1}`));
       if (Array.isArray(c.after)) c.after.forEach((x, i) => visit(x, `after${i + 1}`));
@@ -3994,17 +4004,18 @@ export function findAppTexts(files: Map<string, string>, dir = '', pattern = '')
   return dirs.length === 1 ? readTexts(at(dirs[0])) : { error: `.arb files in several folders (${dirs.slice(0, 3).join(', ')}): write texts: '…/app_{locale}.arb' in ${PROJECT_FILE}` };
 }
 
-/** A .zip of [[path, text]], not compressed */
-function zipOf(list: [string, string][]): Uint8Array {
+type Deflate = (data: Uint8Array, path: string) => Uint8Array | undefined;
+/** A .zip of [[path, text]]; [deflate] (raw, no header) makes it smaller, without it the files are stored as they are */
+function zipOf(list: [string, string][], deflate?: Deflate): Uint8Array {
   const enc = new TextEncoder(), out: Uint8Array[] = [], dir: Uint8Array[] = [], now = new Date();
   const crcOf = (b: Uint8Array) => { let c = ~0; for (const x of b) { c ^= x; for (let i = 0; i < 8; i++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1)); } return ~c >>> 0; };
   const date = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate(), time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
   const block = (sig: number, ...f: [number, number][]) => { const v = new DataView(new ArrayBuffer(4 + f.reduce((a, [n]) => a + n, 0))); v.setUint32(0, sig, true); let o = 4; for (const [n, x] of f) { if (n === 2) v.setUint16(o, x, true); else v.setUint32(o, x, true); o += n; } return new Uint8Array(v.buffer); };
   let at = 0, dirSize = 0;
   for (const [path, text] of list) {
-    const name = enc.encode(path), data = enc.encode(text), crc = crcOf(data);
+    const name = enc.encode(path), raw = enc.encode(text), crc = crcOf(raw), small = deflate?.(raw, path), data = small && small.length < raw.length ? small : raw;
     // 0x0800: the names are UTF-8
-    const same: [number, number][] = [[2, 20], [2, 0x0800], [2, 0], [2, time], [2, date], [4, crc], [4, data.length], [4, data.length], [2, name.length], [2, 0]];
+    const same: [number, number][] = [[2, 20], [2, 0x0800], [2, data === raw ? 0 : 8], [2, time], [2, date], [4, crc], [4, data.length], [4, raw.length], [2, name.length], [2, 0]];
     out.push(block(0x04034b50, ...same), name, data);
     const d = block(0x02014b50, [2, 20], ...same, [2, 0], [2, 0], [2, 0], [4, 0], [4, at]);
     dir.push(d, name); dirSize += d.length + name.length;
@@ -4016,13 +4027,13 @@ function zipOf(list: [string, string][]): Uint8Array {
   return zip;
 }
 /** The .zip of [files] (path → text). A folder every project has stays in it when it is empty: with a .gitkeep, as on disk */
-export function projectZip(files: Map<string, string>): Uint8Array {
+export function projectZip(files: Map<string, string>, deflate?: Deflate): Uint8Array {
   const list: [string, string][] = [...files];
   for (const p of files.keys()) if (isProjectFile(p)) {
     const at = p.slice(0, -PROJECT_FILE.length);
     for (const d of PROJECT_FOLDERS) if (![...files.keys()].some((f) => f.startsWith(`${at}${d}/`))) list.push([`${at}${d}/.gitkeep`, '']);
   }
-  return zipOf(list);
+  return zipOf(list, deflate);
 }
 const BUILD_LINE = /^\/\/ Build: .*\n/;
 /**
@@ -5082,11 +5093,13 @@ ${code}
 
 // ==== Command line ====
 //
-//   node bin/bist.mjs <scripts dir | file.bist> <JSON dir> [--entry <file.bist>] [--mjs <dir>]
+//   node bin/bist.mjs <scripts dir | file.bist> <JSON dir> [--dart <file.dart>] [--entry <file.bist>] [--mjs <dir>]
 //       .bist files (and the old .ts files) → <id>.json for the app (written with line breaks). Other files in <JSON dir>
 //       are never deleted (a warning lists the .json files this run did not write).
 //       A folder with project.bist is one project, one .json: every test, suite, sequence of its folders components,
 //       screens, workflows, with data.bist and setting.bist. The layout is checked, other files are ignored.
+//       --dart: also the JSON as the Dart list bistScripts, for Bist.init(scripts: bistScripts): a build whose main() does not
+//       import that file does not have the scripts, while an asset is in every build.
 //       Another folder is read with its sub-folders: every file with script(…) gives <id>.json, also the projects in it;
 //       --entry <file.bist>: only that one. Items with `export: false` are left out, with everything in them.
 //   node bin/bist.mjs --split <project.bist> <id> <screens/new.bist>      moves a suite / test to its own file
@@ -5221,7 +5234,7 @@ async function main(argv: string[]): Promise<number> {
     const texts = appTexts({ project: PROJECT_FILE, read: readIn(dir), texts: textsIn(dir) });
     if (texts?.escaping) console.warn(`warning: use-escaping of l10n.yaml is not in the package: a text with '…' reads differently there`);
     const packed = packProject(files, texts ? arbsOf.get(texts) ?? [] : [], build);
-    fs.writeFileSync(out, projectZip(packed));
+    fs.writeFileSync(out, projectZip(packed, ((zlib) => (b: Uint8Array) => zlib.deflateRawSync(b))(await imp('node:zlib'))));
     const n = [...packed.keys()].filter(isProjectText).length;
     console.log(`Wrote ${rel(out)}: ${packed.size - n} .bist, ${n} .arb`);
     return 0;
@@ -5259,10 +5272,12 @@ async function main(argv: string[]): Promise<number> {
 
   const entryFlag = args.indexOf('--entry');
   const entry: string | null = entryFlag >= 0 ? args.splice(entryFlag, 2)[1] : null;
+  const dartFlag = args.indexOf('--dart');
+  const dartArg: string | null = dartFlag >= 0 ? args.splice(dartFlag, 2)[1] ?? '' : null;
   const mjsFlag = args.indexOf('--mjs');
   const mjsArg = mjsFlag >= 0 ? args.splice(mjsFlag, 2)[1] : null;
-  if (args.length !== 2) {
-    console.error('Usage: node bist.mjs <scripts dir | file.bist> <JSON dir> [--entry <file.bist>] [--mjs <.mjs dir>]\n       node bist.mjs --split <project.bist> <id> <new.bist>\n       node bist.mjs --format <file.bist | folder>…\n       node bist.mjs --pack <project folder> <out.zip> [--build <text>]\n       node bist.mjs --to-arb <file.bist | project folder>\n       node bist.mjs --to-bist <file.json | JSON dir> [<out dir>] [--force]');
+  if (args.length !== 2 || (dartArg != null && !dartArg.endsWith('.dart'))) {
+    console.error('Usage: node bist.mjs <scripts dir | file.bist> <JSON dir> [--dart <file.dart>] [--entry <file.bist>] [--mjs <.mjs dir>]\n       node bist.mjs --split <project.bist> <id> <new.bist>\n       node bist.mjs --format <file.bist | folder>…\n       node bist.mjs --pack <project folder> <out.zip> [--build <text>]\n       node bist.mjs --to-arb <file.bist | project folder>\n       node bist.mjs --to-bist <file.json | JSON dir> [<out dir>] [--force]');
     return 2;
   }
   const [srcArg, outDir] = args.map((a: string) => path.resolve(a));
@@ -5446,12 +5461,18 @@ async function main(argv: string[]): Promise<number> {
     fs.writeFileSync(path.join(outDir, `${id}.json`), JSON.stringify(toRootJson(json), null, 2) + '\n');
     written.add(`${id}.json`);
   }
+  if (dartArg != null) {
+    // r'''…''' takes every character but ''' itself; in JSON a ' only stands inside a text
+    const list = [...roots].map(([id, json]) => `  // ${id}.json\n  r'''${JSON.stringify(toRootJson(json)).replace(/'/g, '\\u0027')}''',\n`);
+    fs.mkdirSync(path.dirname(path.resolve(dartArg)), { recursive: true });
+    fs.writeFileSync(path.resolve(dartArg), `// Written by bin/bist.mjs of flutter_bist from the .bist files – do not edit.\n// Import it only where BIST starts: Bist.init(scripts: bistScripts).\n\nconst bistScripts = <String>[\n${list.join('')}];\n`);
+  }
   // Never delete: a .json in the folder may be a script written by hand
   if (!single) {
     const other = fs.readdirSync(outDir).filter((f: string) => f.endsWith('.json') && !written.has(f));
     if (other.length) console.warn(`Kept (not written by this run, delete them if they are old exports): ${other.join(', ')}`);
   }
-  console.log(`BIST: ${roots.size} script(s) → ${rel(outDir)}${mjsDir ? ` (.mjs in ${rel(mjsDir)})` : ''}`);
+  console.log(`BIST: ${roots.size} script(s) → ${rel(outDir)}${dartArg ? `, ${rel(path.resolve(dartArg))}` : ''}${mjsDir ? ` (.mjs in ${rel(mjsDir)})` : ''}`);
   return 0;
 }
 

@@ -6,24 +6,37 @@ class _W {
 
   static BistProvider get _p => Bist.instance.provider;
 
-  static List<String?> textsOf(Widget w) =>
-      _p.textsOf(w) ??
-      switch (w) {
-        Text() => [w.data ?? w.textSpan?.toPlainText()],
-        RichText() when w.runtimeType != RichText => [w.text.toPlainText()],
-        Tooltip() => [w.message],
-        Semantics() => [w.properties.label],
-        TextField() => [w.decoration?.labelText, w.decoration?.hintText],
-        _ => const [],
-      };
+  static List<String?> textsOf(Element e) {
+    final w = e.widget;
+    return _p.textsOf(w) ??
+        switch (w) {
+          Text() || RichText() => [textOf(e)],
+          Tooltip() => [w.message],
+          Semantics() => [w.properties.label],
+          TextField() => [w.decoration?.labelText, w.decoration?.hintText],
+          _ => const [],
+        };
+  }
 
-  /// Visible text of a `Text` widget, or of a widget extending `RichText` (e.g. an app's `Rich`) – not of a plain
-  /// `RichText`: every `Text` draws one, the text would be found twice (also used for "inside" and screen dumps)
-  static String? textOf(Widget w) => switch (w) {
-    Text() => w.data ?? w.textSpan?.toPlainText(),
-    RichText() when w.runtimeType != RichText => w.text.toPlainText(),
+  /// Visible text of a `Text` or `RichText` widget (also used for "inside" and screen dumps) – not of the `RichText` that
+  /// a `Text` or an `Icon` draws: the text would be found twice
+  static String? textOf(Element e) => switch (e.widget) {
+    final Text w => w.data ?? w.textSpan?.toPlainText(),
+    final RichText w when w.runtimeType != RichText || !_drawnByText(e) => w.text.toPlainText(),
     _ => null,
   };
+
+  /// A `Text` / `Icon` puts only a few widgets of its own above its `RichText`
+  static bool _drawnByText(Element e) {
+    var drawn = false;
+    var left = 16;
+    e.visitAncestorElements((a) {
+      final w = a.widget;
+      drawn = w is Text || w is Icon;
+      return !drawn && w is! RichText && --left > 0;
+    });
+    return drawn;
+  }
 
   static WidgetType? widgetOf(Widget w) => _p.widgetOf(w);
 

@@ -47,6 +47,7 @@ class BistLocalizations {
     this.today = 'Today',
     this.inProgress = 'running',
     this.runningUnit = 'Running…',
+    this.appErrors = 'App error',
     this.waiting = 'waiting',
     this.notReached = 'not reached',
     this.folder = 'Folder',
@@ -140,7 +141,7 @@ class BistLocalizations {
   final String Function(BistSource source) sourceLine;
 
   /// Results
-  final String today, inProgress, runningUnit, waiting, notReached, folder;
+  final String today, inProgress, runningUnit, appErrors, waiting, notReached, folder;
   final String Function(BistStatus s) status;
 
   static String _tests(int n) => n == 1 ? '1 test' : '$n tests';
@@ -234,6 +235,7 @@ class BistLocalizationVi extends BistLocalizations {
         close: 'Đóng',
         inProgress: 'đang chạy',
         runningUnit: 'Đang chạy…',
+        appErrors: 'Lỗi của app',
         waiting: 'chờ chạy',
         notReached: 'không chạy tới',
         folder: 'Thư mục',

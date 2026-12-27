@@ -557,6 +557,91 @@ void main() {
       expect(r.status, BistStatus.passed, reason: firstError(r));
     });
 
+    testWidgets('an error the app throws is kept with its test, which still passes; the handlers are put back', (tester) async {
+      final old = FlutterError.onError;
+      final seen = <String>[];
+      void own(FlutterErrorDetails d) => seen.add(d.exceptionAsString());
+      FlutterError.onError = own;
+      await setUpScreen(
+        tester,
+        Column(
+          children: [
+            TextButton(onPressed: () => throw StateError('no such order'), child: const Text('Break')),
+            const Text('Home'),
+          ],
+        ),
+      );
+      final r = await run(
+        tester,
+        BistSuite(
+          name: 'Orders',
+          units: [
+            BistCase(
+              name: 'Breaks',
+              steps: [
+                b.tap(b.BistFinder(label: 'Break')),
+                b.tap(b.BistFinder(label: 'Break')),
+              ],
+            ),
+            BistCase(
+              name: 'After it',
+              steps: [b.expect(b.BistFinder(label: 'Home'), timeout: 500)],
+            ),
+          ],
+        ),
+      );
+      final after = FlutterError.onError;
+      FlutterError.onError = old;
+      expect(identical(after, own), isTrue);
+      expect(seen, hasLength(2), reason: "the app's own handler still gets them");
+      final [first, second] = r.cases.toList();
+      expect(first.status, BistStatus.passed, reason: first.error);
+      expect(first.appErrors, [contains('no such order')]);
+      expect(second.appErrors, isEmpty);
+      expect(r.toJUnit(), allOf(contains('failures="0"'), contains('<system-err>App errors:'), contains('no such order')));
+      expect(File('${first.dir}/app_errors.log').readAsStringSync(), contains('no such order'));
+    });
+
+    testWidgets('text of a plain RichText is read once; what a Text or an Icon draws is not counted again', (tester) async {
+      var taps = 0;
+      await setUpScreen(
+        tester,
+        SelectionArea(
+          child: Column(
+            children: [
+              GestureDetector(
+                onTap: () => taps++,
+                child: RichText(
+                  text: const TextSpan(
+                    text: 'Please ',
+                    children: [TextSpan(text: 'sign in')],
+                  ),
+                ),
+              ),
+              const Text('Home'),
+              const Icon(Icons.home),
+              const Text.rich(
+                TextSpan(
+                  text: 'Outer ',
+                  children: [WidgetSpan(child: Text('Inner'))],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      final r = await runSteps(tester, [
+        b.expect(b.BistFinder(label: 'Please sign in'), count: 1, timeout: 500),
+        b.tap(b.BistFinder(label: 'Please sign in'), timeout: 1000),
+        b.expect(b.BistFinder(label: 'Home'), count: 1, timeout: 500),
+        b.expect(b.BistFinder(label: 'Inner'), count: 1, timeout: 500),
+        b.expect(b.BistFinder(label: 'Outer', match: TextMatch.contains), count: 1, timeout: 500),
+        b.notExpect(b.BistFinder(label: 'Nothing here'), timeout: 200),
+      ]);
+      expect(r.status, BistStatus.passed, reason: firstError(r));
+      expect(taps, 1);
+    });
+
     testWidgets('type button: the button, not the same text in a heading inside a page-wide tap area', (tester) async {
       var taps = 0;
       await setUpScreen(
@@ -1853,6 +1938,32 @@ void main() {
       );
       expect(r.cases.map((u) => u.status), [BistStatus.skipped, BistStatus.passed]);
       expect(r.cases.first.error, contains('needs a tester'));
+    });
+
+    testWidgets('skipTester: an ask in a test called with runTest counts; the rest of the sequence is skipped too', (tester) async {
+      await setUpScreen(tester, const Center(child: Text('Home')));
+      Bist.instance.skipTester = true;
+      final home = [b.expect(b.BistFinder(label: 'Home'), timeout: 500)];
+      final r = await run(
+        tester,
+        BistSuite(
+          name: 'Mixed',
+          units: [
+            BistCase(id: 'code', name: 'Code', steps: [b.confirm('Typed the code?')]),
+            BistSequence(
+              name: 'Flow',
+              units: [
+                BistCase(name: 'Opens', steps: home),
+                BistCase(name: 'Logs in', pre: [b.runTest('code')], steps: home),
+                BistCase(name: 'After it', steps: home),
+              ],
+            ),
+            BistCase(name: 'Plain', steps: home),
+          ],
+        ),
+      );
+      expect(r.cases.map((u) => u.status), [BistStatus.skipped, BistStatus.passed, BistStatus.skipped, BistStatus.skipped, BistStatus.passed]);
+      expect(r.cases.elementAt(3).error, contains('"Logs in" before it'));
     });
   });
 }
