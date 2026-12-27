@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.4.0 – 2026-12-27
+
+With BIST Editor 0.6.1.
+
+- **The scripts can stay out of the store build**: `Bist.init(scripts: …)` takes them as texts, and `bin/bist.mjs … --dart <file.dart>`
+  writes them as a Dart list. Only a build that imports the file has them, while an asset is in every build
+  ([guide](docs/references/install.md#not-in-store)).
+- A step that types a password written in the script gives a warning: read it with `env.<name>`.
+- The scripts in the app's BIST box start folded: tap one to see its tests.
+- A test keeps the errors the app threw while it ran (`appErrors`): in the BIST box, the `BIST|` line, MCP results,
+  `app_errors.log` and `junit.xml`. The test still passes when its steps did.
+- Steps find the text of a plain `RichText`, once, as they do for `Text`.
+- A run without a tester (`skipTester`) also skips a test that calls a `confirm` / `ask` through `runTest`, and what comes after it in a
+  sequence, instead of waiting for an answer nobody gives.
+- The zip of `--pack` and of **Share or download the project…** is compressed.
+
 ## BIST Editor 0.6.0 – 2026-12-26
 
 The library stays 0.3.0.

@@ -41,6 +41,7 @@ Future<void> main() async {
 |---|---|---|
 | `provider` | `BistProvider()` | How BIST talks to the app ([step 7](#7-connect-your-app-bistprovider)) |
 | `scriptAssets` | `null` (nothing loaded) | Asset folder of the scripts: every `*.json` in it is loaded (and old `*.bist` files that hold JSON; `.bist` code files are skipped) |
+| `scripts` | `[]` | The scripts as texts instead of assets ([not in the store build](#not-in-store)) |
 | `showBistOverlay` | `null` | Show the BIST button: `true` also in release builds, `false` never, `null` debug / profile only unless `SHOW_BIST_OVERLAY=true` ([step 4](#4-the-bist-button-and-box)) |
 | `dartDefine` | `true` | Read `BIST_RUN_IDS`, `BIST_RUN_TAGS`, `BIST_RUN_MODE`, `BIST_MCP_PORT` from `--dart-define` ([step 6](#6-run-from-the-command-line-or-an-agent)) |
 
@@ -67,6 +68,30 @@ skipped; warnings (a step that finds by text in a suite without `locale`, an old
 are printed only. A script whose `appIds` list other apps only is shown "Not applicable" and does not run; a URL / pasted
 source whose scripts are all for other apps is refused. For this, return the package name in
 `BistProvider.appPackage` ([below](#screen-app)).
+
+<a id="not-in-store"></a>**Keep the scripts out of the store build.** An asset is in every build of the app, and anyone can open an APK or IPA and read
+it. To have the scripts only in the builds you test, export them as Dart code too:
+
+```bash
+node <flutter_bist>/bin/bist.mjs <project folder> <JSON folder> --dart bist/scripts.g.dart
+```
+
+Do not list the JSON folder in `pubspec.yaml`. Start the test builds from a `main()` of their own (`flutter run -t bist/main.dart`):
+
+```dart
+import 'scripts.g.dart';
+
+await Bist.init(scripts: bistScripts);
+```
+
+The store build starts from `lib/main.dart`, which does not import `scripts.g.dart`, so the scripts are not in it. When one `main()`
+serves both, put the call behind a constant, and the compiler leaves the list out of the store build:
+
+```dart
+if (const String.fromEnvironment('ENV') != 'production') await Bist.init(scripts: bistScripts);
+```
+
+Check it once on the real file: `unzip -p app.aab | grep -c '<id of one of your tests>'` prints `0`.
 
 ## 4. The BIST button and box
 
@@ -137,9 +162,12 @@ that hides the BIST button ([below](#own-rows-in--settings)).
   `adb logcat -d | grep "BIST|"` – so a script can be checked without looking at the screen.
 - Each run writes a result folder under `BistProvider.tempDir()/bist/<yyyy-MM-dd HH-mm-ss>/`: one folder per test
   (`1.1.1/`) with `pre.log` / `step.log` / `after.log` (one line per action: `<step> ✓|✗ <command>`, then the error, the
-  app's error logs and the screen texts of a failed one), `error.log`, JPEG screenshots `shot_<phase>_<step>.jpg` (failed
+  app's error logs and the screen texts of a failed one), `error.log`, `app_errors.log`, JPEG screenshots `shot_<phase>_<step>.jpg` (failed
   steps and steps with `shot: true`), `snapshot_<phase>_<step>.txt` (the `snapshot()` step), and `junit.xml` for the
   run. The `BIST|` line of each test and run gives its folder (`dir`).
+- An error the app throws while a test runs (an exception nobody catches, a screen that overflows) is written under that
+  test as `appErrors`, in the BIST box, the `BIST|` line, `app_errors.log` and `junit.xml`. It does not fail the test: when
+  every step passed, the test stays passed.
 - An AI agent drives the app through the MCP Server in the app and the MCP Bridge on the computer:
   `--dart-define=BIST_MCP_PORT=7357` and `claude mcp add bist -- dart run flutter_bist:bist_mcp`. See [MCP](mcp.md).
 

@@ -60,6 +60,9 @@ class _BistExecutor {
   final _seenLooks = <String>{};
   final _before = <BistUnit, BistStatus>{};
   _AppErrors? _variantErrors;
+
+  /// Errors of the app since the last test ended ([BistResult.appErrors])
+  final _appErrors = _AppErrors();
   Map<String, String>? _others;
 
   bool get _isFirst => result.variant?.isFirst ?? true;
@@ -80,6 +83,7 @@ class _BistExecutor {
 
   /// Creates the folder of this run: `tempDir/bist/<yyyy-MM-dd HH-mm-ss>` (` (2)`… when it exists)
   Future<void> open() async {
+    _appErrors.start();
     try {
       final path = await runOpenDir(_p.tempDir, result.time, kBistRunningMarker, jsonEncode({'run': bist.numberOf(result.unit), 'name': result.unit.name}));
       _runDir = path;
@@ -104,6 +108,16 @@ class _BistExecutor {
     if (dir == null) return;
     try {
       runAppendLog(dir, phase, line);
+    } catch (_) {}
+  }
+
+  /// Writes `app_errors.log` of [r], one error a line
+  void _writeAppErrors(BistResult r) {
+    if (r.appErrors.isEmpty) return;
+    final dir = _caseDir(r);
+    if (dir == null) return;
+    try {
+      runWriteText(dir, 'app_errors.log', '${r.appErrors.join('\n')}\n');
     } catch (_) {}
   }
 
@@ -132,6 +146,7 @@ class _BistExecutor {
   }
 
   void close() {
+    _appErrors.stop();
     try {
       if (_runDir != null) runRemoveMarker(_runDir!, kBistRunningMarker);
     } catch (_) {}
@@ -336,11 +351,13 @@ class _BistExecutor {
         return false;
       }
       var ok = true;
+      BistUnit? left; // left to a tester: what comes after it builds on what it does
       for (final c in scope) {
-        if (!ok) {
-          _mark(c, BistStatus.skipped, 'A previous item in the sequence failed');
+        if (!ok || left != null) {
+          _mark(c, BistStatus.skipped, ok ? 'Skipped: "${left!.name}" before it in the sequence needs a tester' : 'A previous item in the sequence failed');
           continue;
         }
+        if (c is BistCase && c.manual == null && bist.skipTester && c.needsTester) left = c;
         ok = await _exec(c);
       }
       await _actions(g.after, g, 'after', always: true);
@@ -409,9 +426,18 @@ class _BistExecutor {
     }
 
     r
+      ..appErrors = [for (final e in _appErrors.take()) _mask(e)]
       ..duration = DateTime.now().difference(start)
       ..status = status;
-    Bist._print({'case': r.number, 'name': u.name, 'status': status.name, 'error': ?r.error, 'dir': ?r.dir});
+    _writeAppErrors(r);
+    Bist._print({
+      'case': r.number,
+      'name': u.name,
+      'status': status.name,
+      'error': ?r.error,
+      if (r.appErrors.isNotEmpty) 'appErrors': r.appErrors,
+      'dir': ?r.dir,
+    });
     _setLast(u, status);
     bist.currentCase.value = null;
     result.changed();
@@ -1040,14 +1066,14 @@ class _BistExecutor {
 
   /// Text of [e]: `Text`, the text in an input, or the first `Text` inside
   String? _textOfElement(Element e) {
-    final t = _W.textOf(e.widget);
+    final t = _W.textOf(e);
     if (t != null) return t.trim();
     final ed = BistTouch.findEditableText(e);
     if (ed != null) return (ed.widget as EditableText).controller.text;
     String? rs;
     void visit(Element c) {
       if (rs != null) return;
-      rs = _W.textOf(c.widget)?.trim();
+      rs = _W.textOf(c)?.trim();
       if (rs == null) c.visitChildren(visit);
     }
 
@@ -1557,7 +1583,7 @@ class _BistExecutor {
     // Start from the narrowest property, then filter by the others
     List<Element> base;
     if (q.text != null) {
-      base = _all((e) => _W.textsOf(e.widget).any((t) => t != null && q.textMatches(t.trim())));
+      base = _all((e) => _W.textsOf(e).any((t) => t != null && q.textMatches(t.trim())));
       // id + text: also the element with that Key when its label (texts of a card joined, as the snapshot shows it) matches
       if (key != null) base.addAll(_all((e) => _keyOf(e.widget) == key && q.textMatches(_labelAround(e))).where((e) => !base.contains(e)));
       // A label copied from a snapshot line (`Me · AF`: the texts of a button joined): the button with that label
@@ -1617,7 +1643,7 @@ class _BistExecutor {
     if (button != null) return _labelOf(button);
     final texts = <String>[];
     void visit(Element c) {
-      for (final t in _W.textsOf(c.widget)) {
+      for (final t in _W.textsOf(c)) {
         final s = t?.trim().replaceAll(RegExp(r'\s+'), ' ');
         if (s != null && s.isNotEmpty && !texts.contains(s)) texts.add(s);
       }
@@ -1694,7 +1720,7 @@ class _BistExecutor {
   /// No such block within 40 levels: the closest ancestor (up to 10 levels) that holds something besides the text.
   static List<Element> _insideBlocks(String text) {
     final out = <Element>[];
-    for (final t in _all((e) => _W.textOf(e.widget)?.trim() == text)) {
+    for (final t in _all((e) => _W.textOf(e)?.trim() == text)) {
       Element? block, fallback;
       var level = 0;
       t.visitAncestorElements((a) {
@@ -1728,7 +1754,7 @@ class _BistExecutor {
     void visit(Element c) {
       if (more || identical(c, t)) return;
       final w = c.widget;
-      if ((_W.textOf(w)?.trim().isNotEmpty ?? false) || w is Icon || w is EditableText) {
+      if ((_W.textOf(c)?.trim().isNotEmpty ?? false) || w is Icon || w is EditableText) {
         more = true;
         return;
       }
@@ -2034,7 +2060,7 @@ class _BistExecutor {
       _all((e) => e.widget is ModalBarrier && ((e.widget as ModalBarrier).dismissible || ((e.widget as ModalBarrier).color?.a ?? 0) > 0)),
     ).isNotEmpty;
     underBarrier = 0;
-    for (final e in _all((e) => _W.widgetOf(e.widget) != null || _W.textOf(e.widget) != null)) {
+    for (final e in _all((e) => _W.widgetOf(e.widget) != null || _W.textOf(e) != null)) {
       final type = _W.widgetOf(e.widget);
       Element? owner;
       e.visitAncestorElements((a) {
@@ -2049,7 +2075,7 @@ class _BistExecutor {
         underBarrier++;
         continue;
       }
-      final label = type == null ? _W.textOf(e.widget)!.trim() : _labelOf(e);
+      final label = type == null ? _W.textOf(e)!.trim() : _labelOf(e);
       if (type == null && label.isEmpty) continue;
       if (type != null) owners.add(e);
       final ref = 'e${_refs.length + 1}';
@@ -2116,7 +2142,7 @@ class _BistExecutor {
     void visit(Element c) {
       if (!identical(c, e) && _ownLine(c, e)) return;
       final w = c.widget;
-      _W.textsOf(w).forEach(add);
+      _W.textsOf(c).forEach(add);
       if (w is Icon) {
         add(w.semanticLabel);
         if (icon == null && w.icon != null) {
@@ -2139,7 +2165,7 @@ class _BistExecutor {
       var level = 0;
       e.visitAncestorElements((a) {
         final w = a.widget;
-        if (w is Tooltip || w is Semantics) _W.textsOf(w).forEach(add);
+        if (w is Tooltip || w is Semantics) _W.textsOf(a).forEach(add);
         if (w is Semantics) add(w.properties.tooltip);
         return texts.isEmpty && !_W.isButton(w) && ++level < 10;
       });
@@ -2168,7 +2194,7 @@ class _BistExecutor {
     final rs = <String>[];
     try {
       for (final e in _all((e) => e.widget is Text)) {
-        final t = _W.textOf(e.widget)?.trim() ?? '';
+        final t = _W.textOf(e)?.trim() ?? '';
         if (t.isEmpty || rs.contains(t) || _visible([e]).isEmpty) continue;
         rs.add(t.length > 40 ? '${t.substring(0, 40)}…' : t);
         if (rs.length >= 40) break;

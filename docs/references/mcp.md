@@ -213,7 +213,7 @@ A value in brackets after an argument is its default.
 it.
 
 **`run`** runs the node with its preconditions: the script's `pre` units first and its `after` units last. It then gives
-the result tree: for each test its status, `error`, `dir` and `files`, plus `warnings` such as an old format or another
+the result tree: for each test its status, `error`, `appErrors` (errors the app threw while it ran; they do not fail it), `dir` and `files`, plus `warnings` such as an old format or another
 version. Tests outside the target are left out.
 
 - `settings: {"account": "review"}` sets the script's run settings, which a tester would choose in a popup. Unknown ids

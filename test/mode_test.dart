@@ -151,6 +151,8 @@ void main() {
       project(more: rest());
       await tester.pumpWidget(const MaterialApp(home: Scaffold(body: BistView())));
       Finder play(String n) => find.byKey(ValueKey('bist-run-$n'));
+      await tester.tap(find.byIcon(Icons.chevron_right).first);
+      await tester.pumpAndSettle();
       expect(
         [
           for (final n in ['1', '1.1', '1.2', '1.3', '1.4']) play(n).evaluate().length,

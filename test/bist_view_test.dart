@@ -110,6 +110,10 @@ void main() {
     );
     Bist.instance.add(s);
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: BistView())));
+    expect(find.text('1. Orders'), findsOneWidget);
+    expect(find.text('1.1. One'), findsNothing, reason: 'a script starts folded');
+    await tester.tap(find.text('1. Orders'));
+    await tester.pumpAndSettle();
     expect(find.byIcon(Icons.star_rounded), findsOneWidget);
     expect(find.byKey(const ValueKey('bist-main-1.1')), findsOneWidget);
 

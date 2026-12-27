@@ -522,7 +522,8 @@ node <flutter_bist>/bin/bist.mjs --pack <project folder> my_app-1.2.0-34.zip --b
   download the project…** makes the zip.
 - The developer copies the corrected scripts into the project. Corrected texts go into the `.arb` files of the app, not into a
   `localizations` folder in the project: it would be read instead of them.
-- Do not write passwords or keys in the scripts: read them with `env.<name>`. Keep the zip beside the build; do not upload it to a store.
+- Do not write passwords or keys in the scripts: read them with `env.<name>`. A step that types a password written in the script
+  gives a warning. Keep the zip beside the build; do not upload it to a store.
 
 A folder without `project.bist` can hold separate scripts, each a whole `script(…)` in one file: each gives a JSON of its own,
 and `--entry <file>` exports only that one.

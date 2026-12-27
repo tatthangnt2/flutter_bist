@@ -3905,11 +3905,17 @@ async function shareText(text, name, type = 'text/plain') {
   toast(`Downloaded ${name}`);
   return true;
 }
+/** path → its text compressed, for the .zip; empty when this browser can't (the files are stored as they are) */
+async function deflated(all) {
+  try {
+    return new Map(await Promise.all(all.map(async ([p, t]) => [p, new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer())])));
+  } catch { return new Map(); }
+}
 async function shareAll() {
   if (!commitEditor()) keepDraft();
   if (!files) { if (await shareText(fileContent(), fileName || 'script.bist')) { dirty = false; savedKey = contentKey(); refreshCrumb(); } return; }
-  const all = [...files.keys()].map((p) => [p, withEolOf(p)]);
-  if (await shareText(new Blob([bistLib.projectZip(new Map(all))]), `${slugOf(treeOf()?.top.name || folderName, 'project')}.zip`, 'application/zip') && !dirHandle) { markSaved(); dirty = false; refreshCrumb(); scheduleSave(); }
+  const all = [...files.keys()].map((p) => [p, withEolOf(p)]), small = await deflated(all);
+  if (await shareText(new Blob([bistLib.projectZip(new Map(all), (_, p) => small.get(p))]), `${slugOf(treeOf()?.top.name || folderName, 'project')}.zip`, 'application/zip') && !dirHandle) { markSaved(); dirty = false; refreshCrumb(); scheduleSave(); }
 }
 
 // ===== Agent: the user picks the AI source, its settings and the automation level =====

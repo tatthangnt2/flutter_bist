@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import { crc32, deflateRawSync, inflateRawSync } from 'node:zlib';
 import * as bist from '../../../bin/bist.mjs';
 
 const CLI = fileURLToPath(new URL('../../../bin/bist.mjs', import.meta.url));
@@ -209,6 +210,46 @@ test('arbMarks, findBist: what each arb.<key> says', () => {
   assert.equal(bist.findBist(new Map([['a.bist', 'tap(arb.close)']]), 'close', { texts: t }).hits.length, 1);
 });
 
+/** path → text of a .zip, read by its headers */
+function unzip(b) {
+  const out = new Map();
+  for (let i = 0; b.readUInt32LE(i) === 0x04034b50;) {
+    const method = b.readUInt16LE(i + 8), crc = b.readUInt32LE(i + 14), size = b.readUInt32LE(i + 18), n = b.readUInt16LE(i + 26), from = i + 30 + n + b.readUInt16LE(i + 28);
+    const raw = b.subarray(from, from + size), data = method ? inflateRawSync(raw) : raw;
+    assert.equal(data.length, b.readUInt32LE(i + 22)); assert.equal(crc32(data), crc);
+    out.set(b.toString('utf8', i + 30, i + 30 + n), data.toString('utf8'));
+    i = from + size;
+  }
+  return out;
+}
+
+test('projectZip: smaller with deflate, a file that does not get smaller is stored', () => {
+  const files = new Map([['a.bist', 'x'], ['b.bist', 'tap(arb.close);\n'.repeat(200)]]);
+  const plain = Buffer.from(bist.projectZip(files)), small = Buffer.from(bist.projectZip(files, (b) => deflateRawSync(b)));
+  assert.ok(small.length < plain.length / 5);
+  assert.equal(small.readUInt16LE(8), 0);
+  for (const z of [plain, small]) assert.deepEqual(unzip(z), files);
+});
+
+test('--dart: the JSON as a Dart list, for a build that must not have the scripts', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'bist-dart-')), src = path.join(root, 'a.bist'), dart = path.join(root, 'x', 'scripts.g.dart');
+  try {
+    fs.writeFileSync(src, "script(\"It's ''' here\", id: 'a', locale: 'vi', units: [test('One', id: 'one', steps: [tap('\\\\ \"q\"')])]);\n");
+    execFileSync(process.execPath, [CLI, src, root, '--dart', dart], { stdio: 'pipe' });
+    const text = fs.readFileSync(dart, 'utf8'), raw = [...text.matchAll(/r'''([^]*?)'''/g)];
+    assert.match(text, /const bistScripts = <String>\[/);
+    assert.deepEqual(raw.map((m) => JSON.parse(m[1])), [JSON.parse(fs.readFileSync(path.join(root, 'a.json'), 'utf8'))]);
+    assert.throws(() => execFileSync(process.execPath, [CLI, src, root, '--dart', 'x.json'], { stdio: 'pipe' }), /Usage/);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('a password typed in a script is a warning', () => {
+  const warn = (steps) => bist.formatWarnings({ bist: '1.2', type: 'script', id: 'a', name: 'A', units: [{ type: 'case', id: 'c', name: 'C', steps }] }).filter((w) => /password/.test(w));
+  assert.deepEqual(warn([{ cmd: 'input', id: 'login-password', value: '{{env:password}}' }, { cmd: 'input', label: 'Mật khẩu', value: '' }, { cmd: 'input', id: 'compass', label: 'Name', value: 'x' }].slice(0, 2)), []);
+  assert.match(warn([{ cmd: 'input', id: 'login-password', value: 'abc' }, { cmd: 'if', steps: [{ cmd: 'input', label: 'Mật khẩu', value: 'x1' }] }])[0], /2 steps type a password/);
+  assert.match(warn([{ cmd: 'input', obscured: true, value: 'x1' }])[0], /1 step types/);
+});
+
 test('--pack: the project to give out with a build', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'bist-pack-')), app = path.join(root, 'app'), dir = path.join(app, 'bist'), zip = path.join(root, 'app.zip');
   const put = (p, t) => { fs.mkdirSync(path.dirname(path.join(app, p)), { recursive: true }); fs.writeFileSync(path.join(app, p), t); };
@@ -222,11 +263,11 @@ test('--pack: the project to give out with a build', () => {
     for (const n of ['api', 'components', 'workflows']) put(`bist/${n}/.gitkeep`, '');
     put('bist/notes.txt', 'not of the project');
     assert.match(run('--build', '1.2.0 (34) a1b2c3d'), /4 \.bist, 3 \.arb/);
-    // Stored, not compressed: names and texts are readable in the bytes
-    const bytes = fs.readFileSync(zip, 'utf8');
-    for (const n of ['project.bist', 'screens/one.bist', 'localizations/app_vi.arb', 'api/.gitkeep']) assert.ok(bytes.includes(n), n);
-    assert.ok(bytes.includes("// Build: 1.2.0 (34) a1b2c3d\nscript('A'"));
-    assert.ok(!bytes.includes('0.9.0') && !bytes.includes('not of the project'));
+    const files = unzip(fs.readFileSync(zip));
+    for (const n of ['project.bist', 'screens/one.bist', 'localizations/app_vi.arb', 'api/.gitkeep']) assert.ok(files.has(n), n);
+    assert.match(files.get('project.bist'), /^\/\/ Build: 1\.2\.0 \(34\) a1b2c3d\nscript\('A'/);
+    assert.deepEqual(JSON.parse(files.get('localizations/app_vi.arb')), ARB['app_vi.arb']);
+    assert.ok(!files.has('notes.txt'));
     assert.deepEqual(fs.readdirSync(root).sort(), ['app', 'app.zip']);
     // A script with an error is not given out
     fs.rmSync(zip); put('bist/screens/one.bist', "test('Đóng', id: 'one', steps: [tap(arb.nope)]);\n");

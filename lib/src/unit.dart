@@ -565,10 +565,18 @@ class BistCase extends BistUnit {
   final List<BistAction> steps;
 
   /// A tester has to do something: the test is [manual], or one of its actions (or the `pre` / `after` of its groups)
-  /// is `confirm` / `ask`
+  /// is `confirm` / `ask`, here or in a test of the same script they call with `runTest`
   bool get needsTester {
     if (manual != null || path.any((c) => c.manual != null)) return true;
-    bool has(List<BistAction> list) => list.any((a) => a.cmd == 'confirm' || a.cmd == 'ask' || has(a.steps) || has(a.orElse));
+    final seen = <BistUnit>{};
+    late final bool Function(List<BistAction> list) has;
+    bool calls(BistUnit? u) {
+      if (u == null || !seen.add(u)) return false;
+      return u.manual != null || has(u.pre) || has(u.after) || (u is BistCase ? has(u.steps) : (u as BistSuite).units.any(calls));
+    }
+
+    has = (list) =>
+        list.any((a) => a.cmd == 'confirm' || a.cmd == 'ask' || has(a.steps) || has(a.orElse) || (a.cmd == 'runTest' && calls(path.first.findId(a.script!))));
     return has(steps) || path.any((c) => has(c.pre) || has(c.after));
   }
 
