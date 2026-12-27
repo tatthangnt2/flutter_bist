@@ -369,18 +369,18 @@ extension on BistGeneratedCase {
 /// Errors of the app that no step sees: exceptions while building / laying out a screen (overflow…) and not caught
 class _AppErrors {
   final found = <String>[];
-  FlutterExceptionHandler? _flutter;
-  bool Function(Object, StackTrace)? _platform;
+  FlutterExceptionHandler? _flutter, _ownFlutter;
+  bool Function(Object, StackTrace)? _platform, _ownPlatform;
 
   void start() {
     _flutter = FlutterError.onError;
     _platform = ui.PlatformDispatcher.instance.onError;
-    FlutterError.onError = (d) {
+    FlutterError.onError = _ownFlutter = (d) {
       // A picture that does not load is the network's fault, not an error of the screen
       if (!d.silent && d.library != 'image resource service') _add(d.exceptionAsString());
       _flutter?.call(d);
     };
-    ui.PlatformDispatcher.instance.onError = (e, s) {
+    ui.PlatformDispatcher.instance.onError = _ownPlatform = (e, s) {
       _add('$e');
       return _platform?.call(e, s) ?? false;
     };
@@ -391,9 +391,18 @@ class _AppErrors {
     if (!found.contains(line)) found.add(line);
   }
 
+  /// What was found since the last call
+  List<String> take() {
+    final list = found.toList();
+    found.clear();
+    return list;
+  }
+
+  /// A handler the app has set meanwhile (it restarted itself during the run) is left as it is
   void stop() {
-    FlutterError.onError = _flutter;
-    ui.PlatformDispatcher.instance.onError = _platform;
+    if (identical(FlutterError.onError, _ownFlutter)) FlutterError.onError = _flutter;
+    final platform = ui.PlatformDispatcher.instance;
+    if (identical(platform.onError, _ownPlatform)) platform.onError = _platform;
   }
 }
 

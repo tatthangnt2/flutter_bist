@@ -211,7 +211,7 @@ dạng `1.2.3 [case] Tên (id: …) – trạng thái lần chạy gần nhất 
 kịch bản được liệt kê cùng với kịch bản.
 
 **`run`** chạy node cùng các điều kiện trước của nó: unit `pre` của kịch bản chạy đầu tiên, unit `after` chạy cuối cùng.
-Sau đó công cụ trả về cây kết quả: với mỗi bài kiểm thử có trạng thái, `error`, `dir` và `files`, kèm `warnings` như
+Sau đó công cụ trả về cây kết quả: với mỗi bài kiểm thử có trạng thái, `error`, `appErrors` (lỗi ứng dụng ném ra trong lúc chạy, không làm bài hỏng), `dir` và `files`, kèm `warnings` như
 định dạng cũ hay khác phiên bản. Các bài kiểm thử nằm ngoài node được chọn không được đưa vào.
 
 - `settings: {"account": "review"}` đặt cài đặt lần chạy của kịch bản, thay cho hộp thoại mà kiểm thử viên chọn. Id lạ

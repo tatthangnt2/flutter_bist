@@ -525,7 +525,7 @@ node <flutter_bist>/bin/bist.mjs --pack <thư mục dự án> my_app-1.2.0-34.zi
   project…** tạo sẵn tệp zip.
 - Lập trình viên chép kịch bản đã sửa vào dự án. Chữ đã sửa thì đưa vào tệp `.arb` của ứng dụng, đừng tạo thư mục `localizations` trong
   dự án kịch bản: BIST sẽ đọc thư mục đó thay cho tệp của ứng dụng.
-- Không viết mật khẩu, khoá trong kịch bản: đọc bằng `env.<tên>`. Để tệp zip cạnh bản build, không tải lên cửa hàng ứng dụng.
+- Không viết mật khẩu, khoá trong kịch bản: đọc bằng `env.<tên>`. Bước nhập mật khẩu viết thẳng trong kịch bản sẽ bị cảnh báo. Để tệp zip cạnh bản build, không tải lên cửa hàng ứng dụng.
 
 Thư mục không có `project.bist` thì chứa được các kịch bản rời, mỗi tệp là một `script(…)` đầy đủ: mỗi tệp ra một JSON riêng, và
 `--entry <tệp>` chỉ xuất tệp đó.

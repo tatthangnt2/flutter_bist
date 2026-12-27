@@ -305,7 +305,7 @@ extension _BistVariantLook on _BistExecutor {
     final others = _otherTexts;
     for (final e in _BistExecutor._all((e) => e.widget is Text || e.widget is EditableText)) {
       final isText = e.widget is Text;
-      final says = isText ? _W.textOf(e.widget)?.trim() ?? '' : '';
+      final says = isText ? _W.textOf(e)?.trim() ?? '' : '';
       if (isText && says.isEmpty || _BistExecutor._visible([e]).isEmpty) continue;
       for (final c in _Look.unreadTexts(e).cut) {
         add('text cut: ${_mask(c)}');
