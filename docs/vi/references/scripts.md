@@ -499,7 +499,7 @@ Dòng `import` trỏ tới tệp vừa chuyển được sửa theo, id của m�
 báo tệp nào còn dùng nó. Chưa bấm **Save** thì trên đĩa chưa đổi gì và vẫn hoàn tác được; app máy tính chuyển tệp bị xoá
 vào thùng rác. Trong VS Code thì dùng Explorer sẵn có.
 
-<img src="../../images/bist_editor_folder.png" alt="BIST Editor khi mở một dự án: dự án Demo app có thư mục api, components, screens, workflows, hai tệp data.bist, setting.bist, và mã của components/common.bist" width="800">
+<img src="../../images/bist_editor_folder.png" alt="BIST Editor khi mở một dự án: cây của Demo app có Api, Components, Screens, Workflows, và mã của components/common.bist" width="800">
 
 <a id="phone"></a>**Trên điện thoại**, BIST Editor mở bằng trình duyệt chia thành hai màn: danh sách và mã. Dòng nào cũng có menu **⋮**; phía
 trên bàn phím có hàng ký hiệu hay dùng, **⚡** để hiện gợi ý. Sửa đến đâu tự lưu đến đó: ghi vào tệp nếu trình duyệt cho phép, không

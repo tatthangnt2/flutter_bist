@@ -24,7 +24,7 @@ The test **Delete an order (not finished)** in the example script has `export: f
 
 A long script is better kept as one file per component, screen and workflow, in the folders `components`, `screens` and `workflows` (see [Lesson 2, section 6](02_organizing_scripts.md#6-put-the-whole-project-together)). Click **Open folder…** to open a whole folder and see the whole project as one tree, with a dot on what is not saved. In an item's **⋮** menu, **Move to its own file…** splits the item off into its own file; **Save** writes every changed file.
 
-<img src="images/bist_editor_folder.png" alt="BIST Editor with a project open: its folders and how many tests each item has" width="700">
+<img src="images/bist_editor_folder.png" alt="BIST Editor with a project open: the tree of its folders, groups and tests" width="700">
 
 When the app changes the text of a button, use the search (the magnifying glass beside Undo and Redo, or Ctrl/Cmd + Shift + F) to fix every place at once: type the old text, type the new text in **Replace** to preview each change, then **Replace All**.
 

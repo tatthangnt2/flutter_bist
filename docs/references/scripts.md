@@ -495,7 +495,7 @@ an item that is a whole file, renames or moves it (**Rename / move the file…**
 file name; before deleting, the editor says which files still use it. Nothing changes on the disk until **Save**, and Undo
 takes it back; the desktop app puts deleted files in the system's trash. VS Code has its own Explorer for this.
 
-<img src="../images/bist_editor_folder.png" alt="BIST Editor with a project open: the project Demo app with its folders api, components, screens, workflows, the files data.bist and setting.bist, and the code of components/common.bist" width="800">
+<img src="../images/bist_editor_folder.png" alt="BIST Editor with a project open: the tree of Demo app with Api, Components, Screens and Workflows, and the code of components/common.bist" width="800">
 
 <a id="phone"></a>**On a phone**, BIST Editor in the browser shows the list and the code as two screens. Every row has a **⋮** menu; over
 the keyboard are the keys the code needs, with **⚡** for suggestions. Changes are saved by themselves: into the file when the

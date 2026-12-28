@@ -24,7 +24,7 @@ Bài **Xoá đơn (chưa viết xong)** trong kịch bản ví dụ có `export:
 
 Kịch bản dài thì nên tách mỗi component, màn hình, luồng nghiệp vụ một tệp, đặt trong ba thư mục `components`, `screens`, `workflows` (xem [Bài 2, mục 6](02_organizing_scripts.md#6-ghép-thành-cây-của-cả-dự-án)). Bấm **Open folder…** để mở cả thư mục và xem cả dự án trong một cây, mục nào chưa lưu thì có dấu chấm. Trong **⋮** của một mục, **Move to its own file…** tách mục ra tệp riêng; **Save** ghi mọi tệp đã đổi.
 
-<img src="../images/bist_editor_folder.png" alt="BIST Editor khi mở một dự án: các thư mục, số bài trong mỗi mục" width="700">
+<img src="../images/bist_editor_folder.png" alt="BIST Editor khi mở một dự án: cây các thư mục, nhóm và bài" width="700">
 
 Khi ứng dụng đổi chữ trên một nút, dùng khung tìm (nút kính lúp cạnh Undo, Redo, hoặc Ctrl/Cmd + Shift + F) để sửa mọi chỗ một lần: gõ chữ cũ, gõ chữ mới vào ô **Replace** để xem trước từng chỗ sẽ đổi, rồi **Replace All**.
 

@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 – 2026-12-28
+
+With BIST Editor 0.7.0.
 
 - The BIST box no longer lists the `pre` / `after` units of a script: they run by themselves. In a result, one is there only when it
   did not pass or saw an error of the app.
