@@ -143,16 +143,30 @@ script('Login', id: 'login', locale: 'en', units: [
     };
     Object.defineProperty(w.navigator, 'clipboard', { value: { writeText: async (t) => { clip = t; }, readText: async () => clip } });
   }
+  /** The page around the editor, as VS Code or a web site with projects of its own: opens the folder `app`, keeps what the editor sends */
+  let sent = [];
+  const tell = (data) => win().dispatchEvent(new (win().MessageEvent)('message', { data }));
+  function embed(w) {
+    w.acquireVsCodeApi = () => ({ getState: () => null, setState: () => {}, postMessage: (m) => {
+      if (m.type === 'ready') setTimeout(() => {
+        const files = Object.fromEntries([...disk].filter(([p]) => p.startsWith('app/') && p.endsWith('.bist')).map(([p, t]) => [p.slice(4), t]));
+        tell({ type: 'load', tabs: false, folder: 'app', file: 'project.bist', fileName: 'project.bist', files, text: files['project.bist'] });
+      });
+      if (/^(run|import|export)$/.test(m.type)) sent.push(Object.entries(m).filter(([k]) => k !== 'type').reduce((s, [k, v]) => `${s} ${k}=${v}`, m.type));
+    } });
+  }
   /** Opens the editor as on a first visit; [again]: the page is loaded again, the files and the settings stay */
-  async function reset(again = false) {
-    queue = []; dialogs = 0;
+  async function reset(again = false, inPage = false) {
+    queue = []; dialogs = 0; sent = [];
     if (!again) {
       disk = new Map(Object.entries(FILES)); clip = ''; locked = new Set();
       for (const k of Object.keys(localStorage)) if (k.startsWith('bist-')) localStorage.removeItem(k);
     }
     frame?.remove();
     frame = document.createElement('iframe');
-    frame.src = 'editor.html'; frame.style.cssText = 'border:0;width:100%;height:100%';
+    if (inPage) frame.srcdoc = (await (await fetch('editor.html')).text()).replace('<head>', () => '<head><script>parent.bistBridge.embed(window)</scr' + 'ipt>');
+    else frame.src = 'editor.html';
+    frame.style.cssText = 'border:0;width:100%;height:100%';
     const ready = new Promise((ok) => { frame.onload = ok; });
     box.append(frame); await ready;
     for (let i = 0; i < 100 && !editor(); i++) await new Promise((r) => setTimeout(r, 50));
@@ -160,13 +174,13 @@ script('Login', id: 'login', locale: 'en', units: [
     install(win());
     focused = null; doc().addEventListener('focusin', (e) => { focused = e.target; });
     // Buttons shown under the mouse only: a script has no mouse
-    const css = doc().createElement('style'); css.textContent = '#sList .ibtn { display: inline-flex !important; }'; doc().head.append(css);
+    const css = doc().createElement('style'); css.textContent = '#sList .ibtn, body:not(.phone) #tree .run { display: inline-flex !important; }'; doc().head.append(css);
   }
 
   // ── What is on screen ──
   const BUTTONS = 'button, a[id], #tree li, #sList li, #anaList li, .CodeMirror-hint, .tw.open, #tree .tw';
   const INPUTS = 'input[type=text], input[type=password], #aiInput, select';
-  const TEXTS = ['projName', 'nodeName', 'sCount', 'anaSum', 'findCount', 'sig', 'noNode', 'sideEmpty', 'askMsg', 'jsonText', 'jsonSize', 'hintDoc', 'tip', 'toast', 'sCount', 'aiSrcTitle'];
+  const TEXTS = ['projName', 'nodeName', 'sCount', 'anaSum', 'findCount', 'sig', 'saveErr', 'phErr', 'phPath', 'noNode', 'sideEmpty', 'askMsg', 'jsonText', 'jsonSize', 'hintDoc', 'tip', 'toast', 'sCount', 'aiSrcTitle'];
   const squash = (s) => (s ?? '').replace(/\s+/g, ' ').trim();
 
   /** Every element with its name for scripts; the same list for [snapshot] and [act] */
@@ -194,6 +208,7 @@ script('Login', id: 'login', locale: 'en', units: [
       else if (el.matches('.tw')) { if (el.firstChild && el.closest('#tree')) add(el, `fold:${name}`, 'button', { texts: [], selected: el.classList.contains('open') }); }
       else if (li && li.classList.contains('sr')) add(el, `${el.title === 'Replace' || el.title.startsWith('Delete') ? 'replace' : 'drop'}:${li.hit.file.split('/').pop()}:${li.hit.line}`, 'button', { texts });
       else if (li && li.classList.contains('sh')) add(el, `${el.title.startsWith('Replace') ? 'replace' : 'drop'}:${name}`, 'button', { texts });
+      else if (li && el.matches('.run')) add(el, `run:${name}`, 'button', { texts });
       else if (li && el.matches('.more')) add(el, `more:${name}`, 'button', { texts });
       else if (el.closest('#menu')) add(el, `menu:${el.children[1].textContent}`, 'button', { texts: [el.children[1].textContent], selected: el.getAttribute('aria-checked') === 'true' });
       else add(el, el.id || `button:${full || el.title}`, 'button', { texts });
@@ -222,6 +237,7 @@ script('Login', id: 'login', locale: 'en', units: [
       items: items.map(({ el, ...o }) => o),
       state: {
         texts: [...(d?.querySelectorAll('.CodeMirror .arb-says') ?? [])].map((x) => x.textContent + (x.classList.contains('miss') ? '!' : '')).join(' | ') || 'none',
+        sent: sent.join(' | ') || 'none', page: d?.body?.classList.contains('phone') ? d.body.dataset.page : 'wide',
         title: d?.title ?? '', theme: d?.documentElement?.dataset.theme ?? 'system', selection: cm?.getSelection() || docText(), link: [...(d?.querySelectorAll('#tip a, #hintDoc a') ?? [])].find((a) => a.offsetWidth)?.href ?? '', cursor: c ? `${c.line + 1}:${c.ch + 1}` : '',
         marks: String(d?.querySelectorAll('.cm-err-mark').length ?? 0), folded: String(cm?.getAllMarks().filter((m) => m.__isFold).length ?? 0), clipboard: clip,
         focus: focusOf(d?.activeElement), dialogs: String(dialogs), hacked: String(win()?.hacked ?? 'no'),
@@ -297,12 +313,14 @@ script('Login', id: 'login', locale: 'en', units: [
 
   window.bistBridge = {
     attach: (el) => { box = el; },
-    reset, snapshot, act, key, type, cursor, hover,
+    reset, embed, snapshot, act, key, type, cursor, hover,
     pick: (p) => { if (LARGE[p]) disk.set(p, LARGE[p]()); if (/^store(\/|$)/.test(p)) for (const [f, t] of Object.entries(APP)) if (!disk.has(f)) disk.set(f, t); if (p === 'loose') for (const [f, t] of Object.entries(LOOSE)) if (!disk.has(f)) disk.set(f, t); if (p && !['app', 'store', 'loose'].includes(p) && !p.includes('/') && !disk.has(p)) throw new Error(`No file ${p} on the test disk`); queue.push(p); },
     left: () => { const n = queue.length; queue = []; return n; },
-    /** What another program does meanwhile: `one.bist=text` writes, `delete one.bist`, `lock one.bist` (can't be written), `unlock one.bist` */
+    /** What another program, or the page around the editor (`tell {message}`, `width 420px`) does meanwhile: `one.bist=text` writes, `delete one.bist`, `lock one.bist` (can't be written), `unlock one.bist` */
     other: (what) => {
-      const [, verb, file] = /^(delete|lock|unlock) (.+)$/.exec(what) ?? [];
+      const [, verb, file] = /^(delete|lock|unlock|tell|width) (.+)$/.exec(what) ?? [];
+      if (verb === 'tell') { tell(JSON.parse(file)); return; }
+      if (verb === 'width') { frame.style.width = file; return; }
       if (verb === 'delete') disk.delete(file); else if (verb === 'lock') locked.add(file); else if (verb === 'unlock') locked.delete(file);
       else disk.set(what.slice(0, what.indexOf('=')), what.slice(what.indexOf('=') + 1));
     },
