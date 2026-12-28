@@ -81,6 +81,9 @@ class BistResult extends ChangeNotifier {
   /// The run has ended (root)
   bool done = false;
 
+  /// The run was ended by [Bist.stop] before it went through everything (root)
+  bool stopped = false;
+
   /// Root: how much of the scripts the run covers
   BistRunMode mode = BistRunMode.full;
 

@@ -252,6 +252,130 @@ void main() {
     });
   });
 
+  group('stop', () {
+    /// Runs [c], calls [Bist.stop] once [when] is true
+    Future<List<BistResult>> stopped(WidgetTester tester, BistUnit c, bool Function() when, {bool variants = false}) async {
+      final bist = Bist.instance;
+      List<BistResult>? rs;
+      if (variants) {
+        bist.runVariants(c).then((r) => rs = r).ignore();
+      } else {
+        bist.run(c).then((r) => rs = [r]).ignore();
+      }
+      var asked = false;
+      final until = DateTime.now().add(const Duration(seconds: 20));
+      while (rs == null && DateTime.now().isBefore(until)) {
+        await tester.pump(const Duration(milliseconds: 50));
+        if (!asked && when()) asked = bist.stop();
+      }
+      expect(asked, isTrue);
+      return rs!;
+    }
+
+    bool running(String id) => Bist.instance.currentCase.value?.id == id;
+
+    testWidgets('nothing runs: false', (tester) async => expect(Bist.instance.stop(), isFalse));
+
+    testWidgets('a long wait is cut, cleanup runs, the tests that ended keep their result, the others are not run', (tester) async {
+      await setUpScreen(tester, const Center(child: Text('Home')));
+      final marks = <String>[];
+      _provider.logs.clear();
+      final suite = BistSuite(
+        id: 'st${gid++}',
+        name: 'Stop',
+        after: [b.log('after group')],
+        units: [
+          BistCase(
+            id: 'one',
+            name: 'One',
+            steps: [b.expect(b.BistFinder(label: 'Home'))],
+          ),
+          BistCase(id: 'two', name: 'Two', steps: [b.wait(600000), b.log('never')], after: [b.wait(200), b.log('after two')]),
+          BistCase(id: 'three', name: 'Three', steps: [b.log('never')]),
+        ],
+      );
+      Bist.instance.add(suite);
+      final r = (await stopped(tester, suite, () => running('two'))).single;
+      expect([for (final c in r.cases) c.status], [BistStatus.passed, BistStatus.skipped, BistStatus.none]);
+      expect(r.cases.elementAt(1).error, contains('Stopped'));
+      expect(r.stopped, isTrue);
+      expect(r.done, isTrue);
+      expect(Bist.instance.isRunning, isFalse);
+      final dir = Directory(r.dir!);
+      for (final f in dir.listSync(recursive: true).whereType<File>()) {
+        marks.add(f.readAsStringSync());
+      }
+      expect(marks.join(), allOf(contains('after two'), contains('after group'), isNot(contains('never'))));
+    });
+
+    testWidgets('looking for something that is not there: stops looking, does not run onError', (tester) async {
+      await setUpScreen(tester, const Center(child: Text('Home')));
+      final suite = BistSequence(
+        id: 'st${gid++}',
+        name: 'Stop',
+        units: [
+          BistCase(
+            id: 'look',
+            name: 'Look',
+            steps: [
+              b.runTest('st.shared', onError: [b.wait(600000)]),
+            ],
+          ),
+          BistCase(id: 'next', name: 'Next', steps: [b.wait(600000)]),
+          BistCase(
+            id: 'st.shared',
+            name: 'Shared',
+            steps: [b.expect(b.BistFinder(label: 'Nope'), timeout: 600000)],
+          ),
+        ],
+      );
+      Bist.instance.add(suite);
+      final r = (await stopped(tester, suite, () => running('look'))).single;
+      expect([for (final c in r.cases) c.status], [BistStatus.skipped, BistStatus.none, BistStatus.none]);
+    });
+
+    testWidgets('a question for the tester is closed', (tester) async {
+      await setUpScreen(tester, const Center(child: Text('Home')));
+      final suite = BistSuite(
+        id: 'st${gid++}',
+        name: 'Stop',
+        units: [
+          BistCase(id: 'q', name: 'Question', steps: [b.confirm('Do you see it?', timeout: 600000)]),
+        ],
+      );
+      Bist.instance.add(suite);
+      final r = (await stopped(tester, suite, () => find.text('Do you see it?').evaluate().isNotEmpty)).single;
+      await tester.pumpAndSettle();
+      expect(r.cases.single.status, BistStatus.skipped);
+      expect(find.text('Do you see it?'), findsNothing);
+    });
+
+    testWidgets('the other languages are not run, and the next run is not stopped', (tester) async {
+      await setUpScreen(tester, const Center(child: Text('Home')));
+      final id = 'st${gid++}';
+      final script = BistScript(
+        id: id,
+        name: 'Stop',
+        locale: 'en',
+        locales: const ['en', 'vi'],
+        units: [
+          BistCase(id: '$id.w', name: 'Wait', steps: [b.wait(600)]),
+        ],
+      );
+      Bist.instance.add(script);
+      expect(await stopped(tester, script, () => running('$id.w'), variants: true), hasLength(1));
+      final again = await run(
+        tester,
+        BistCase(
+          name: 'Again',
+          steps: [b.expect(b.BistFinder(label: 'Home'))],
+        ),
+      );
+      expect(again.stopped, isFalse);
+      expect(again.cases.single.status, BistStatus.passed);
+    });
+  });
+
   group('interrupted runs', () {
     testWidgets('a finished run leaves no marker', (tester) async {
       await setUpScreen(tester, const Center(child: Text('Home')));

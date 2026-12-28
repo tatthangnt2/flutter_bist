@@ -441,6 +441,7 @@ extension _BistDeepRun on _BistExecutor {
     result.changed();
     var ok = true;
     for (final c in plan.cases) {
+      if (_halted) break;
       ok = await _execGenerated(c) && ok;
     }
     return ok;
@@ -455,7 +456,7 @@ extension _BistDeepRun on _BistExecutor {
     Future<bool> actions(BistSuite g, List<BistAction> list, String phase, {bool always = false}) async {
       var ok = true;
       for (final (i, a) in list.indexed) {
-        final rs = await _runStep(g, a, '$phase${i + 1}', 1);
+        final rs = await (always ? _clean(() => _runStep(g, a, '$phase${i + 1}', 1)) : _runStep(g, a, '$phase${i + 1}', 1));
         ok = ok && rs;
         if (!rs && !always) break;
       }
@@ -499,6 +500,7 @@ extension _BistDeepRun on _BistExecutor {
     bist.currentCase.value = c;
     final start = _caseStart = DateTime.now();
     _stepStarts.clear();
+    _wasCut = false;
     final errors = _AppErrors()..start();
     _generatedValues = c._deep.values.values.toSet();
     var status = BistStatus.blocked;
@@ -514,9 +516,11 @@ extension _BistDeepRun on _BistExecutor {
         _phase = 'step';
         (status, note) = await _tryForm(c);
         _phase = 'after';
-        for (final (i, a) in c.after.indexed) {
-          await _runStep(c, a, 'after${i + 1}', 1);
-        }
+        await _clean(() async {
+          for (final (i, a) in c.after.indexed) {
+            await _runStep(c, a, 'after${i + 1}', 1);
+          }
+        });
         return true;
       }, Set.identity());
       if (!reached) note = 'Blocked: the form could not be reached again (${lastError ?? '?'})';
@@ -530,6 +534,10 @@ extension _BistDeepRun on _BistExecutor {
     if (news.isNotEmpty) {
       status = BistStatus.failed;
       note = ['App error: ${news.take(3).join(' | ')}', ?note].join(' – ');
+    }
+    if (_wasCut) {
+      status = BistStatus.skipped;
+      note = _BistExecutor._stoppedText;
     }
     if (note != null) note = _mask(note!);
     r
@@ -623,7 +631,7 @@ extension _BistDeepRun on _BistExecutor {
   /// Waits until the input [q] is there and the screen stands still (a route still sliding in)
   Future<void> _formShown(_Query q) async {
     final end = DateTime.now().add(const Duration(seconds: 5));
-    while (_BistExecutor._visible(_match(q)).isEmpty && DateTime.now().isBefore(end)) {
+    while (_BistExecutor._visible(_match(q)).isEmpty && _waits(end)) {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     }
     await _BistExecutor._waitIdle();
@@ -654,7 +662,7 @@ extension _BistDeepRun on _BistExecutor {
     await _BistExecutor._waitIdle();
     final end = DateTime.now().add(max);
     while (_BistScreen.isLoading) {
-      if (DateTime.now().isAfter(end)) return false;
+      if (!_waits(end)) return false;
       await Future<void>.delayed(const Duration(milliseconds: 200));
     }
     return true;
