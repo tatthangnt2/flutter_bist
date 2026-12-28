@@ -83,6 +83,17 @@ script('One', id: 'one', locale: 'en', units: [
     'store/bist/setting.bist': 'setting();\n',
     'store/bist/workflows/.gitkeep': '',
   };
+  // A folder of scripts without a project. Put on the disk when a test picks it
+  const LOOSE = {
+    'loose/common.bist': "signIn(user) => [input(user, id: 'user'), tap('Sign in')];\n",
+    'loose/auth/login.bist': `import '../common.bist';
+
+script('Login', id: 'login', locale: 'en', units: [
+  test('Right password', id: 'login.ok', steps: [signIn('alice'), expect('Orders')]),
+  test('Wrong password', id: 'login.bad', steps: [signIn('bob'), expect('Wrong password')]),
+]);
+`,
+  };
   let disk = new Map(), queue = [], clip = '', locked = new Set(), dialogs = 0;
 
   const err = (name) => new DOMException(name, name);
@@ -287,7 +298,7 @@ script('One', id: 'one', locale: 'en', units: [
   window.bistBridge = {
     attach: (el) => { box = el; },
     reset, snapshot, act, key, type, cursor, hover,
-    pick: (p) => { if (LARGE[p]) disk.set(p, LARGE[p]()); if (/^store(\/|$)/.test(p)) for (const [f, t] of Object.entries(APP)) if (!disk.has(f)) disk.set(f, t); if (p && p !== 'app' && p !== 'store' && !p.includes('/') && !disk.has(p)) throw new Error(`No file ${p} on the test disk`); queue.push(p); },
+    pick: (p) => { if (LARGE[p]) disk.set(p, LARGE[p]()); if (/^store(\/|$)/.test(p)) for (const [f, t] of Object.entries(APP)) if (!disk.has(f)) disk.set(f, t); if (p === 'loose') for (const [f, t] of Object.entries(LOOSE)) if (!disk.has(f)) disk.set(f, t); if (p && !['app', 'store', 'loose'].includes(p) && !p.includes('/') && !disk.has(p)) throw new Error(`No file ${p} on the test disk`); queue.push(p); },
     left: () => { const n = queue.length; queue = []; return n; },
     /** What another program does meanwhile: `one.bist=text` writes, `delete one.bist`, `lock one.bist` (can't be written), `unlock one.bist` */
     other: (what) => {

@@ -105,7 +105,7 @@ const _subText = TextStyle(fontSize: 11, color: Color(0xFF777777));
 ///
 /// - Title bar: ‹ (close; back to the list from Settings), "BIST v…" with the script source and server under it, ⚙ Settings.
 /// - Test data (closed while empty): data and files that come with the scripts (coming soon).
-/// - Test script: the script tree (name, tags). Tap a suite to open / close it, **long-press** a node for the run dialog
+/// - Test script: the script tree (name, tags) without the script's `pre` / `after`. Tap a suite to open / close it, **long-press** a node for the run dialog
 ///   (what it is, "Screenshot on failure", Run); ▶ runs everything, ☑ checks the scripts against the screen now.
 /// - Test result: one row per run (time · duration · counts, red when something failed); open it for the tree of what
 ///   ran – "name ✓ 1.2s" for passed tests, the error in red under failed ones, tap a test for its result folder and logs.
@@ -483,6 +483,12 @@ class _UnitsSection extends StatelessWidget {
   }
 }
 
+/// [suite] is the group of a folder of the project (`project.screens`): its row says how many it has
+bool _isProjectGroup(BistSuite suite) {
+  final root = suite.parent;
+  return root is BistScript && root.id != null && ['api', 'components', 'screens', 'workflows'].any((f) => suite.id == '${root.id}.$f');
+}
+
 class _UnitRow extends StatefulWidget {
   final BistUnit c;
   final int level;
@@ -514,7 +520,6 @@ class _UnitRowState extends State<_UnitRow> {
       if (c is BistScript && c.settings.isNotEmpty) text.hasSettings,
       if (c is BistScript && c.oldFormat) text.oldFormat,
     ];
-    final info = c is BistScript ? text.scriptInfo(c) : '';
     void run() => _RunDialog.show(context, [c], onRun: widget.onRun, text: text);
     // Groups of api and components: other tests call what is in them, nothing to run as a whole
     final canRun = suite == null || !c.isReused;
@@ -542,9 +547,8 @@ class _UnitRowState extends State<_UnitRow> {
                           text: '${bist.numberOf(c)}. ${c.name}',
                           style: _rowText.copyWith(color: applies ? null : Colors.grey),
                         ),
+                        if (suite != null && _isProjectGroup(suite)) TextSpan(text: ' (${suite.units.length})', style: _subText),
                         if (tags.isNotEmpty) TextSpan(text: '  ${tags.join(' · ')}', style: _subText),
-                        // Which copy of the script: published by / on, last saved, the app version it is for
-                        if (info.isNotEmpty) TextSpan(text: '\n$info', style: _subText),
                       ],
                     ),
                   ),
@@ -567,7 +571,9 @@ class _UnitRowState extends State<_UnitRow> {
           ),
         ),
         if (suite != null && _expanded)
-          for (final child in bist.orderOf(suite)) _UnitRow(c: child, level: widget.level + 1, onRun: widget.onRun, text: text),
+          for (final child in bist.orderOf(suite))
+            // The script's `pre` / `after` units run by themselves: nothing for the tester to choose
+            if (script == null || !script.isSetup(child)) _UnitRow(c: child, level: widget.level + 1, onRun: widget.onRun, text: text),
       ],
     );
   }
@@ -624,9 +630,11 @@ class _ResultTile extends StatelessWidget {
     return ListenableBuilder(
       listenable: result,
       builder: (context, _) {
+        final shown = result.cases.where((c) => !_isQuietSetup(result, c));
+        int count(BistStatus s) => shown.where((c) => c.status == s).length;
         final counts = [
           for (final x in BistStatus.values)
-            if (x != BistStatus.running && x != BistStatus.none && result.count(x) > 0) '${text.status(x)} ${result.count(x)}',
+            if (x != BistStatus.running && x != BistStatus.none && count(x) > 0) '${text.status(x)} ${count(x)}',
         ].join(' · ');
         final line = [
           _time(result.time),
@@ -663,11 +671,24 @@ class _ResultTile extends StatelessWidget {
                 ),
             ],
           ),
-          children: [for (final r in result.children) ..._ResultTree(result, text).node(r, 1), const SizedBox(height: 6)],
+          children: [
+            for (final r in result.children)
+              if (!_isQuietSetup(result, r)) ..._ResultTree(result, text).node(r, 1),
+            const SizedBox(height: 6),
+          ],
         );
       },
     );
   }
+}
+
+/// [r] is a `pre` / `after` unit of the script with nothing to tell: not in the tree of [run], nor in its counts. One that
+/// did not pass, that saw errors of the app, or that the tester ran itself is there: it is why the tests are blocked.
+bool _isQuietSetup(BistResult run, BistResult r) {
+  final script = r.unit.script;
+  if (script == null || !script.isSetup(r.unit) || script.isSetup(run.target)) return false;
+  const quiet = {BistStatus.none, BistStatus.running, BistStatus.passed};
+  return r.cases.every((c) => quiet.contains(c.status) && c.appErrors.isEmpty);
 }
 
 /// `0.4s`, `12s`, `1m 05s`
@@ -911,26 +932,64 @@ class _RunDialogState extends State<_RunDialog> {
             if (_sizes.contains(x.split('=').first)) x.split('=').first,
         ];
 
-  Widget _choose(String kind, List<String> all, Set<String> chosen) => Wrap(
-    spacing: 6,
-    children: [
-      for (final x in all)
-        FilterChip(
-          key: ValueKey('bist-$kind-$x'),
-          label: Text(x, style: _rowText),
-          selected: chosen.contains(x),
-          visualDensity: VisualDensity.compact,
-          // At least one stays
-          onSelected: (on) => setState(
-            () => on
-                ? chosen.add(x)
-                : chosen.length > 1
-                ? chosen.remove(x)
-                : null,
+  /// Languages or screen sizes: how many are chosen, a button for all / only the first one, one chip each (no tick, the
+  /// colour tells: many of them fit)
+  Widget _choose(String kind, String label, List<String> all, Set<String> chosen) {
+    final isAll = chosen.length == all.length;
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    text: label,
+                    style: _rowText.copyWith(fontWeight: FontWeight.w600),
+                    children: [TextSpan(text: ' (${chosen.length}/${all.length})', style: _subText)],
+                  ),
+                ),
+              ),
+              InkWell(
+                key: ValueKey('bist-$kind-all'),
+                onTap: () => setState(() {
+                  chosen.clear();
+                  chosen.addAll(isAll ? [all.first] : all);
+                }),
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Text(isAll ? widget.text.chooseOnly(all.first) : widget.text.chooseAll, style: _rowText.copyWith(color: Colors.blueAccent)),
+                ),
+              ),
+            ],
           ),
-        ),
-    ],
-  );
+          Wrap(
+            spacing: 6,
+            children: [
+              for (final x in all)
+                FilterChip(
+                  key: ValueKey('bist-$kind-$x'),
+                  label: Text(x, style: _rowText),
+                  selected: chosen.contains(x),
+                  showCheckmark: false,
+                  visualDensity: VisualDensity.compact,
+                  // At least one stays
+                  onSelected: (on) => setState(
+                    () => on
+                        ? chosen.add(x)
+                        : chosen.length > 1
+                        ? chosen.remove(x)
+                        : null,
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 
   static List<BistCase> _casesOf(Iterable<BistUnit> l) => [
     for (final n in l)
@@ -975,7 +1034,7 @@ class _RunDialogState extends State<_RunDialog> {
     final values = _values[script]!;
     final key = _scripts.length == 1 ? 'bist-setting-${s.id}' : 'bist-setting-${script.id}-${s.id}';
     return switch (s.type) {
-      BistSettingType.boolean => _check(s.label, values[s.id] == true, (v) => values[s.id] = v, key: ValueKey(key)),
+      BistSettingType.boolean => _check(s.label, values[s.id] == true, (v) => values[s.id] = v, key: ValueKey(key), hint: s.hint),
       BistSettingType.text => Padding(
         padding: const EdgeInsets.only(top: 4, bottom: 6, right: 8),
         child: TextField(
@@ -1013,7 +1072,7 @@ class _RunDialogState extends State<_RunDialog> {
   }
 
   /// Compact checkbox, ~10 dp to its label (CheckboxListTile leaves a wide gap)
-  Widget _check(String label, bool value, void Function(bool v) set, {Key? key}) => InkWell(
+  Widget _check(String label, bool value, void Function(bool v) set, {Key? key, String? hint}) => InkWell(
     key: key,
     onTap: () => setState(() => set(!value)),
     child: Padding(
@@ -1027,7 +1086,15 @@ class _RunDialogState extends State<_RunDialog> {
             onChanged: (v) => setState(() => set(v ?? false)),
           ),
           const SizedBox(width: 6),
-          Expanded(child: Text(label, style: _rowText)),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                text: label,
+                style: _rowText,
+                children: [if (hint != null) TextSpan(text: '\n$hint', style: _subText)],
+              ),
+            ),
+          ),
         ],
       ),
     ),
@@ -1093,80 +1160,88 @@ class _RunDialogState extends State<_RunDialog> {
             constraints: const BoxConstraints(maxWidth: 480),
             child: Material(
               borderRadius: BorderRadius.circular(12),
-              child: SingleChildScrollView(
-                // many settings: the dialog scrolls instead of overflowing
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 8, 8),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title, style: _rowText.copyWith(fontSize: 15, fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 4),
-                      Text(info.join(' · '), style: _subText),
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 6,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Many settings: they scroll, Run stays in sight
+                  Flexible(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 8, 0),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          for (final m in BistRunMode.values)
-                            if (m != BistRunMode.quick || !_single)
-                              ChoiceChip(
-                                key: ValueKey('bist-mode-${m.name}'),
-                                label: Text(text.mode(m), style: _rowText),
-                                selected: _mode == m,
-                                visualDensity: VisualDensity.compact,
-                                onSelected: (_) => setState(() => _mode = m),
+                          Text(title, style: _rowText.copyWith(fontSize: 15, fontWeight: FontWeight.w600)),
+                          const SizedBox(height: 4),
+                          Text(info.join(' · '), style: _subText),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 6,
+                            children: [
+                              for (final m in BistRunMode.values)
+                                if (m != BistRunMode.quick || !_single)
+                                  ChoiceChip(
+                                    key: ValueKey('bist-mode-${m.name}'),
+                                    label: Text(text.mode(m), style: _rowText),
+                                    selected: _mode == m,
+                                    visualDensity: VisualDensity.compact,
+                                    onSelected: (_) => setState(() => _mode = m),
+                                  ),
+                            ],
+                          ),
+                          Text(switch (_mode) {
+                            BistRunMode.quick => mains.isEmpty ? '' : text.quickInfo([for (final m in mains) m.name]),
+                            BistRunMode.full => text.fullInfo,
+                            BistRunMode.deep => text.deepInfo(_generated, bist.provider.serverName),
+                          }, style: _subText),
+                          const SizedBox(height: 2),
+                          // Statistics: tests that will run, how many need a tester (manual / confirm / ask)
+                          Text(text.stats(cases.length, tester), style: _subText.copyWith(color: const Color(0xFF444444))),
+                          if (_allLocales.isNotEmpty) _choose('locale', text.languages, _allLocales, _locales),
+                          if (_allSizes.isNotEmpty) _choose('size', text.screenSizes, _allSizes, _sizes),
+                          if (_allLocales.isNotEmpty || _allSizes.isNotEmpty)
+                            Text(
+                              text.variantsInfo(
+                                {
+                                  for (final u in units) ...bist.variantsOf(u, mode: _mode, locales: _localesOf(u), sizes: _sizesOf(u)).map((v) => v.label),
+                                }.toList(),
                               ),
+                              style: _subText,
+                            ),
+                          for (final w in warnings) Text(w, style: _subText.copyWith(color: Colors.deepOrange)),
+                          for (final s in _scripts) ...[
+                            const SizedBox(height: 10),
+                            Text(
+                              _scripts.length == 1 && one != null ? text.runSettings : '${text.runSettings} – ${s.name}',
+                              style: _rowText.copyWith(fontWeight: FontWeight.w600),
+                            ),
+                            for (final x in s.settings) _setting(s, x),
+                          ],
+                          const SizedBox(height: 8),
+                          if (one != null && group != null && group.units.any((x) => identical(x, one)))
+                            _check(text.mainScenario, bist.isMainOfGroup(one), (v) => unawaited(bist.setMain(one, v)), key: const ValueKey('bist-main')),
+                          _check(text.screenshotOnFailure, bist.screenshots, (v) => bist.screenshots = v),
+                          if (tester > 0) _check(text.skipTester, bist.skipTester, (v) => bist.skipTester = v),
                         ],
                       ),
-                      Text(switch (_mode) {
-                        BistRunMode.quick => mains.isEmpty ? '' : text.quickInfo([for (final m in mains) m.name]),
-                        BistRunMode.full => text.fullInfo,
-                        BistRunMode.deep => text.deepInfo(_generated, bist.provider.serverName),
-                      }, style: _subText),
-                      const SizedBox(height: 2),
-                      // Statistics: tests that will run, how many need a tester (manual / confirm / ask)
-                      Text(text.stats(cases.length, tester), style: _subText.copyWith(color: const Color(0xFF444444))),
-                      if (_allLocales.isNotEmpty) _choose('locale', _allLocales, _locales),
-                      if (_allSizes.isNotEmpty) _choose('size', _allSizes, _sizes),
-                      if (_allLocales.isNotEmpty || _allSizes.isNotEmpty)
-                        Text(
-                          text.variantsInfo(
-                            {
-                              for (final u in units) ...bist.variantsOf(u, mode: _mode, locales: _localesOf(u), sizes: _sizesOf(u)).map((v) => v.label),
-                            }.toList(),
-                          ),
-                          style: _subText,
-                        ),
-                      for (final w in warnings) Text(w, style: _subText.copyWith(color: Colors.deepOrange)),
-                      for (final s in _scripts) ...[
-                        const SizedBox(height: 10),
-                        Text(
-                          _scripts.length == 1 && one != null ? text.runSettings : '${text.runSettings} – ${s.name}',
-                          style: _rowText.copyWith(fontWeight: FontWeight.w600),
-                        ),
-                        for (final x in s.settings) _setting(s, x),
-                      ],
-                      const SizedBox(height: 8),
-                      if (one != null && group != null && group.units.any((x) => identical(x, one)))
-                        _check(text.mainScenario, bist.isMainOfGroup(one), (v) => unawaited(bist.setMain(one, v)), key: const ValueKey('bist-main')),
-                      _check(text.screenshotOnFailure, bist.screenshots, (v) => bist.screenshots = v),
-                      if (tester > 0) _check(text.skipTester, bist.skipTester, (v) => bist.skipTester = v),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          TextButton(onPressed: widget.onClose, child: Text(text.cancel)),
-                          FilledButton.icon(
-                            key: const ValueKey('bist-run'),
-                            onPressed: bist.isRunning || (_mode == BistRunMode.quick && mains.isEmpty) ? null : _run,
-                            icon: const Icon(Icons.play_arrow_rounded, size: 20),
-                            label: Text(bist.isRunning ? text.busy : text.run),
-                          ),
-                        ],
-                      ),
-                    ],
+                    ),
                   ),
-                ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 8, 8),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        TextButton(onPressed: widget.onClose, child: Text(text.cancel)),
+                        FilledButton.icon(
+                          key: const ValueKey('bist-run'),
+                          onPressed: bist.isRunning || (_mode == BistRunMode.quick && mains.isEmpty) ? null : _run,
+                          icon: const Icon(Icons.play_arrow_rounded, size: 20),
+                          label: Text(bist.isRunning ? text.busy : text.run),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

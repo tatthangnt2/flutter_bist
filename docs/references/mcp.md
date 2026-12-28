@@ -34,7 +34,7 @@ How the work is split:
 - Tools whose name starts with `device_` run on the computer, so they work even before the app starts.
 - The bridge uses only `dart:io`. Apart from flutter_bist itself, there is nothing to install.
 
-The agent skill [skills/bist-mcp](../../skills/bist-mcp/SKILL.md) tells an agent how to test well with these tools.
+The agent skill [skills/bist-mcp](../../skills/bist-mcp/SKILL.md) tells an agent how to test well with these tools; [skills/bist-write](../../skills/bist-write/SKILL.md) tells it how to write the scripts.
 
 ## 1. MCP Server (in the app)
 

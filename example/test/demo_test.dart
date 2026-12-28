@@ -23,7 +23,7 @@ void main() {
     }
     final failed = result!.cases.where((u) => u.status.isFailure).map((u) => '${u.number} ${u.unit.name}: ${u.error} (${u.dir})');
     expect(result!.status, BistStatus.passed, reason: failed.join('\n'));
-    // 4 tests and the script's pre / after units
+    // The 4 tests of screens/ and workflows/, and the script's pre / after units
     expect(result!.cases.length, 6);
     expect(result!.cases.first.unit.name, 'Start on the login screen');
   });

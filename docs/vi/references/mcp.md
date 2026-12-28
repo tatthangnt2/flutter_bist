@@ -34,7 +34,7 @@ Hai bên chia việc như sau:
 - Các công cụ có tên bắt đầu bằng `device_` chạy ngay trên máy tính, nên dùng được cả khi ứng dụng chưa chạy.
 - Cầu nối chỉ dùng `dart:io`. Ngoài flutter_bist ra, bạn không phải cài thêm gì.
 
-Skill [skills/bist-mcp](../skills/bist-mcp/SKILL.md) hướng dẫn AI Agent cách kiểm thử cho tốt bằng các công cụ này.
+Skill [skills/bist-mcp](../skills/bist-mcp/SKILL.md) hướng dẫn AI Agent cách kiểm thử cho tốt bằng các công cụ này; skill [skills/bist-write](../skills/bist-write/SKILL.md) hướng dẫn cách viết kịch bản.
 
 ## 1. MCP Server (trong ứng dụng)
 

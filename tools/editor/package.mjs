@@ -5,7 +5,7 @@
 // Writes out/bist-editor-<version>-<commit>.zip with:
 //   bist-editor.html   bin/editor.html with CodeMirror put inside (the online file loads it from a CDN)
 //   HUONG-DAN.txt      how to open it and what to do with a script (Vietnamese and English)
-//   vi-du/demo.bist    the example script (.bist code), and vi-du/demo.json – the same script as the app reads it
+//   vi-du/demo/        the example project (.bist code), and vi-du/demo.json – the same script as the app reads it
 // Only the optional in-browser AI (WebLLM) still needs the internet.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -39,7 +39,7 @@ fs.writeFileSync(
 2. Bấm đúp bist-editor.html: tệp mở trong trình duyệt. Dùng Chrome hoặc Edge
    (lưu được thẳng vào tệp đã mở; trình duyệt khác thì Save tải về một bản mới).
    Không cần mạng, trừ trợ lý AI chạy trong trình duyệt (WebLLM).
-3. Muốn xem thử: Open project... rồi chọn vi-du/demo.bist.
+3. Muốn xem thử: Open folder... rồi chọn thư mục vi-du/demo.
 4. Soạn xong: Save (tệp .bist, viết bằng Dart rút gọn) hoặc Publish... (ghi tên người phát hành).
    Gửi tệp .bist cho dev. App đọc tệp .json: Save JSON for the app... ghi ra tệp .json,
    hoặc View JSON for the app, chép JSON, rồi trong app mở BIST > Cài đặt (bánh răng) > Add, dán vào.
@@ -51,16 +51,15 @@ tạo kịch bản app chưa đọc được.
 BIST Editor ${version} (${commit}) - writes BIST test scripts, nothing to install
 
 1. Unzip anywhere. 2. Double-click bist-editor.html (Chrome or Edge); no internet needed,
-except for the in-browser AI (WebLLM). 3. Try it: Open project... > vi-du/demo.bist.
+except for the in-browser AI (WebLLM). 3. Try it: Open folder... > vi-du/demo.
 4. Save (.bist, a small subset of Dart) or Publish...; send the .bist file. The app reads .json:
 Save JSON for the app..., or View JSON for the app and paste it in the app's BIST > Settings > Add.
 `,
 );
 
 // The example script, as the app reads it
-execFileSync('node', [path.join(root, 'bin', 'bist.mjs'), path.join(root, 'example', 'scripts'), path.join(dir, 'vi-du')], { cwd: root, stdio: 'ignore' });
-fs.rmSync(path.join(root, 'example', 'scripts', 'build'), { recursive: true, force: true });
-fs.copyFileSync(path.join(root, 'example', 'assets', 'bist', 'demo.bist'), path.join(dir, 'vi-du', 'demo.bist'));
+execFileSync('node', [path.join(root, 'bin', 'bist.mjs'), path.join(root, 'example', 'demo'), path.join(dir, 'vi-du')], { cwd: root, stdio: 'ignore' });
+fs.cpSync(path.join(root, 'example', 'demo'), path.join(dir, 'vi-du', 'demo'), { recursive: true });
 
 const zip = path.join(out, `${name}.zip`);
 fs.rmSync(zip, { force: true });

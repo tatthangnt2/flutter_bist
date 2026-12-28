@@ -59,7 +59,8 @@
 
   /* ===== Left sidebar ===== */
   #side { position: relative; background: var(--side); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
-  #brand { display: flex; align-items: center; gap: 8px; padding: 12px 10px 8px 16px; }
+  /* Same height as #top: the two lines meet */
+  #brand { display: flex; align-items: center; flex: none; height: 48px; padding: 0 10px 0 16px; border-bottom: 1px solid var(--line); }
   #brand a { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; color: inherit; text-decoration: none; white-space: nowrap; border-radius: 5px; }
   #brand a:hover b { text-decoration: underline; text-underline-offset: 3px; }
   #brand b { font-size: 15px; letter-spacing: .1px; }
@@ -68,9 +69,6 @@
   #brand .ibtn svg { width: 14px; height: 14px; }
   #brand { gap: 2px; }
   #brand .sp { flex: 1; }
-  #views { display: flex; gap: 2px; margin: 0 10px 4px; padding: 2px; border-radius: 9px; background: var(--hover); flex: none; }
-  #views button { flex: 1; height: 26px; border-radius: 7px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
-  #views button.on { background: var(--bg); color: var(--text); box-shadow: 0 1px 2px rgb(0 0 0 / .12); }
   #tree li.at { box-shadow: inset 0 0 0 1px var(--faint); }
   #tree li.off .num, #tree li.off .nm { color: var(--muted); font-weight: 400; }
   #tree .offb { flex: none; padding: 0 6px; border: 1px solid var(--line); border-radius: 6px; font-size: 10.5px; line-height: 16px; color: var(--muted); }
@@ -81,16 +79,17 @@
   #tree .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text); flex: none; margin-left: 2px; }
   #tree li.drop-in { background: color-mix(in srgb, var(--link) 18%, transparent); }
   #dragTag { position: fixed; z-index: 99; pointer-events: none; padding: 3px 9px; border-radius: 7px; background: var(--text); color: var(--bg); font-size: 12.5px; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #tree { list-style: none; margin: 0; padding: 4px 8px 16px; overflow: auto; flex: 1; outline: none; }
+  #tree { list-style: none; margin: 0; padding: 8px 8px 16px; overflow: auto; flex: 1; outline: none; }
   #tree[hidden] { display: none; }
   #tree li { position: relative; display: flex; align-items: center; gap: 4px; height: 32px; padding-right: 4px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
   #tree li:hover { background: var(--hover); }
   #tree li.on { background: var(--sel); }
-  #tree .tw { width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; color: var(--faint); border-radius: 4px; flex: none; }
+  #tree .tw { width: 16px; height: 18px; margin-right: -2px; display: inline-flex; align-items: center; justify-content: center; color: var(--faint); border-radius: 4px; flex: none; }
   #tree .tw svg { width: 13px; height: 13px; transition: transform .12s; }
   #tree .tw.open svg { transform: rotate(90deg); }
   #tree .tw:hover { color: var(--text); }
   #tree .num { color: var(--faint); font-size: 12.5px; font-variant-numeric: tabular-nums; flex: none; }
+  #tree .num:empty { display: none; }
   #tree .nm { overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
   #tree .id { color: var(--faint); font: 11.5px ui-monospace, Menlo, Consolas, monospace; overflow: hidden; text-overflow: ellipsis; flex: 0 1000 auto; min-width: 0; }
   #tree .badge { font-size: 11px; flex: none; color: var(--muted); }
@@ -351,6 +350,9 @@
   /* Search view: find and replace in every file */
   #search { display: flex; flex-direction: column; flex: 1; min-height: 0; }
   #search[hidden] { display: none; }
+  /* No words yet: the tree stays, under the fields */
+  #search.empty { flex: none; padding-bottom: 6px; }
+  #search.empty :is(#sCount, #sList) { display: none; }
   .srow { display: flex; align-items: center; gap: 2px; margin: 4px 10px 0; padding-right: 3px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
   .srow:focus-within { border-color: var(--faint); box-shadow: 0 0 0 3px color-mix(in srgb, var(--faint) 25%, transparent); }
   .srow.bad { border-color: var(--err); }
@@ -366,7 +368,7 @@
   #sList li:hover { background: var(--hover); }
   #sList li.on { background: var(--sel); }
   #sList .sh { height: 28px; padding: 0 4px; font-size: 13px; font-weight: 500; }
-  #sList .sh .tw { width: 16px; display: inline-flex; color: var(--faint); flex: none; }
+  #sList .sh .tw { width: 14px; display: inline-flex; color: var(--faint); flex: none; }
   #sList .sh .tw svg { width: 13px; height: 13px; }
   #sList .sh .tw.open svg { transform: rotate(90deg); }
   #sList .nm, #sList .tx { overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
@@ -401,11 +403,11 @@
   .ph { display: none; }
   body.phone { display: flex; flex-direction: column; height: var(--vvh, 100dvh); padding-top: env(safe-area-inset-top); --side: var(--bg); -webkit-tap-highlight-color: transparent; }
   body.phone .ph { display: flex; }
-  body.phone .split, body.phone #top, body.phone #hintDoc, body.phone #tip, body.phone #sideEmpty, body.phone #vSearch, body.phone #btnUndo, body.phone #btnRedo, body.phone #sig { display: none !important; }
+  body.phone .split, body.phone #top, body.phone #hintDoc, body.phone #tip, body.phone #sideEmpty, body.phone #btnSearch, body.phone #btnUndo, body.phone #btnRedo, body.phone #sig { display: none !important; }
   body.phone #main { display: contents; }
   body.phone[data-page="list"] #work, body.phone[data-page="list"] #phTop, body.phone[data-page="list"] #phPath, body.phone[data-page="list"] #phKeys { display: none; }
   body.phone[data-page="code"] #side { display: none; }
-  body.phone[data-page="home"] :is(#phTop, #phPath, #phKeys, #analysis, #sig, #views, #search, #tree, #btnPlus, #phSearch) { display: none !important; }
+  body.phone[data-page="home"] :is(#phTop, #phPath, #phKeys, #analysis, #sig, #search, #tree, #btnPlus, #phSearch) { display: none !important; }
   body.phone #work { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr) 0; }
   body.phone .tbtn { width: 44px; height: 44px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; color: var(--muted); padding: 0; }
   body.phone .tbtn:active { background: var(--hover); }
@@ -423,12 +425,10 @@
   body.phone:not([data-page="home"]) #repo, body.phone[data-page="home"] #phProject, body.phone:not([data-page="home"]) #phTheme { display: none; }
   #phProject { align-items: center; min-width: 0; font-size: 18px; font-weight: 700; }
   #phProject > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  body.phone #views { margin: 10px 14px 4px; padding: 3px; border-radius: 11px; }
-  body.phone #views button { height: 36px; border-radius: 9px; font-size: 14px; }
   body.phone #tree { padding: 4px 8px; }
   body.phone #tree li { height: 46px; border-radius: 10px; font-size: 16px; gap: 8px; }
   body.phone #tree li:hover:not(.on) { background: none; }
-  body.phone #tree .tw { width: 24px; height: 44px; align-items: center; justify-content: center; }
+  body.phone #tree .tw { width: 24px; margin-right: -6px; height: 44px; align-items: center; justify-content: center; }
   body.phone #tree .tw svg { width: 16px; height: 16px; }
   body.phone #tree .num { font-size: 13.5px; }
   body.phone #tree .badge { font-size: 13px; }
@@ -564,11 +564,11 @@
     <a id="repo" target="_blank" rel="noopener"><b>BIST Editor</b><span class="ver" id="ver"></span></a><span class="ph" id="phProject"><span></span><span class="phdot" title="Unsaved changes"></span></span><span class="sp"></span>
     <button class="ph tbtn" id="phTheme" title="Light / dark"></button>
     <button class="ph tbtn" id="phSearch" title="Search all files"><svg class="i"><use href="#i-search"/></svg></button>
+    <button class="ibtn" id="btnSearch" title="Search all files (Ctrl+Shift+F)" aria-pressed="false" hidden><svg class="i"><use href="#i-search"/></svg></button>
     <button class="ibtn" id="btnUndo" disabled title="Undo project change (Ctrl+Z outside the code)"><svg class="i"><use href="#i-undo"/></svg></button>
     <button class="ibtn" id="btnRedo" disabled title="Redo project change (Ctrl+Shift+Z / Ctrl+Y outside the code)"><svg class="i"><use href="#i-redo"/></svg></button>
     <button class="ibtn" id="btnPlus" title="Project actions"><svg class="i"><use href="#i-more"/></svg></button>
   </div>
-  <div id="views" hidden><button id="vTests" class="on" title="The tests in the order they run">Testcase</button><button id="vFolder" title="The .bist files of the folder">Folder</button><button id="vSearch">Search</button></div>
   <div id="search" hidden>
     <div class="srow" id="sRow">
       <input type="text" id="sInput" placeholder="Search" aria-label="Search" spellcheck="false">
@@ -8672,7 +8672,7 @@ window.bistDocs = {"REPO_URL":"BIST – write, check, bundle and export test scr
 'use strict';
 (() => {
 // Version of BIST Editor, put in by build.mjs from vscode/package.json (the VS Code extension and the desktop app carry the same one)
-const EDITOR_VERSION = '0.6.1';
+const EDITOR_VERSION = '0.7.0';
 const $ = (id) => document.getElementById(id);
 const ID_RE = /^[A-Za-z0-9_.\-]+$/;
 const icon = (name, extra = '') => `<svg class="i" ${extra}><use href="#i-${name}"/></svg>`;
@@ -9115,14 +9115,14 @@ function renderTree() {
   const ul = $('tree');
   ul.innerHTML = ''; ul.removeAttribute('aria-activedescendant');
   $('sideEmpty').hidden = !!root;
-  const v = shownView();
-  $('views').hidden = !root; $('vFolder').hidden = !hasFolderView();
-  for (const [id, k] of [['vTests', 'tests'], ['vFolder', 'folder'], ['vSearch', 'search']]) $(id).classList.toggle('on', v === k);
-  $('search').hidden = !root || v !== 'search'; ul.hidden = v === 'search' && !!root;
+  const on = searching && !!root, found = on && !!$('sInput').value;
+  $('btnSearch').hidden = !root;
+  for (const id of ['btnSearch', 'phSearch']) { $(id).classList.toggle('on', on); $(id).setAttribute('aria-pressed', String(on)); }
+  $('search').hidden = !on; $('search').classList.toggle('empty', !found); ul.hidden = found;
   if (!root) return;
   placeNodes();
-  if (v === 'search') { refreshSearch(); return; }
-  if (v === 'folder') { renderFolder(ul); return; }
+  if (found) { refreshSearch(); return; }
+  if (byFiles()) { renderFolder(ul); return; }
   renderTests(ul);
 }
 /** What a folder of a project holds, in the words of the menus */
@@ -9134,11 +9134,11 @@ const isOwnFile = (f) => bistLib.PROJECT_FILES.includes(baseName(f));
 // The folder selected in the tree when no item of the script stands for it (it is empty, or holds files only); such folders are closed until opened
 let dirSel = null;
 const openDirs = new Set();
-/** The project whose tree is shown: the open file, or the one around it when the open file has no tree (functions, data, texts) */
+/** The project whose tree is shown: the open file, or the one around it */
 function treeOf() {
   if (!files) return null;
   if (bistLib.isProjectFile(filePath)) return { main: filePath, top: root, far: false };
-  if ((!isLibrary && brokenText == null) || (host && hostTabs)) return null;
+  if (host && hostTabs) return null;
   const main = projectOf(filePath);
   if (!main) return null;
   const i = fileInfo(main), json = i.r.json;
@@ -9181,7 +9181,7 @@ function renderTests(ul) {
   };
   const line = (depth, on, open, cls) => {
     const li = document.createElement('li');
-    li.className = [on ? 'on' : '', ...cls].join(' '); li.style.paddingLeft = depth * (small ? 18 : 16) + 4 + 'px';
+    li.className = [on ? 'on' : '', ...cls].join(' '); li.style.paddingLeft = depth * (small ? 14 : 8) + 2 + 'px';
     treeRow(li, depth, on, open);
     li.innerHTML = `<span class="tw ${open ? 'open' : ''}">${open == null ? '' : icon('chev')}</span>` +
       `<span class="num"></span><span class="nm"></span><span class="id"></span><span class="badge"></span><span class="fill"></span>` +
@@ -9205,7 +9205,9 @@ function renderTests(ul) {
     if (parent && (hidden.has(parent) || collapsed.has(parent))) { hidden.add(n); return; }
     if (noTop && n === top) return;
     if (noTop) depth--;
-    const on = !far && (n === sel || (isUnit && sel === root && n === topNode()));
+    // A file of the project that is open on its own: its item in the tree of the project
+    const on = far ? fileOf(n) === filePath && (!sel || sel === root || sel === topNode() ? fileOf(parent) !== filePath : !!n.id && n.id === sel.id)
+      : n === sel || (isUnit && sel === root && n === topNode());
     const bad = !far && hasError(n), inner = !bad && !far && isSuite(n) && childHasError(n);
     const folder = at && parent === top, hasKids = kidCount(n) > 0, file = fileOf(n), open = hasKids ? !collapsed.has(n) : null;
     const li = line(depth, on, open, [n === top ? 'root' : isSuite(n) ? 'grp' : '', bad ? 'err' : '', file ? 'ext' : '', offs.has(n) ? 'off' : '']);
@@ -9240,7 +9242,13 @@ function renderTests(ul) {
   const up = noTop ? 0 : 1;
   for (const folder of Object.keys(FOLDERS)) {
     const n = folderNode(folder, top);
-    if (n && kidCount(n)) { walk(n, unitRow, String(top.units.indexOf(n) + 1), top, 1); continue; }
+    if (n && kidCount(n)) {
+      walk(n, unitRow, String(top.units.indexOf(n) + 1), top, 1);
+      // Beside the items: files that have none (functions, or a mistake)
+      const held = new Set(); walk(n, (x) => held.add(fileOf(x)));
+      if (!collapsed.has(n)) for (const p of filesOf(at.main, folder)) if (!held.has(p) && (fileInfo(p).library || fileInfo(p).bad)) fileRow(p, up + 1, fileInfo(p).library ? 'functions' : '');
+      continue;
+    }
     // No items to show: it is empty, or holds files only
     const list = filesOf(at.main, folder), on = dirSel === folder && !(far && filePath.startsWith(`${inside(at.main, folder)}/`)), open = list.length ? openDirs.has(folder) : null;
     const li = line(up, on, open, ['grp']), fold = () => { if (list.length) { if (!openDirs.delete(folder)) openDirs.add(folder); } renderTree(); };
@@ -9251,7 +9259,7 @@ function renderTests(ul) {
     li.ondblclick = fold;
     actions(li, (anchor) => { if (selectDir(folder)) openMenu(anchor, dirItems(folder, anchor), { title: FOLDERS[folder].name, sub: 'folder' }); });
     treeRows.push({ on, go: () => selectDir(folder), open, fold });
-    if (open) for (const p of list) fileRow(p, up + 1, isArb(p) ? arbNote(p) : '');
+    if (open) for (const p of list) fileRow(p, up + 1, isArb(p) ? arbNote(p) : fileInfo(p).library ? 'functions' : '');
   }
   // Last: the files with the data and the settings of the project
   for (const f of bistLib.PROJECT_FILES) if (files.has(inside(at.main, f))) fileRow(inside(at.main, f), up);
@@ -9277,6 +9285,7 @@ function dirItems(folder, anchor) {
   const n = isProject && folderNode(folder);
   return [
     { icon: 'plus', label: `New ${FOLDERS[folder].one}…`, disabled: readOnly, run: () => newItemIn(folder) },
+    ...(folder === 'components' ? [{ icon: 'code', label: 'New file of shared functions…', disabled: readOnly, run: () => newFileIn(dirOf(projectOf(filePath)), true) }] : []),
     { icon: 'open', label: 'Import from a file…', disabled: readOnly, run: () => importInto(n || root, folder) },
     ...(folder === 'api' ? [] : ['-', { icon: 'save', label: 'Export to a file…', disabled: !n || !kidCount(n), run: exportSel }]),
   ];
@@ -9286,9 +9295,10 @@ function fileItems(p) {
   return [
     { icon: 'open', label: 'Open', disabled: p === filePath && !phone(), run: () => { openInFolder(p); if (filePath === p) toCode(); } },
     { icon: 'save', label: 'Export to a file…', run: () => saveText(withEolOf(p), baseName(p)) },
-    ...(isOwnFile(p) ? [] : ['-', { icon: 'trash', label: 'Delete', danger: true, disabled: readOnly, run: () => deleteFiles({ kind: 'file', path: p }) }]),
+    ...(isOwnFile(p) ? [] : ['-', renameItem(p), { icon: 'trash', label: 'Delete', danger: true, disabled: readOnly, run: () => deleteFiles({ kind: 'file', path: p }) }]),
   ];
 }
+const renameItem = (p) => ({ icon: 'edit', label: 'Rename / move the file…', disabled: !canEditFiles(), run: () => renameEntry({ kind: 'file', path: p }) });
 const withEolOf = (p) => { const t = curText(p) ?? ''; return files.get(p)?.eol === '\r\n' ? t.replace(/\n/g, '\r\n') : t; };
 /** Letters, digits and _ of a name: for a file, an id */
 const slugOf = (name, otherwise) => String(name ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || otherwise;
@@ -9479,6 +9489,7 @@ function nodeItems(n, all = !phone(), anchor = null) {
       '-',
     ] : isJsonFile() ? [] : [
       ...(nodeFiles.get(n) ? [{ icon: 'file', label: `Open ${nodeFiles.get(n)}`, run: () => openInFolder(nodeFiles.get(n)) }] : []),
+      ...(hasFolderView() && nodeFiles.get(n) && nodeFiles.get(parentOf(n)) !== nodeFiles.get(n) ? [renameItem(nodeFiles.get(n))] : []),
       { icon: 'out', label: 'Move to its own file…', disabled: !isProject || !nodeCtx || nodeCtx.readOnly || !!nodeCtx.whole, run: splitSel },
       '-',
     ]),
@@ -9567,7 +9578,7 @@ function select(n, lose = false) {
   // The open item again: what is being written in it stays, also with a mistake
   if (sel === n) {
     const whole = n === root;
-    if (!commitEditor()) { if (view === 'folder') revealSel(); renderTree(); return true; }
+    if (!commitEditor()) { if (byFiles()) revealSel(); renderTree(); return true; }
     if (whole) n = root; // its code was applied: read again
   }
   if (sel !== n && !$('findBar').hidden) setTimeout(() => findRefresh(false), 0);
@@ -9578,7 +9589,7 @@ function select(n, lose = false) {
     if (n !== root && !numberOf(n) && num) n = nodeByNumber(num);
   }
   sel = n;
-  if (view === 'folder') revealSel();
+  if (byFiles()) revealSel();
   loadEditor(); renderTree(); renderAnalysis();
   return true;
 }
@@ -9586,7 +9597,7 @@ function refreshCrumb() {
   $('projName').textContent = root ? root.name || root.id || 'Project' : 'No project';
   const folder = folderNow(), far = root && !isProject ? treeOf() : null;
   if (far) $('projName').textContent = far.top.name;
-  $('nodeName').textContent = folder ? FOLDERS[folder].name : far ? fileName : sel ? (sel !== root ? nodeLabel(sel) : '(root)') : '';
+  $('nodeName').textContent = folder ? FOLDERS[folder].name : far ? (sel && sel !== root ? sel.name || '(untitled)' : fileName) : sel ? (sel !== root ? nodeLabel(sel) : '(root)') : '';
   $('btnCloseNode').hidden = !sel && !folder;
   document.querySelector('#crumb .sepc').hidden = !sel && !folder;
   $('noNode').hidden = !root || (!!sel && !folder);
@@ -10155,19 +10166,18 @@ document.addEventListener('drop', async (e) => {
   if (bist.length > 1) await openFiles(bist, 'the files dropped');
   else if (list[0] && /\.(bist|json)$/i.test(list[0].path)) { try { openAlone(list[0].text, list[0].path, list[0].handle ?? null); } catch (er) { await ui.alert(`Couldn't open ${list[0].path}: ${er.message}`); } }
 }, true);
-// ===== Folder view: the files of the folder, with the tests each one holds =====
-let view = 'tests';
-try { if (localStorage.getItem('bist-view') === 'folder') view = 'folder'; } catch { /* ignore */ }
+// ===== A folder without a project: its files, with the tests each one holds =====
+let searching = false;
 /** VS Code has its own Explorer */
 const hasFolderView = () => !!files && !(host && hostTabs);
-/** The view on screen: Folder needs an open folder */
-const shownView = () => (view === 'folder' && !hasFolderView() ? 'tests' : view);
+/** The tree shows files: no project holds the open file, or the folder has several projects */
+const byFiles = () => hasFolderView() && (!treeOf() || projectMains().length > 1);
 /** Files can be written: the desktop app, or a folder opened by a browser that can write */
 const canEditFiles = () => !!files && (host ? !hostTabs : !!dirHandle || unplaced);
 const NO_WRITE = "This browser only reads the folder: use Chrome, Edge or the BIST Editor app to change its files";
-/** The tab Testcase is the tree of the project: a file of it that is open on its own goes back to its place there */
+/** A file of a project that is open on its own goes back to its place in the project */
 function backToProject() {
-  if (!root || !files || (host && hostTabs) || treeOf()) return;
+  if (!root || !files || (host && hostTabs) || isLibrary || brokenText != null || bistLib.isProjectFile(filePath)) return;
   const from = filePath, id = sel?.id, main = projectOf(from);
   if (!main || outside(from) || fileInfo(main).bad) return;
   openInFolder(main);
@@ -10179,11 +10189,11 @@ function backToProject() {
   });
   if (at) select(at);
 }
-function setView(v) {
-  if (v === 'tests') backToProject();
-  view = v;
-  if (v !== 'search') try { localStorage.setItem('bist-view', v); } catch { /* ignore */ }
-  if (v === 'folder') revealSel();
+/** Shows or hides the search over the tree */
+function setSearch(on) {
+  if (!on) backToProject();
+  searching = on;
+  if (!on && byFiles()) revealSel();
   renderTree();
 }
 const dirOf = (p) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '');
@@ -10249,7 +10259,7 @@ function renderFolder(ul) {
     const li = document.createElement('li');
     const on = !!keyOfSel && (it.key === keyOfSel || (!!it.main && keyOfSel === `file:${it.main}`));
     li.className = [cls, err ? 'err' : '', on ? 'on' : '', it.key === folderAt ? 'at' : ''].join(' ');
-    li.style.paddingLeft = depth * 16 + 4 + 'px';
+    li.style.paddingLeft = depth * (phone() ? 14 : 8) + 2 + 'px';
     li.innerHTML = `<span class="tw ${tw ? 'open' : ''}">${tw == null ? '' : icon('chev')}</span>${ic ? `<span class="ic">${icon(ic)}</span>` : ''}<span class="nm"></span><span class="note"></span>` +
       `${errIn ? '<span class="errdot" title="Has errors"></span>' : ''}${unsaved ? '<span class="dot" title="Not saved yet"></span>' : ''}<span class="fill"></span><button class="ibtn more" title="Actions">${icon('more')}</button>`;
     treeRow(li, depth, on, tw);
@@ -10889,7 +10899,9 @@ const hitKey = (h) => `${h.file}:${h.from}`;
 function refreshSearch(now = false) {
   clearTimeout(refreshSearch.t);
   if (!now) { refreshSearch.t = setTimeout(() => refreshSearch(true), 150); return; }
-  if (!root || shownView() !== 'search') return;
+  if (!root || !searching) return;
+  if (!$('sInput').value !== $('search').classList.contains('empty')) { renderTree(); if (!$('sInput').value) return; }
+
   const texts = searchTexts(), q = $('sInput').value, rep = $('sReplace').value, key = JSON.stringify([q, sOpt, rep, readOnly, appFiles.size]), was = search.of;
   const same = (p) => was && was.texts.get(p) === texts.get(p);
   if (was && was.key === key && was.texts.size === texts.size && [...texts.keys()].every(same)) return;
@@ -11014,7 +11026,7 @@ function openSearch() {
   if (!root) return;
   const s0 = cm.hasFocus() && sel ? cm.getSelection() : '';
   if (s0 && !s0.includes('\n')) $('sInput').value = s0;
-  if (view !== 'search') setView('search');
+  if (!searching) setSearch(true);
   $('sInput').focus(); $('sInput').select();
   refreshSearch(true);
 }
@@ -11027,6 +11039,7 @@ for (const id of ['sInput', 'sReplace']) {
   $(id).addEventListener('input', () => refreshSearch());
   $(id).addEventListener('keydown', (e) => {
     if (e.isComposing) return;
+    if (e.key === 'Escape') { e.preventDefault(); setSearch(false); $('tree').focus(); return; }
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.altKey) { e.preventDefault(); refreshSearch(true); replaceHits(search.hits); }
     else if (e.key === 'Enter') { e.preventDefault(); refreshSearch(true); stepHit(e.shiftKey ? -1 : 1); }
     else if (e.key === 'ArrowDown') { e.preventDefault(); refreshSearch(true); $('sList').focus(); stepHit(1); }
@@ -11527,11 +11540,9 @@ function showJsonDlg() {
 $('btnPlus').onclick = openPlusMenu;
 $('btnUndo').onclick = undo;
 $('btnRedo').onclick = redo;
-$('side').addEventListener('contextmenu', (e) => { if (e.target.closest('#tree li, #search')) return; e.preventDefault(); openMenu({ x: e.clientX, y: e.clientY }, shownView() === 'folder' ? folderMenu({ kind: 'dir', path: '' }) : plusItems()); });
+$('side').addEventListener('contextmenu', (e) => { if (e.target.closest('#tree li, #search')) return; e.preventDefault(); openMenu({ x: e.clientX, y: e.clientY }, byFiles() ? folderMenu({ kind: 'dir', path: '' }) : plusItems()); });
 $('btnAgent').onclick = () => toggleAgent();
-$('vTests').onclick = () => setView('tests');
-$('vFolder').onclick = () => setView('folder');
-$('vSearch').onclick = () => openSearch();
+$('btnSearch').onclick = $('phSearch').onclick = () => { if (searching) setSearch(false); else openSearch(); };
 $('btnTexts').onclick = () => textsMenu();
 $('btnJson').onclick = showJsonDlg;
 $('wOpen').onclick = $('lnkOpen').onclick = openFile;
@@ -11543,7 +11554,7 @@ $('jsonClose').onclick = () => $('jsonDlg').close();
 $('anaHead').onclick = () => { if (phone() && !$('analysis').classList.contains('open')) { closeMenu(); $('analysis').classList.add('open'); document.body.classList.add('sheet'); } };
 $('btnAna').onclick = () => { if (phone()) return; $('analysis').classList.toggle('min'); $('btnAna').firstElementChild.style.transform = $('analysis').classList.contains('min') ? 'rotate(180deg)' : ''; cm.refresh(); };
 $('tree').addEventListener('keydown', (e) => {
-  if (root && shownView() === 'folder') { folderKey(e); return; }
+  if (root && byFiles()) { folderKey(e); return; }
   if (!root) return;
   const i = treeRows.findIndex((x) => x.on), row = treeRows[i];
   if (!sel && e.altKey) return;
@@ -11604,7 +11615,7 @@ function toList() {
   if (page === 'list') return;
   takeTyped(); cm.getInputField().blur();
   leaveCode(null);
-  if (view === 'tests') backToProject();
+  if (!searching) backToProject();
   showPage('list'); renderTree(); renderAnalysis();
   try { if (window.history.state?.bist === 'code') window.history.back(); } catch { /* ignore */ }
 }
@@ -11654,7 +11665,6 @@ $('phUndo').onclick = () => phoneUndo(-1);
 $('phRedo').onclick = () => phoneUndo(1);
 $('phBack').onclick = toList;
 $('phTheme').onclick = () => $('btnTheme').click();
-$('phSearch').onclick = () => { if (view === 'search') setView('tests'); else openSearch(); };
 $('aiClose').onclick = () => toggleAgent(false);
 const themeItem = () => { const dark = $('btnTheme').innerHTML.includes('i-sun'); return { icon: dark ? 'sun' : 'moon', label: dark ? 'Light theme' : 'Dark theme', run: () => $('btnTheme').click() }; };
 $('phMore').onclick = () => {
@@ -11997,6 +12007,7 @@ Answer in the user's language, briefly.
 
 ## BIST model
 - A project is a folder with project.bist (script('Name', id: 'project');), data.bist (data(name: value, …);), setting.bist (setting(name: text('Label', 'default'), other: bool('Label', false), third: choice('Label', ['a', 'b'], 'a'));) and the folders api (functions with fake API answers), components (tests other tests call), screens, workflows. Each file of components, screens, workflows holds one suite(…), sequence(…) or test(…); functions many files use are in components/common.bist. The tree of the project is made of these files: Components, Screens, Workflows. New items go in one of these three.
+- What several tests use again (signing in, cleaning up) is written once in components and called as a step (a function, or runTest('<id>')), never as a test of its own inside each group. Never make a suite or sequence with a single item: write that item directly (a file with one test is test(…) itself); only components.input(…) must be inside a suite.
 - The script (the root): name, id, appIds ({"android:<package>": "<version>"}), publish / publishDate, createDate / lastModify, data (values the steps read with data.name), setting (asked before a run, read with setting.name; a name is declared in only one of the two), pre / after (UNITS run once before / after the whole script, e.g. a login case; a failing pre blocks the units), units.
 - Its tree: BistSuite (children independent; pre/after actions run around EACH child), BistSequence (children run in order, stop on failure; pre/after once), BistCase (a test with steps).
 - Node fields: type ('suite'|'sequence'|'case'), name (required), id (optional, unique in the project, [A-Za-z0-9_.-]; used by runTest('<id>')), data (merged script → suite → case), manual (reason the test can't be automated), writes (true if it creates/changes data), export (false = kept in the .bist but left out of the app's JSON, with everything in it), locale, tags, needs (ids of units placed EARLIER in the same script that this one relies on: if one did not pass this one is "Blocked" instead of failing too, and running this one alone runs them first; use it to chain the tests of a long flow, e.g. approve needs send), pre, after (actions), steps (unit only), units (groups). No minVersion / maxVersion (removed): conditions go in a pre unit ("check first, act only if missing").
@@ -12423,7 +12434,7 @@ async function init() {
   }
 }
 // Debugging / automated testing: bistEditor.openRoot(json, 'x.bist')
-window.bistEditor = { openFiles, openInFolder, splitSel, goToDeclaration, idOwners, nodeItems, get files() { return files; }, get filePath() { return filePath; }, get validation() { return validation; }, get diags() { return editorDiags; }, addFiles, save, get aiPending() { return aiPending; }, get ai() { return ai; }, aiStream, autoApply, aiSystemPrompt, applyAction, renderChat, get chat() { return chat; }, set chat(v) { chat = v; }, toggleAgent, openSearch, refreshSearch, replaceHits, get search() { return search; }, duplicateLine, closeNode, openFind, closeFind, findMove, replaceOne, replaceAll, undo, redo, openRoot, select, commitEditor, toJson, toMini, appJson, setExport, nodeCode, evalNodeCode, openText, bistText, jsonText, saveJson, ui, cm, bistHint, showSignature, validateAll, addNode, moveSel, indentSel, outdentSel, duplicateSel, deleteSel, formatEditor, setView, folderMenu, moveFiles, renameEntry, deleteFiles, newFileIn, exportSel, importInto, selectField, get removedFiles() { return removedFiles; }, get view() { return view; }, get history() { return history; }, openNodeMenu, openPlusMenu, phoneItems, toCode, toList, autoSave, shareAll, get drafts() { return drafts; }, addArbs, newItemIn, selectDir, get root() { return root; }, get sel() { return sel; } };
+window.bistEditor = { openFiles, openInFolder, splitSel, goToDeclaration, idOwners, nodeItems, get files() { return files; }, get filePath() { return filePath; }, get validation() { return validation; }, get diags() { return editorDiags; }, addFiles, save, get aiPending() { return aiPending; }, get ai() { return ai; }, aiStream, autoApply, aiSystemPrompt, applyAction, renderChat, get chat() { return chat; }, set chat(v) { chat = v; }, toggleAgent, openSearch, refreshSearch, replaceHits, get search() { return search; }, duplicateLine, closeNode, openFind, closeFind, findMove, replaceOne, replaceAll, undo, redo, openRoot, select, commitEditor, toJson, toMini, appJson, setExport, nodeCode, evalNodeCode, openText, bistText, jsonText, saveJson, ui, cm, bistHint, showSignature, validateAll, addNode, moveSel, indentSel, outdentSel, duplicateSel, deleteSel, formatEditor, setSearch, folderMenu, moveFiles, renameEntry, deleteFiles, newFileIn, exportSel, importInto, selectField, get removedFiles() { return removedFiles; }, get searching() { return searching; }, get history() { return history; }, openNodeMenu, openPlusMenu, phoneItems, toCode, toList, autoSave, shareAll, get drafts() { return drafts; }, addArbs, newItemIn, selectDir, get root() { return root; }, get sel() { return sel; } };
 init();
 })();
 </script>

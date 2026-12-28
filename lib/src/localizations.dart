@@ -83,6 +83,10 @@ class BistLocalizations {
     this.noMain = 'No main scenario here',
     this.unmarkedInfo = _unmarkedInfo,
     this.variantsInfo = _variantsInfo,
+    this.languages = 'Languages',
+    this.screenSizes = 'Screen sizes',
+    this.chooseAll = 'All',
+    this.chooseOnly = _chooseOnly,
   });
 
   /// The three ways to run (`BistRunMode`)
@@ -99,6 +103,10 @@ class BistLocalizations {
 
   /// The runs of the languages, screen sizes chosen, in order (`vi · phone`)
   final String Function(List<String> runs) variantsInfo;
+
+  /// Over the languages, the screen sizes to choose from, and the buttons that choose all of them, only the first one
+  final String languages, screenSizes, chooseAll;
+  final String Function(String first) chooseOnly;
 
   /// Name of [mode]
   String mode(BistRunMode mode) => switch (mode) {
@@ -173,8 +181,12 @@ class BistLocalizations {
   static String _names(List<String> names, String more) => [...names.take(3), if (names.length > 3) '$more ${names.length - 3}'].join(', ');
   static String _quickInfo(List<String> names) => 'Only the main scenarios: ${_names(names, 'and')}${names.length > 3 ? ' more' : ''}';
   static String _unmarkedInfo(List<String> groups) => 'No main branch marked, the first one runs: ${_names(groups, 'and')}${groups.length > 3 ? ' more' : ''}';
-  static String _variantsInfo(List<String> runs) =>
-      runs.length < 2 ? 'Runs in ${runs.join()}' : 'All in ${runs.first}, then the screens in ${runs.skip(1).join(', ')}';
+  static String _variantsInfo(List<String> runs) => switch (runs.length) {
+    < 2 => 'Runs in ${runs.join()}',
+    <= 5 => 'All in ${runs.first}, then the screens in ${runs.skip(1).join(', ')}',
+    _ => '${runs.length} runs: all in ${runs.first}, then only the screens in the other ${runs.length - 1}',
+  };
+  static String _chooseOnly(String first) => 'Only $first';
   static String _deepInfo(int n, String? server) =>
       'Every test, then about $n tests BIST makes from the forms: odd values, double tap, combinations. '
       'They may create data on ${server ?? 'the server'}.';
@@ -260,6 +272,10 @@ class BistLocalizationVi extends BistLocalizations {
         suitesCount: _viSuites,
         quickInfo: _viQuickInfo,
         variantsInfo: _viVariantsInfo,
+        languages: 'Ngôn ngữ',
+        screenSizes: 'Khổ màn hình',
+        chooseAll: 'Tất cả',
+        chooseOnly: _viChooseOnly,
         fullInfo: 'Mọi bài đã viết trong kịch bản',
         deepInfo: _viDeepInfo,
         deepProduction: 'Máy chủ Production: không chạy bài tự sinh',
@@ -284,8 +300,12 @@ String _viSourceLine(BistSource s) {
   };
 }
 
-String _viVariantsInfo(List<String> runs) =>
-    runs.length < 2 ? 'Chạy ở ${runs.join()}' : 'Chạy hết ở ${runs.first}, rồi các màn hình ở ${runs.skip(1).join(', ')}';
+String _viVariantsInfo(List<String> runs) => switch (runs.length) {
+  < 2 => 'Chạy ở ${runs.join()}',
+  <= 5 => 'Chạy hết ở ${runs.first}, rồi các màn hình ở ${runs.skip(1).join(', ')}',
+  _ => '${runs.length} lượt chạy: chạy hết ở ${runs.first}, ${runs.length - 1} lượt còn lại chỉ chạy các màn hình',
+};
+String _viChooseOnly(String first) => 'Chỉ $first';
 String _viQuickInfo(List<String> names) => 'Chỉ chạy kịch bản chính: ${BistLocalizations._names(names, 'và')}${names.length > 3 ? ' bài khác' : ''}';
 String _viUnmarkedInfo(List<String> groups) =>
     'Chưa đánh dấu nhánh main, chạy nhánh đầu ở: ${BistLocalizations._names(groups, 'và')}${groups.length > 3 ? ' nhóm khác' : ''}';

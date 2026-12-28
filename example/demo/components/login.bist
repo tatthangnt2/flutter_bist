@@ -1,0 +1,12 @@
+// Fills the login form and sends it
+signIn(user, pass) => [
+  input(user, label: 'Username'),
+  input(pass, label: 'Password'),
+  tap('SIGN IN', type: WidgetType.button),
+];
+
+test('Sign in', id: 'login.ok', steps: [
+  nav('/login'),
+  signIn(setting.user, 'secret'),
+  expect(route: '/orders', timeout: 3000),
+]);

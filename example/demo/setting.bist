@@ -1,0 +1,3 @@
+setting(
+  user: choice('Sign in as', ['alice', 'bob'], 'alice', hint: 'Any name works in the demo'),
+);

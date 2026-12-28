@@ -18,7 +18,7 @@ Các trường gồm:
 |---|---|
 | `name`, `id` | `name` là tên kiểm thử viên nhìn thấy. `id` trùng với tên tệp: tệp `login.ts` có `id: 'login'` |
 | `appIds` | Các ứng dụng mà kịch bản được viết cho, ví dụ `{ 'android:com.example.app': '1.107.0', 'ios:com.example.app': '1.107.0' }`. Mỗi mục ghi theo dạng `<nền tảng>:<package hoặc bundle id>` (với bản web là tên ứng dụng tự đặt), kèm số phiên bản. Mở trên ứng dụng khác thì cả kịch bản hiện "Not applicable" (không dành cho ứng dụng này). Cùng ứng dụng nhưng khác phiên bản thì kịch bản vẫn chạy, kèm cảnh báo |
-| `publish`, `publishDate` | Ai xuất bản bản kịch bản này và vào ngày nào. `createDate`, `lastModify` là ngày tạo và ngày lưu gần nhất. BIST Editor tự điền các trường này; bảng BIST hiện chúng dưới tên kịch bản để kiểm thử viên biết mình đang chạy bản nào |
+| `publish`, `publishDate` | Ai xuất bản bản kịch bản này và vào ngày nào. `createDate`, `lastModify` là ngày tạo và ngày lưu gần nhất. BIST Editor tự điền các trường này; hộp Run của kịch bản trong bảng BIST hiện chúng để kiểm thử viên biết mình đang chạy bản nào |
 | `data` | Các giá trị dùng trong bước, viết là `{{data.<khoá>}}`: tên khách hàng, sản phẩm, số tiền. Xem mục 3 |
 | `settings` (`.bist`: `setting`) | Các lựa chọn hỏi kiểm thử viên trong hộp thoại trước khi chạy từ bảng BIST, như dùng tài khoản nào, ngôn ngữ nào. Xem mục 3 |
 | `pre`, `after` | Các **unit** (thường là ca đăng nhập) chạy **một lần**: `pre` chạy trước mọi bài kiểm thử, `after` chạy sau. `after` luôn được chạy. Nếu một unit trong `pre` hỏng thì các bài kiểm thử không chạy nữa: chúng được báo là "Blocked" (bị chặn), không bị tính là hỏng từng bài |
@@ -242,7 +242,7 @@ máy cần có mạng, vì phần soạn mã được tải từ CDN (máy chủ
 
 - `bist-editor.html`, đã gói sẵn phần soạn mã (khoảng 0,5 MB, mở được cả khi không có mạng);
 - `HUONG-DAN.txt`, hướng dẫn cách dùng;
-- một kịch bản mẫu (`demo.bist`).
+- một dự án mẫu (`vi-du/demo`).
 
 Để tạo tệp zip, chạy `npm run zip` trong `tools/editor`, sau khi đã chạy `npm run build`. Lần đầu cần có mạng để tải
 thư viện. Tệp zip nằm ở `tools/editor/out/`. Hãy để tệp zip cạnh bản build ứng dụng gửi kiểm thử viên, để editor khớp
@@ -250,7 +250,7 @@ với phiên bản flutter_bist trong ứng dụng đó.
 
 Những gì có trong editor:
 
-- **Hai khung.** Bên trái là cây: kịch bản và các bài kiểm thử (**Testcase**), các tệp (**Folder**), hoặc tìm và thay (**Search**). Ở giữa là mã: cả tệp `.bist` khi chọn kịch bản, hoặc
+- **Hai khung.** Bên trái là cây: kịch bản và các bài kiểm thử. Nút kính lúp cạnh Undo, Redo mở khung tìm và thay phía trên cây. Ở giữa là mã: cả tệp `.bist` khi chọn kịch bản, hoặc
   chỉ mã của mục đang chọn (với bộ: `suite('Login', id: 'login', pre: [...], units: [ ... ])`, với bài kiểm thử: lời
   gọi `test(…)` của nó). Đó là đúng đoạn chữ của mục trong tệp, giữ chú thích, lời gọi hàm trợ giúp và cách xuống
   dòng; sửa đoạn đó chỉ thay đúng đoạn đó trong tệp, phần còn lại giữ nguyên từng byte.
@@ -276,7 +276,7 @@ Những gì có trong editor:
 - Câu hỏi và xác nhận mở ngay trong trang (không dùng hộp thoại của trình duyệt), nên dùng được cả trong VS Code.
 - **Nhiều tệp.** **Open folder…** trong menu (hoặc kéo thư mục thả vào trang) mở kịch bản cùng các tệp mà nó dùng:
   [Kịch bản gồm nhiều tệp](#44-kịch-bản-gồm-nhiều-tệp).
-- **Search** (Ctrl/Cmd + Shift + F) tìm chữ trong mọi tệp `.bist` của thư mục: tên, id, bước, chú thích. `Cc` phân biệt chữ
+- **Search** (nút kính lúp cạnh Undo, Redo, hoặc Ctrl/Cmd + Shift + F; bấm lại hoặc Esc thì đóng) tìm chữ trong mọi tệp `.bist` của thư mục: tên, id, bước, chú thích. `Cc` phân biệt chữ
   hoa chữ thường, `W` tìm nguyên từ, `.*` nhận biểu thức chính quy. Bấm vào một kết quả (hoặc nhấn Enter trong ô tìm để sang
   kết quả kế tiếp) để mở bài chứa nó. Gõ vào ô **Replace** để xem trước từng chỗ sẽ đổi, rồi thay một kết quả, một tệp hoặc
   tất cả (**Replace All**); `×` bỏ một kết quả ra, **Replace All** sẽ giữ nguyên chỗ đó. Khi bật `.*`, `$1` trong chữ mới là
@@ -292,7 +292,7 @@ Những gì có trong editor:
 
 <img src="../../images/bist_editor_suite.png" alt="BIST Editor khi chọn bộ Login: khung giữa chỉ hiện mã của bộ đó, suite('Login', id: 'login', pre: [nav('/login')], units: [ … ])" width="800">
 
-<img src="../../images/bist_editor_search.png" alt="BIST Editor ở kiểu xem Search: thay Username bằng Email, mỗi kết quả hiện chữ cũ và chữ mới, bài chứa kết quả đang chọn được mở và bôi chọn đúng chỗ" width="800">
+<img src="../../images/bist_editor_search.png" alt="BIST Editor khi mở khung tìm: thay Username bằng Email, mỗi kết quả hiện chữ cũ và chữ mới, bài chứa kết quả đang chọn được mở và bôi chọn đúng chỗ" width="800">
 
 <img src="../../images/bist_editor_errors.png" alt="BIST Editor: một bài kiểm thử có ba chỗ sai gạch đỏ, danh sách lỗi kèm dòng bên dưới, và danh sách gợi ý khi đang gõ tên lệnh" width="800">
 
@@ -356,7 +356,7 @@ node <flutter_bist>/bin/bist.mjs --format <tệp hoặc thư mục> [tệp khác
 
 Tệp `.ts` cần package typescript (một lần: `cd <flutter_bist>/tools/editor && npm install`). Với tệp `.ts`, lệnh còn tạo
 `tsconfig.json` trỏ tới `bin/bist.d.ts`, nhờ đó VS Code gợi ý được lệnh khi bạn gõ. Ví dụ:
-[`example/assets/bist/demo.bist`](../../../example/assets/bist/demo.bist),
+[`example/demo/`](../../../example/demo/project.bist),
 [`example/scripts/demo.ts`](../../../example/scripts/demo.ts).
 
 Ví dụ lớn hơn, gồm nhiều tệp, là [`example/bist/`](../../../example/bist/project.bist): dùng BIST để kiểm chính BIST Editor.
@@ -493,13 +493,13 @@ nó, hoặc bấm **Open …** phía trên mã để sang tệp đó. Giữ Cmd 
 **Save** ghi mọi tệp đã đổi. Firefox và Safari không ghi được vào thư
 mục nên sẽ tải các tệp về.
 
-Nút **Folder** phía trên cây chuyển sang xem theo tệp: mỗi tệp có mấy bài, tệp nào chỉ chứa hàm, tệp nào chưa lưu. Bấm
-vào tệp hoặc bài để mở; menu ⋮ của tệp, thư mục có tạo tệp mới, đổi tên, chuyển (kéo thả vào thư mục cũng được) và xoá.
+Tệp chỉ chứa hàm cũng nằm trong cây, có chữ "functions". Menu ⋮ của thư mục tạo tệp mới; menu ⋮ của tệp, hoặc của mục chiếm
+cả tệp, có đổi tên, chuyển (**Rename / move the file…**) và xoá.
 Dòng `import` trỏ tới tệp vừa chuyển được sửa theo, id của mục cũng vậy nếu đang trùng tên tệp; trước khi xoá, editor
 báo tệp nào còn dùng nó. Chưa bấm **Save** thì trên đĩa chưa đổi gì và vẫn hoàn tác được; app máy tính chuyển tệp bị xoá
 vào thùng rác. Trong VS Code thì dùng Explorer sẵn có.
 
-<img src="../../images/bist_editor_folder.png" alt="BIST Editor ở kiểu xem Folder: dự án Demo app có thư mục api, components, screens, workflows, hai tệp data.bist, setting.bist, và mã của components/common.bist" width="800">
+<img src="../../images/bist_editor_folder.png" alt="BIST Editor khi mở một dự án: cây của Demo app có Api, Components, Screens, Workflows, và mã của components/common.bist" width="800">
 
 <a id="phone"></a>**Trên điện thoại**, BIST Editor mở bằng trình duyệt chia thành hai màn: danh sách và mã. Dòng nào cũng có menu **⋮**; phía
 trên bàn phím có hàng ký hiệu hay dùng, **⚡** để hiện gợi ý. Sửa đến đâu tự lưu đến đó: ghi vào tệp nếu trình duyệt cho phép, không
@@ -823,6 +823,10 @@ Nhờ vậy các biểu mẫu không bị nhập lặp lại cùng một ngày q
 
 Cách dựng kịch bản để kiểm thử viên chạy lại được nhiều lần:
 
+- **Thứ dùng lại là component.** Đăng nhập, mở một màn, dọn dữ liệu thì viết một lần trong `components/` rồi gọi như một bước. Không lặp
+  lại thành một bài riêng trong từng nhóm, vd. "Đúng tài khoản đang đăng nhập".
+- **Không để nhóm chỉ có một mục.** Chỉ có một mục thì bỏ `suite` hoặc `sequence`, viết thẳng mục đó: tệp có một bài thì viết
+  thẳng `test(…)`. Riêng `components.input(…)` vẫn phải nằm trong một suite.
 - **Dựng cây theo luồng chính** của ứng dụng: mở ứng dụng, đăng nhập, làm việc chính, kiểm tra kết quả. Sau đó mới
   thêm các ca phụ, đặt cạnh bước mà ca đó bắt đầu.
 - **Đặt luồng chính lên đầu, chạy trọn từ đầu đến cuối**, khi một việc đi qua nhiều tài khoản. Xem

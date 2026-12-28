@@ -317,6 +317,27 @@ void main() {
     expect(find.text('Runs in en · phone'), findsOneWidget);
   });
 
+  testWidgets('the run dialog with many choices: all or only the first language, Run stays in sight', (tester) async {
+    load(locales: ['vi', 'en', 'ja', 'km', 'ko', 'lo', 'my', 'si', 'th', 'zh']);
+    await open(tester);
+    await tester.tap(find.text('BIST'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.play_arrow_rounded).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Languages (10/10)', findRichText: true), findsOneWidget);
+    expect(find.text('11 runs: all in vi · phone, then only the screens in the other 10'), findsOneWidget);
+    final run = find.byKey(const ValueKey('bist-run'));
+    expect(run.hitTestable(), findsOneWidget, reason: 'above what scrolls');
+
+    await tester.tap(find.byKey(const ValueKey('bist-locale-all')));
+    await tester.pump();
+    expect(find.text('Languages (1/10)', findRichText: true), findsOneWidget);
+    expect(find.text('All in vi · phone, then the screens in vi · desktop'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('bist-locale-all')));
+    await tester.pump();
+    expect(find.text('Languages (10/10)', findRichText: true), findsOneWidget);
+  });
+
   test('sizes, locales, texts: checked', () {
     List<String> of(Map<String, Object?> more, [Map<String, Object?> unit = const {}]) => BistScript.validate({
       'bist': '1.1',
