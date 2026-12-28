@@ -279,9 +279,11 @@ What you find in the editor:
   | In `can` | In the editor | The page gets |
   |---|---|---|
   | `phone: true` | A narrow window shows the list and the code as two screens | |
-  | `run: true` | **▶** on the project, suites and tests | `{type: 'run', id, number, name, kind, file, tests}` |
+  | `run: true` | **▶** on the project, Screens, Workflows, suites and tests | `{type: 'run', id, number, name, kind, file, tests}` |
   | `projectMenu: {project, script}` | Import and export of the whole project in the ⋮ menu of the project; `false` when there is nothing to export yet | `{type: 'import', from: 'zip' or 'folder'}`, `{type: 'export', what: 'project' or 'script'}` |
   | `saveState: true` | The dot of unsaved changes and the save error follow `{type: 'state', dirty, error}` from the page | |
+
+  `{type: 'select', id, number, name}` from the page opens an item, for example a failed test in the results of a run.
 - **Several files.** **Open folder…** in the menu (or drop the folder on the page) opens a script together with the files
   it imports: [Several files](#44-a-script-made-of-several-files).
 - **Search** (the magnifying glass beside Undo and Redo, or Ctrl/Cmd + Shift + F; again or Esc closes it) finds text in every `.bist` file of the folder: names, ids, steps, comments. `Cc` matches
