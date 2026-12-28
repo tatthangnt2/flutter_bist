@@ -17,7 +17,7 @@ three ways to write a script.
 |---|---|
 | `name`, `id` | `name` is the name testers see. `id` is the same as the file name: the file `login.ts` has `id: 'login'` |
 | `appIds` | The apps the script is written for, for example `{ 'android:com.example.app': '1.107.0', 'ios:com.example.app': '1.107.0' }`. Each entry is written `<platform>:<package or bundle id>` (for web, the name the app gives itself) and maps to the version name. On a different app, the whole script shows as "Not applicable". On a different version of the same app it still runs, with a warning |
-| `publish`, `publishDate` | Who published this copy of the script, and when. `createDate` and `lastModify` say when it was created and last saved. BIST Editor fills these in, and the BIST box shows them under the script name, so a tester knows which copy is running |
+| `publish`, `publishDate` | Who published this copy of the script, and when. `createDate` and `lastModify` say when it was created and last saved. BIST Editor fills these in, and the script's Run dialog in the BIST box shows them, so a tester knows which copy is running |
 | `data` | Values that the steps use, written `{{data.<key>}}` in a step: a customer name, a product, an amount. See section 3 |
 | `settings` (`.bist`: `setting`) | Choices the tester is asked in a popup before a run started from the BIST box, such as which account or which language. See section 3 |
 | `pre`, `after` | **Units** (usually a login case) that run **once**: `pre` before all the tests, `after` after them. `after` always runs. If a `pre` unit fails, the tests do not run: they are reported as "Blocked" instead of each being counted as failed |
@@ -239,7 +239,7 @@ for libraries).
 
 - `bist-editor.html`, with the code editor built in (about 0.5 MB; it opens without internet);
 - `HUONG-DAN.txt`, which explains how to use it;
-- an example script (`demo.bist`).
+- an example project (`vi-du/demo`).
 
 To make the zip, run `npm run zip` in `tools/editor`, after `npm run build`. It needs the internet once, to fetch the
 libraries. The zip is written to `tools/editor/out/`. Put it next to the app build you send the tester, so the editor
@@ -247,7 +247,7 @@ matches the flutter_bist version inside that app.
 
 What you find in the editor:
 
-- **Two panels.** On the left, the tree: the script and its tests (**Testcase**), the files (**Folder**), or find and replace (**Search**). In the middle, the code: the whole `.bist` file when
+- **Two panels.** On the left, the tree: the script and its tests. The magnifying glass beside Undo and Redo opens find and replace above it. In the middle, the code: the whole `.bist` file when
   the script is selected, or only the code of the selected item (for a suite `suite('Login', id: 'login', pre: [...],
   units: [ ... ])`, for a test its `test(…)` call). That code is the item's own text in the file – comments, helper
   calls and line breaks kept – and editing it changes only that part of the file; the rest stays byte for byte. An item made by a helper (`login(…)` returning a `test(…)`) shows the helper call, read only: change it
@@ -273,7 +273,7 @@ What you find in the editor:
 - Questions and confirmations open in the page itself (no browser pop-ups), so they also work inside VS Code.
 - **Several files.** **Open folder…** in the menu (or drop the folder on the page) opens a script together with the files
   it imports: [Several files](#44-a-script-made-of-several-files).
-- **Search** (Ctrl/Cmd + Shift + F) finds text in every `.bist` file of the folder: names, ids, steps, comments. `Cc` matches
+- **Search** (the magnifying glass beside Undo and Redo, or Ctrl/Cmd + Shift + F; again or Esc closes it) finds text in every `.bist` file of the folder: names, ids, steps, comments. `Cc` matches
   case, `W` finds whole words, `.*` takes a regular expression. Click a result (or press Enter in the box for the next
   one) to open the test it is in. Type in **Replace** to see each change before it is made, then replace one result, one file
   or all of them (**Replace All**); `×` takes a result out, so **Replace All** leaves it as it is. With `.*`, `$1` in the
@@ -289,7 +289,7 @@ What you find in the editor:
 
 <img src="../images/bist_editor_suite.png" alt="BIST Editor with the suite Login selected: the middle shows only the code of that suite, suite('Login', id: 'login', pre: [nav('/login')], units: [ … ])" width="800">
 
-<img src="../images/bist_editor_search.png" alt="BIST Editor in the Search view: Username is replaced with Email, each result shows the old and the new text, and the test of the chosen result is open with the word selected" width="800">
+<img src="../images/bist_editor_search.png" alt="BIST Editor with the search open: Username is replaced with Email, each result shows the old and the new text, and the test of the chosen result is open with the word selected" width="800">
 
 <img src="../images/bist_editor_errors.png" alt="BIST Editor: a test whose code has three mistakes underlined in red, the list of errors with their lines below, and the completion list for a command being typed" width="800">
 
@@ -354,7 +354,7 @@ node <flutter_bist>/bin/bist.mjs --format <file or folder> [more files…]
 
 `.ts` files need the typescript package once (`cd <flutter_bist>/tools/editor && npm install`). For them the command also
 creates a `tsconfig.json` that points to `bin/bist.d.ts`, so VS Code can complete the commands as you type. Examples:
-[`example/assets/bist/demo.bist`](../../example/assets/bist/demo.bist),
+[`example/demo/`](../../example/demo/project.bist),
 [`example/scripts/demo.ts`](../../example/scripts/demo.ts).
 
 A larger example made of several files is [`example/bist/`](../../example/bist/project.bist): BIST tests BIST Editor itself.
@@ -490,13 +490,12 @@ change goes into its own file – or click **Open …** above the code to go the
 `import` or the id in `runTest('…')` goes to where it is written. In an item's ⋮ menu, **Move to its own file…** splits
 it off. **Save** writes every changed file. In Firefox and Safari, which can't write to a folder, it downloads them.
 
-**Folder**, above the tree, shows the files instead: how many tests each one has, which ones hold only functions, what is
-not saved. Click a file or a test to open it; the ⋮ menu of a file or folder makes new files, renames, moves (dragging onto a
-folder too) and deletes. The `import` lines that lead to a moved file are corrected, and so is an item's id when it is the
+Files with only functions are in the tree too, marked "functions". The ⋮ menu of a folder makes new files; the one of a file, or of
+an item that is a whole file, renames or moves it (**Rename / move the file…**) and deletes it. The `import` lines that lead to a moved file are corrected, and so is an item's id when it is the
 file name; before deleting, the editor says which files still use it. Nothing changes on the disk until **Save**, and Undo
 takes it back; the desktop app puts deleted files in the system's trash. VS Code has its own Explorer for this.
 
-<img src="../images/bist_editor_folder.png" alt="BIST Editor in the Folder view: the project Demo app with its folders api, components, screens, workflows, the files data.bist and setting.bist, and the code of components/common.bist" width="800">
+<img src="../images/bist_editor_folder.png" alt="BIST Editor with a project open: the tree of Demo app with Api, Components, Screens and Workflows, and the code of components/common.bist" width="800">
 
 <a id="phone"></a>**On a phone**, BIST Editor in the browser shows the list and the code as two screens. Every row has a **⋮** menu; over
 the keyboard are the keys the code needs, with **⚡** for suggestions. Changes are saved by themselves: into the file when the
@@ -804,6 +803,10 @@ To use a different day on each run, combine a date with a variable: first `randI
 
 How to build a script that testers can run again and again:
 
+- **What is used again is a component.** Write signing in, opening a screen or cleaning up once in `components/` and call it as a step. Do
+  not repeat it as a test of its own inside each group, such as "The right account is signed in".
+- **No group with a single item.** With one item, take the `suite` or `sequence` away and write that item directly: a file with one
+  test is `test(…)` itself. A `components.input(…)` is the exception, it must be inside a suite.
 - **Build the tree along the main flow** of the app: open it, sign in, do the main job, check the result. Then add the
   side cases next to the step they start from.
 - **Put the main flow first, from start to end**, when a job passes through several accounts. See

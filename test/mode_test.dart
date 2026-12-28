@@ -159,7 +159,7 @@ void main() {
         ],
         [1, 0, 0, 1, 1],
       );
-      await tester.longPress(find.text('1.2. Components'));
+      await tester.longPress(find.text('1.2. Components (1)'));
       await tester.pumpAndSettle();
       expect(find.text('Cancel'), findsNothing, reason: 'it only folds open');
       await tester.tap(find.text('1.2.1. Account'));

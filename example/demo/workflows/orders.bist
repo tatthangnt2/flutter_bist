@@ -1,0 +1,9 @@
+sequence('Orders', id: 'orders', units: [
+  test('Sign in', id: 'orders.open', steps: [runTest('login.ok')]),
+  test('Add an order', id: 'orders.add', steps: [
+    expect(r'^Order \d+$', match: TextMatch.regex, count: 2),
+    tap(icon: 'add'),
+    expect(data.newOrder),
+    notExpect('Order 4'),
+  ]),
+]);

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/cupertino.dart';
@@ -92,6 +93,77 @@ void main() {
     expect(find.text('Face ID'), findsOneWidget); // needs a tester
     expect(tester.widget<Text>(find.text('1. Login').last).style?.color, Colors.red); // result header
     expect(tester.widget<Text>(find.text('1.1. Account').last).style?.color, Colors.red); // group with a failed test
+  });
+
+  testWidgets('pre / after of the script: not in the list, in the result only when one fails', (tester) async {
+    BistScript of(String name, {required bool ready}) => BistScript(
+      id: 'ui${gid++}',
+      name: name,
+      pre: [
+        BistCase(
+          name: 'Start',
+          steps: [ready ? b.wait(10) : b.expect(b.BistFinder(label: 'Nowhere'), timeout: 100)],
+        ),
+      ],
+      after: [
+        BistCase(name: 'Clean up', steps: [b.wait(10)]),
+      ],
+      units: [
+        BistCase(name: 'One', steps: [b.wait(10)]),
+      ],
+    );
+    final good = of('Good', ready: true), bad = of('Bad', ready: false);
+    Bist.instance
+      ..add(good)
+      ..add(bad);
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: BistView())));
+    await tester.tap(find.text('1. Good'));
+    await tester.pumpAndSettle();
+    expect(find.text('1.1. One'), findsOneWidget);
+    expect(find.textContaining('Start'), findsNothing);
+    expect(find.textContaining('Clean up'), findsNothing);
+
+    unawaited(Bist.instance.run(good));
+    await waitDone(tester);
+    expect(Bist.instance.results.first.cases, hasLength(3), reason: 'they ran');
+    expect(find.textContaining('Passed 1'), findsOneWidget);
+    expect(find.textContaining('Start'), findsNothing);
+    expect(find.textContaining('Clean up'), findsNothing);
+
+    unawaited(Bist.instance.run(bad));
+    await tester.pump();
+    await waitDone(tester);
+    expect(find.textContaining('2.pre1. Start'), findsOneWidget, reason: 'why the tests are blocked');
+    expect(find.textContaining('Failed 1'), findsOneWidget);
+    expect(find.textContaining('Clean up'), findsNothing);
+  });
+
+  testWidgets('groups of a project say how many they have; the line of the script has no version', (tester) async {
+    BistCase one(String n) => BistCase(name: n, steps: [b.wait(10)]);
+    Bist.instance.add(
+      BistScript(
+        id: 'p',
+        name: 'Shop',
+        appIds: const {'android:x': '1.2.3', 'ios:x': '1.2.3'},
+        units: [
+          BistSuite(
+            id: 'p.screens',
+            name: 'Screens',
+            units: [
+              BistSuite(name: 'Cart', units: [one('A'), one('B'), one('C')]),
+              BistSuite(name: 'Login', units: [one('D')]),
+            ],
+          ),
+          BistSuite(name: 'Other', units: [one('E')]),
+        ],
+      ),
+    );
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: BistView())));
+    expect(find.textContaining('1.2.3'), findsNothing);
+    await tester.tap(find.textContaining('1. Shop'));
+    await tester.pumpAndSettle();
+    expect(find.text('1.1. Screens (2)'), findsOneWidget);
+    expect(find.text('1.2. Other'), findsOneWidget);
   });
 
   testWidgets('run dialog: quick runs the main scenarios (★), choosing another one puts it on top; deep says what it adds', (tester) async {

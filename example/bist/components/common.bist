@@ -5,6 +5,13 @@
 openFile(url) => [nav('/editor'), pickFile(url), tap(id: 'wOpen')];
 openOne() => [nav('/editor'), tap(id: 'wOpen'), expect(id: 'projName', label: 'One')];
 openApp() => [nav('/editor'), tap(id: 'wFolder'), expect(id: 'projName', label: 'Shop')];
+// A folder of files, without a project
+openLoose() => [
+  nav('/editor'),
+  pickFile('https://disk/loose'),
+  tap(id: 'wFolder'),
+  expect(id: 'row:login.bist'),
+];
 
 code(words) => [expect(id: 'code', value: words, match: TextMatch.contains)];
 noCode(words) => [notExpect(id: 'code', value: words, match: TextMatch.contains)];

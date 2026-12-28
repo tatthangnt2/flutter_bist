@@ -102,7 +102,6 @@ suite('Include in the JSON', id: 'export', units: [
     openApp(),
     tap(id: 'more:Wrong password'),
     flip(),
-    tap(id: 'vFolder'),
     expect(id: 'row:Wrong password', label: 'not exported', match: TextMatch.contains),
     tap(id: 'key:Ctrl+S'),
     toastSays('Saved screens/login/login.bist'),

@@ -54,7 +54,7 @@ npm run build && npm run check && npm test
 | `tools/editor/` | Sources of the editor and the TS library: `editor.html`, `bist.ts`. `npm run build` writes `bin/` |
 | `bin/` | Built editor (`editor.html`), command line (`bist.mjs`), types (`bist.d.ts`) – committed, CI checks they match the sources |
 | `bin/bist_mcp.dart` | MCP Bridge for agents (stdio → the app's MCP Server) with the `device_*` tools |
-| `skills/bist-mcp/` | Agent skill: testing an app through the bridge |
+| `skills/bist-mcp/`, `skills/bist-write/` | Agent skills: testing an app through the bridge, writing scripts |
 | `docs/` | Documents (English); `docs/vi/` the same in Vietnamese; `docs/images/` pictures |
 | `example/` | Demo app and script; `example/bist/` tests BIST Editor itself (`npm run test:ui` in `tools/editor`) |
 

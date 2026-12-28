@@ -117,7 +117,7 @@ suite('Panels', id: 'look', units: [
       tap(id: 'findToggle'),
       expect(id: 'replInput'),
       expect(id: 'state:unnamed', label: 'none'),
-      tap(id: 'vSearch'),
+      tap(id: 'btnSearch'),
       input('tap', id: 'sInput'),
       expect(id: 'sCount', label: '3 results'),
       expect(id: 'state:unnamed', label: 'none'),

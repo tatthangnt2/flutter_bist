@@ -50,7 +50,7 @@ script('S', id: 's', data: {'k': 1}, units: [
     for (const t of ["test('A", 'test(', 'test)', 'a(,)']) assert.equal(formatBist(t), t);
   });
   test('the script stays the same', () => {
-    const t = fs.readFileSync(path.join(here, '../../../example/assets/bist/demo.bist'), 'utf8');
+    const t = fs.readFileSync(path.join(here, '../../../example/demo/screens/login.bist'), 'utf8');
     assert.ok(jsonEquals(parseBist(formatBist(t)).json, parseBist(t).json));
   });
 });

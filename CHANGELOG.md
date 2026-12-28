@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.0 – 2026-12-28
+
+With BIST Editor 0.7.0.
+
+- The BIST box no longer lists the `pre` / `after` units of a script: they run by themselves. In a result, one is there only when it
+  did not pass or saw an error of the app.
+- The line with the app version, publisher and save time of a script is only in its Run dialog, no longer in the list.
+- **Components**, **Screens** and **Workflows** say how many they have in the list: `Screens (5)`.
+- The Run dialog with many choices: **Languages** and **Screen sizes** have a title, a count and a button for all / only the first
+  one; **Run** stays in sight while the settings scroll; an on / off setting shows its `hint`.
+- The agent skill `skills/bist-write`: how an AI agent writes scripts, where each part goes, what to check before handing them over.
+- BIST Editor: the tree has no tabs. It shows the whole project, files with only functions too; the magnifying glass beside Undo and Redo
+  opens find and replace. The rows sit closer together from left to right.
+- The demo app has its script as a project, `example/demo/`: its tests are in **Components**, **Screens** and **Workflows**.
+
 ## 0.4.0 – 2026-12-27
 
 With BIST Editor 0.6.1.

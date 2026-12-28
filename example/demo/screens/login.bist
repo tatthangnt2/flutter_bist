@@ -1,0 +1,12 @@
+import '../components/login.bist';
+
+suite('Login', id: 'login', pre: [nav('/login')], units: [
+  test('Missing fields', id: 'login.empty', steps: [
+    signIn('', ''),
+    expect('Please enter your username and password.'),
+  ]),
+  test('Wrong password', id: 'login.wrong', steps: [
+    signIn(setting.user, 'x'),
+    expect('Wrong password.'),
+  ]),
+]);
