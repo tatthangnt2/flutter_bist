@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 – 2026-12-29
+
+With BIST Editor 0.8.0.
 
 - `Bist.instance.stop()` stops the run in progress: the step running gives up, cleanup (`after`) still runs, the tests that ended keep
   their result, the others are not run. `BistResult.stopped` says so ([guide](docs/references/install.md#5-script-sources--settings)).
