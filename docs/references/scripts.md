@@ -271,6 +271,19 @@ What you find in the editor:
   for the app…** writes the `<id>.json` the app loads (pretty JSON, it fills `createDate` and `lastModify`).
   **Publish…** asks for your name, fills `publish` and `publishDate`, then saves.
 - Questions and confirmations open in the page itself (no browser pop-ups), so they also work inside VS Code.
+- **The path over the code** goes from the project to the open item (`Shop › Screens › Login`); click a step to go there.
+- <a id="host"></a>**Inside another page.** A web site can show `bin/editor.html` with projects of its own: it defines
+  `acquireVsCodeApi()` before the editor's script and exchanges messages with it, as the VS Code extension does. The message
+  `{type: 'can', …}` tells what the page can do; without it the editor stays as it is in VS Code.
+
+  | In `can` | In the editor | The page gets |
+  |---|---|---|
+  | `phone: true` | A narrow window shows the list and the code as two screens | |
+  | `run: true` | **▶** on the project, Screens, Workflows, suites and tests | `{type: 'run', id, number, name, kind, file, tests}` |
+  | `projectMenu: {project, script}` | Import and export of the whole project in the ⋮ menu of the project; `false` when there is nothing to export yet | `{type: 'import', from: 'zip' or 'folder'}`, `{type: 'export', what: 'project' or 'script'}` |
+  | `saveState: true` | The dot of unsaved changes and the save error follow `{type: 'state', dirty, error}` from the page | |
+
+  `{type: 'select', id, number, name}` from the page opens an item, for example a failed test in the results of a run.
 - **Several files.** **Open folder…** in the menu (or drop the folder on the page) opens a script together with the files
   it imports: [Several files](#44-a-script-made-of-several-files).
 - **Search** (the magnifying glass beside Undo and Redo, or Ctrl/Cmd + Shift + F; again or Esc closes it) finds text in every `.bist` file of the folder: names, ids, steps, comments. `Cc` matches

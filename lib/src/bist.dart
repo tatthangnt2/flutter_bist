@@ -587,6 +587,17 @@ class Bist extends ChangeNotifier {
 
   void _changed() => notifyListeners();
 
+  /// Stops the run in progress (every language and screen size of [runVariants]) as soon as it can: the step running gives up,
+  /// its `after` actions, those of its groups and the `after` units of the script still run. The tests that ended keep their
+  /// result, the one cut short is [BistStatus.skipped], the others stay [BistStatus.none]. [run] then returns the result, with
+  /// [BistResult.stopped]. Returns false when nothing runs.
+  bool stop() {
+    final r = _current;
+    if (r == null) return false;
+    r.stop();
+    return true;
+  }
+
   /// Adds a script (replaces the one with the same id). A plain [BistSuite] (the old format) is turned into a script
   /// ([BistScript.wrap]); running that suite runs the script.
   void add(BistSuite suite) {
@@ -884,6 +895,7 @@ class Bist extends ChangeNotifier {
     }
     result
       ..done = true
+      ..stopped = r.isStopped
       ..duration = DateTime.now().difference(result.time)
       ..changed();
     // CI reads the run as JUnit: `<run folder>/junit.xml`
@@ -896,6 +908,7 @@ class Bist extends ChangeNotifier {
       'run': numberOf(c),
       'name': c.name,
       'done': true,
+      if (result.stopped) 'stopped': true,
       if (variant.label.isNotEmpty) 'variant': variant.label,
       'mode': mode.name,
       'status': result.status.name,

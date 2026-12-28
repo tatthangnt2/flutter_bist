@@ -7,7 +7,7 @@ const kBistLogPrefix = 'BIST|';
 const kBistRunningMarker = 'running';
 
 /// Version of the flutter_bist package (same as `version:` in its pubspec.yaml – a test checks it)
-const kBistVersion = '0.5.0';
+const kBistVersion = '0.6.0';
 
 /// Status of a test in a run
 enum BistStatus {
@@ -80,6 +80,9 @@ class BistResult extends ChangeNotifier {
 
   /// The run has ended (root)
   bool done = false;
+
+  /// The run was ended by [Bist.stop] before it went through everything (root)
+  bool stopped = false;
 
   /// Root: how much of the scripts the run covers
   BistRunMode mode = BistRunMode.full;

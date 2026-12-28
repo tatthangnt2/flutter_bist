@@ -15,5 +15,6 @@ script(
     'screens/look',
     'screens/export',
     'screens/arb',
+    'screens/host',
   ],
 );

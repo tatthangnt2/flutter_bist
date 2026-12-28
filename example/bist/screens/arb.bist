@@ -15,7 +15,7 @@ suite('Texts of the app: arb.<key>', id: 'arb', units: [
     expect(id: 'btnTexts', label: 'vi', match: TextMatch.contains),
     expect(id: 'state:texts', label: 'Giỏ hàng | Đã thêm Tea | Help!'),
     tap(id: 'btnTexts'),
-    tap(id: 'menu:en'),
+    tap(id: 'menu:en - English'),
     expect(id: 'state:texts', label: 'Your cart | Added Tea | Help'),
     expect(id: 'btnTexts', label: 'en', match: TextMatch.contains),
     saved(),

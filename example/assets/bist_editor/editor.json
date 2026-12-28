@@ -59,7 +59,7 @@
                 },
                 {
                   "cmd": "notExpect",
-                  "id": "vTests"
+                  "id": "btnSearch"
                 }
               ]
             },
@@ -144,28 +144,8 @@
                   "match": "contains"
                 },
                 {
-                  "cmd": "tap",
-                  "id": "vFolder"
-                },
-                {
                   "cmd": "expect",
-                  "id": "row:api"
-                },
-                {
-                  "cmd": "expect",
-                  "id": "row:components"
-                },
-                {
-                  "cmd": "expect",
-                  "id": "row:screens"
-                },
-                {
-                  "cmd": "expect",
-                  "id": "row:workflows"
-                },
-                {
-                  "cmd": "expect",
-                  "id": "row:data.bist"
+                  "id": "row:Api"
                 },
                 {
                   "cmd": "notExpect",
@@ -193,7 +173,7 @@
                 },
                 {
                   "cmd": "tap",
-                  "id": "more:Đơn hàng 1"
+                  "id": "more:Components"
                 },
                 {
                   "cmd": "tap",
@@ -357,10 +337,6 @@
                   "label": "●",
                   "id": "state:title",
                   "match": "contains"
-                },
-                {
-                  "cmd": "notExpect",
-                  "id": "vFolder"
                 }
               ]
             },
@@ -645,10 +621,6 @@
                   "cmd": "expect",
                   "label": "Valid – ready for the app",
                   "id": "anaSum"
-                },
-                {
-                  "cmd": "expect",
-                  "id": "vFolder"
                 }
               ]
             },
@@ -833,10 +805,6 @@
                   "id": "projName"
                 },
                 {
-                  "cmd": "expect",
-                  "id": "vFolder"
-                },
-                {
                   "cmd": "tap",
                   "id": "row:Right password"
                 },
@@ -976,7 +944,7 @@
                 },
                 {
                   "cmd": "tap",
-                  "id": "vSearch"
+                  "id": "btnSearch"
                 },
                 {
                   "cmd": "input",
@@ -1149,7 +1117,7 @@
                 },
                 {
                   "cmd": "tap",
-                  "id": "vSearch"
+                  "id": "btnSearch"
                 },
                 {
                   "cmd": "input",
@@ -1770,9 +1738,8 @@
                   "id": "more:One"
                 },
                 {
-                  "cmd": "expect",
-                  "id": "menu:Delete",
-                  "enabled": false
+                  "cmd": "notExpect",
+                  "id": "menu:Delete"
                 }
               ]
             },
@@ -3181,7 +3148,7 @@
                 {
                   "cmd": "expect",
                   "label": "Login",
-                  "id": "projName"
+                  "id": "nodeName"
                 }
               ]
             },
@@ -3465,14 +3432,6 @@
                 },
                 {
                   "cmd": "tap",
-                  "id": "vFolder"
-                },
-                {
-                  "cmd": "expect",
-                  "id": "row:pay_by_card.bist"
-                },
-                {
-                  "cmd": "tap",
                   "id": "key:Ctrl+S"
                 },
                 {
@@ -3658,7 +3617,7 @@
             {
               "type": "case",
               "id": "files.view",
-              "name": "Folder view",
+              "name": "Files without items are in the tree of the project",
               "tags": [
                 "DIT-0102"
               ],
@@ -3678,43 +3637,17 @@
                 },
                 {
                   "cmd": "tap",
-                  "id": "vFolder"
+                  "id": "fold:Components"
                 },
                 {
                   "cmd": "expect",
-                  "id": "vFolder",
-                  "selected": true
-                },
-                {
-                  "cmd": "expect",
-                  "id": "row:common.bist"
-                },
-                {
-                  "cmd": "expect",
-                  "label": "2 tests",
-                  "id": "row:login.bist",
+                  "label": "functions",
+                  "id": "row:common.bist",
                   "match": "contains"
                 },
                 {
                   "cmd": "tap",
-                  "id": "fold:login"
-                },
-                {
-                  "cmd": "notExpect",
-                  "id": "row:login.bist"
-                },
-                {
-                  "cmd": "tap",
-                  "id": "fold:login"
-                },
-                {
-                  "cmd": "tap",
-                  "id": "row:login.bist"
-                },
-                {
-                  "cmd": "expect",
-                  "label": "Shop",
-                  "id": "projName"
+                  "id": "row:Login"
                 },
                 {
                   "cmd": "tap",
@@ -3723,7 +3656,16 @@
                 {
                   "cmd": "expect",
                   "label": "Login",
-                  "id": "projName"
+                  "id": "nodeName"
+                },
+                {
+                  "cmd": "expect",
+                  "id": "row:Login",
+                  "selected": true
+                },
+                {
+                  "cmd": "expect",
+                  "id": "row:Orders ⇢"
                 },
                 {
                   "cmd": "tap",
@@ -3741,7 +3683,63 @@
                 },
                 {
                   "cmd": "expect",
-                  "label": "Shop",
+                  "label": "(root)",
+                  "id": "nodeName"
+                }
+              ]
+            },
+            {
+              "type": "case",
+              "id": "files.loose",
+              "name": "A folder without a project shows its files",
+              "steps": [
+                {
+                  "cmd": "nav",
+                  "path": "/editor"
+                },
+                {
+                  "cmd": "pickFile",
+                  "url": "https://disk/loose"
+                },
+                {
+                  "cmd": "tap",
+                  "id": "wFolder"
+                },
+                {
+                  "cmd": "expect",
+                  "id": "row:login.bist"
+                },
+                {
+                  "cmd": "expect",
+                  "label": "functions",
+                  "id": "row:common.bist",
+                  "match": "contains"
+                },
+                {
+                  "cmd": "expect",
+                  "label": "2 tests",
+                  "id": "row:login.bist",
+                  "match": "contains"
+                },
+                {
+                  "cmd": "tap",
+                  "id": "fold:auth"
+                },
+                {
+                  "cmd": "notExpect",
+                  "id": "row:login.bist"
+                },
+                {
+                  "cmd": "tap",
+                  "id": "fold:auth"
+                },
+                {
+                  "cmd": "tap",
+                  "id": "row:login.bist"
+                },
+                {
+                  "cmd": "expect",
+                  "label": "Login",
                   "id": "projName"
                 }
               ]
@@ -3760,21 +3758,20 @@
                   "path": "/editor"
                 },
                 {
+                  "cmd": "pickFile",
+                  "url": "https://disk/loose"
+                },
+                {
                   "cmd": "tap",
                   "id": "wFolder"
                 },
                 {
                   "cmd": "expect",
-                  "label": "Shop",
-                  "id": "projName"
+                  "id": "row:login.bist"
                 },
                 {
                   "cmd": "tap",
-                  "id": "vFolder"
-                },
-                {
-                  "cmd": "tap",
-                  "id": "more:login"
+                  "id": "more:auth"
                 },
                 {
                   "cmd": "tap",
@@ -3783,11 +3780,11 @@
                 {
                   "cmd": "expect",
                   "id": "askInput",
-                  "value": "screens/login/new_script.bist"
+                  "value": "auth/new_script.bist"
                 },
                 {
                   "cmd": "input",
-                  "value": "screens/login/otp",
+                  "value": "auth/otp",
                   "id": "askInput"
                 },
                 {
@@ -3800,12 +3797,13 @@
                 },
                 {
                   "cmd": "expect",
-                  "label": "Valid – ready for the app",
-                  "id": "anaSum"
+                  "label": "0 errors",
+                  "id": "anaSum",
+                  "match": "contains"
                 },
                 {
                   "cmd": "notExpect",
-                  "id": "disk:app/screens/login/otp.bist"
+                  "id": "disk:loose/auth/otp.bist"
                 },
                 {
                   "cmd": "tap",
@@ -3814,12 +3812,12 @@
                 {
                   "cmd": "expect",
                   "label": "id: 'otp'",
-                  "id": "disk:app/screens/login/otp.bist",
+                  "id": "disk:loose/auth/otp.bist",
                   "match": "contains"
                 },
                 {
                   "cmd": "tap",
-                  "id": "more:Shop"
+                  "id": "more:loose"
                 },
                 {
                   "cmd": "tap",
@@ -3827,7 +3825,7 @@
                 },
                 {
                   "cmd": "input",
-                  "value": "screens/pay",
+                  "value": "pay",
                   "id": "askInput"
                 },
                 {
@@ -3840,7 +3838,7 @@
                 },
                 {
                   "cmd": "tap",
-                  "id": "more:Shop"
+                  "id": "more:loose"
                 },
                 {
                   "cmd": "tap",
@@ -3848,7 +3846,7 @@
                 },
                 {
                   "cmd": "input",
-                  "value": "screens/orders.bist",
+                  "value": "auth/login.bist",
                   "id": "askInput"
                 },
                 {
@@ -3877,21 +3875,20 @@
                   "path": "/editor"
                 },
                 {
+                  "cmd": "pickFile",
+                  "url": "https://disk/loose"
+                },
+                {
                   "cmd": "tap",
                   "id": "wFolder"
                 },
                 {
                   "cmd": "expect",
-                  "label": "Shop",
-                  "id": "projName"
+                  "id": "row:login.bist"
                 },
                 {
                   "cmd": "tap",
-                  "id": "vFolder"
-                },
-                {
-                  "cmd": "tap",
-                  "id": "more:Shop"
+                  "id": "more:loose"
                 },
                 {
                   "cmd": "tap",
@@ -3918,7 +3915,7 @@
                 },
                 {
                   "cmd": "tap",
-                  "id": "more:Shop"
+                  "id": "more:loose"
                 },
                 {
                   "cmd": "tap",
@@ -3926,7 +3923,7 @@
                 },
                 {
                   "cmd": "input",
-                  "value": "screens/đơn hàng.bist",
+                  "value": "đơn hàng.bist",
                   "id": "askInput"
                 },
                 {
@@ -3964,7 +3961,7 @@
                 },
                 {
                   "cmd": "tap",
-                  "id": "vFolder"
+                  "id": "fold:Components"
                 },
                 {
                   "cmd": "tap",
@@ -3972,7 +3969,7 @@
                 },
                 {
                   "cmd": "tap",
-                  "id": "menu:Rename / move…"
+                  "id": "menu:Rename / move the file…"
                 },
                 {
                   "cmd": "input",
@@ -4024,12 +4021,66 @@
                   "id": "disk:app/components/common.bist"
                 },
                 {
+                  "cmd": "expect",
+                  "id": "row:Right password"
+                },
+                {
+                  "cmd": "expect",
+                  "label": "Valid – ready for the app",
+                  "id": "anaSum"
+                }
+              ]
+            },
+            {
+              "type": "case",
+              "id": "files.rename.item",
+              "name": "Rename the file of an item",
+              "steps": [
+                {
+                  "cmd": "nav",
+                  "path": "/editor"
+                },
+                {
                   "cmd": "tap",
-                  "id": "vTests"
+                  "id": "wFolder"
+                },
+                {
+                  "cmd": "expect",
+                  "label": "Shop",
+                  "id": "projName"
+                },
+                {
+                  "cmd": "tap",
+                  "id": "more:Login"
+                },
+                {
+                  "cmd": "tap",
+                  "id": "menu:Rename / move the file…"
+                },
+                {
+                  "cmd": "input",
+                  "value": "screens/auth/login.bist",
+                  "id": "askInput"
+                },
+                {
+                  "cmd": "tap",
+                  "id": "askOk"
                 },
                 {
                   "cmd": "expect",
                   "id": "row:Right password"
+                },
+                {
+                  "cmd": "tap",
+                  "id": "key:Ctrl+S"
+                },
+                {
+                  "cmd": "expect",
+                  "id": "disk:app/screens/auth/login.bist"
+                },
+                {
+                  "cmd": "notExpect",
+                  "id": "disk:app/screens/login/login.bist"
                 },
                 {
                   "cmd": "expect",
@@ -4048,21 +4099,20 @@
                   "path": "/editor"
                 },
                 {
+                  "cmd": "pickFile",
+                  "url": "https://disk/loose"
+                },
+                {
                   "cmd": "tap",
                   "id": "wFolder"
                 },
                 {
                   "cmd": "expect",
-                  "label": "Shop",
-                  "id": "projName"
+                  "id": "row:login.bist"
                 },
                 {
                   "cmd": "tap",
-                  "id": "vFolder"
-                },
-                {
-                  "cmd": "tap",
-                  "id": "more:login"
+                  "id": "more:auth"
                 },
                 {
                   "cmd": "tap",
@@ -4070,7 +4120,7 @@
                 },
                 {
                   "cmd": "input",
-                  "value": "screens/more/auth",
+                  "value": "more/sign_in",
                   "id": "askInput"
                 },
                 {
@@ -4083,20 +4133,20 @@
                 },
                 {
                   "cmd": "expect",
-                  "label": "import '../../../components/common.bist'",
-                  "id": "disk:app/screens/more/auth/login.bist",
+                  "label": "import '../../common.bist'",
+                  "id": "disk:loose/more/sign_in/login.bist",
                   "match": "contains"
                 },
                 {
                   "cmd": "notExpect",
-                  "id": "disk:app/screens/login/login.bist"
+                  "id": "disk:loose/auth/login.bist"
                 }
               ]
             },
             {
               "type": "case",
               "id": "files.delete",
-              "name": "Delete a file: says who uses it; Restore",
+              "name": "Delete a file: says who uses it; Undo",
               "steps": [
                 {
                   "cmd": "nav",
@@ -4113,7 +4163,7 @@
                 },
                 {
                   "cmd": "tap",
-                  "id": "vFolder"
+                  "id": "fold:Components"
                 },
                 {
                   "cmd": "tap",
@@ -4163,11 +4213,7 @@
                 },
                 {
                   "cmd": "tap",
-                  "id": "more:common.bist"
-                },
-                {
-                  "cmd": "tap",
-                  "id": "menu:Restore"
+                  "id": "btnUndo"
                 },
                 {
                   "cmd": "expect",
@@ -4206,11 +4252,7 @@
                 },
                 {
                   "cmd": "tap",
-                  "id": "vFolder"
-                },
-                {
-                  "cmd": "tap",
-                  "id": "row:login.bist"
+                  "id": "row:Login"
                 },
                 {
                   "cmd": "tap",
@@ -4219,11 +4261,11 @@
                 {
                   "cmd": "expect",
                   "label": "Login",
-                  "id": "projName"
+                  "id": "nodeName"
                 },
                 {
                   "cmd": "tap",
-                  "id": "more:login.bist"
+                  "id": "more:Login"
                 },
                 {
                   "cmd": "tap",
@@ -4237,6 +4279,10 @@
                   "cmd": "expect",
                   "label": "Shop",
                   "id": "projName"
+                },
+                {
+                  "cmd": "notExpect",
+                  "id": "row:Login"
                 },
                 {
                   "cmd": "expect",
@@ -4290,7 +4336,7 @@
                 },
                 {
                   "cmd": "tap",
-                  "id": "vFolder"
+                  "id": "fold:Components"
                 },
                 {
                   "cmd": "tap",
@@ -4298,7 +4344,7 @@
                 },
                 {
                   "cmd": "tap",
-                  "id": "menu:Rename / move…"
+                  "id": "menu:Rename / move the file…"
                 },
                 {
                   "cmd": "input",
@@ -4371,19 +4417,15 @@
                 },
                 {
                   "cmd": "tap",
-                  "id": "vFolder"
+                  "id": "more:Screens"
                 },
                 {
                   "cmd": "tap",
-                  "id": "more:Shop"
-                },
-                {
-                  "cmd": "tap",
-                  "id": "menu:New script file…"
+                  "id": "menu:New screen…"
                 },
                 {
                   "cmd": "input",
-                  "value": "screens/extra.bist",
+                  "value": "Extra",
                   "id": "askInput"
                 },
                 {
@@ -4527,11 +4569,11 @@
                 },
                 {
                   "cmd": "tap",
-                  "id": "vFolder"
+                  "id": "fold:Components"
                 },
                 {
                   "cmd": "tap",
-                  "id": "row:login.bist"
+                  "id": "row:Login"
                 },
                 {
                   "cmd": "expect",
@@ -4760,7 +4802,7 @@
                 },
                 {
                   "cmd": "tap",
-                  "id": "vSearch"
+                  "id": "btnSearch"
                 },
                 {
                   "cmd": "input",
@@ -4815,6 +4857,99 @@
             },
             {
               "type": "case",
+              "id": "search.toggle",
+              "name": "The button shows and hides the search; the tree stays until there are words",
+              "steps": [
+                {
+                  "cmd": "nav",
+                  "path": "/editor"
+                },
+                {
+                  "cmd": "tap",
+                  "id": "wFolder"
+                },
+                {
+                  "cmd": "expect",
+                  "label": "Shop",
+                  "id": "projName"
+                },
+                {
+                  "cmd": "notExpect",
+                  "id": "sInput"
+                },
+                {
+                  "cmd": "tap",
+                  "id": "btnSearch"
+                },
+                {
+                  "cmd": "expect",
+                  "id": "btnSearch",
+                  "selected": true
+                },
+                {
+                  "cmd": "expect",
+                  "id": "sInput"
+                },
+                {
+                  "cmd": "expect",
+                  "id": "row:Right password"
+                },
+                {
+                  "cmd": "input",
+                  "value": "signIn",
+                  "id": "sInput"
+                },
+                {
+                  "cmd": "expect",
+                  "label": "4 results in 3 files",
+                  "id": "sCount"
+                },
+                {
+                  "cmd": "notExpect",
+                  "id": "row:Right password"
+                },
+                {
+                  "cmd": "input",
+                  "value": "",
+                  "id": "sInput"
+                },
+                {
+                  "cmd": "expect",
+                  "id": "row:Right password"
+                },
+                {
+                  "cmd": "tap",
+                  "id": "btnSearch"
+                },
+                {
+                  "cmd": "notExpect",
+                  "id": "sInput"
+                },
+                {
+                  "cmd": "expect",
+                  "id": "btnSearch",
+                  "selected": false
+                },
+                {
+                  "cmd": "tap",
+                  "id": "key:Ctrl+Shift+F"
+                },
+                {
+                  "cmd": "tap",
+                  "id": "key:Esc"
+                },
+                {
+                  "cmd": "notExpect",
+                  "id": "sInput"
+                },
+                {
+                  "cmd": "expect",
+                  "id": "row:Right password"
+                }
+              ]
+            },
+            {
+              "type": "case",
               "id": "search.next",
               "name": "Enter: the next result",
               "steps": [
@@ -4833,7 +4968,7 @@
                 },
                 {
                   "cmd": "tap",
-                  "id": "vSearch"
+                  "id": "btnSearch"
                 },
                 {
                   "cmd": "input",
@@ -4908,7 +5043,7 @@
                 },
                 {
                   "cmd": "tap",
-                  "id": "vSearch"
+                  "id": "btnSearch"
                 },
                 {
                   "cmd": "input",
@@ -5026,7 +5161,7 @@
                 },
                 {
                   "cmd": "tap",
-                  "id": "vSearch"
+                  "id": "btnSearch"
                 },
                 {
                   "cmd": "input",
@@ -5131,7 +5266,7 @@
                 },
                 {
                   "cmd": "tap",
-                  "id": "vSearch"
+                  "id": "btnSearch"
                 },
                 {
                   "cmd": "input",
@@ -5193,7 +5328,7 @@
                 },
                 {
                   "cmd": "tap",
-                  "id": "vSearch"
+                  "id": "btnSearch"
                 },
                 {
                   "cmd": "input",
@@ -5231,7 +5366,7 @@
                 },
                 {
                   "cmd": "tap",
-                  "id": "vTests"
+                  "id": "btnSearch"
                 },
                 {
                   "cmd": "tap",
@@ -5277,7 +5412,7 @@
                 },
                 {
                   "cmd": "tap",
-                  "id": "vSearch"
+                  "id": "btnSearch"
                 },
                 {
                   "cmd": "input",
@@ -5299,7 +5434,7 @@
                 },
                 {
                   "cmd": "tap",
-                  "id": "vTests"
+                  "id": "btnSearch"
                 },
                 {
                   "cmd": "tap",
@@ -5393,7 +5528,7 @@
                 },
                 {
                   "cmd": "tap",
-                  "id": "vSearch"
+                  "id": "btnSearch"
                 },
                 {
                   "cmd": "input",
@@ -6013,7 +6148,7 @@
                 },
                 {
                   "cmd": "tap",
-                  "id": "menu:Import from a file, inside…"
+                  "id": "menu:Import from a file…"
                 },
                 {
                   "cmd": "expect",
@@ -6867,9 +7002,8 @@
                   "id": "menu:Rename project"
                 },
                 {
-                  "cmd": "expect",
-                  "id": "menu:Delete",
-                  "enabled": false
+                  "cmd": "notExpect",
+                  "id": "menu:Delete"
                 },
                 {
                   "cmd": "notExpect",
@@ -6935,7 +7069,7 @@
                 },
                 {
                   "cmd": "tap",
-                  "id": "vSearch"
+                  "id": "btnSearch"
                 },
                 {
                   "cmd": "input",
@@ -7488,10 +7622,6 @@
                   "id": "menu:Include in the app's JSON"
                 },
                 {
-                  "cmd": "tap",
-                  "id": "vFolder"
-                },
-                {
                   "cmd": "expect",
                   "label": "not exported",
                   "id": "row:Wrong password",
@@ -7800,7 +7930,7 @@
                 },
                 {
                   "cmd": "tap",
-                  "id": "menu:en"
+                  "id": "menu:en - English"
                 },
                 {
                   "cmd": "expect",
@@ -8009,7 +8139,7 @@
                 },
                 {
                   "cmd": "tap",
-                  "id": "vSearch"
+                  "id": "btnSearch"
                 },
                 {
                   "cmd": "input",
@@ -8120,6 +8250,286 @@
                   "cmd": "expect",
                   "label": "Giỏ hàng | Đã thêm Tea | Help!",
                   "id": "state:texts"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "suite",
+          "id": "host",
+          "name": "Inside another page",
+          "units": [
+            {
+              "type": "case",
+              "id": "host.none",
+              "name": "Nothing told: nothing more than before",
+              "steps": [
+                {
+                  "cmd": "nav",
+                  "path": "/editor/host"
+                },
+                {
+                  "cmd": "expect",
+                  "label": "Shop",
+                  "id": "projName"
+                },
+                {
+                  "cmd": "notExpect",
+                  "id": "run:Shop"
+                },
+                {
+                  "cmd": "tap",
+                  "id": "more:Shop"
+                },
+                {
+                  "cmd": "expect",
+                  "id": "menu:Rename project"
+                },
+                {
+                  "cmd": "notExpect",
+                  "id": "menu:Run on a phone…"
+                },
+                {
+                  "cmd": "notExpect",
+                  "id": "menu:Export project (.zip)"
+                },
+                {
+                  "cmd": "tap",
+                  "id": "key:Esc"
+                },
+                {
+                  "cmd": "input",
+                  "value": "width 420px",
+                  "id": "other-program"
+                },
+                {
+                  "cmd": "expect",
+                  "label": "wide",
+                  "id": "state:page"
+                }
+              ]
+            },
+            {
+              "type": "case",
+              "id": "host.run",
+              "name": "Run: the page gets the item",
+              "steps": [
+                {
+                  "cmd": "nav",
+                  "path": "/editor/host"
+                },
+                {
+                  "cmd": "expect",
+                  "label": "Shop",
+                  "id": "projName"
+                },
+                {
+                  "cmd": "input",
+                  "value": "tell {\"type\":\"can\",\"run\":true}",
+                  "id": "other-program"
+                },
+                {
+                  "cmd": "tap",
+                  "id": "run:Login"
+                },
+                {
+                  "cmd": "expect",
+                  "label": "name=Login kind=suite file=screens/login/login.bist",
+                  "id": "state:sent",
+                  "match": "contains"
+                },
+                {
+                  "cmd": "tap",
+                  "id": "fold:Components"
+                },
+                {
+                  "cmd": "tap",
+                  "id": "row:common.bist"
+                },
+                {
+                  "cmd": "tap",
+                  "id": "run:Login"
+                },
+                {
+                  "cmd": "expect",
+                  "label": "| run id=login",
+                  "id": "state:sent",
+                  "match": "contains"
+                },
+                {
+                  "cmd": "notExpect",
+                  "id": "run:common.bist"
+                },
+                {
+                  "cmd": "notExpect",
+                  "id": "run:setting.bist"
+                },
+                {
+                  "cmd": "tap",
+                  "id": "more:Shop"
+                },
+                {
+                  "cmd": "tap",
+                  "id": "menu:Run on a phone…"
+                },
+                {
+                  "cmd": "expect",
+                  "label": "name=Shop kind=script file=project.bist",
+                  "id": "state:sent",
+                  "match": "contains"
+                }
+              ]
+            },
+            {
+              "type": "case",
+              "id": "host.project",
+              "name": "Import, export of the project",
+              "steps": [
+                {
+                  "cmd": "nav",
+                  "path": "/editor/host"
+                },
+                {
+                  "cmd": "expect",
+                  "label": "Shop",
+                  "id": "projName"
+                },
+                {
+                  "cmd": "input",
+                  "value": "tell {\"type\":\"can\",\"projectMenu\":{\"script\":false}}",
+                  "id": "other-program"
+                },
+                {
+                  "cmd": "tap",
+                  "id": "more:Shop"
+                },
+                {
+                  "cmd": "expect",
+                  "id": "menu:Export script for the app (.bist)",
+                  "enabled": false
+                },
+                {
+                  "cmd": "tap",
+                  "id": "menu:Export project (.zip)"
+                },
+                {
+                  "cmd": "tap",
+                  "id": "more:Shop"
+                },
+                {
+                  "cmd": "tap",
+                  "id": "menu:Import project from a folder…"
+                },
+                {
+                  "cmd": "expect",
+                  "label": "export what=project | import from=folder",
+                  "id": "state:sent"
+                }
+              ]
+            },
+            {
+              "type": "case",
+              "id": "host.save",
+              "name": "How saving goes",
+              "steps": [
+                {
+                  "cmd": "nav",
+                  "path": "/editor/host"
+                },
+                {
+                  "cmd": "expect",
+                  "label": "Shop",
+                  "id": "projName"
+                },
+                {
+                  "cmd": "input",
+                  "value": "tell {\"type\":\"can\",\"saveState\":true}",
+                  "id": "other-program"
+                },
+                {
+                  "cmd": "input",
+                  "value": "tell {\"type\":\"state\",\"dirty\":true,\"error\":\"Not saved: no network\"}",
+                  "id": "other-program"
+                },
+                {
+                  "cmd": "expect",
+                  "label": "Not saved: no network",
+                  "id": "saveErr"
+                },
+                {
+                  "cmd": "input",
+                  "value": "tell {\"type\":\"state\",\"dirty\":false}",
+                  "id": "other-program"
+                },
+                {
+                  "cmd": "notExpect",
+                  "id": "saveErr"
+                }
+              ]
+            },
+            {
+              "type": "case",
+              "id": "host.phone",
+              "name": "Narrow: the list, then the code; the open item stays open",
+              "steps": [
+                {
+                  "cmd": "nav",
+                  "path": "/editor/host"
+                },
+                {
+                  "cmd": "expect",
+                  "label": "Shop",
+                  "id": "projName"
+                },
+                {
+                  "cmd": "input",
+                  "value": "tell {\"type\":\"can\",\"phone\":true,\"run\":true}",
+                  "id": "other-program"
+                },
+                {
+                  "cmd": "input",
+                  "value": "width 420px",
+                  "id": "other-program"
+                },
+                {
+                  "cmd": "expect",
+                  "label": "code",
+                  "id": "state:page"
+                },
+                {
+                  "cmd": "input",
+                  "value": "width 1100px",
+                  "id": "other-program"
+                },
+                {
+                  "cmd": "expect",
+                  "label": "wide",
+                  "id": "state:page"
+                },
+                {
+                  "cmd": "tap",
+                  "id": "row:Login"
+                },
+                {
+                  "cmd": "input",
+                  "value": "width 420px",
+                  "id": "other-program"
+                },
+                {
+                  "cmd": "expect",
+                  "label": "Shop›Screens›Login",
+                  "id": "phPath"
+                },
+                {
+                  "cmd": "tap",
+                  "id": "phRunItem"
+                },
+                {
+                  "cmd": "expect",
+                  "label": "name=Login",
+                  "id": "state:sent",
+                  "match": "contains"
                 }
               ]
             }

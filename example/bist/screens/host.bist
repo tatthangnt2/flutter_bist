@@ -1,0 +1,66 @@
+import '../components/common.bist';
+
+// The editor inside a page (VS Code, a web site): what that page says it can do turns on the buttons for it
+openHost() => [nav('/editor/host'), expect(id: 'projName', label: 'Shop')];
+page(does) => [input(does, id: 'other-program')];
+
+suite('Inside another page', id: 'host', units: [
+  test('Nothing told: nothing more than before', id: 'host.none', steps: [
+    openHost(),
+    notExpect(id: 'run:Shop'),
+    tap(id: 'more:Shop'),
+    expect(id: 'menu:Rename project'),
+    notExpect(id: 'menu:Run on a phone…'),
+    notExpect(id: 'menu:Export project (.zip)'),
+    tap(id: 'key:Esc'),
+    page('width 420px'),
+    expect(id: 'state:page', label: 'wide'),
+  ]),
+  test('Run: the page gets the item', id: 'host.run', steps: [
+    openHost(),
+    page('tell {"type":"can","run":true}'),
+    tap(id: 'run:Login'),
+    expect(id: 'state:sent', label: 'name=Login kind=suite file=screens/login/login.bist', match: TextMatch.contains),
+    // A file with functions only, data and settings are not tests; the tests of the project still are
+    tap(id: 'fold:Components'),
+    tap(id: 'row:common.bist'),
+    tap(id: 'run:Login'),
+    expect(id: 'state:sent', label: '| run id=login', match: TextMatch.contains),
+    notExpect(id: 'run:common.bist'),
+    notExpect(id: 'run:setting.bist'),
+    tap(id: 'more:Shop'),
+    tap(id: 'menu:Run on a phone…'),
+    expect(id: 'state:sent', label: 'name=Shop kind=script file=project.bist', match: TextMatch.contains),
+  ]),
+  test('Import, export of the project', id: 'host.project', steps: [
+    openHost(),
+    page('tell {"type":"can","projectMenu":{"script":false}}'),
+    tap(id: 'more:Shop'),
+    expect(id: 'menu:Export script for the app (.bist)', enabled: false),
+    tap(id: 'menu:Export project (.zip)'),
+    tap(id: 'more:Shop'),
+    tap(id: 'menu:Import project from a folder…'),
+    expect(id: 'state:sent', label: 'export what=project | import from=folder'),
+  ]),
+  test('How saving goes', id: 'host.save', steps: [
+    openHost(),
+    page('tell {"type":"can","saveState":true}'),
+    page('tell {"type":"state","dirty":true,"error":"Not saved: no network"}'),
+    expect(id: 'saveErr', label: 'Not saved: no network'),
+    page('tell {"type":"state","dirty":false}'),
+    notExpect(id: 'saveErr'),
+  ]),
+  test('Narrow: the list, then the code; the open item stays open', id: 'host.phone', steps: [
+    openHost(),
+    page('tell {"type":"can","phone":true,"run":true}'),
+    page('width 420px'),
+    expect(id: 'state:page', label: 'code'),
+    page('width 1100px'),
+    expect(id: 'state:page', label: 'wide'),
+    tap(id: 'row:Login'),
+    page('width 420px'),
+    expect(id: 'phPath', label: 'Shop›Screens›Login'),
+    tap(id: 'phRunItem'),
+    expect(id: 'state:sent', label: 'name=Login', match: TextMatch.contains),
+  ]),
+]);

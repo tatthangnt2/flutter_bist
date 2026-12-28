@@ -52,7 +52,17 @@
   svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
   button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
   .ibtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 30px; min-width: 30px; padding: 0 8px; border-radius: 8px; color: var(--muted); }
-  .ibtn:hover:not(:disabled) { background: var(--hover); color: var(--text); }
+  .ibtn, .tbtn { transition: color .12s, background-color .12s; }
+  body { --hv: color-mix(in srgb, var(--host-primary, var(--link)) 14%, transparent); --hvd: color-mix(in srgb, var(--host-primary, var(--link)) 26%, transparent); }
+  /* A phone keeps the last tapped button in :hover */
+  @media (hover: hover) {
+    body :is(.ibtn, .tbtn):hover:not(:disabled) { background: var(--hv); color: var(--host-primary, var(--link)); }
+    .ibtn:hover:not(:disabled) > .lang { background: var(--hv); }
+  }
+  body :is(.ibtn, .tbtn):active:not(:disabled) { background: var(--hvd); color: var(--host-primary, var(--link)); }
+  .ibtn:active:not(:disabled) > .lang { background: var(--hvd); }
+  /* A label with a shape of its own is tinted inside it */
+  body .ibtn:has(> .lang):is(:hover, :active):not(:disabled) { background: none; }
   .ibtn.on { background: var(--sel); color: var(--text); }
   .ibtn:disabled { opacity: .4; cursor: default; }
   .muted { color: var(--muted); }
@@ -60,13 +70,13 @@
   /* ===== Left sidebar ===== */
   #side { position: relative; background: var(--side); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
   /* Same height as #top: the two lines meet */
-  #brand { display: flex; align-items: center; flex: none; height: 48px; padding: 0 10px 0 16px; border-bottom: 1px solid var(--line); }
+  #brand { display: flex; align-items: center; flex: none; height: 48px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--line); }
   #brand a { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; color: inherit; text-decoration: none; white-space: nowrap; border-radius: 5px; }
   #brand a:hover b { text-decoration: underline; text-underline-offset: 3px; }
   #brand b { font-size: 15px; letter-spacing: .1px; }
   #brand .ver { color: var(--faint); font-size: 12px; }
   #brand .ibtn { height: 24px; min-width: 24px; padding: 0 4px; border-radius: 6px; gap: 0; }
-  #brand .ibtn svg { width: 14px; height: 14px; }
+  #brand .ibtn svg { width: 16px; height: 16px; }
   #brand { gap: 2px; }
   #brand .sp { flex: 1; }
   #tree li.at { box-shadow: inset 0 0 0 1px var(--faint); }
@@ -96,7 +106,6 @@
   #tree .fill { flex: 1; }
   #tree li.root .nm { font-weight: 700; }
   #tree li.grp .nm { font-weight: 500; }
-  #tree li.ext .nm, #tree li.ext .num { color: var(--muted); }
   #tree li:has(.infile) .id { display: none; }
   #tree .infile { flex: 0 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; }
   #btnOpenIn { flex: none; white-space: nowrap; }
@@ -104,7 +113,7 @@
   #tree li.err .nm, #tree li.err .num, #tree li.err .id, #tree li.err .badge { color: var(--err); }
   #tree .errdot { width: 6px; height: 6px; border-radius: 50%; background: var(--err); flex: none; margin-left: 2px; }
   #tree .more { opacity: 0; height: 24px; min-width: 24px; padding: 0 4px; }
-  #tree li:hover .more, #tree li.on .more, #tree .more.on { opacity: 1; }
+  #tree li:hover .more, #tree li.on .more, #tree .more.on, #tree .more:focus-visible { opacity: 1; }
   #sideEmpty { padding: 6px 16px; color: var(--muted); font-size: 13px; }
   #sideEmpty a { color: var(--link); cursor: pointer; }
 
@@ -114,7 +123,8 @@
   #crumb { display: flex; align-items: center; gap: 2px; min-width: 0; flex: 1; }
   #projBtn { display: inline-flex; align-items: center; height: 30px; padding: 0 4px; font-weight: 600; max-width: 40%; }
   #projBtn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #crumb .sepc { color: var(--faint); padding: 0 2px; }
+  #crumb .sepc { color: var(--faint); padding: 0 5px; flex: none; }
+  #midPath { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
   #nodeName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
   #btnCloseNode { height: 22px; min-width: 22px; padding: 0 3px; margin-left: 4px; border-radius: 6px; }
   #btnCloseNode svg { width: 13px; height: 13px; }
@@ -397,6 +407,9 @@
     body.host { grid-template-columns: minmax(0, 1fr); grid-template-rows: 38vh minmax(0, 1fr); }
     body.host #side { border-right: 0; border-bottom: 1px solid var(--line); }
     body.host #work { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+    body.host #crumb { overflow: hidden; }
+    body.host #nodeName { flex-shrink: 0; max-width: 45%; }
+    body.host #btnOpenIn { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   }
 
   /* ===== Phone: one page at a time (the list, the code), sheets from the bottom instead of menus ===== */
@@ -410,11 +423,33 @@
   body.phone[data-page="home"] :is(#phTop, #phPath, #phKeys, #analysis, #sig, #search, #tree, #btnPlus, #phSearch) { display: none !important; }
   body.phone #work { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr) 0; }
   body.phone .tbtn { width: 44px; height: 44px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; color: var(--muted); padding: 0; }
-  body.phone .tbtn:active { background: var(--hover); }
   body.phone .tbtn:disabled { opacity: .35; }
   body.phone .tbtn svg { width: 21px; height: 21px; }
+  .crumb { cursor: pointer; border-radius: 4px; }
+  .crumb:hover, .crumb:focus-visible { color: var(--host-primary, var(--link)); text-decoration: underline; text-underline-offset: 3px; outline: none; }
+  #phPath .crumb { padding: 6px 0; } #phPath .sepc { padding: 0 5px; color: var(--faint); }
+  #btnJson, #btnTexts { height: 38px; padding: 0 4.5px; min-width: 0; }
+  .lang { text-transform: uppercase; font-size: 11.5px; font-weight: 600; line-height: 18px; min-width: 28px; padding: 5px 6px; box-sizing: border-box; text-align: center; white-space: nowrap; border-radius: 6px; }
   .phdot { display: none; width: 8px; height: 8px; border-radius: 50%; background: var(--text); margin-left: 8px; flex: none; vertical-align: middle; }
   .phdot.on { display: inline-block; }
+  /* What the page around the editor adds (see hostCan) */
+  #saveErr { max-width: clamp(56px, 24vw, 420px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--err); padding: 0 6px; }
+  #phErr { display: none; }
+  body.phone #phErr:not([hidden]) { display: block; flex: none; padding: 8px 18px; font-size: 13px; color: var(--err); background: color-mix(in srgb, var(--err) 10%, transparent); }
+  body.savestate #crumb #btnCloseNode, body.savestate #crumb #btnOpenIn { order: 1; }
+  body.savestate #dirty { width: 8px; height: 8px; margin-left: 8px; }
+  body.savestate #dirty, body.savestate .phdot { background: var(--accent); }
+  #tree .run { display: none; }
+  #tree li:hover .run, #tree li.on .run, #tree .run:focus-visible { display: inline-flex; }
+  #tree .run, #tree .run + .more { box-sizing: border-box; width: 24px; min-width: 24px; height: 24px; padding: 0; border-radius: 6px; flex: none; }
+  #tree .run { color: var(--ok); }
+  #tree .run + .more { margin-left: -2px; }
+  #tree .run svg { width: 14px; height: 14px; }
+  @media (pointer: coarse) { #tree .run, #tree .run + .more { width: 32px; min-width: 32px; height: 32px; } }
+  body.phone #tree .run { display: none; }
+  body.phone .runb { color: var(--ok); }
+  body.phone .runb svg { width: 18px; height: 18px; }
+  body.phone .runb[hidden] { display: none; }
   /* The bar over the list */
   body.phone #side { flex: 1; border: 0; }
   body.phone[data-page="home"] #side { flex: none; }
@@ -443,8 +478,10 @@
   body.phone #sList .sr { height: 40px; font-size: 13.5px; }
   /* The page of the code */
   #phTop { align-items: center; min-height: 56px; padding: 4px 6px 0 4px; flex: none; }
-  #phName { flex: 1; min-width: 0; font-size: 16.5px; font-weight: 700; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+  #phName { flex: 1; min-width: 0; font-size: 16.5px; font-weight: 700; line-height: 1.25; display: flex; align-items: center; }
+  #phName > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #phPath { height: 34px; flex: none; align-items: center; padding: 0 18px; font-size: 13px; color: var(--muted); white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+  body.phone #phPath { border-top: 1px solid var(--line); }
   #phPath::-webkit-scrollbar { display: none; }
   #phPath.r { -webkit-mask: linear-gradient(90deg, #000 86%, #0000); mask: linear-gradient(90deg, #000 86%, #0000); }
   #phPath.l { -webkit-mask: linear-gradient(270deg, #000 86%, #0000); mask: linear-gradient(270deg, #000 86%, #0000); }
@@ -540,6 +577,7 @@
   <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5"/></symbol>
   <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></symbol>
   <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></symbol>
   <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5 5 12 0 17M12 3.5c-5 5-5 12 0 17"/></symbol>
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/><path d="M12 11v5M9.5 13.5h5"/></symbol>
   <symbol id="i-test" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L5 18a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3L14 9V3"/></symbol>
@@ -559,14 +597,16 @@
   <symbol id="i-fmt" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></symbol>
 </svg>
 
+<div id="phErr" role="status" hidden></div>
 <aside id="side">
   <div id="brand">
     <a id="repo" target="_blank" rel="noopener"><b>BIST Editor</b><span class="ver" id="ver"></span></a><span class="ph" id="phProject"><span></span><span class="phdot" title="Unsaved changes"></span></span><span class="sp"></span>
     <button class="ph tbtn" id="phTheme" title="Light / dark"></button>
+    <button class="ph tbtn runb" id="phRunAll" title="Run on a phone" hidden><svg class="i"><use href="#i-play"/></svg></button>
     <button class="ph tbtn" id="phSearch" title="Search all files"><svg class="i"><use href="#i-search"/></svg></button>
-    <button class="ibtn" id="btnSearch" title="Search all files (Ctrl+Shift+F)" aria-pressed="false" hidden><svg class="i"><use href="#i-search"/></svg></button>
     <button class="ibtn" id="btnUndo" disabled title="Undo project change (Ctrl+Z outside the code)"><svg class="i"><use href="#i-undo"/></svg></button>
     <button class="ibtn" id="btnRedo" disabled title="Redo project change (Ctrl+Shift+Z / Ctrl+Y outside the code)"><svg class="i"><use href="#i-redo"/></svg></button>
+    <button class="ibtn" id="btnSearch" title="Search all files (Ctrl+Shift+F)" aria-pressed="false" hidden><svg class="i"><use href="#i-search"/></svg></button>
     <button class="ibtn" id="btnPlus" title="Project actions"><svg class="i"><use href="#i-more"/></svg></button>
   </div>
   <div id="search" hidden>
@@ -592,6 +632,7 @@
   <div class="ph" id="phTop">
     <button class="tbtn" id="phBack" title="Back to the list"><svg class="i"><use href="#i-back"/></svg></button>
     <div id="phName"></div>
+    <button class="tbtn runb" id="phRunItem" title="Run on a phone" hidden><svg class="i"><use href="#i-play"/></svg></button>
     <button class="tbtn" id="phUndo" title="Undo"><svg class="i"><use href="#i-undo"/></svg></button>
     <button class="tbtn" id="phRedo" title="Redo"><svg class="i"><use href="#i-redo"/></svg></button>
     <button class="tbtn" id="phMore" title="Actions"><svg class="i"><use href="#i-more"/></svg></button>
@@ -600,11 +641,12 @@
   <div id="top">
     <div id="crumb">
       <span id="projBtn"><span id="projName">No project</span></span>
-      <span class="sepc">›</span><span id="nodeName"></span><button class="ibtn" id="btnCloseNode" title="Close the code of this item" hidden><svg class="i"><use href="#i-x"/></svg></button><button class="btn" id="btnOpenIn" title="This item is written in another file" hidden></button><span id="dirty" title="Unsaved changes"></span>
+      <span class="sepc">›</span><span id="midPath" hidden></span><span class="sepc" id="midSep" hidden>›</span><span id="nodeName"></span><button class="ibtn" id="btnCloseNode" title="Close the code of this item" hidden><svg class="i"><use href="#i-x"/></svg></button><button class="btn" id="btnOpenIn" title="This item is written in another file" hidden></button><span id="dirty" title="Unsaved changes"></span>
     </div>
+    <span id="saveErr" role="status" hidden></span>
     <button class="ibtn" id="btnTexts" hidden><svg class="i"><use href="#i-globe"/></svg><span></span></button>
     <button class="ibtn" id="btnAgent" title="AI assistant"><svg class="i"><use href="#i-panel"/></svg>Agent</button>
-    <button class="ibtn" id="btnJson" title="View the JSON sent to the app" disabled><svg class="i"><use href="#i-code"/></svg>JSON</button>
+    <button class="ibtn" id="btnJson" title="View the JSON sent to the app" disabled><span class="lang">JSON</span></button>
     <button class="ibtn" id="btnTheme" title="Light / dark"><svg class="i"><use href="#i-moon"/></svg></button>
   </div>
 
@@ -8672,12 +8714,21 @@ window.bistDocs = {"REPO_URL":"BIST – write, check, bundle and export test scr
 'use strict';
 (() => {
 // Version of BIST Editor, put in by build.mjs from vscode/package.json (the VS Code extension and the desktop app carry the same one)
-const EDITOR_VERSION = '0.7.0';
+const EDITOR_VERSION = '0.8.0';
 const $ = (id) => document.getElementById(id);
 const ID_RE = /^[A-Za-z0-9_.\-]+$/;
 const icon = (name, extra = '') => `<svg class="i" ${extra}><use href="#i-${name}"/></svg>`;
 // Inside VS Code (tools/editor/vscode): the extension gives the file text and saves it
 const host = typeof acquireVsCodeApi === 'function' ? acquireVsCodeApi() : null;
+/**
+ * What the page around the editor can do, told by its message { type: 'can', phone, run, projectMenu, saveState }; nothing told: nothing changes.
+ * - phone: a narrow window gets the layout for a phone, without what that page does itself (open, publish, theme, AI)
+ * - run: ▶ on the items; the page gets { type: 'run', id, number, name, kind, file, tests } and shows what comes next
+ * - projectMenu: import and export of the whole project in the menu of the project; the page gets { type: 'import', from: 'zip' | 'folder' }
+ *   or { type: 'export', what: 'project' | 'script' }. { project: false } / { script: false }: there is nothing to export yet
+ * - saveState: the page saves by itself and says how it goes: { type: 'state', dirty, error }
+ */
+let hostCan = {}, hostState = { dirty: false, error: '' };
 
 // ===== State =====
 // A file opened on its own (no folder): what was opened or saved last, and the text on the disk then
@@ -8775,13 +8826,18 @@ function textsLang(t = textsNow()) { return t ? (textsWant && bistLib.textsLocal
 function renderTexts() {
   const b = $('btnTexts'), t = textsNow();
   b.hidden = !root || isJsonFile();
-  b.lastElementChild.textContent = t ? textsLang(t) : 'Texts';
+  b.innerHTML = t ? '<span class="lang"></span>' : icon('globe'); if (t) b.firstElementChild.textContent = textsLang(t);
   b.title = t ? `Texts of the app (arb.…) shown in ${textsLang(t)} – ${plural(Object.keys(t.of[t.base]).length, 'text')}, ${plural(Object.keys(t.of).length, 'language')}` : textsError || 'Texts of the app (arb.…): not found here – choose the folder of the app';
+  b.setAttribute('aria-label', b.title);
+}
+/** "vi - Vietnamese"; only the code when the language has no name */
+function langLabel(l) {
+  try { const name = new Intl.DisplayNames(['en'], { type: 'language', fallback: 'none' }).of(l.replaceAll('_', '-')); return name ? l + ' - ' + name : l; } catch { return l; }
 }
 function textsMenu(anchor) {
   const t = textsNow(), now = textsLang(t);
   openMenu(anchor?.getBoundingClientRect || anchor?.x != null ? anchor : $('btnTexts'), [
-    ...(t ? [...Object.keys(t.of).map((l) => ({ label: l, checked: l === now, icon: l === now ? 'check' : null, run: () => { textsWant = l; try { localStorage.setItem('bist-texts-lang', l); } catch { /* ignore */ } renderTexts(); refreshDiagnostics(); } })), '-'] : []),
+    ...(t ? [...Object.keys(t.of).map((l) => ({ label: langLabel(l), checked: l === now, icon: l === now ? 'check' : null, run: () => { textsWant = l; try { localStorage.setItem('bist-texts-lang', l); } catch { /* ignore */ } renderTexts(); refreshDiagnostics(); } })), '-'] : []),
     ...(host || appDir || dirHandle ? [{ label: 'Read the texts again', run: async () => { await readTextsAgain(true); } }] : []),
     ...(host ? [] : [{ label: 'Choose the folder of the app…', icon: 'folder', run: pickTexts }]),
   ], { title: 'Texts' });
@@ -9130,6 +9186,7 @@ const FOLDERS = {
   api: { name: 'Api', one: 'mock API' }, components: { name: 'Components', one: 'component' }, screens: { name: 'Screens', one: 'screen' },
   workflows: { name: 'Workflows', one: 'workflow' }, localizations: { name: 'Localizations' },
 };
+const RUN_FOLDERS = ['screens', 'workflows'];
 const isOwnFile = (f) => bistLib.PROJECT_FILES.includes(baseName(f));
 // The folder selected in the tree when no item of the script stands for it (it is empty, or holds files only); such folders are closed until opened
 let dirSel = null;
@@ -9222,6 +9279,12 @@ function renderTests(ul) {
     if (inner) { const d = document.createElement('span'); d.className = 'errdot'; d.title = 'Contains items with errors'; badge.after(d); }
     li.title = [folder ? 'Folder' : n.type === 'case' ? 'Test' : n.type === 'sequence' ? 'Sequence (runs in order)' : isScript(n) ? 'Script' : 'Suite', n.writes ? 'writes data' : '', n.manual ? 'manual: ' + n.manual : '', offs.has(n) ? OFF_TEXT : '', n.type === 'case' ? plural((n.steps ?? []).length, 'step') : '', file ? `In ${file}` : '', ...(errNodes.get(n) ?? [])].filter(Boolean).join('\n');
     li.querySelector('.tw').onclick = (e) => { e.stopPropagation(); toggle(n); };
+    // A folder of screens or of workflows runs as a whole; the parts of the other folders are there to be called
+    if (host && hostCan.run && (n === top ? n.units?.length : folder ? hasKids && RUN_FOLDERS.some((f) => folderNode(f, top) === n) : shown)) {
+      const b = document.createElement('button'); b.className = 'ibtn run'; b.title = 'Run on a phone'; b.setAttribute('aria-label', b.title); b.innerHTML = icon('play');
+      b.onclick = (e) => { e.stopPropagation(); own(n, num, runNode); };
+      li.querySelector('.more').before(b);
+    }
     actions(li, (anchor) => own(n, num, (x) => { if (select(x)) openNodeMenu(anchor, x); }));
     const go = () => own(n, num, (x) => select(x));
     // On a phone a folder has nothing to show but what is in it
@@ -9273,6 +9336,18 @@ function selectDir(folder, lose = false) {
   clearCode(); dirSel = folder;
   renderTree(); renderAnalysis(); refreshCrumb();
   return true;
+}
+/** The page around the editor asks for an item: by its id, or by its name (its number tells which one when several have that name) */
+function selectAsked({ id, number, name }) {
+  if (!root || (!isProject && files && !openAt(projectOf(filePath)))) return;
+  const found = [];
+  walk(root, (n, num) => { if (n !== root && (id ? n.id === id : n.name === name)) found.push([n, num]); });
+  const n = (found.find(([, num]) => num === number) ?? found[0])?.[0];
+  if (!n) { toast('This item is no longer in the project', true); return; }
+  for (let p = parentOf(n); p; p = parentOf(p)) collapsed.delete(p);
+  if (!select(n)) return;
+  toCode();
+  document.querySelector('#tree li.on')?.scrollIntoView({ block: 'nearest' });
 }
 /** Opens [p]; false: it can't be left now */
 const openAt = (p) => { openInFolder(p); return filePath === p; };
@@ -9471,6 +9546,7 @@ function nodeItems(n, all = !phone(), anchor = null) {
   const isRoot = n === root, folder = isProject && isFolder(n) && !isRoot ? groupAt(n).folder : null, suite = isSuite(n);
   if (folder) return dirItems(folder, anchor);
   const add = [
+    ...(canRun(n) ? [runItem(n), '-'] : []),
     // A project holds folders: tests go in one of them
     ...(isRoot && isProject ? [] : [
       { icon: 'plus', label: suite ? 'New testcase' : 'New testcase below', run: () => { addNode('case', n); toCode(); } },
@@ -9505,7 +9581,7 @@ function nodeItems(n, all = !phone(), anchor = null) {
   ];
   // A phone shows what is used most; the rest is one tap further
   if (!all) return [...add, ...edit, ...(isRoot ? [] : [del]), '-', { icon: 'more', label: 'More actions…', run: () => setTimeout(() => openMenu(anchor ?? { x: 0, y: 0 }, rest, menuHead(n))) }];
-  return [...add, ...edit, '-', ...rest, ...(isRoot ? [] : ['-', del])];
+  return [...add, ...edit, '-', ...rest, ...(isRoot ? isProject ? projectItems() : [] : ['-', del])];
 }
 /** The name of an item and its file, over its menu */
 const menuHead = (n) => ({ title: n.name || '(untitled)', sub: folderNow() ? 'folder' : nodeFiles.get(n) ?? filePath });
@@ -9593,19 +9669,46 @@ function select(n, lose = false) {
   loadEditor(); renderTree(); renderAnalysis();
   return true;
 }
+function trail() {
+  const at = treeOf(), top = at?.top ?? root, far = !!at?.far, folder = folderNow(), out = [];
+  if (!root) return out;
+  const node = (n) => { const num = numberOf(n); return () => { if (select(num ? nodeByNumber(num) : root) && phone()) cm.scrollTo(0, 0); }; };
+  const dir = (f) => () => { if (phone()) toList(); if (!selectDir(f)) return; const n = folderNode(f); if (n) collapsed.delete(n); else openDirs.add(f); renderTree(); };
+  const proj = { name: top.name || top.id, go: () => { if (phone()) { toList(); return; } if (!far || openAt(at.main)) select(root); } };
+  if (far) {
+    const d = dirOf(filePath).slice(dirOf(at.main).length).split('/').filter(Boolean);
+    out.push(...d.map((x, i) => ({ name: FOLDERS[x]?.name ?? x, go: !i && FOLDERS[x] ? dir(x) : null })));
+    if (sel && sel !== root) out.push({ name: fileName, go: () => select(root) });
+  } else if (sel && sel !== root && !folder) for (let n = parentOf(sel); n && n !== root; n = parentOf(n)) {
+    const g = at && parentOf(n) === top ? groupAt(n) : null;
+    out.unshift(g && !g.name ? { name: n.name, go: dir(g.folder) } : { name: n.name || '(untitled)', label: nodeLabel(n), go: node(n) });
+  }
+  return [proj, ...out];
+}
+/** One step of the path: a link when it leads somewhere */
+function crumbOf({ name, label, go }, text = label ?? name) {
+  const a = document.createElement('span'); a.textContent = text;
+  if (go) { a.className = 'crumb'; a.tabIndex = 0; a.setAttribute('role', 'link'); a.title = 'Go to ' + name; a.onclick = go; a.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } }; }
+  return a;
+}
+const crumbSep = () => { const s = document.createElement('span'); s.className = 'sepc'; s.textContent = '›'; return s; };
 function refreshCrumb() {
   $('projName').textContent = root ? root.name || root.id || 'Project' : 'No project';
   const folder = folderNow(), far = root && !isProject ? treeOf() : null;
   if (far) $('projName').textContent = far.top.name;
   $('nodeName').textContent = folder ? FOLDERS[folder].name : far ? (sel && sel !== root ? sel.name || '(untitled)' : fileName) : sel ? (sel !== root ? nodeLabel(sel) : '(root)') : '';
+  const [proj, ...mid] = trail(), inside1 = !!root && (!!folder || !!far || (!!sel && sel !== root));
+  if (proj) $('projName').replaceChildren(crumbOf(inside1 || !sel ? proj : { name: proj.name }));
+  $('midPath').title = mid.map((x) => x.label ?? x.name).join(' › '); $('midPath').replaceChildren(...mid.flatMap((x, i) => i ? [crumbSep(), crumbOf(x)] : [crumbOf(x)]));
+  $('midPath').hidden = $('midSep').hidden = !mid.length;
   $('btnCloseNode').hidden = !sel && !folder;
   document.querySelector('#crumb .sepc').hidden = !sel && !folder;
   $('noNode').hidden = !root || (!!sel && !folder);
   $('noNode').firstElementChild.textContent = folder ? folderSummary(folder) : 'Select a suite or test in the tree to edit its steps.';
-  $('dirty').className = isDirty() ? 'on' : '';
+  $('dirty').className = (host && hostCan.saveState ? hostState.dirty : isDirty()) ? 'on' : '';
   refreshPhone();
   const other = sel && nodeCtx?.file && files?.has(nodeCtx.file) ? nodeCtx.file : '';
-  $('btnOpenIn').hidden = !other; $('btnOpenIn').textContent = other ? `Open ${other}` : '';
+  $('btnOpenIn').hidden = !other || !!hostCan.projectMenu; $('btnOpenIn').textContent = other ? `Open ${other}` : '';
   $('btnOpenIn').onclick = () => openInFolder(other);
   renderTexts();
   document.title = root ? `${isDirty() ? '● ' : ''}${fileName || root.name} · BIST Editor` : 'BIST Editor';
@@ -9967,9 +10070,46 @@ function filesChanged() {
   const text = fileText, keep = dirty, eol = fileEol;
   openText(text, fileName, fileHandle, true); dirty = keep; fileEol = eol; refreshCrumb();
 }
+/** What the page around the editor can do: see hostCan */
+function hostTells({ type, ...can }) {
+  hostCan = can;
+  document.body.classList.toggle('savestate', !!can.saveState);
+  refreshCrumb(); renderTree(); cm.refresh();
+}
+/** How saving goes, from the page that does it */
+function hostSaved({ dirty = false, error = '' }) {
+  hostState = { dirty: !!dirty, error: String(error ?? '') };
+  for (const id of ['saveErr', 'phErr']) { const e = $(id); if (e.textContent !== hostState.error) e.textContent = e.title = hostState.error; e.hidden = !hostState.error; }
+  refreshCrumb();
+}
+/** Can [n] be run on its own: a file with data or settings, or with functions only, holds no tests */
+const canRun = (n) => !!(host && hostCan.run && n) && !isLibrary && !isJsonFile() && (n === root ? isProject || !!n.units?.length : true);
+/** Asks the page around the editor to run [n]: it gets the code as it is on screen first */
+function runNode(n) {
+  if (!canRun(n)) return;
+  if (!commitEditor() || brokenText != null) { toast('Fix the code first', true); return; }
+  if (!readOnly) postEdit();
+  let tests = 0; walk(n, (x) => { if (x.type === 'case') tests++; });
+  host.postMessage({ type: 'run', id: n.id ?? '', number: n === root ? '' : shownNum(numberOf(n)), name: n.name ?? '', kind: n === root ? 'script' : n.type, file: (n !== root && nodeFiles.get(n)) || filePath, tests: n.type === 'case' ? 1 : tests });
+}
+const runItem = (n) => ({ icon: 'play', label: 'Run on a phone…', run: () => runNode(n) });
+/** Import and export of the whole project, by the page around the editor */
+function projectItems() {
+  const can = host && hostCan.projectMenu;
+  if (!can) return [];
+  const ask = (m) => () => { commitEditor(); if (!readOnly && root && (brokenText == null || isLibrary)) postEdit(); host.postMessage(m); };
+  return [
+    '-',
+    { icon: 'open', label: 'Import project from a .zip…', disabled: readOnly, run: ask({ type: 'import', from: 'zip' }) },
+    { icon: 'open', label: 'Import project from a folder…', disabled: readOnly, run: ask({ type: 'import', from: 'folder' }) },
+    '-',
+    { icon: 'save', label: 'Export project (.zip)', disabled: can.project === false, run: ask({ type: 'export', what: 'project' }) },
+    { icon: 'save', label: 'Export script for the app (.bist)', disabled: can.script === false, run: ask({ type: 'export', what: 'script' }) },
+  ];
+}
 if (host) {
   document.body.classList.add('host');
-  addEventListener('message', (e) => { const m = e.data; if (m && m.type === 'load') hostLoad(m); else if (m && m.type === 'files') hostFilesChanged(m.files); else if (m && m.type === 'app') setAppFiles(new Map(Object.entries(m.files ?? {}))); else if (m && m.type === 'saved') markSaved(); else if (m && m.type === 'goto') goToOffset(m.at); });
+  addEventListener('message', (e) => { const m = e.data; if (m && m.type === 'load') hostLoad(m); else if (m && m.type === 'select') selectAsked(m); else if (m && m.type === 'files') hostFilesChanged(m.files); else if (m && m.type === 'app') setAppFiles(new Map(Object.entries(m.files ?? {}))); else if (m && m.type === 'saved') markSaved(); else if (m && m.type === 'goto') goToOffset(m.at); else if (m && m.type === 'can') hostTells(m); else if (m && m.type === 'state') hostSaved(m); });
   // Light / dark as VS Code
   const syncTheme = () => { const c = document.body.classList; applyTheme(c.contains('vscode-light') || c.contains('vscode-high-contrast-light') ? 'light' : 'dark'); };
   new MutationObserver(syncTheme).observe(document.body, { attributes: true, attributeFilter: ['class'] });
@@ -11598,8 +11738,8 @@ document.addEventListener('keydown', (e) => {
 const narrow = matchMedia('(max-width: 900px)');
 /** The page the phone shows: the list or the code (the start page while nothing is open) */
 let page = 'list';
-/** The layout for a phone; VS Code keeps its own */
-function phone() { return !host && narrow.matches; }
+/** The layout for a phone; a page around the editor asks for it (VS Code keeps its own) */
+function phone() { return (!host || !!hostCan.phone) && narrow.matches; }
 function showPage(p) {
   page = p;
   if (p === 'list') cm.getInputField().blur();
@@ -11609,7 +11749,7 @@ function showPage(p) {
 function toCode() {
   if (!phone() || !root || page === 'code') return;
   closeMenu(); showPage('code'); cm.scrollTo(0, null);
-  try { window.history.pushState({ bist: 'code' }, ''); } catch { /* a page without history */ }
+  try { if (window.history.state?.bist !== 'code') window.history.pushState({ bist: 'code' }, ''); } catch { /* a page without history */ }
 }
 function toList() {
   if (page === 'list') return;
@@ -11621,7 +11761,7 @@ function toList() {
 }
 addEventListener('popstate', () => { if (!phone()) return; closeMenu(); if (!$('work').classList.contains('noprops')) toggleAgent(false); toList(); });
 /** Not saved yet: the change is on its way, or has a mistake */
-const phoneDirty = () => waiting || drafts.size > 0;
+const phoneDirty = () => (host ? (hostCan.saveState ? hostState.dirty : isDirty()) : waiting) || drafts.size > 0;
 function refreshPhone() {
   const on = phone(), c = document.body.classList;
   if (c.contains('phone') !== on) {
@@ -11636,14 +11776,13 @@ function refreshPhone() {
   $('phProject').children[0].textContent = root ? far?.top.name || (main && fileInfo(main).r.json?.name) || root.name || root.id : '';
   $('phProject').children[1].className = dot;
   // The name of the item, the groups around it in a row of their own
-  const own = !!far || (isLibrary && !!files), up = [];
-  if (own) { const d = dirOf(filePath).slice(dirOf(projectOf(filePath) ?? '').length).split('/').filter(Boolean); up.push(...d.map((x) => FOLDERS[x]?.name ?? x)); }
-  else if (sel && sel !== root) for (let n = parentOf(sel); n && n !== root; n = parentOf(n)) up.unshift(n.name || '(untitled)');
-  $('phName').textContent = own ? fileName : folder ? FOLDERS[folder].name : sel && sel !== root ? sel.name || '(untitled)' : fileName;
+  const own = !!far || (isLibrary && !!files);
+  const nm = document.createElement('span'); $('phName').replaceChildren(nm); nm.textContent = $('phName').title = own ? fileName : folder ? FOLDERS[folder].name : sel && sel !== root ? sel.name || '(untitled)' : sel && isProject ? root.name || fileName : fileName;
   const d = document.createElement('span'); d.className = dot; d.title = 'Unsaved changes'; $('phName').append(d);
-  const path = up.join(' › ');
-  if ($('phPath').textContent !== path) { $('phPath').textContent = path; $('phPath').scrollLeft = 0; }
+  const steps = folder || own || (sel && sel !== root) ? trail() : [], path = steps.length ? [...steps.map((x) => x.name), $('phName').textContent].join(' › ') : '';
+  { const box = $('phPath'), same = box.title === path; box.title = path; box.replaceChildren(...(path ? [...steps.flatMap((x) => [crumbOf(x, x.name), crumbSep()]), $('phName').title] : [])); if (!same) box.scrollLeft = 0; }
   $('phPath').hidden = !path;
+  $('phRunAll').hidden = !(root && !far && !main && canRun(root)); $('phRunItem').hidden = far || !!folder || !canRun(sel);
   fadePath(); refreshPhoneUndo();
 }
 /** The edges of the path fade where more of it is hidden */
@@ -11661,6 +11800,8 @@ function refreshPhoneUndo() {
   for (const x of document.querySelectorAll('#phUndo, #phKeys [data-k=undo]')) x.disabled = !root || (!has.undo && hIndex <= 0);
   for (const x of document.querySelectorAll('#phRedo, #phKeys [data-k=redo]')) x.disabled = !root || (!has.redo && hIndex >= history.length - 1);
 }
+$('phRunAll').onclick = () => runNode(root);
+$('phRunItem').onclick = () => runNode(sel);
 $('phUndo').onclick = () => phoneUndo(-1);
 $('phRedo').onclick = () => phoneUndo(1);
 $('phBack').onclick = toList;
@@ -11671,6 +11812,7 @@ $('phMore').onclick = () => {
   cm.getInputField().blur();
   const code = isLibrary || brokenText != null, file = nodeCtx?.file && files?.has(nodeCtx.file) ? nodeCtx.file : filePath;
   openMenu({ x: 0, y: 0 }, [
+    ...(!folderNow() && canRun(sel) ? [runItem(sel), '-'] : []),
     { icon: 'search', label: 'Find and replace', disabled: !sel, run: () => openFind(true) },
     { icon: 'fmt', label: 'Format code', disabled: !sel || readOnly, run: formatEditor },
     '-',
@@ -11678,8 +11820,7 @@ $('phMore').onclick = () => {
     { icon: 'code', label: 'View JSON', disabled: code, run: showJsonDlg },
     '-',
     ...(textsNow() ? [{ icon: 'globe', label: `Show texts in: ${textsLang()}`, run: () => setTimeout(() => textsMenu()) }] : []),
-    { icon: 'panel', label: 'AI assistant', run: () => toggleAgent(true) },
-    themeItem(),
+    ...(host ? [] : [{ icon: 'panel', label: 'AI assistant', run: () => toggleAgent(true) }, themeItem()]),
   ], { title: $('phName').textContent, sub: file });
 };
 /** The ⋮ over the list: the project */
@@ -11689,18 +11830,20 @@ function phoneItems() {
     { icon: 'undo', label: 'Undo', disabled: hIndex <= 0, run: undo },
     { icon: 'redo', label: 'Redo', disabled: hIndex >= history.length - 1, run: redo },
     '-',
-    { icon: 'open', label: 'Open .bist / .json…', run: openFile },
-    { icon: 'folder', label: 'Open folder…', run: openFolder },
-    { icon: 'plus', label: 'New project…', run: newFile },
-    '-',
-    ...(files && !dirHandle && window.showDirectoryPicker ? [{ icon: 'save', label: 'Save to a folder…', run: () => { unplaced = true; save(false); } }] : []),
-    { icon: 'share', label: files ? 'Share or download the project…' : 'Share or download the file…', run: shareAll },
-    { icon: 'save', label: 'Save JSON for the app…', disabled: code, run: saveJson },
-    { icon: 'send', label: 'Publish…', disabled: code || isUnit, run: publish },
-    '-',
+    ...(host ? [] : [
+      { icon: 'open', label: 'Open .bist / .json…', run: openFile },
+      { icon: 'folder', label: 'Open folder…', run: openFolder },
+      { icon: 'plus', label: 'New project…', run: newFile },
+      '-',
+      ...(files && !dirHandle && window.showDirectoryPicker ? [{ icon: 'save', label: 'Save to a folder…', run: () => { unplaced = true; save(false); } }] : []),
+      { icon: 'share', label: files ? 'Share or download the project…' : 'Share or download the file…', run: shareAll },
+      { icon: 'save', label: 'Save JSON for the app…', disabled: code, run: saveJson },
+      { icon: 'send', label: 'Publish…', disabled: code || isUnit, run: publish },
+      '-',
+    ]),
     { icon: 'edit', label: 'Rename project', disabled: code || isUnit, run: () => focusName(root) },
     { icon: 'code', label: 'View JSON for the app', disabled: code, run: showJsonDlg },
-    themeItem(),
+    ...(host ? projectItems() : [themeItem()]),
   ];
 }
 // --- The keys over the keyboard: what the code needs and a phone keyboard hides ---
@@ -11755,7 +11898,7 @@ function clearOfHints() {
   const over = cm.cursorCoords(null, 'window').bottom + 6 - box.getBoundingClientRect().top;
   if (over > 0) cm.scrollTo(null, cm.getScrollInfo().top + over);
 }
-narrow.addEventListener('change', () => { page = 'list'; refreshCrumb(); renderTree(); renderAnalysis(); cm.refresh(); fitKeyboard(); });
+narrow.addEventListener('change', () => { page = 'list'; refreshCrumb(); renderTree(); renderAnalysis(); cm.refresh(); fitKeyboard(); if (sel && !folderNow()) toCode(); });
 
 // --- Code with a mistake is kept as a draft of its item, until it is right ---
 const drafts = new Map();
@@ -11774,7 +11917,7 @@ let saveWait = 0, waiting = false, writing = false;
 const declined = new Set();
 /** [changed]: false – only kept in this browser, as it was opened */
 function scheduleSave(changed = true) {
-  if (!phone() || !root) return;
+  if (host || !phone() || !root) return; // the page around the editor saves
   waiting ||= changed;
   clearTimeout(saveWait); saveWait = setTimeout(autoSave, 900);
 }
@@ -12371,7 +12514,7 @@ $('aiInput').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.sh
 try { if (!host && !phone() && localStorage.getItem('bist-agent') === '1') setTimeout(() => toggleAgent(true), 0); } catch { /* ignore */ }
 
 // ===== Resize handles (remembered in localStorage) =====
-const SIZES = { 'side-w': [200, 600], 'props-w': [220, 640], 'ana-h': [80, 600] };
+const SIZES = { 'side-w': [260, 600], 'props-w': [220, 640], 'ana-h': [80, 600] };
 function setSize(k, v) {
   const [lo, hi] = SIZES[k];
   v = Math.round(Math.max(lo, Math.min(hi, v)));

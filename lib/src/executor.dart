@@ -74,6 +74,48 @@ class _BistExecutor {
     bist._lastStatus[u] = keep && (old.isFailure || s != BistStatus.review) ? old : s;
   }
 
+  /// Completed by [Bist.stop]
+  final _stopAsked = Completer<void>();
+
+  static const _stoppedText = 'Stopped before it ended';
+
+  bool get isStopped => _stopAsked.isCompleted;
+
+  void stop() {
+    if (!isStopped) _stopAsked.complete();
+  }
+
+  /// Above 0 while cleanup runs (`after`): [stop] does not cut it
+  int _cleaning = 0;
+
+  /// The run was stopped: no step may start or wait any longer, but for cleanup
+  bool get _halted => isStopped && _cleaning == 0;
+
+  /// A step was cut short, or not run, because of [stop]
+  bool _wasCut = false;
+
+  /// Whether a step may go on waiting until [end]
+  bool _waits(DateTime end) => !_halted && DateTime.now().isBefore(end);
+
+  /// Runs cleanup, which [stop] does not cut
+  Future<T> _clean<T>(Future<T> Function() body) async {
+    _cleaning++;
+    try {
+      return await body();
+    } finally {
+      _cleaning--;
+    }
+  }
+
+  /// Waits [d], or until the run is stopped
+  Future<void> _pause(Duration d) async {
+    final end = Completer<void>();
+    final timer = Timer(d, end.complete);
+    await (_cleaning > 0 ? end.future : Future.any([end.future, _stopAsked.future]));
+    timer.cancel();
+    if (_halted) _wasCut = true;
+  }
+
   bool get _isDeep => result.mode == BistRunMode.deep;
 
   _BistExecutor(this.bist, this.result, [this.settings = const {}]) {
@@ -325,13 +367,13 @@ class _BistExecutor {
             errors.stop();
           }
           if (errors.found.isNotEmpty && _isFirst) result.warnings.add('App errors while the written tests ran: ${errors.found.take(5).join(' | ')}');
-          if (!_isDeep) return written;
+          if (!_isDeep || isStopped) return written;
           _knownErrors.addAll(errors.found);
           return await _deep(s, part) && written;
         });
       }
       for (final u in s.afterUnits) {
-        ok = await _exec(u) && ok;
+        ok = await _clean(() => _exec(u)) && ok;
       }
       return ok;
     } finally {
@@ -353,6 +395,7 @@ class _BistExecutor {
       var ok = true;
       BistUnit? left; // left to a tester: what comes after it builds on what it does
       for (final c in scope) {
+        if (_halted) break;
         if (!ok || left != null) {
           _mark(c, BistStatus.skipped, ok ? 'Skipped: "${left!.name}" before it in the sequence needs a tester' : 'A previous item in the sequence failed');
           continue;
@@ -366,6 +409,7 @@ class _BistExecutor {
 
     var ok = true;
     for (final c in scope) {
+      if (_halted) break;
       if (_notHere(c) != null) {
         await _exec(c); // before the pre actions of the suite
         continue;
@@ -386,6 +430,8 @@ class _BistExecutor {
   }
 
   Future<bool> _execCase(BistCase u) async {
+    if (_halted) return false;
+    _wasCut = false;
     final r = _case = result.node(u, bist.numberOf)..status = BistStatus.running;
     _flushPending(r);
     _setLast(u, BistStatus.running);
@@ -407,7 +453,10 @@ class _BistExecutor {
     } else if (!await _actions(u.steps, u, 'step')) {
       status = BistStatus.failed;
     }
-    if (status != BistStatus.passed) {
+    if (_wasCut) {
+      status = BistStatus.skipped;
+      r.error = _stoppedText;
+    } else if (status != BistStatus.passed) {
       r.error = lastError;
       _writeError(r);
     }
@@ -447,6 +496,7 @@ class _BistExecutor {
 
   /// Sets the status of every test in [c] (without running them)
   void _mark(BistUnit c, BistStatus status, String? reason) {
+    if (_halted) return; // not run because the run was stopped
     for (final u in c is BistCase ? [c] : (c as BistSuite).cases.where(_inScope)) {
       final r = result.node(u, bist.numberOf)
         ..error = reason
@@ -460,7 +510,10 @@ class _BistExecutor {
   }
 
   /// Runs the actions in order, stops at a failing one ([always]: runs them all – cleanup). True when all passed.
-  Future<bool> _actions(List<BistAction> list, BistUnit owner, String phase, {bool always = false}) async {
+  Future<bool> _actions(List<BistAction> list, BistUnit owner, String phase, {bool always = false}) =>
+      always ? _clean(() => _runActions(list, owner, phase, always: true)) : _runActions(list, owner, phase);
+
+  Future<bool> _runActions(List<BistAction> list, BistUnit owner, String phase, {bool always = false}) async {
     final old = _phase;
     _phase = phase;
     var ok = true;
@@ -513,6 +566,7 @@ class _BistExecutor {
 
   Future<bool> _execInlineBody(BistUnit c, String prefix, int depth) async {
     Future<bool> run(List<BistAction> list, String phase, {bool always = false}) async {
+      if (always && _cleaning == 0) return _clean(() => run(list, phase, always: true));
       var ok = true;
       for (var i = 0; i < list.length; i++) {
         final rs = await _runStep(c, list[i], '$prefix$phase${i + 1}', depth);
@@ -614,6 +668,11 @@ class _BistExecutor {
   }
 
   Future<bool> _runStep1(BistUnit owner, BistAction step, String label, int depth, {bool nested = false}) async {
+    if (_halted) {
+      _wasCut = true;
+      lastError = _stoppedText;
+      return false;
+    }
     final start = DateTime.now();
     final logStart = _prevStepStart;
     _prevStepStart = start;
@@ -654,14 +713,17 @@ class _BistExecutor {
       }
     }
 
-    if (error != null && kFindCommands.contains(step.cmd)) {
+    if (error != null && _halted) {
+      _wasCut = true;
+      error = _stoppedText;
+    } else if (error != null && kFindCommands.contains(step.cmd)) {
       final hint = _localeHint(owner, step);
       if (hint != null) error = '$error ($hint)';
     }
     final newErrors = _logs.where((e) => e.isError).skip(errorCount).map((e) => e.tag).toSet().take(5).toList();
     // Values typed into password inputs never leave the runner (log files, `BIST|` lines, results, MCP)
     if (error != null) error = _mask(error);
-    final screen = error != null && step.cmd != 'runTest' ? _screenTexts().map(_mask).toList() : const <String>[];
+    final screen = error != null && !_halted && step.cmd != 'runTest' ? _screenTexts().map(_mask).toList() : const <String>[];
     final cmd = _mask([shown.describe(), ?_info].join(' → '));
     // Step id in the file names / log lines: `2`, `1` (of pre1), `2.1.3` (inside runTest); a suite's actions: `<suite>_<n>`
     var id = _phase != 'step' && label.startsWith(_phase) ? label.substring(_phase.length) : label;
@@ -669,7 +731,7 @@ class _BistExecutor {
     // A suite's pre: goes to the next test; anything else: the test running / just run
     final target = _case == null || (owner is BistSuite && _phase == 'pre') ? null : _case;
     final shotName = 'shot_${_phase}_$id.jpg';
-    final shotPath = bist.screenshots && (error != null || step.shot) ? await _shot(target, shotName) : null;
+    final shotPath = bist.screenshots && (error != null && !_halted || step.shot) ? await _shot(target, shotName) : null;
     final snapName = 'snapshot_${_phase}_$id.txt';
     final snapPath = _snapText == null ? null : _saveText(target, snapName, _snapText!);
     final line = [
@@ -700,7 +762,7 @@ class _BistExecutor {
     });
 
     if (error == null) return true;
-    if (!nested && step.onError.isNotEmpty) {
+    if (!nested && !_halted && step.onError.isNotEmpty) {
       var ok = true;
       for (var j = 0; j < step.onError.length && ok; j++) {
         ok = await _runStep(owner, step.onError[j], '$label.e${j + 1}', depth, nested: true);
@@ -789,7 +851,7 @@ class _BistExecutor {
         while (true) {
           final (found, v) = _findLog(tag, step.level?.name, step.dataPath == null ? null : _value(step.dataPath!));
           if (found) return v == null ? 'Log "$tag" has no ${step.dataPath}' : _setVar(step, v);
-          if (DateTime.now().isAfter(end)) return 'No log: $tag';
+          if (!_waits(end)) return 'No log: $tag';
           await Future<void>.delayed(const Duration(milliseconds: 100));
         }
 
@@ -855,7 +917,7 @@ class _BistExecutor {
           return e == null ? err : null;
         }
         final end = DateTime.now().add(timeout);
-        while (DateTime.now().isBefore(end)) {
+        while (_waits(end)) {
           if (_visible(_match(q)).isEmpty) return null;
           await Future<void>.delayed(const Duration(milliseconds: 100));
         }
@@ -870,13 +932,13 @@ class _BistExecutor {
         return _swipe(step.direction!, q, timeout);
 
       case 'wait':
-        await Future<void>.delayed(Duration(milliseconds: step.ms ?? 0));
+        await _pause(Duration(milliseconds: step.ms ?? 0));
         return null;
 
       case 'toBackground':
         try {
           _lifecycle(AppLifecycleState.paused);
-          await Future<void>.delayed(Duration(milliseconds: step.ms ?? 0));
+          await _pause(Duration(milliseconds: step.ms ?? 0));
         } finally {
           _lifecycle(AppLifecycleState.resumed);
         }
@@ -892,7 +954,7 @@ class _BistExecutor {
         await _p.go(path.startsWith('/') ? path : '/$path');
         final end = DateTime.now().add(timeout);
         DateTime? movedAt;
-        while (DateTime.now().isBefore(end)) {
+        while (_waits(end)) {
           final now = _route();
           if (_trimRoute(now) == _trimRoute(path)) return null;
           // Redirected (`/m/12` → `/sounds/12`): another route than before, stable for 500 ms, and not an error page
@@ -968,7 +1030,7 @@ class _BistExecutor {
         };
         if (since == null) return 'expectLog since ${step.since}: step ${step.since} has not run in this test';
         final end = DateTime.now().add(timeout);
-        while (DateTime.now().isBefore(end)) {
+        while (_waits(end)) {
           final hit = _logs.where((e) => !e.time.isBefore(since) && e.tag.contains(tag) && (step.level == null || e.level == step.level!.name));
           if (hit.isNotEmpty) return null;
           await Future<void>.delayed(const Duration(milliseconds: 100));
@@ -994,7 +1056,7 @@ class _BistExecutor {
       TextMatch.regex => re!.hasMatch(_route()),
     };
     final end = DateTime.now().add(timeout);
-    while (DateTime.now().isBefore(end)) {
+    while (_waits(end)) {
       if (on() == equal) return null;
       await Future<void>.delayed(const Duration(milliseconds: 100));
     }
@@ -1163,7 +1225,7 @@ class _BistExecutor {
     String? rs;
     var timedOut = false;
     try {
-      rs = await answer.timeout(timeout);
+      rs = await (_cleaning > 0 ? answer : Future.any([answer, _stopAsked.future.then((_) => throw TimeoutException(_stoppedText))])).timeout(timeout);
     } on TimeoutException {
       timedOut = true;
       if (open && context.mounted) Navigator.of(context, rootNavigator: true).pop();
@@ -1437,7 +1499,7 @@ class _BistExecutor {
       final list = _visible(_match(q));
       n = (state == null ? list : list.where(state)).length;
       if ((n == want) == equal) return null;
-      if (DateTime.now().isAfter(end)) break;
+      if (!_waits(end)) break;
       await Future<void>.delayed(const Duration(milliseconds: 150));
     }
     return equal ? 'Count is $n, expected $want: ${q.describe()}' : 'Count is still $want: ${q.describe()}';
@@ -1880,7 +1942,7 @@ class _BistExecutor {
         if (where == null) return (ranked.first, null);
         final ok = ranked.where(where);
         if (ok.isNotEmpty) return (ok.first, null);
-        if (now.isAfter(end)) return (null, '${whereLabel ?? 'Condition not met'}: ${q.describe()} (${(stateOf ?? _stateOf)(list.first)})');
+        if (_halted || now.isAfter(end)) return (null, '${whereLabel ?? 'Condition not met'}: ${q.describe()} (${(stateOf ?? _stateOf)(list.first)})');
       }
       // Found but off screen inside a scrollable (a tab of a scrolling TabBar, a row of a side list): scroll it into view
       if (list.isEmpty && all.isNotEmpty && !asIs && !_keyboardOpen()) {
@@ -1903,7 +1965,7 @@ class _BistExecutor {
         await _waitKeyboardClosed();
         continue;
       }
-      if (now.isAfter(end)) break;
+      if (_halted || now.isAfter(end)) break;
       if (autoScroll && list.isEmpty && now.difference(start) > const Duration(milliseconds: 500) && scrolls < 20 && end.difference(now) > _swipeTime) {
         final s = _largestScrollable(AxisDirection.down, true);
         final pos = s is StatefulElement && s.state is ScrollableState ? (s.state as ScrollableState).position : null;

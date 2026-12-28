@@ -136,6 +136,7 @@ Làm bằng mã:
 | `Bist.instance.removeSource(id)` | Xoá nguồn đã thêm; nếu đang dùng thì chuyển về kịch bản của ứng dụng. |
 | `Bist.isUrl(text)` | Cách ô Add phân biệt URL với JSON. |
 | `Bist.instance.checkScripts()` | Báo cáo **Check scripts**: các bước của kịch bản đã nạp mà phần tử không có trên màn này, cảnh báo tìm theo chữ thiếu `locale`, và kịch bản định dạng cũ hoặc cho ứng dụng / phiên bản khác. |
+| `Bist.instance.stop()` | Dừng lần chạy đang diễn ra sớm nhất có thể; `false` khi không có gì đang chạy. Bước đang chạy bỏ dở, phần dọn dẹp (`after`) vẫn chạy. Bài đã xong giữ kết quả, bài bị cắt ngang là `skipped`, các bài còn lại không chạy; kết quả có `stopped`. |
 
 Màn Cài đặt còn hiện các **công tắc tính năng thử** của ứng dụng, khai báo trong `BistProvider.toggles`
 ([bên dưới](#công-tắc-tính-năng-thử-toggle--cài-đặt)).

@@ -274,6 +274,19 @@ Những gì có trong editor:
   `<id>.json` cho ứng dụng nạp (JSON có xuống dòng, điền `createDate`, `lastModify`). **Publish…** hỏi tên bạn, điền
   `publish`, `publishDate` rồi lưu.
 - Câu hỏi và xác nhận mở ngay trong trang (không dùng hộp thoại của trình duyệt), nên dùng được cả trong VS Code.
+- **Đường dẫn phía trên mã** đi từ dự án tới mục đang mở (`Shop › Screens › Login`); bấm vào cấp nào thì tới cấp đó.
+- <a id="host"></a>**Nằm trong trang khác.** Một trang web có thể hiện `bin/editor.html` với dự án của chính nó: trang khai
+  `acquireVsCodeApi()` trước mã của editor rồi trao đổi tin nhắn, giống extension VS Code. Tin `{type: 'can', …}` cho editor
+  biết trang làm được gì; không gửi tin này thì editor giữ nguyên như trong VS Code.
+
+  | Trong `can` | Trên editor | Trang nhận |
+  |---|---|---|
+  | `phone: true` | Cửa sổ hẹp chia thành hai màn: danh sách và mã | |
+  | `run: true` | **▶** ở dự án, Screens, Workflows, suite và test | `{type: 'run', id, number, name, kind, file, tests}` |
+  | `projectMenu: {project, script}` | Nhập, xuất cả dự án trong menu ⋮ của dự án; `false` khi chưa có gì để xuất | `{type: 'import', from: 'zip' hoặc 'folder'}`, `{type: 'export', what: 'project' hoặc 'script'}` |
+  | `saveState: true` | Chấm báo chưa lưu và dòng lỗi lưu theo tin `{type: 'state', dirty, error}` của trang | |
+
+  Trang gửi `{type: 'select', id, number, name}` để mở một mục, ví dụ bài bị lỗi trong kết quả chạy.
 - **Nhiều tệp.** **Open folder…** trong menu (hoặc kéo thư mục thả vào trang) mở kịch bản cùng các tệp mà nó dùng:
   [Kịch bản gồm nhiều tệp](#44-kịch-bản-gồm-nhiều-tệp).
 - **Search** (nút kính lúp cạnh Undo, Redo, hoặc Ctrl/Cmd + Shift + F; bấm lại hoặc Esc thì đóng) tìm chữ trong mọi tệp `.bist` của thư mục: tên, id, bước, chú thích. `Cc` phân biệt chữ
