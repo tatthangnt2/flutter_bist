@@ -116,6 +116,7 @@ extension BistVariants on Bist {
     final results = [await run(node, settings: settings, only: only, mode: mode, variant: all.first)];
     if (!_results.contains(results.first)) return results; // not run: wrong settings, another run in progress…
     for (final v in all.skip(1)) {
+      if (results.last.stopped) break;
       final parts = _partsFor(v, only?.toList() ?? [node], all.first);
       if (parts.isEmpty) continue;
       results.add(await run(node, settings: settings, only: parts, variant: v));
