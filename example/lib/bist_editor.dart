@@ -49,7 +49,7 @@ external _Bridge get _bridge;
 
 extension type _Bridge(JSObject _) implements JSObject {
   external void attach(JSObject element);
-  external JSPromise<JSAny?> reset([bool again]);
+  external JSPromise<JSAny?> reset([bool again, bool inPage]);
   external String snapshot();
   external void act(String id, String kind, String? value);
   external void key(String combo);
@@ -79,11 +79,11 @@ class _EditorProvider extends BistProvider {
   String? get currentRoute => _route;
 
   /// `nav('/editor')`: the editor as on a first visit, with the test files on the disk; `nav('/editor/again')`: loaded again,
-  /// what was saved stays
+  /// what was saved stays; `nav('/editor/host')`: inside a page that hands it the folder `app` (see `embed` of the bridge)
   @override
   Future<void> go(String path) async {
-    if (path != '/editor' && path != '/editor/again') return;
-    await _bridge.reset(path != '/editor').toDart;
+    if (!const {'/editor', '/editor/again', '/editor/host'}.contains(path)) return;
+    await _bridge.reset(path == '/editor/again', path == '/editor/host').toDart;
     _route = path;
   }
 
@@ -330,7 +330,11 @@ class _PageState extends State<_Page> {
               _Send('cursor-after', 'Cursor after…', (v) => _bridge.cursor(v)),
               _Send('mouse-over', 'Mouse over…', (v) => _bridge.hover(v)),
               _Send('type', 'Type at the cursor…', (v) => _bridge.type(v)),
-              _Send('other-program', 'Another program: file=text, delete / lock / unlock file', (v) => _bridge.other(v)),
+              _Send(
+                'other-program',
+                'Another program: file=text, delete / lock / unlock file; page around: tell {message}, width 420px',
+                (v) => _bridge.other(v),
+              ),
             ],
           ),
         ),
