@@ -9186,6 +9186,7 @@ const FOLDERS = {
   api: { name: 'Api', one: 'mock API' }, components: { name: 'Components', one: 'component' }, screens: { name: 'Screens', one: 'screen' },
   workflows: { name: 'Workflows', one: 'workflow' }, localizations: { name: 'Localizations' },
 };
+const RUN_FOLDERS = ['screens', 'workflows'];
 const isOwnFile = (f) => bistLib.PROJECT_FILES.includes(baseName(f));
 // The folder selected in the tree when no item of the script stands for it (it is empty, or holds files only); such folders are closed until opened
 let dirSel = null;
@@ -9278,7 +9279,8 @@ function renderTests(ul) {
     if (inner) { const d = document.createElement('span'); d.className = 'errdot'; d.title = 'Contains items with errors'; badge.after(d); }
     li.title = [folder ? 'Folder' : n.type === 'case' ? 'Test' : n.type === 'sequence' ? 'Sequence (runs in order)' : isScript(n) ? 'Script' : 'Suite', n.writes ? 'writes data' : '', n.manual ? 'manual: ' + n.manual : '', offs.has(n) ? OFF_TEXT : '', n.type === 'case' ? plural((n.steps ?? []).length, 'step') : '', file ? `In ${file}` : '', ...(errNodes.get(n) ?? [])].filter(Boolean).join('\n');
     li.querySelector('.tw').onclick = (e) => { e.stopPropagation(); toggle(n); };
-    if (host && hostCan.run && (n === top ? n.units?.length : shown)) {
+    // A folder of screens or of workflows runs as a whole; the parts of the other folders are there to be called
+    if (host && hostCan.run && (n === top ? n.units?.length : folder ? hasKids && RUN_FOLDERS.some((f) => folderNode(f, top) === n) : shown)) {
       const b = document.createElement('button'); b.className = 'ibtn run'; b.title = 'Run on a phone'; b.setAttribute('aria-label', b.title); b.innerHTML = icon('play');
       b.onclick = (e) => { e.stopPropagation(); own(n, num, runNode); };
       li.querySelector('.more').before(b);
@@ -9334,6 +9336,18 @@ function selectDir(folder, lose = false) {
   clearCode(); dirSel = folder;
   renderTree(); renderAnalysis(); refreshCrumb();
   return true;
+}
+/** The page around the editor asks for an item: by its id, or by its name (its number tells which one when several have that name) */
+function selectAsked({ id, number, name }) {
+  if (!root || (!isProject && files && !openAt(projectOf(filePath)))) return;
+  const found = [];
+  walk(root, (n, num) => { if (n !== root && (id ? n.id === id : n.name === name)) found.push([n, num]); });
+  const n = (found.find(([, num]) => num === number) ?? found[0])?.[0];
+  if (!n) { toast('This item is no longer in the project', true); return; }
+  for (let p = parentOf(n); p; p = parentOf(p)) collapsed.delete(p);
+  if (!select(n)) return;
+  toCode();
+  document.querySelector('#tree li.on')?.scrollIntoView({ block: 'nearest' });
 }
 /** Opens [p]; false: it can't be left now */
 const openAt = (p) => { openInFolder(p); return filePath === p; };
@@ -10095,7 +10109,7 @@ function projectItems() {
 }
 if (host) {
   document.body.classList.add('host');
-  addEventListener('message', (e) => { const m = e.data; if (m && m.type === 'load') hostLoad(m); else if (m && m.type === 'files') hostFilesChanged(m.files); else if (m && m.type === 'app') setAppFiles(new Map(Object.entries(m.files ?? {}))); else if (m && m.type === 'saved') markSaved(); else if (m && m.type === 'goto') goToOffset(m.at); else if (m && m.type === 'can') hostTells(m); else if (m && m.type === 'state') hostSaved(m); });
+  addEventListener('message', (e) => { const m = e.data; if (m && m.type === 'load') hostLoad(m); else if (m && m.type === 'select') selectAsked(m); else if (m && m.type === 'files') hostFilesChanged(m.files); else if (m && m.type === 'app') setAppFiles(new Map(Object.entries(m.files ?? {}))); else if (m && m.type === 'saved') markSaved(); else if (m && m.type === 'goto') goToOffset(m.at); else if (m && m.type === 'can') hostTells(m); else if (m && m.type === 'state') hostSaved(m); });
   // Light / dark as VS Code
   const syncTheme = () => { const c = document.body.classList; applyTheme(c.contains('vscode-light') || c.contains('vscode-high-contrast-light') ? 'light' : 'dark'); };
   new MutationObserver(syncTheme).observe(document.body, { attributes: true, attributeFilter: ['class'] });

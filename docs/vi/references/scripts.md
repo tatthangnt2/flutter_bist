@@ -282,9 +282,11 @@ Những gì có trong editor:
   | Trong `can` | Trên editor | Trang nhận |
   |---|---|---|
   | `phone: true` | Cửa sổ hẹp chia thành hai màn: danh sách và mã | |
-  | `run: true` | **▶** ở dự án, suite và test | `{type: 'run', id, number, name, kind, file, tests}` |
+  | `run: true` | **▶** ở dự án, Screens, Workflows, suite và test | `{type: 'run', id, number, name, kind, file, tests}` |
   | `projectMenu: {project, script}` | Nhập, xuất cả dự án trong menu ⋮ của dự án; `false` khi chưa có gì để xuất | `{type: 'import', from: 'zip' hoặc 'folder'}`, `{type: 'export', what: 'project' hoặc 'script'}` |
   | `saveState: true` | Chấm báo chưa lưu và dòng lỗi lưu theo tin `{type: 'state', dirty, error}` của trang | |
+
+  Trang gửi `{type: 'select', id, number, name}` để mở một mục, ví dụ bài bị lỗi trong kết quả chạy.
 - **Nhiều tệp.** **Open folder…** trong menu (hoặc kéo thư mục thả vào trang) mở kịch bản cùng các tệp mà nó dùng:
   [Kịch bản gồm nhiều tệp](#44-kịch-bản-gồm-nhiều-tệp).
 - **Search** (nút kính lúp cạnh Undo, Redo, hoặc Ctrl/Cmd + Shift + F; bấm lại hoặc Esc thì đóng) tìm chữ trong mọi tệp `.bist` của thư mục: tên, id, bước, chú thích. `Cc` phân biệt chữ

@@ -9,7 +9,8 @@ BIST Editor:
   the main color under the mouse. Files with functions only are no longer gray in the list, and the list is at least 260 px wide.
 - On a phone the name of the item stays on one line, and an open item stays open when the window becomes narrow.
 - A page that shows the editor says what it can do – run on a phone, import and export the project, save by itself, the layout for a
-  phone – and the editor shows the buttons for it ([guide](docs/references/scripts.md#host)). Without it, as before.
+  phone – and the editor shows the buttons for it ([guide](docs/references/scripts.md#host)). ▶ is also on **Screens** and
+  **Workflows**, to run them as a whole. The page can open an item, such as a failed test. Without it, as before.
 - In a narrow panel of VS Code the **Open** button no longer covers the language and **JSON** buttons.
 
 ## 0.5.0 – 2026-12-28
