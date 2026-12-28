@@ -22,19 +22,19 @@ The test **Delete an order (not finished)** in the example script has `export: f
 
 ## 2. Several files, find and replace
 
-A long script is better kept as one file per component, screen and workflow, in the folders `components`, `screens` and `workflows` (see [Lesson 2, section 6](02_organizing_scripts.md#6-put-the-whole-project-together)). Click **Open folder…** to open a whole folder; the **Folder** button above the tree shows the files: how many tests each has, which are not saved. In an item's **⋮** menu, **Move to its own file…** splits the item off into its own file; **Save** writes every changed file.
+A long script is better kept as one file per component, screen and workflow, in the folders `components`, `screens` and `workflows` (see [Lesson 2, section 6](02_organizing_scripts.md#6-put-the-whole-project-together)). Click **Open folder…** to open a whole folder and see the whole project as one tree, with a dot on what is not saved. In an item's **⋮** menu, **Move to its own file…** splits the item off into its own file; **Save** writes every changed file.
 
-<img src="images/bist_editor_folder.png" alt="BIST Editor in the Folder view: the files and how many tests each has" width="700">
+<img src="images/bist_editor_folder.png" alt="BIST Editor with a project open: its folders and how many tests each item has" width="700">
 
-When the app changes the text of a button, use the **Search** tab (Ctrl/Cmd + Shift + F) to fix every place at once: type the old text, type the new text in **Replace** to preview each change, then **Replace All**.
+When the app changes the text of a button, use the search (the magnifying glass beside Undo and Redo, or Ctrl/Cmd + Shift + F) to fix every place at once: type the old text, type the new text in **Replace** to preview each change, then **Replace All**.
 
-<img src="images/bist_editor_search.png" alt="BIST Editor in the Search view: Username replaced with Email, each change previewed" width="700">
+<img src="images/bist_editor_search.png" alt="BIST Editor with the search open: Username replaced with Email, each change previewed" width="700">
 
 A project gives one JSON file for the app, `<project id>.json`, with every item in it.
 
 ## 3. Good habits
 
-Ten habits that keep a script running again and again, on many builds of the app, without breaking data. Read them again before you hand a script over:
+Twelve habits that keep a script running again and again, on many builds of the app, without breaking data. Read them again before you hand a script over:
 
 1. **Build the main flow first**: open the app, sign in, the main job, check the result. Add side cases later.
 2. **One test checks one thing**, in 3–8 steps, with a name anyone understands.
@@ -46,6 +46,8 @@ Ten habits that keep a script running again and again, on many builds of the app
 8. **Mark `writes: true`** on tests that create or change data: BIST refuses to run them on the production server.
 9. **Put wrong sign-in and sign-out tests at the end**: they end the session of the tests after them.
 10. **Set `appIds` to the right version and publish with Publish…** so the tester knows which copy is running; on a new build of the app, run **Check scripts** first.
+11. **Write what is used again once, in `components`**, and call it as a step; do not repeat it as a test inside each group.
+12. **No group with a single item**: write that item directly, without the `suite` or `sequence` around it.
 
 Habit 4 in the example script: the test **View orders** needs a signed-in user, but should not sign in again if someone is signed in already. The first step checks whether the orders screen is showing; if not, it runs the steps in `onError` (calling the sign-in test), and if those pass, the first step counts as passed:
 

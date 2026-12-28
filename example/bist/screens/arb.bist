@@ -1,7 +1,12 @@
 import '../components/common.bist';
 
 // A folder with an app: lib/l10n/app_en.arb, app_vi.arb, and its scripts in bist/ (example/web/bist_editor_bridge.js)
-openStore() => [nav('/editor'), pickFile('https://disk/store'), tap(id: 'wFolder'), expect(id: 'projName', label: 'Store')];
+openStore() => [
+  nav('/editor'),
+  pickFile('https://disk/store'),
+  tap(id: 'wFolder'),
+  expect(id: 'projName', label: 'Store'),
+];
 
 suite('Texts of the app: arb.<key>', id: 'arb', units: [
   test('Shown next to the key, in the language chosen', id: 'arb.shown', steps: [
@@ -45,7 +50,7 @@ suite('Texts of the app: arb.<key>', id: 'arb', units: [
   ]),
   test('Search finds what the app says; nothing to replace there', id: 'arb.search', steps: [
     openStore(),
-    tap(id: 'vSearch'),
+    tap(id: 'btnSearch'),
     input('giỏ hàng', id: 'sInput'),
     expect(id: 'sCount', label: '1 result', match: TextMatch.contains),
     expect(id: 'hit:cart.bist:1'),

@@ -1,5 +1,5 @@
-// Exported to example/assets/bist/demo.json with
-// `node bin/bist.mjs example/scripts example/assets/bist` (needs `npm install` in tools/editor once).
+// The tests of the demo app in one TypeScript file; the app itself reads the project example/demo/.
+// Export it with `node bin/bist.mjs example/scripts <output folder>` (needs `npm install` in tools/editor once).
 import { BistScript, BistSetting, BistSuite, BistSequence, BistCase, WidgetType, dataValue, expect, input, nav, notExpect, tap, printJson } from 'flutter_bist';
 
 const login = (user: string, pass: string) => [

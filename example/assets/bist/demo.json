@@ -8,9 +8,9 @@
     "ios:com.example.flutterBistExample": "1.0.0"
   },
   "publish": "BIST team",
-  "publishDate": "2026-12-14",
+  "publishDate": "2026-12-28",
   "createDate": "2026-11-18",
-  "lastModify": "2026-12-14T10:00:00",
+  "lastModify": "2026-12-28T10:00:00",
   "locale": "en",
   "data": {
     "newOrder": "Order 3"
@@ -61,77 +61,12 @@
   "units": [
     {
       "type": "suite",
-      "id": "login",
-      "name": "Login",
-      "pre": [
-        {
-          "cmd": "nav",
-          "path": "/login"
-        }
-      ],
+      "id": "demo.components",
+      "name": "Components",
       "units": [
         {
           "type": "case",
-          "id": "login.empty",
-          "name": "Missing fields",
-          "steps": [
-            {
-              "cmd": "input",
-              "value": "",
-              "label": "Username"
-            },
-            {
-              "cmd": "input",
-              "value": "",
-              "label": "Password"
-            },
-            {
-              "cmd": "tap",
-              "label": "SIGN IN",
-              "type": "button"
-            },
-            {
-              "cmd": "expect",
-              "label": "Please enter your username and password."
-            }
-          ]
-        },
-        {
-          "type": "case",
-          "id": "login.wrong",
-          "name": "Wrong password",
-          "steps": [
-            {
-              "cmd": "input",
-              "value": "{{data.user}}",
-              "label": "Username"
-            },
-            {
-              "cmd": "input",
-              "value": "x",
-              "label": "Password"
-            },
-            {
-              "cmd": "tap",
-              "label": "SIGN IN",
-              "type": "button"
-            },
-            {
-              "cmd": "expect",
-              "label": "Wrong password."
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "type": "sequence",
-      "id": "orders",
-      "name": "Orders",
-      "units": [
-        {
-          "type": "case",
-          "id": "orders.open",
+          "id": "login.ok",
           "name": "Sign in",
           "steps": [
             {
@@ -159,29 +94,126 @@
               "timeout": 3000
             }
           ]
-        },
+        }
+      ]
+    },
+    {
+      "type": "suite",
+      "id": "demo.screens",
+      "name": "Screens",
+      "units": [
         {
-          "type": "case",
-          "id": "orders.add",
-          "name": "Add an order",
-          "steps": [
+          "type": "suite",
+          "id": "login",
+          "name": "Login",
+          "pre": [
             {
-              "cmd": "expect",
-              "label": "^Order \\d+$",
-              "match": "regex",
-              "count": 2
+              "cmd": "nav",
+              "path": "/login"
+            }
+          ],
+          "units": [
+            {
+              "type": "case",
+              "id": "login.empty",
+              "name": "Missing fields",
+              "steps": [
+                {
+                  "cmd": "input",
+                  "value": "",
+                  "label": "Username"
+                },
+                {
+                  "cmd": "input",
+                  "value": "",
+                  "label": "Password"
+                },
+                {
+                  "cmd": "tap",
+                  "label": "SIGN IN",
+                  "type": "button"
+                },
+                {
+                  "cmd": "expect",
+                  "label": "Please enter your username and password."
+                }
+              ]
             },
             {
-              "cmd": "tap",
-              "icon": "add"
+              "type": "case",
+              "id": "login.wrong",
+              "name": "Wrong password",
+              "steps": [
+                {
+                  "cmd": "input",
+                  "value": "{{data.user}}",
+                  "label": "Username"
+                },
+                {
+                  "cmd": "input",
+                  "value": "x",
+                  "label": "Password"
+                },
+                {
+                  "cmd": "tap",
+                  "label": "SIGN IN",
+                  "type": "button"
+                },
+                {
+                  "cmd": "expect",
+                  "label": "Wrong password."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "suite",
+      "id": "demo.workflows",
+      "name": "Workflows",
+      "units": [
+        {
+          "type": "sequence",
+          "id": "orders",
+          "name": "Orders",
+          "units": [
+            {
+              "type": "case",
+              "id": "orders.open",
+              "name": "Sign in",
+              "steps": [
+                {
+                  "cmd": "runTest",
+                  "script": "login.ok"
+                }
+              ]
             },
             {
-              "cmd": "expect",
-              "label": "{{data.newOrder}}"
-            },
-            {
-              "cmd": "notExpect",
-              "label": "Order 4"
+              "type": "case",
+              "id": "orders.add",
+              "name": "Add an order",
+              "steps": [
+                {
+                  "cmd": "expect",
+                  "label": "^Order \\d+$",
+                  "match": "regex",
+                  "count": 2
+                },
+                {
+                  "cmd": "tap",
+                  "icon": "add"
+                },
+                {
+                  "cmd": "expect",
+                  "label": "{{data.newOrder}}"
+                },
+                {
+                  "cmd": "notExpect",
+                  "label": "Order 4"
+                }
+              ]
             }
           ]
         }

@@ -1,0 +1,24 @@
+// The script of the demo app (example/lib/main.dart), as assets/bist/demo.json holds it:
+// node bin/bist.mjs example/demo example/assets/bist
+script(
+  'Demo app',
+  id: 'demo',
+  appIds: {
+    'android:com.example.flutter_bist_example': '1.0.0',
+    'ios:com.example.flutterBistExample': '1.0.0',
+  },
+  publish: 'BIST team',
+  publishDate: '2026-12-28',
+  createDate: '2026-11-18',
+  lastModify: '2026-12-28T10:00:00',
+  locale: 'en',
+  pre: [
+    test('Start on the login screen', id: 'demo.start', steps: [
+      nav('/login'),
+      expect('SIGN IN'),
+    ]),
+  ],
+  after: [
+    test('Back to the login screen', id: 'demo.end', steps: [nav('/login')]),
+  ],
+);

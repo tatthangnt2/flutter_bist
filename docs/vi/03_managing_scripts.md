@@ -22,19 +22,19 @@ Bài **Xoá đơn (chưa viết xong)** trong kịch bản ví dụ có `export:
 
 ## 2. Nhiều tệp, tìm và thay
 
-Kịch bản dài thì nên tách mỗi component, màn hình, luồng nghiệp vụ một tệp, đặt trong ba thư mục `components`, `screens`, `workflows` (xem [Bài 2, mục 6](02_organizing_scripts.md#6-ghép-thành-cây-của-cả-dự-án)). Bấm **Open folder…** để mở cả thư mục; nút **Folder** phía trên cây cho xem theo tệp: mỗi tệp có mấy bài, tệp nào chưa lưu. Trong **⋮** của một mục, **Move to its own file…** tách mục ra tệp riêng; **Save** ghi mọi tệp đã đổi.
+Kịch bản dài thì nên tách mỗi component, màn hình, luồng nghiệp vụ một tệp, đặt trong ba thư mục `components`, `screens`, `workflows` (xem [Bài 2, mục 6](02_organizing_scripts.md#6-ghép-thành-cây-của-cả-dự-án)). Bấm **Open folder…** để mở cả thư mục và xem cả dự án trong một cây, mục nào chưa lưu thì có dấu chấm. Trong **⋮** của một mục, **Move to its own file…** tách mục ra tệp riêng; **Save** ghi mọi tệp đã đổi.
 
-<img src="../images/bist_editor_folder.png" alt="BIST Editor ở kiểu xem Folder: các tệp, số bài trong mỗi tệp" width="700">
+<img src="../images/bist_editor_folder.png" alt="BIST Editor khi mở một dự án: các thư mục, số bài trong mỗi mục" width="700">
 
-Khi ứng dụng đổi chữ trên một nút, dùng thẻ **Search** (Ctrl/Cmd + Shift + F) để sửa mọi chỗ một lần: gõ chữ cũ, gõ chữ mới vào ô **Replace** để xem trước từng chỗ sẽ đổi, rồi **Replace All**.
+Khi ứng dụng đổi chữ trên một nút, dùng khung tìm (nút kính lúp cạnh Undo, Redo, hoặc Ctrl/Cmd + Shift + F) để sửa mọi chỗ một lần: gõ chữ cũ, gõ chữ mới vào ô **Replace** để xem trước từng chỗ sẽ đổi, rồi **Replace All**.
 
-<img src="../images/bist_editor_search.png" alt="BIST Editor ở kiểu xem Search: thay Username bằng Email, xem trước từng chỗ" width="700">
+<img src="../images/bist_editor_search.png" alt="BIST Editor khi mở khung tìm: thay Username bằng Email, xem trước từng chỗ" width="700">
 
 Cả dự án xuất ra một tệp JSON cho ứng dụng, `<id dự án>.json`, có đủ mọi mục.
 
 ## 3. Thói quen tốt
 
-Mười thói quen giúp kịch bản chạy lại được nhiều lần, trên nhiều bản ứng dụng, không làm hỏng dữ liệu. Đọc lại trước khi giao kịch bản:
+Mười hai thói quen giúp kịch bản chạy lại được nhiều lần, trên nhiều bản ứng dụng, không làm hỏng dữ liệu. Đọc lại trước khi giao kịch bản:
 
 1. **Dựng theo luồng chính trước**: mở ứng dụng, đăng nhập, việc chính, kiểm kết quả. Ca phụ thêm sau.
 2. **Mỗi bài kiểm một điều**, 3–8 bước, tên đọc lên là hiểu.
@@ -46,6 +46,8 @@ Mười thói quen giúp kịch bản chạy lại được nhiều lần, trên
 8. **Đánh dấu `writes: true`** cho bài tạo hoặc sửa dữ liệu: BIST từ chối chạy bài đó trên máy chủ chính thức (Production).
 9. **Để bài đăng nhập sai, đăng xuất ở cuối**: chúng làm mất phiên đăng nhập của các bài sau.
 10. **Ghi `appIds` đúng phiên bản và xuất bản bằng Publish…** để người chạy biết đang chạy bản nào; có bản ứng dụng mới thì chạy **Check scripts** trước.
+11. **Thứ dùng lại thì viết một lần trong `components`** rồi gọi như một bước; không lặp lại thành một bài trong từng nhóm.
+12. **Không để nhóm chỉ có một mục**: viết thẳng mục đó, bỏ `suite` hoặc `sequence` bọc ngoài.
 
 Thói quen 4 trong kịch bản ví dụ: bài **Xem đơn hàng** cần đang đăng nhập, nhưng không muốn đăng nhập lại nếu đã đăng nhập sẵn. Bước đầu kiểm đang ở màn hình đơn hàng chưa; không phải thì chạy các bước trong `onError` (gọi bài đăng nhập), các bước đó đạt thì bước đầu được tính là đạt:
 

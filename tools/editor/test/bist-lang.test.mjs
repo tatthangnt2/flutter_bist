@@ -567,10 +567,11 @@ describe('JSON → .bist → JSON', () => {
     const text = roundTrip(migrate(demo));
     assert.equal(JSON.stringify(parseBist(text).json), JSON.stringify(migrate(demo)));
   });
-  test('example/assets/bist/demo.bist is the source of demo.json', () => {
-    const r = parseBist(fs.readFileSync(path.join(root, 'example/assets/bist/demo.bist'), 'utf8'));
-    assert.deepEqual(r.issues, []);
-    assert.equal(JSON.stringify(r.json), JSON.stringify(demo));
+  test('example/demo is the source of demo.json', () => {
+    const out = fs.mkdtempSync(path.join(os.tmpdir(), 'bist-demo-'));
+    execFileSync('node', [cli, path.join(root, 'example/demo'), out]);
+    assert.equal(fs.readFileSync(path.join(out, 'demo.json'), 'utf8'), fs.readFileSync(path.join(root, 'example/assets/bist/demo.json'), 'utf8'));
+    fs.rmSync(out, { recursive: true, force: true });
   });
   test('repeated runs of steps become helpers', () => {
     const run = (n) => [{ cmd: 'input', value: `u${n}`, label: 'User' }, { cmd: 'input', value: 'p', label: 'Pass' }, { cmd: 'tap', label: 'Sign in' }];

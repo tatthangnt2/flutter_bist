@@ -1,6 +1,6 @@
 import '../components/common.bist';
 
-searchFor(words) => [tap(id: 'vSearch'), input(words, id: 'sInput')];
+searchFor(words) => [tap(id: 'btnSearch'), input(words, id: 'sInput')];
 
 suite('Search', id: 'search', units: [
   test('Find in every file, go to a result', id: 'search.find', tags: ['FSE-0101'], steps: [
@@ -16,6 +16,30 @@ suite('Search', id: 'search', units: [
     expect(id: 'nodeName', label: 'Open orders', match: TextMatch.contains),
     expect(id: 'state:selection', label: 'signIn'),
   ]),
+  test(
+    'The button shows and hides the search; the tree stays until there are words',
+    id: 'search.toggle',
+    steps: [
+      openApp(),
+      notExpect(id: 'sInput'),
+      tap(id: 'btnSearch'),
+      expect(id: 'btnSearch', selected: true),
+      expect(id: 'sInput'),
+      expect(id: 'row:Right password'),
+      input('signIn', id: 'sInput'),
+      expect(id: 'sCount', label: '4 results in 3 files'),
+      notExpect(id: 'row:Right password'),
+      input('', id: 'sInput'),
+      expect(id: 'row:Right password'),
+      tap(id: 'btnSearch'),
+      notExpect(id: 'sInput'),
+      expect(id: 'btnSearch', selected: false),
+      tap(id: 'key:Ctrl+Shift+F'),
+      tap(id: 'key:Esc'),
+      notExpect(id: 'sInput'),
+      expect(id: 'row:Right password'),
+    ],
+  ),
   test('Enter: the next result', id: 'search.next', steps: [
     openApp(),
     searchFor('signIn'),
@@ -95,7 +119,7 @@ suite('Search', id: 'search', units: [
     expect(id: 'sCount', label: '2 results'),
     tap(id: 'sAll'),
     toastSays('Replaced 2 results'),
-    tap(id: 'vTests'),
+    tap(id: 'btnSearch'),
     tap(id: 'row:One'),
     code("tap('Save')"),
     code("tapLong('Cancel')"),
@@ -107,7 +131,7 @@ suite('Search', id: 'search', units: [
     tap(id: 'sRegex'),
     input(r"tap('$1 now')", id: 'sReplace'),
     tap(id: 'sAll'),
-    tap(id: 'vTests'),
+    tap(id: 'btnSearch'),
     tap(id: 'row:One'),
     code("tap('Cancel now')"),
     code("tap('Save now'), // keep me"),
