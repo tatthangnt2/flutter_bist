@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 – 2026-12-30
+
+With BIST Editor 0.8.0.
 
 - A paused run shows at the foot of the box: its name, how many tests have ended, **Cancel** (ends the run, its cleanup still runs,
   nothing runs again) and **Continue**. In a box of your own: `BistView.pausedBar(onRun:)` ([guide](docs/references/install.md)).
