@@ -103,7 +103,7 @@ nền ứng dụng làm mờ: thanh tiêu đề (‹ · "BIST v…" kèm nguồn
 | Có nút ở bản debug / profile (mặc định) | Không cần làm gì. |
 | Có nút ở bản Release cho kiểm thử viên | `Bist.init(..., showBistOverlay: true)` hoặc `flutter build … --dart-define=SHOW_BIST_OVERLAY=true`. |
 | Không bao giờ có nút (vd. bản store vẫn chạy `BIST_RUN_IDS`) | `showBistOverlay: false`, hoặc `BistView.overlay(context, child, enabled: false)`. |
-| Đặt các mục vào màn gỡ lỗi riêng của ứng dụng | `BistView.units()` (Test script) và `BistView.results()` (Test result), hoặc cả `BistView()`. |
+| Đặt các mục vào màn gỡ lỗi riêng của ứng dụng | `BistView.units()` (Test script) và `BistView.results()` (Test result), hoặc cả `BistView()`. `style: BistSectionStyle(...)` đổi dòng tiêu đề (chữ, số đếm, mũi tên) theo màn của ứng dụng. |
 | Chữ tiếng Việt | `BistView.overlay(context, child, localizations: const BistLocalizationVi())`, hoặc theo ngôn ngữ ứng dụng: `localizationsDelegates: [const BistLocalizationsDelegate({'vi': BistLocalizationVi()}), ...]`. |
 
 Không đưa nút vào bản phát hành lên store: ai cũng có thể chạy kịch bản trên tài khoản thật.

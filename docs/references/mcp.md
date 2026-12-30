@@ -268,8 +268,8 @@ gets one line such as `e3 button "Save" #save disabled @x,y`, which gives its re
 that is, a script that would fail here. A step runs on this screen when it comes after a `nav` to the screen's route
 with no tap in between, or when it has `route:`. The check does not wait and does not scroll. When it finds such steps,
 `snapshot` adds a line `scripts: N steps not on this screen`. After those come warnings, at most 20, for steps that
-find by text in a suite or case without `locale`. Testers get the same report with ☑ "Check scripts" in the Test script
-section of the BIST box.
+find by text in a suite or case without `locale`. Testers get the same report with "Check scripts" in the run popup
+of the BIST box.
 
 **`logs`** gives the newest app logs, such as API calls and errors, one short line each, oldest first. Values of keys
 that look secret are hidden. `find` keeps only the lines whose tag or data contains that text (case and Vietnamese
