@@ -585,6 +585,9 @@ class Bist extends ChangeNotifier {
 
   bool get isRunning => _current != null;
 
+  /// The run in progress was paused ([pause]) and has not gone on yet
+  bool get isPaused => _current?.isPaused ?? false;
+
   void _changed() => notifyListeners();
 
   /// Stops the run in progress (every language and screen size of [runVariants]) as soon as it can: the step running gives up,
@@ -595,6 +598,28 @@ class Bist extends ChangeNotifier {
     final r = _current;
     if (r == null) return false;
     r.stop();
+    notifyListeners();
+    return true;
+  }
+
+  /// Pauses the run in progress: the tester can use the app, open the BIST box or another one over it. The step running ends first,
+  /// or stops waiting for what it looks for; no step runs out of time meanwhile. Returns true once the run holds still, false when
+  /// nothing runs or the run ended or was stopped first. [resume] goes on, [stop] ends the run.
+  Future<bool> pause() {
+    final r = _current;
+    if (r == null) return Future.value(false);
+    final held = r.hold();
+    notifyListeners();
+    return held;
+  }
+
+  /// Goes on with the run [pause] paused, from where it was, after closing the BIST box ([BistOwnUi.closeAll]). A box of your own over
+  /// the app has to be closed too. Returns false when no run is paused.
+  bool resume() {
+    final r = _current;
+    if (r == null || !r.isPaused) return false;
+    r.resume();
+    notifyListeners();
     return true;
   }
 
@@ -887,6 +912,8 @@ class Bist extends ChangeNotifier {
       if (BistOwnUi.closeAll()) await BistTouch.wait(BistTouch.settle);
       await r.open();
       await r.runTarget(c.path.first, c, only);
+      // Paused during the last step: what comes next (another language, another script) does not start over the box
+      await r._hold();
     } finally {
       r.close();
       BistScreenFrame._show(null, null);
@@ -896,7 +923,7 @@ class Bist extends ChangeNotifier {
     result
       ..done = true
       ..stopped = r.isStopped
-      ..duration = DateTime.now().difference(result.time)
+      ..duration = r._now().difference(result.time)
       ..changed();
     // CI reads the run as JUnit: `<run folder>/junit.xml`
     if (result.dir != null) {

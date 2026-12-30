@@ -371,6 +371,7 @@ class BistMcpServer {
           'ready': _isReady(p),
           'network': ?bist._network.kept,
           'running': bist.isRunning,
+          if (bist.isPaused) 'paused': true,
           'scripts': bist.scripts.length,
           'results': bist.results.length,
           'bist': kBistVersion,
@@ -696,6 +697,7 @@ class BistMcpServer {
     List<String>? locales,
     List<String>? sizes,
   }) async {
+    if (bist.isPaused) throw const _ToolError('Another run is in progress, paused by the tester – ask them to continue it in the BIST box');
     if (bist.isRunning) throw const _ToolError('Another run is in progress – wait for it (results) and try again');
     final before = bist.skipTester;
     bist.skipTester = skipTester;

@@ -265,8 +265,8 @@ ví dụ `e3 button "Save" #save disabled @x,y`, lần lượt là mã ref, lo�
 tức là kịch bản sẽ lỗi ở đây. Một bước được coi là chạy ở màn này khi nó nằm sau một `nav` tới route của màn mà chưa chạm
 gì ở giữa, hoặc khi bước có `route:`. Công cụ không chờ và không cuộn. Khi có những bước như vậy, `snapshot` thêm dòng
 `scripts: N steps not on this screen`. Tiếp theo là các cảnh báo, tối đa 20 dòng, cho những bước tìm theo chữ trong một
-bộ hay ca kiểm thử không đặt `locale`. Kiểm thử viên xem được cùng báo cáo này qua nút ☑ "Kiểm kịch bản" ở mục Test
-script (Kịch bản) của bảng BIST.
+bộ hay ca kiểm thử không đặt `locale`. Kiểm thử viên xem được cùng báo cáo này qua nút "Kiểm kịch bản" ở hộp thoại
+chạy của bảng BIST.
 
 **`logs`** trả về các log mới nhất của ứng dụng, như lời gọi API và lỗi, mỗi log một dòng ngắn, cũ trước mới sau. Giá trị
 của các khoá trông giống bí mật được ẩn đi. `find` chỉ giữ các dòng có tag hoặc dữ liệu chứa chữ đó (không phân biệt hoa

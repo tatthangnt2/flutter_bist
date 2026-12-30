@@ -498,7 +498,8 @@ extension _BistDeepRun on _BistExecutor {
     final r = _case = result.node(c, bist.numberOf)..status = BistStatus.running;
     bist._changed();
     bist.currentCase.value = c;
-    final start = _caseStart = DateTime.now();
+    _caseStart = DateTime.now();
+    final began = _now();
     _stepStarts.clear();
     _wasCut = false;
     final errors = _AppErrors()..start();
@@ -542,7 +543,7 @@ extension _BistDeepRun on _BistExecutor {
     if (note != null) note = _mask(note!);
     r
       ..error = status == BistStatus.passed ? null : note
-      ..duration = DateTime.now().difference(start);
+      ..duration = _now().difference(began);
     if (note != null) _write(r, 'step', '→ ${status.label}: $note');
     if (status.isFailure) _writeError(r);
     r.status = status;
@@ -630,9 +631,9 @@ extension _BistDeepRun on _BistExecutor {
 
   /// Waits until the input [q] is there and the screen stands still (a route still sliding in)
   Future<void> _formShown(_Query q) async {
-    final end = DateTime.now().add(const Duration(seconds: 5));
+    final end = _now().add(const Duration(seconds: 5));
     while (_BistExecutor._visible(_match(q)).isEmpty && _waits(end)) {
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await _poll(const Duration(milliseconds: 100));
     }
     await _BistExecutor._waitIdle();
   }
@@ -660,10 +661,10 @@ extension _BistDeepRun on _BistExecutor {
   /// Waits until nothing on screen shows that the app is loading
   Future<bool> _loaded(Duration max) async {
     await _BistExecutor._waitIdle();
-    final end = DateTime.now().add(max);
+    final end = _now().add(max);
     while (_BistScreen.isLoading) {
       if (!_waits(end)) return false;
-      await Future<void>.delayed(const Duration(milliseconds: 200));
+      await _poll(const Duration(milliseconds: 200));
     }
     return true;
   }

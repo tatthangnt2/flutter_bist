@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_bist/flutter_bist.dart' hide expect;
 import 'package:flutter_bist/flutter_bist.dart' as b;
 import 'package:flutter_test/flutter_test.dart';
@@ -311,7 +312,7 @@ void main() {
 
   testWidgets('texts come from BistLocalizations', (tester) async {
     Bist.instance.add(script());
-    const text = BistLocalizations(units: 'Kịch bản', results: 'Kết quả', noResults: 'Chưa chạy');
+    const text = BistLocalizations(units: 'Kịch bản', results: 'Kết quả', run: 'Chạy');
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(body: BistView(localizations: text)),
@@ -319,7 +320,9 @@ void main() {
     );
     expect(find.textContaining('Kịch bản ('), findsOneWidget);
     expect(find.textContaining('Kết quả ('), findsOneWidget);
-    expect(find.text('Chưa chạy'), findsOneWidget);
+    await tester.tap(find.byTooltip('Run all'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chạy'), findsOneWidget);
   });
 
   testWidgets('sections in order Test data → Test script → Test result; Test data closed while empty; Vietnamese labels', (tester) async {
@@ -534,12 +537,16 @@ void main() {
         home: const Scaffold(body: BistView()),
       ),
     );
-    await tester.tap(find.byTooltip('Check scripts'));
+    await tester.tap(find.byTooltip('Run all'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('bist-check')));
     await tester.pumpAndSettle();
     isBist(find.text('Close'));
   });
 
-  testWidgets('PR 10: Check scripts (☑ in Test script) shows what MCP check_scripts reports for the screen now', (tester) async {
+  testWidgets('PR 10: Check scripts (in the Run dialog) shows what MCP check_scripts reports for the screen now; closing it goes back to the dialog', (
+    tester,
+  ) async {
     Bist.instance.add(
       BistSuite(
         id: 'chk${gid++}',
@@ -561,13 +568,37 @@ void main() {
         home: const Scaffold(body: BistView()),
       ),
     );
-    await tester.tap(find.byTooltip('Check scripts'));
+    await tester.tap(find.byTooltip('Run all'));
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(find.text('Check scripts')).dy, tester.getCenter(find.text('Full test')).dy, reason: 'same row as the ways to run');
+    await tester.tap(find.byKey(const ValueKey('bist-check')));
     await tester.pumpAndSettle();
     expect(find.textContaining('1 script steps not on screen'), findsOneWidget);
     expect(find.textContaining('tap #missing-button'), findsOneWidget);
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
     expect(find.textContaining('tap #missing-button'), findsNothing);
+    expect(find.byKey(const ValueKey('bist-run')), findsOneWidget);
+  });
+
+  testWidgets('sections: nothing under the title while empty; BistSectionStyle gives the title and the arrows of the app', (tester) async {
+    const title = TextStyle(inherit: false, fontSize: 16, color: Color(0xFF123456));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: BistView.results(
+            style: const BistSectionStyle(title: title, openIcon: Text('open'), closedIcon: Text('closed'), minHeight: 48),
+          ),
+        ),
+      ),
+    );
+    final row = find.textContaining('Test result (0)');
+    expect(tester.renderObject<RenderParagraph>(row).text.style, title, reason: 'not the font of the theme');
+    expect(find.byType(Text), findsNWidgets(2), reason: 'title and arrow only');
+    expect(find.text('open'), findsOneWidget);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.text('closed'), findsOneWidget);
   });
 
   test('BistLocalizationVi: Vietnamese texts, English defaults for the rest', () {

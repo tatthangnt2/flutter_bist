@@ -196,3 +196,17 @@ class _BistOwnUiState extends State<BistOwnUi> {
   @override
   Widget build(BuildContext context) => widget.child;
 }
+
+/// A floating button of a debug tool: the tester's finger presses it, the touches of a script go through it to the app under it.
+/// Such a button can stay on the screen while a script runs, e.g. to pause it ([Bist.pause]).
+class BistTouchThrough extends SingleChildRenderObjectWidget {
+  const BistTouchThrough({super.key, super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderTouchThrough();
+}
+
+class _RenderTouchThrough extends RenderProxyBox {
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) => !BistTouch._touching && super.hitTest(result, position: position);
+}

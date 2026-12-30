@@ -858,7 +858,7 @@ Cách dựng kịch bản để kiểm thử viên chạy lại được nhiều
 - Đánh dấu `writes: true` cho bài tạo hoặc sửa dữ liệu, để không ai lỡ tay chạy trên Production.
 - Điền `appIds` với phiên bản mà bạn viết kịch bản cho, và xuất bản từ BIST Editor. Nhờ vậy kiểm thử viên biết mình
   đang chạy bản nào.
-- Trước khi chạy kịch bản trên bản build mới, mở màn hình cần kiểm rồi chạm ☑ **Check scripts** trong bảng BIST. Danh
+- Trước khi chạy kịch bản trên bản build mới, mở màn hình cần kiểm rồi chạm **Check scripts** trong hộp thoại chạy. Danh
   sách hiện ra gồm các bước có phần tử không còn trên màn hình đó, và các kịch bản viết cho ứng dụng hoặc phiên bản
   khác.
 

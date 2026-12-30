@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.7.0 – 2026-12-30
+
+With BIST Editor 0.8.0.
+
+- `BistView.units` / `BistView.results` take `style:` (`BistSectionStyle`), so that their title rows look like the other sections of your
+  own debug screen ([guide](docs/references/install.md)). Without it, as before.
+- **Check scripts** is in the run popup, next to Quick / Full / Deep test, no longer in the title row of Test script.
+- **Test script** and **Test result** show nothing under the title while empty. `BistLocalizations.noScripts` / `noResults` are gone: an
+  app that passes them removes them.
+- Pausing a run: tap the **BIST** button while a script runs. The run holds still, the box opens, the button turns orange. ▶ then
+  offers **Continue** (from where it was) and **Run from the start** (ends the paused run, runs what the popup says). In code:
+  `Bist.pause()`, `resume()`, `isPaused`; `BistTouchThrough` for a debug button of your own
+  ([guide](docs/references/install.md)). Before, the button did nothing while a script ran.
+- `Bist.stop()` during **Run all** ends all of it, not only the script running.
+
 ## 0.6.0 – 2026-12-29
 
 With BIST Editor 0.8.0.

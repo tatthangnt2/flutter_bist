@@ -103,7 +103,7 @@ nền ứng dụng làm mờ: thanh tiêu đề (‹ · "BIST v…" kèm nguồn
 | Có nút ở bản debug / profile (mặc định) | Không cần làm gì. |
 | Có nút ở bản Release cho kiểm thử viên | `Bist.init(..., showBistOverlay: true)` hoặc `flutter build … --dart-define=SHOW_BIST_OVERLAY=true`. |
 | Không bao giờ có nút (vd. bản store vẫn chạy `BIST_RUN_IDS`) | `showBistOverlay: false`, hoặc `BistView.overlay(context, child, enabled: false)`. |
-| Đặt các mục vào màn gỡ lỗi riêng của ứng dụng | `BistView.units()` (Test script) và `BistView.results()` (Test result), hoặc cả `BistView()`. |
+| Đặt các mục vào màn gỡ lỗi riêng của ứng dụng | `BistView.units()` (Test script) và `BistView.results()` (Test result), hoặc cả `BistView()`. `style: BistSectionStyle(...)` đổi dòng tiêu đề (chữ, số đếm, mũi tên) theo màn của ứng dụng. |
 | Chữ tiếng Việt | `BistView.overlay(context, child, localizations: const BistLocalizationVi())`, hoặc theo ngôn ngữ ứng dụng: `localizationsDelegates: [const BistLocalizationsDelegate({'vi': BistLocalizationVi()}), ...]`. |
 
 Không đưa nút vào bản phát hành lên store: ai cũng có thể chạy kịch bản trên tài khoản thật.
@@ -137,6 +137,7 @@ Làm bằng mã:
 | `Bist.isUrl(text)` | Cách ô Add phân biệt URL với JSON. |
 | `Bist.instance.checkScripts()` | Báo cáo **Check scripts**: các bước của kịch bản đã nạp mà phần tử không có trên màn này, cảnh báo tìm theo chữ thiếu `locale`, và kịch bản định dạng cũ hoặc cho ứng dụng / phiên bản khác. |
 | `Bist.instance.stop()` | Dừng lần chạy đang diễn ra sớm nhất có thể; `false` khi không có gì đang chạy. Bước đang chạy bỏ dở, phần dọn dẹp (`after`) vẫn chạy. Bài đã xong giữ kết quả, bài bị cắt ngang là `skipped`, các bài còn lại không chạy; kết quả có `stopped`. |
+| `Bist.instance.pause()` / `resume()` | Giữ yên lần chạy đang diễn ra, rồi chạy tiếp từ chỗ đó. Kiểm thử viên chạm nút **BIST** là tạm dừng: bảng mở ra, chạm ▶ thì có **Continue** (Tiếp tục) và **Run from the start** (Chạy lại từ đầu). Thời gian tạm dừng không tính vào timeout nào. Nút gỡ lỗi nổi của riêng ứng dụng: bọc trong `BistTouchThrough` (chạm của kịch bản đi xuyên qua nút), và gọi `await pause()` trước khi mở bảng. |
 
 Màn Cài đặt còn hiện các **công tắc tính năng thử** của ứng dụng, khai báo trong `BistProvider.toggles`
 ([bên dưới](#công-tắc-tính-năng-thử-toggle--cài-đặt)).
