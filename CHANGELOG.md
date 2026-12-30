@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 – 2026-12-30
+
+With BIST Editor 0.8.0.
 
 - `BistView.units` / `BistView.results` take `style:` (`BistSectionStyle`), so that their title rows look like the other sections of your
   own debug screen ([guide](docs/references/install.md)). Without it, as before.

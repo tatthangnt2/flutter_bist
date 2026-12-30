@@ -7,7 +7,7 @@ const kBistLogPrefix = 'BIST|';
 const kBistRunningMarker = 'running';
 
 /// Version of the flutter_bist package (same as `version:` in its pubspec.yaml – a test checks it)
-const kBistVersion = '0.6.0';
+const kBistVersion = '0.7.0';
 
 /// Status of a test in a run
 enum BistStatus {
