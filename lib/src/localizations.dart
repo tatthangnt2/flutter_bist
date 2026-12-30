@@ -226,10 +226,10 @@ class BistLocalizationVi extends BistLocalizations {
         units: 'Kịch bản',
         results: 'Kết quả',
         data: 'Dữ liệu thử',
-        noData: 'Dữ liệu, file đi kèm kịch bản – sẽ có sau',
+        noData: 'Dữ liệu, tệp đi kèm kịch bản – sẽ có sau',
         sequential: 'tuần tự',
         writes: '✎ ghi DEV',
-        needsTester: 'cần tester',
+        needsTester: 'cần kiểm thử viên',
         notApplicable: 'không dành cho app này',
         hasSettings: '⚙ có cài đặt',
         oldFormat: 'định dạng cũ',
@@ -238,12 +238,12 @@ class BistLocalizationVi extends BistLocalizations {
         scriptInfo: _viScriptInfo,
         suite: 'Nhóm',
         sequence: 'Nhóm chạy lần lượt',
-        test: 'Bài test',
+        test: 'Bài kiểm thử',
         tests: _viTests,
         writesInfo: 'ghi dữ liệu – chỉ chạy trên máy chủ DEV',
         needsTesterInfo: _viNeedsTesterInfo,
         screenshotOnFailure: 'Chụp màn hình khi lỗi',
-        skipTester: 'Bỏ qua bài cần tester',
+        skipTester: 'Bỏ qua bài cần kiểm thử viên',
         stats: _viStats,
         cancel: 'Huỷ',
         run: 'Chạy',
@@ -253,12 +253,14 @@ class BistLocalizationVi extends BistLocalizations {
         restart: 'Chạy lại từ đầu',
         pausedInfo: _viPausedInfo,
         close: 'Đóng',
+        today: 'Hôm nay',
         inProgress: 'đang chạy',
         runningUnit: 'Đang chạy…',
         appErrors: 'Lỗi của app',
         waiting: 'chờ chạy',
         notReached: 'không chạy tới',
         folder: 'Thư mục',
+        status: _viStatus,
         back: 'Quay lại',
         settings: 'Cài đặt',
         checkScripts: 'Kiểm kịch bản',
@@ -271,6 +273,7 @@ class BistLocalizationVi extends BistLocalizations {
         add: 'Thêm',
         addSource: 'Thêm nguồn kịch bản',
         name: 'Tên',
+        set: 'ĐẶT',
         delete: 'Xoá',
         save: 'Lưu',
         useNow: 'Dùng ngay',
@@ -278,6 +281,9 @@ class BistLocalizationVi extends BistLocalizations {
         sourceKind: _viSourceKind,
         sourceLine: _viSourceLine,
         suitesCount: _viSuites,
+        quick: 'Chạy nhanh',
+        full: 'Chạy đủ',
+        deep: 'Chạy sâu',
         quickInfo: _viQuickInfo,
         variantsInfo: _viVariantsInfo,
         languages: 'Ngôn ngữ',
@@ -287,12 +293,24 @@ class BistLocalizationVi extends BistLocalizations {
         fullInfo: 'Mọi bài đã viết trong kịch bản',
         deepInfo: _viDeepInfo,
         deepProduction: 'Máy chủ Production: không chạy bài tự sinh',
-        mainScenario: 'Kịch bản chính (chạy trước, có trong Quick test)',
+        mainScenario: 'Kịch bản chính (chạy trước, có trong Chạy nhanh)',
         noMain: 'Không có kịch bản chính ở đây',
         unmarkedInfo: _viUnmarkedInfo,
       );
 }
 
+String _viStatus(BistStatus s) => switch (s) {
+  BistStatus.none => 'Chưa chạy',
+  BistStatus.running => 'Đang chạy',
+  BistStatus.passed => 'Đạt',
+  BistStatus.failed => 'Lỗi',
+  BistStatus.skipped => 'Bỏ qua',
+  BistStatus.preFailed => 'Lỗi bước chuẩn bị',
+  BistStatus.manual => 'Cần kiểm thử viên',
+  BistStatus.notApplicable => 'Không áp dụng',
+  BistStatus.blocked => 'Bị chặn',
+  BistStatus.review => 'Cần xem lại',
+};
 String _viSourceKind(BistSourceKind k) => switch (k) {
   BistSourceKind.app => 'Trong app',
   BistSourceKind.url => 'URL',
@@ -316,14 +334,14 @@ String _viVariantsInfo(List<String> runs) => switch (runs.length) {
 String _viChooseOnly(String first) => 'Chỉ $first';
 String _viQuickInfo(List<String> names) => 'Chỉ chạy kịch bản chính: ${BistLocalizations._names(names, 'và')}${names.length > 3 ? ' bài khác' : ''}';
 String _viUnmarkedInfo(List<String> groups) =>
-    'Chưa đánh dấu nhánh main, chạy nhánh đầu ở: ${BistLocalizations._names(groups, 'và')}${groups.length > 3 ? ' nhóm khác' : ''}';
+    'Chưa đánh dấu nhánh chính, chạy nhánh đầu ở: ${BistLocalizations._names(groups, 'và')}${groups.length > 3 ? ' nhóm khác' : ''}';
 String _viDeepInfo(int n, String? server) =>
-    'Mọi bài đã viết, rồi khoảng $n bài BIST tự sinh từ các form: giá trị lạ, chạm hai lần, tổ hợp lựa chọn. '
+    'Mọi bài đã viết, rồi khoảng $n bài BIST tự sinh từ các biểu mẫu: giá trị lạ, chạm hai lần, tổ hợp lựa chọn. '
     'Có thể tạo dữ liệu trên ${server ?? 'máy chủ'}.';
 String _viTests(int n) => '$n bài';
 String _viPausedInfo(String name, int ended, int total) => 'Đang tạm dừng: $name ($ended/$total)';
-String _viStats(int total, int tester) => '$total bài · $tester bài cần tester';
-String _viNeedsTesterInfo(String reason) => 'cần tester: $reason';
+String _viStats(int total, int tester) => '$total bài · $tester bài cần kiểm thử viên';
+String _viNeedsTesterInfo(String reason) => 'cần kiểm thử viên: $reason';
 String _viScriptInfo(BistScript s) => BistLocalizations._info(s, 'cho bản', 'xuất bản', 'bởi', 'lưu');
 
 /// Loads [BistLocalizations] for the app locale (by language code); other languages get [fallback] (English by default).

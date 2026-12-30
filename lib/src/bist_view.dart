@@ -137,6 +137,10 @@ class BistView extends StatefulWidget {
   static Widget results({BistLocalizations? localizations, BistSectionStyle style = const BistSectionStyle()}) =>
       _themed(_ResultsSection(localizations: localizations, style: style));
 
+  /// The paused run, for the foot of your own box (under the list, not in it): its name and how many tests have ended, Cancel
+  /// (ends it, cleanup still runs) and Continue. Takes no room while no run is paused. [BistView] has it already.
+  static Widget pausedBar({VoidCallback? onRun, BistLocalizations? localizations}) => _themed(_PausedBar(onRun: onRun, localizations: localizations));
+
   /// Opens [page] inside the nearest [BistView] (over ⚙ Settings or one of its screens); ‹ in the title bar goes back.
   /// For rows of the Settings screen ([BistSettingItem]) that lead to a screen of their own.
   static void open(BuildContext context, WidgetBuilder page) => _BistPages._of(context)?.state._push(page);
@@ -202,6 +206,7 @@ class _BistViewState extends State<BistView> {
                           ],
                         ),
                 ),
+                BistView.pausedBar(onRun: widget.onRun, localizations: text),
               ],
             ),
           ),
@@ -209,6 +214,102 @@ class _BistViewState extends State<BistView> {
       ),
     );
   }
+}
+
+/// Warning yellow behind what tells of a paused run (it waits for the tester), and its edge
+const _pausedColor = Color(0xFFFFF3CD), _pausedEdge = Color(0xFFFFE08A);
+
+/// Continue of a paused run: orange like the BIST button meanwhile, dark enough for its white text
+final _resumeStyle = FilledButton.styleFrom(backgroundColor: Colors.orange.shade800, foregroundColor: Colors.white);
+
+/// Ends the run in progress: its cleanup runs, the tests that ended keep their result
+Future<void> _endRun() async {
+  final bist = Bist.instance;
+  // The box is off the screen before the cleanup touches the app
+  BistOwnUi.closeAll();
+  await BistTouch.wait(BistTouch.settle);
+  bist.stop();
+  while (bist.isRunning) {
+    await BistTouch.wait(const Duration(milliseconds: 50));
+  }
+}
+
+/// The paused run, at the foot of the box: "name (ended/total)", Cancel (ends it), Continue; nothing while no run is paused
+class _PausedBar extends StatelessWidget {
+  final VoidCallback? onRun;
+  final BistLocalizations? localizations;
+
+  const _PausedBar({this.onRun, this.localizations});
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Bist.instance,
+    builder: (context, _) {
+      final bist = Bist.instance;
+      final run = bist.isPaused ? bist.results.firstOrNull : null;
+      if (run == null) return const SizedBox.shrink();
+      final text = localizations ?? BistLocalizations.of(context);
+      final style = _rowText.copyWith(fontSize: 14, fontWeight: FontWeight.w500);
+      return Material(
+        color: _pausedColor,
+        child: Container(
+          key: const ValueKey('bist-paused-bar'),
+          padding: const EdgeInsets.fromLTRB(16, 10, 12, 8),
+          decoration: const BoxDecoration(
+            border: Border(top: BorderSide(color: _pausedEdge)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  // A long name is cut, the count never
+                  Flexible(
+                    child: Text(run.target.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: style),
+                  ),
+                  Text(' (${run.ended}/${run.total})', style: style),
+                ],
+              ),
+              const SizedBox(height: 4),
+              // One line in a narrow box too: smaller instead
+              Align(
+                alignment: Alignment.centerRight,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    spacing: 8,
+                    children: [
+                      TextButton(
+                        key: const ValueKey('bist-paused-cancel'),
+                        // The grey of the other Cancel buttons is too faint on yellow
+                        style: TextButton.styleFrom(foregroundColor: const Color(0xFF444444)),
+                        onPressed: () {
+                          onRun?.call();
+                          unawaited(_endRun());
+                        },
+                        child: Text(text.cancel),
+                      ),
+                      FilledButton.icon(
+                        key: const ValueKey('bist-paused-resume'),
+                        style: _resumeStyle,
+                        onPressed: () {
+                          onRun?.call();
+                          bist.resume();
+                        },
+                        icon: const Icon(Icons.play_arrow_rounded, size: 20),
+                        label: Text(text.resume),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
 }
 
 /// Lets the screens inside a [BistView] open sub-screens ([BistView.open]) and read its texts
@@ -1139,16 +1240,9 @@ class _RunDialogState extends State<_RunDialog> {
 
   /// Ends the paused run (its cleanup runs), then runs what is chosen here
   Future<void> _restart() async {
-    final bist = Bist.instance;
     widget.onClose();
     widget.onRun?.call();
-    // The box is off the screen before the cleanup touches the app
-    BistOwnUi.closeAll();
-    await BistTouch.wait(BistTouch.settle);
-    bist.stop();
-    while (bist.isRunning) {
-      await BistTouch.wait(const Duration(milliseconds: 50));
-    }
+    await _endRun();
     await _start();
   }
 
@@ -1303,15 +1397,17 @@ class _RunDialogState extends State<_RunDialog> {
                     ),
                   ),
                   if (paused != null)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.pause_circle_outline, size: 18, color: Colors.orange),
-                          const SizedBox(width: 6),
-                          Expanded(child: Text(text.pausedInfo(paused.target.name, paused.ended, paused.total), style: _rowText)),
-                        ],
+                    Container(
+                      key: const ValueKey('bist-paused-info'),
+                      width: double.infinity,
+                      margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: _pausedColor,
+                        border: Border.all(color: _pausedEdge),
+                        borderRadius: BorderRadius.circular(8),
                       ),
+                      child: Text(text.pausedInfo(paused.target.name, paused.ended, paused.total), style: _rowText),
                     ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 4, 8, 8),
@@ -1322,7 +1418,8 @@ class _RunDialogState extends State<_RunDialog> {
                         fit: BoxFit.scaleDown,
                         child: Row(
                           children: [
-                            TextButton(onPressed: widget.onClose, child: Text(text.cancel)),
+                            // Closes the dialog only; Cancel of a paused run is in [_PausedBar]
+                            TextButton(onPressed: widget.onClose, child: Text(paused == null ? text.cancel : text.close)),
                             if (paused != null) ...[
                               TextButton(
                                 key: const ValueKey('bist-restart'),
@@ -1331,6 +1428,7 @@ class _RunDialogState extends State<_RunDialog> {
                               ),
                               FilledButton.icon(
                                 key: const ValueKey('bist-resume'),
+                                style: _resumeStyle,
                                 onPressed: _resume,
                                 icon: const Icon(Icons.play_arrow_rounded, size: 20),
                                 label: Text(text.resume),

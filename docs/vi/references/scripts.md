@@ -909,7 +909,7 @@ nhanh hơn nhiều.
 <a id="run-modes"></a>
 ### 6.2. Quick test, Full test và Deep test
 
-Hộp thoại chạy (**▶**) có ba lựa chọn:
+Hộp thoại chạy (**▶**) có ba lựa chọn (giao diện tiếng Việt ghi **Chạy nhanh**, **Chạy đủ**, **Chạy sâu**):
 
 | Lựa chọn | Chạy gì | Khi nào dùng |
 |---|---|---|
