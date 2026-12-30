@@ -41,6 +41,9 @@ class BistLocalizations {
     this.run = 'Run',
     this.runAll = 'Run all',
     this.busy = 'Another run in progress',
+    this.resume = 'Continue',
+    this.restart = 'Run from the start',
+    this.pausedInfo = _pausedInfo,
     this.close = 'Close',
     this.today = 'Today',
     this.inProgress = 'running',
@@ -125,6 +128,11 @@ class BistLocalizations {
   /// Run dialog
   final String script, runSettings, suite, sequence, test, writesInfo, screenshotOnFailure, skipTester, cancel, run, runAll, busy, close;
 
+  /// Run dialog while a run is paused: go on with it, or end it and run what the dialog says from the start; what is paused, how
+  /// many of its tests have ended
+  final String resume, restart;
+  final String Function(String name, int ended, int total) pausedInfo;
+
   /// Statistics line of the run dialog: tests in the node, how many need a tester
   final String Function(int total, int tester) stats;
   final String Function(int count) tests;
@@ -195,6 +203,7 @@ class BistLocalizations {
     BistSourceKind.url => 'URL',
     BistSourceKind.paste => 'Paste',
   };
+  static String _pausedInfo(String name, int ended, int total) => 'Paused: $name ($ended/$total)';
   static String _suites(int n) => n == 1 ? '1 script' : '$n scripts';
   static String _sourceLine(BistSource s) {
     final at = s.time == null ? '' : hhmm(s.time!);
@@ -240,6 +249,9 @@ class BistLocalizationVi extends BistLocalizations {
         run: 'Chạy',
         runAll: 'Chạy tất cả',
         busy: 'Đang chạy mục khác',
+        resume: 'Tiếp tục',
+        restart: 'Chạy lại từ đầu',
+        pausedInfo: _viPausedInfo,
         close: 'Đóng',
         inProgress: 'đang chạy',
         runningUnit: 'Đang chạy…',
@@ -309,6 +321,7 @@ String _viDeepInfo(int n, String? server) =>
     'Mọi bài đã viết, rồi khoảng $n bài BIST tự sinh từ các form: giá trị lạ, chạm hai lần, tổ hợp lựa chọn. '
     'Có thể tạo dữ liệu trên ${server ?? 'máy chủ'}.';
 String _viTests(int n) => '$n bài';
+String _viPausedInfo(String name, int ended, int total) => 'Đang tạm dừng: $name ($ended/$total)';
 String _viStats(int total, int tester) => '$total bài · $tester bài cần tester';
 String _viNeedsTesterInfo(String reason) => 'cần tester: $reason';
 String _viScriptInfo(BistScript s) => BistLocalizations._info(s, 'cho bản', 'xuất bản', 'bởi', 'lưu');

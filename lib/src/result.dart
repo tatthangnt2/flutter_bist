@@ -120,12 +120,17 @@ class BistResult extends ChangeNotifier {
   }
 
   /// Share of the tests of [target] that have finished, 0..1 (1 once the run is done) – the progress ring of the BIST button
-  double get progress {
-    if (root.done) return 1;
-    final all = {...(find(target) ?? this).cases, ...cases.where((r) => r.unit is BistGeneratedCase)};
-    if (all.isEmpty) return 0;
-    return all.where((r) => r._status != BistStatus.none && r._status != BistStatus.running).length / all.length;
-  }
+  double get progress => root.done
+      ? 1
+      : total == 0
+      ? 0
+      : ended / total;
+
+  Set<BistResult> get _asked => {...(find(target) ?? this).cases, ...cases.where((r) => r.unit is BistGeneratedCase)};
+
+  /// Tests of [target], and how many of them have finished
+  int get total => _asked.length;
+  int get ended => _asked.where((r) => r._status != BistStatus.none && r._status != BistStatus.running).length;
 
   /// A test: its own status; a suite: from its tests (failed if one failed); the root: running until the run ends
   BistStatus get status {
