@@ -61,11 +61,26 @@ class BistTouch {
     final pos = position ?? rectOf(element)?.center;
     if (ro == null || pos == null) return false;
     final result = HitTestResult();
-    GestureBinding.instance.hitTestInView(result, pos, _viewIdOf(element));
+    _touching = true;
+    try {
+      GestureBinding.instance.hitTestInView(result, pos, _viewIdOf(element));
+    } finally {
+      _touching = false;
+    }
     return result.path.any((e) => e.target == ro);
   }
 
-  static void _event(PointerEvent e) => GestureBinding.instance.handlePointerEvent(e);
+  static void _event(PointerEvent e) {
+    _touching = true;
+    try {
+      GestureBinding.instance.handlePointerEvent(e);
+    } finally {
+      _touching = false;
+    }
+  }
+
+  /// A touch of a script is being sent, or looked at ([BistTouchThrough])
+  static bool _touching = false;
 
   /// Taps the center of [element]. Fails when it isn't shown or is covered.
   static Future<String?> tap(Element element, {Duration hold = tapHold, Duration after = settle, String? name}) async {

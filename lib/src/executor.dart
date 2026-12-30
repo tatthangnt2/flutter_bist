@@ -83,6 +83,89 @@ class _BistExecutor {
 
   void stop() {
     if (!isStopped) _stopAsked.complete();
+    _gate = null;
+    _tellHeld(false);
+  }
+
+  // ==== Pause ====
+
+  /// Not `null`: [Bist.pause] was called; completed (a moment after it is `null` again) by [resume]
+  Completer<void>? _gate, _opening;
+
+  /// Completed by [hold]: a wait of a step breaks off to hold
+  var _holdAsked = Completer<void>();
+
+  /// For the callers of [hold]: true once the run holds still
+  Completer<bool>? _held;
+  Future<void>? _holding;
+
+  /// How long the run has been held, and since when it is now
+  Duration _heldFor = Duration.zero;
+  DateTime? _heldSince;
+
+  bool get isPaused => _gate != null;
+
+  /// The clock of the run: stands still while it is held, so that no step runs out of time
+  DateTime _now() {
+    final now = DateTime.now(), since = _heldSince;
+    return now.subtract(since == null ? _heldFor : _heldFor + now.difference(since));
+  }
+
+  void _tellHeld(bool held) {
+    _held?.complete(held);
+    _held = null;
+  }
+
+  /// Asks the run to hold still; true once it does, false when it ended, stopped or went on before that
+  Future<bool> hold() async {
+    if (isStopped) return false;
+    if (_gate != null && _heldSince != null) return true;
+    if (_gate == null) {
+      _gate = Completer<void>();
+      if (!_holdAsked.isCompleted) _holdAsked.complete();
+    }
+    return (_held ??= Completer<bool>()).future;
+  }
+
+  /// Goes on: closes BIST's own UI, waits until it is off the screen, then lets the steps run
+  void resume() {
+    final gate = _gate;
+    if (gate == null) return;
+    _gate = null;
+    _opening = gate;
+    _holdAsked = Completer<void>();
+    _tellHeld(false);
+    BistOwnUi.closeAll();
+    unawaited(
+      BistTouch.wait(BistTouch.settle).then((_) {
+        if (identical(_opening, gate)) _opening = null;
+        gate.complete();
+      }),
+    );
+  }
+
+  /// Stays here while the run is paused. Not with a finger on the screen: a press would turn into a long press
+  Future<void> _hold() async {
+    if (isStopped || BistTouch.isDown || (_gate == null && _opening == null)) return;
+    await (_holding ??= _holdStill().whenComplete(() => _holding = null));
+  }
+
+  Future<void> _holdStill() async {
+    _heldSince = DateTime.now();
+    while (!isStopped) {
+      final gate = _opening ?? _gate;
+      if (gate == null) break;
+      if (_opening == null) _tellHeld(true);
+      await Future.any([gate.future, _stopAsked.future]);
+    }
+    _heldFor += DateTime.now().difference(_heldSince!);
+    _heldSince = null;
+  }
+
+  /// Between two looks at the screen: waits [d], and as long as the run is paused
+  Future<void> _poll(Duration d) async {
+    await Future<void>.delayed(d);
+    await _hold();
   }
 
   /// Above 0 while cleanup runs (`after`): [stop] does not cut it
@@ -95,7 +178,7 @@ class _BistExecutor {
   bool _wasCut = false;
 
   /// Whether a step may go on waiting until [end]
-  bool _waits(DateTime end) => !_halted && DateTime.now().isBefore(end);
+  bool _waits(DateTime end) => !_halted && _now().isBefore(end);
 
   /// Runs cleanup, which [stop] does not cut
   Future<T> _clean<T>(Future<T> Function() body) async {
@@ -107,12 +190,22 @@ class _BistExecutor {
     }
   }
 
-  /// Waits [d], or until the run is stopped
-  Future<void> _pause(Duration d) async {
-    final end = Completer<void>();
-    final timer = Timer(d, end.complete);
-    await (_cleaning > 0 ? end.future : Future.any([end.future, _stopAsked.future]));
-    timer.cancel();
+  /// Waits [d], or until the run is stopped. [holds]: a pause does not count. [or]: ends the wait too
+  Future<void> _pause(Duration d, {bool holds = true, Future<void>? or}) async {
+    final until = _now().add(d);
+    var left = d, ended = false;
+    final other = or?.then((_) => ended = true);
+    while (true) {
+      final end = Completer<void>();
+      final timer = Timer(left, end.complete);
+      await Future.any([end.future, if (_cleaning == 0) _stopAsked.future, if (holds) _holdAsked.future, ?other]);
+      timer.cancel();
+      if (ended || end.isCompleted || _halted) break;
+      await _hold();
+      left = until.difference(_now());
+      if (left <= Duration.zero) break;
+      if (_holdAsked.isCompleted) holds = false; // stopped, or a finger is down: nothing holds here
+    }
     if (_halted) _wasCut = true;
   }
 
@@ -437,7 +530,8 @@ class _BistExecutor {
     _setLast(u, BistStatus.running);
     bist._changed();
     bist.currentCase.value = u;
-    final start = _caseStart = DateTime.now();
+    _caseStart = DateTime.now();
+    final began = _now();
     _stepStarts.clear();
 
     if (_isDeep) _startScreens[u] = (name: _BistScreen.name(_route()), route: _route());
@@ -476,7 +570,7 @@ class _BistExecutor {
 
     r
       ..appErrors = [for (final e in _appErrors.take()) _mask(e)]
-      ..duration = DateTime.now().difference(start)
+      ..duration = _now().difference(began)
       ..status = status;
     _writeAppErrors(r);
     Bist._print({
@@ -668,6 +762,7 @@ class _BistExecutor {
   }
 
   Future<bool> _runStep1(BistUnit owner, BistAction step, String label, int depth, {bool nested = false}) async {
+    await _hold();
     if (_halted) {
       _wasCut = true;
       lastError = _stoppedText;
@@ -847,12 +942,12 @@ class _BistExecutor {
 
       case 'getLog':
         final tag = _value(step.tag!);
-        final end = DateTime.now().add(timeout);
+        final end = _now().add(timeout);
         while (true) {
           final (found, v) = _findLog(tag, step.level?.name, step.dataPath == null ? null : _value(step.dataPath!));
           if (found) return v == null ? 'Log "$tag" has no ${step.dataPath}' : _setVar(step, v);
           if (!_waits(end)) return 'No log: $tag';
-          await Future<void>.delayed(const Duration(milliseconds: 100));
+          await _poll(const Duration(milliseconds: 100));
         }
 
       case 'getEnv':
@@ -916,10 +1011,10 @@ class _BistExecutor {
           );
           return e == null ? err : null;
         }
-        final end = DateTime.now().add(timeout);
+        final end = _now().add(timeout);
         while (_waits(end)) {
           if (_visible(_match(q)).isEmpty) return null;
-          await Future<void>.delayed(const Duration(milliseconds: 100));
+          await _poll(const Duration(milliseconds: 100));
         }
         return 'Still visible: ${q.describe()}';
 
@@ -938,7 +1033,8 @@ class _BistExecutor {
       case 'toBackground':
         try {
           _lifecycle(AppLifecycleState.paused);
-          await _pause(Duration(milliseconds: step.ms ?? 0));
+          // In the background the app draws nothing, BIST's own box neither: held at the next step
+          await _pause(Duration(milliseconds: step.ms ?? 0), holds: false);
         } finally {
           _lifecycle(AppLifecycleState.resumed);
         }
@@ -952,7 +1048,7 @@ class _BistExecutor {
         final path = _value(step.path!);
         final before = _route();
         await _p.go(path.startsWith('/') ? path : '/$path');
-        final end = DateTime.now().add(timeout);
+        final end = _now().add(timeout);
         DateTime? movedAt;
         while (_waits(end)) {
           final now = _route();
@@ -967,7 +1063,7 @@ class _BistExecutor {
           } else {
             movedAt = null;
           }
-          await Future<void>.delayed(const Duration(milliseconds: 100));
+          await _poll(const Duration(milliseconds: 100));
         }
         return 'Unknown route: $path (now on ${_route()})';
 
@@ -1029,11 +1125,11 @@ class _BistExecutor {
           _ => logStart,
         };
         if (since == null) return 'expectLog since ${step.since}: step ${step.since} has not run in this test';
-        final end = DateTime.now().add(timeout);
+        final end = _now().add(timeout);
         while (_waits(end)) {
           final hit = _logs.where((e) => !e.time.isBefore(since) && e.tag.contains(tag) && (step.level == null || e.level == step.level!.name));
           if (hit.isNotEmpty) return null;
-          await Future<void>.delayed(const Duration(milliseconds: 100));
+          await _poll(const Duration(milliseconds: 100));
         }
         return 'No log: $tag${step.level == null ? '' : ' (${step.level!.name})'}';
     }
@@ -1055,10 +1151,10 @@ class _BistExecutor {
       TextMatch.contains => _route().contains(_value(route)),
       TextMatch.regex => re!.hasMatch(_route()),
     };
-    final end = DateTime.now().add(timeout);
+    final end = _now().add(timeout);
     while (_waits(end)) {
       if (on() == equal) return null;
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      await _poll(const Duration(milliseconds: 100));
     }
     final want = match == TextMatch.exact ? '/$r' : '${match.name} "${_value(route)}"';
     return equal ? 'Route: ${_route()} ≠ $want' : 'Still on route $want';
@@ -1225,7 +1321,12 @@ class _BistExecutor {
     String? rs;
     var timedOut = false;
     try {
-      rs = await (_cleaning > 0 ? answer : Future.any([answer, _stopAsked.future.then((_) => throw TimeoutException(_stoppedText))])).timeout(timeout);
+      rs = await Future.any([
+        answer,
+        if (_cleaning == 0) _stopAsked.future.then((_) => throw TimeoutException(_stoppedText)),
+        // Counts no pause; an answer ends it too, and may get here first
+        _pause(timeout, or: answer).then((_) => open ? throw TimeoutException(null) : answer),
+      ]);
     } on TimeoutException {
       timedOut = true;
       if (open && context.mounted) Navigator.of(context, rootNavigator: true).pop();
@@ -1493,14 +1594,14 @@ class _BistExecutor {
   Future<String?> _waitCount(_Query q, BistAction step, Duration timeout, {required bool equal}) async {
     final want = step.count!;
     final state = _stateCheck(step);
-    final end = DateTime.now().add(timeout);
+    final end = _now().add(timeout);
     var n = 0;
     while (true) {
       final list = _visible(_match(q));
       n = (state == null ? list : list.where(state)).length;
       if ((n == want) == equal) return null;
       if (!_waits(end)) break;
-      await Future<void>.delayed(const Duration(milliseconds: 150));
+      await _poll(const Duration(milliseconds: 150));
     }
     return equal ? 'Count is $n, expected $want: ${q.describe()}' : 'Count is still $want: ${q.describe()}';
   }
@@ -1924,7 +2025,7 @@ class _BistExecutor {
     String? whereLabel,
     String Function(Element e)? stateOf,
   }) async {
-    final start = DateTime.now();
+    final start = _now();
     final end = start.add(timeout);
     var scrolls = 0;
     var rewound = false;
@@ -1936,7 +2037,7 @@ class _BistExecutor {
       final list = _visible(all, hittable: hittable);
       covered = all.isNotEmpty && list.isEmpty;
       // Read once: time running out between two looks at the clock would call an element that is there "Not found"
-      final now = DateTime.now();
+      final now = _now();
       if (list.isNotEmpty) {
         final ranked = q.type == WidgetType.button && list.length > 1 ? _closestToButton(list) : list;
         if (where == null) return (ranked.first, null);
@@ -1960,7 +2061,7 @@ class _BistExecutor {
       }
       // Covered / not found while the keyboard is open (button under the keyboard, overflowing screen, app hides buttons
       // while typing): close the keyboard like a user and look again
-      if (list.isEmpty && !asIs && (covered ? hittable : DateTime.now().difference(start) > const Duration(milliseconds: 500)) && _keyboardOpen()) {
+      if (list.isEmpty && !asIs && (covered ? hittable : _now().difference(start) > const Duration(milliseconds: 500)) && _keyboardOpen()) {
         FocusManager.instance.primaryFocus?.unfocus();
         await _waitKeyboardClosed();
         continue;
@@ -1982,8 +2083,8 @@ class _BistExecutor {
           scrolls++;
         }
       }
-      final rest = end.difference(DateTime.now());
-      await Future<void>.delayed(rest < const Duration(milliseconds: 100) && rest > Duration.zero ? rest : const Duration(milliseconds: 100));
+      final rest = end.difference(_now());
+      await _poll(rest < const Duration(milliseconds: 100) && rest > Duration.zero ? rest : const Duration(milliseconds: 100));
     }
     return (
       null,

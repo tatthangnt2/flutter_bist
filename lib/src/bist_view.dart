@@ -492,8 +492,8 @@ class _UnitsSection extends StatelessWidget {
             IconButton(
               tooltip: text.runAll,
               visualDensity: VisualDensity.compact,
-              onPressed: bist.isRunning || roots.isEmpty ? null : () => _RunDialog.show(context, roots, onRun: onRun, text: text),
-              icon: Icon(Icons.play_arrow_rounded, color: bist.isRunning ? Colors.grey : Colors.green, size: 24),
+              onPressed: _isBusy || roots.isEmpty ? null : () => _RunDialog.show(context, roots, onRun: onRun, text: text),
+              icon: Icon(Icons.play_arrow_rounded, color: _isBusy ? Colors.grey : Colors.green, size: 24),
             ),
           ],
           builder: (_) => roots.isEmpty
@@ -590,9 +590,9 @@ class _UnitRowState extends State<_UnitRow> {
                 if (canRun)
                   InkResponse(
                     key: ValueKey('bist-run-${bist.numberOf(c)}'),
-                    onTap: bist.isRunning ? null : run,
+                    onTap: _isBusy ? null : run,
                     radius: 18,
-                    child: Icon(Icons.play_arrow_rounded, size: 20, color: bist.isRunning || !applies ? Colors.grey : Colors.green),
+                    child: Icon(Icons.play_arrow_rounded, size: 20, color: _isBusy || !applies ? Colors.grey : Colors.green),
                   ),
               ],
             ),
@@ -905,6 +905,9 @@ class _FoldState extends State<_Fold> {
   }
 }
 
+/// A run is in progress and not paused: ▶ does nothing
+bool get _isBusy => Bist.instance.isRunning && !Bist.instance.isPaused;
+
 /// Run dialog: every run from the Test script section goes through it (▶ Run all, ▶ of a row, a tap on a test, long-press)
 /// – what will run, the run settings of its scripts, Run / Cancel. MCP, CI and `BIST_RUN_IDS` never show it. Inserted
 /// into the nearest [Overlay], so it also works above the app's Navigator (debug panels, [BistView.overlay]).
@@ -1127,9 +1130,35 @@ class _RunDialogState extends State<_RunDialog> {
     ),
   );
 
+  /// Goes on with the paused run; what is chosen here is not used
+  void _resume() {
+    widget.onClose();
+    widget.onRun?.call();
+    Bist.instance.resume();
+  }
+
+  /// Ends the paused run (its cleanup runs), then runs what is chosen here
+  Future<void> _restart() async {
+    final bist = Bist.instance;
+    widget.onClose();
+    widget.onRun?.call();
+    // The box is off the screen before the cleanup touches the app
+    BistOwnUi.closeAll();
+    await BistTouch.wait(BistTouch.settle);
+    bist.stop();
+    while (bist.isRunning) {
+      await BistTouch.wait(const Duration(milliseconds: 50));
+    }
+    await _start();
+  }
+
   Future<void> _run() async {
     widget.onClose();
     widget.onRun?.call();
+    await _start();
+  }
+
+  Future<void> _start() async {
     final chosen = {
       for (final s in _scripts) s: {for (final x in s.settings) x.id: _values[s]![x.id]},
     };
@@ -1140,7 +1169,8 @@ class _RunDialogState extends State<_RunDialog> {
     for (final u in units) {
       // Run all, quick: a script without a main scenario has nothing to run
       if (units.length > 1 && (u.runParts.isEmpty || _mode == BistRunMode.quick && Bist.instance.mainOf(u).isEmpty)) continue;
-      await Bist.instance.runVariants(u, settings: chosen[u.script], mode: _mode, locales: _localesOf(u), sizes: _sizesOf(u));
+      final rs = await Bist.instance.runVariants(u, settings: chosen[u.script], mode: _mode, locales: _localesOf(u), sizes: _sizesOf(u));
+      if (rs.last.stopped) break;
     }
   }
 
@@ -1174,6 +1204,7 @@ class _RunDialogState extends State<_RunDialog> {
             if (one.manual != null) text.needsTesterInfo(one.manual!),
             if (one is BistScript && text.scriptInfo(one).isNotEmpty) text.scriptInfo(one),
           ];
+    final paused = bist.isPaused ? bist.results.firstOrNull : null;
     final title = one == null ? text.runAll : '${bist.numberOf(one)}. ${one.name}';
     return GestureDetector(
       onTap: widget.onClose,
@@ -1271,19 +1302,49 @@ class _RunDialogState extends State<_RunDialog> {
                       ),
                     ),
                   ),
+                  if (paused != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.pause_circle_outline, size: 18, color: Colors.orange),
+                          const SizedBox(width: 6),
+                          Expanded(child: Text(text.pausedInfo(paused.target.name, paused.ended, paused.total), style: _rowText)),
+                        ],
+                      ),
+                    ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 4, 8, 8),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        TextButton(onPressed: widget.onClose, child: Text(text.cancel)),
-                        FilledButton.icon(
-                          key: const ValueKey('bist-run'),
-                          onPressed: bist.isRunning || (_mode == BistRunMode.quick && mains.isEmpty) ? null : _run,
-                          icon: const Icon(Icons.play_arrow_rounded, size: 20),
-                          label: Text(bist.isRunning ? text.busy : text.run),
+                    // One line on a narrow screen too: smaller instead
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          children: [
+                            TextButton(onPressed: widget.onClose, child: Text(text.cancel)),
+                            if (paused != null) ...[
+                              TextButton(
+                                key: const ValueKey('bist-restart'),
+                                onPressed: _mode == BistRunMode.quick && mains.isEmpty ? null : _restart,
+                                child: Text(text.restart),
+                              ),
+                              FilledButton.icon(
+                                key: const ValueKey('bist-resume'),
+                                onPressed: _resume,
+                                icon: const Icon(Icons.play_arrow_rounded, size: 20),
+                                label: Text(text.resume),
+                              ),
+                            ] else
+                              FilledButton.icon(
+                                key: const ValueKey('bist-run'),
+                                onPressed: bist.isRunning || (_mode == BistRunMode.quick && mains.isEmpty) ? null : _run,
+                                icon: const Icon(Icons.play_arrow_rounded, size: 20),
+                                label: Text(bist.isRunning ? text.busy : text.run),
+                              ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ],
@@ -1383,6 +1444,12 @@ class _BistOverlayState extends State<_BistOverlay> {
     );
   }
 
+  /// Opens the box; a run is paused first, and the box waits until it holds still: it would cover what a step taps
+  Future<void> _tapped() async {
+    if (Bist.instance.isRunning) await Bist.instance.pause();
+    if (mounted) setState(() => _open = true);
+  }
+
   Widget _layer(BuildContext context) {
     void close() => setState(() => _open = false);
     final size = MediaQuery.sizeOf(context);
@@ -1419,10 +1486,9 @@ class _BistOverlayState extends State<_BistOverlay> {
     final text = widget.text ?? BistLocalizations.of(context);
     Widget button() => ListenableBuilder(
       listenable: Bist.instance,
-      // While running the button lets touches through, so it never covers what the script taps
-      builder: (context, _) => IgnorePointer(
-        ignoring: Bist.instance.isRunning,
-        child: _BistButton(title: text.title, running: Bist.instance.isRunning, onTap: () => setState(() => _open = true)),
+      // The touches of a script go through the button, so it never covers what the script taps; the tester's pause the run
+      builder: (context, _) => BistTouchThrough(
+        child: _BistButton(title: text.title, running: Bist.instance.isRunning, paused: Bist.instance.isPaused, onTap: _tapped),
       ),
     );
     // A step aimed at the button fails with a clear error instead of "Covered" (it ignores touches while running)
@@ -1446,13 +1512,13 @@ class _BistOverlayState extends State<_BistOverlay> {
 }
 
 /// Floating button like the TLT one: "BIST" in white bold on a 60 % blue FloatingActionButton; a progress ring around it
-/// while a script runs (share of the tests already run)
+/// while a script runs (share of the tests already run); orange while the run is paused
 class _BistButton extends StatelessWidget {
   final String title;
-  final bool running;
+  final bool running, paused;
   final VoidCallback onTap;
 
-  const _BistButton({required this.title, required this.running, required this.onTap});
+  const _BistButton({required this.title, required this.running, required this.paused, required this.onTap});
 
   @override
   Widget build(BuildContext context) => SizedBox.square(
@@ -1464,7 +1530,7 @@ class _BistButton extends StatelessWidget {
           heroTag: null,
           onPressed: onTap,
           tooltip: title,
-          backgroundColor: Colors.blue.withValues(alpha: .6),
+          backgroundColor: (paused ? Colors.orange : Colors.blue).withValues(alpha: paused ? .9 : .6),
           child: Text(
             title,
             style: const TextStyle(color: Colors.white, fontSize: 16, decoration: TextDecoration.none, fontWeight: FontWeight.bold),
