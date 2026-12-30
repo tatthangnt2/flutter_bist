@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- `BistView.units` / `BistView.results` take `style:` (`BistSectionStyle`), so that their title rows look like the other sections of your
+  own debug screen ([guide](docs/references/install.md)). Without it, as before.
+- **Check scripts** is in the run popup, next to Quick / Full / Deep test, no longer in the title row of Test script.
+- **Test script** and **Test result** show nothing under the title while empty. `BistLocalizations.noScripts` / `noResults` are gone: an
+  app that passes them removes them.
+
 ## 0.6.0 – 2026-12-29
 
 With BIST Editor 0.8.0.

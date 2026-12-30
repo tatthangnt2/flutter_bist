@@ -839,7 +839,7 @@ How to build a script that testers can run again and again:
 - Mark tests that create or change data with `writes: true`, so nobody runs them on production by mistake.
 - Fill `appIds` with the version you wrote the script for, and publish it from BIST Editor. That way testers see which
   copy they are running.
-- Before running a script on a new build, open the screen and tap ☑ **Check scripts** in the BIST box. It lists the
+- Before running a script on a new build, open the screen, then tap **Check scripts** in the run popup. It lists the
   steps whose element is no longer on that screen, and the scripts written for another app or another version.
 
 <a id="main-flow"></a>

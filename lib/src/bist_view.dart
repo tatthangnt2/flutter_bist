@@ -106,7 +106,7 @@ const _subText = TextStyle(fontSize: 11, color: Color(0xFF777777));
 /// - Title bar: ‹ (close; back to the list from Settings), "BIST v…" with the script source and server under it, ⚙ Settings.
 /// - Test data (closed while empty): data and files that come with the scripts (coming soon).
 /// - Test script: the script tree (name, tags) without the script's `pre` / `after`. Tap a suite to open / close it, **long-press** a node for the run dialog
-///   (what it is, "Screenshot on failure", Run); ▶ runs everything, ☑ checks the scripts against the screen now.
+///   (what it is, "Screenshot on failure", "Check scripts" against the screen now, Run); ▶ runs everything.
 /// - Test result: one row per run (time · duration · counts, red when something failed); open it for the tree of what
 ///   ran – "name ✓ 1.2s" for passed tests, the error in red under failed ones, tap a test for its result folder and logs.
 /// - ⚙ Settings (in the same box): script source (in the app, a URL, pasted JSON – one at a time, remembered) and the
@@ -129,11 +129,13 @@ class BistView extends StatefulWidget {
   /// whatever the app's theme is
   static ThemeData get theme => _theme;
 
-  /// Test script section (not scrollable)
-  static Widget units({VoidCallback? onRun, BistLocalizations? localizations}) => _themed(_UnitsSection(onRun: onRun, localizations: localizations));
+  /// Test script section (not scrollable); [style] gives its title row the look of your screen
+  static Widget units({VoidCallback? onRun, BistLocalizations? localizations, BistSectionStyle style = const BistSectionStyle()}) =>
+      _themed(_UnitsSection(onRun: onRun, localizations: localizations, style: style));
 
-  /// Test result section (not scrollable)
-  static Widget results({BistLocalizations? localizations}) => _themed(_ResultsSection(localizations: localizations));
+  /// Test result section (not scrollable); [style] as in [units]
+  static Widget results({BistLocalizations? localizations, BistSectionStyle style = const BistSectionStyle()}) =>
+      _themed(_ResultsSection(localizations: localizations, style: style));
 
   /// Opens [page] inside the nearest [BistView] (over ⚙ Settings or one of its screens); ‹ in the title bar goes back.
   /// For rows of the Settings screen ([BistSettingItem]) that lead to a screen of their own.
@@ -366,6 +368,27 @@ class _DataSection extends StatelessWidget {
   );
 }
 
+/// Title row of a section ([BistView.units], [BistView.results]) that takes the look of your own debug screen. What is
+/// left out keeps BIST's look.
+class BistSectionStyle {
+  /// Title, both open and closed. With `inherit: false` it takes neither the font nor the spacing of the app's theme
+  final TextStyle? title;
+
+  /// "(n)" after the title
+  final TextStyle? count;
+
+  /// Arrow at the right while the section is open / closed; BIST turns its own arrow, these two are swapped
+  final Widget? openIcon, closedIcon;
+
+  /// Space around the row
+  final EdgeInsetsGeometry padding;
+
+  /// Smallest height of the row
+  final double minHeight;
+
+  const BistSectionStyle({this.title, this.count, this.openIcon, this.closedIcon, this.padding = const EdgeInsets.fromLTRB(12, 4, 8, 4), this.minHeight = 40});
+}
+
 /// Section header like an ExpansionTile: "Title (n)", optional actions, then the expand arrow on the right
 class _Section extends StatefulWidget {
   final String title;
@@ -374,8 +397,16 @@ class _Section extends StatefulWidget {
   final WidgetBuilder builder;
 
   final bool initiallyOpen;
+  final BistSectionStyle style;
 
-  const _Section({required this.title, required this.count, required this.builder, this.actions = const [], this.initiallyOpen = true});
+  const _Section({
+    required this.title,
+    required this.count,
+    required this.builder,
+    this.actions = const [],
+    this.initiallyOpen = true,
+    this.style = const BistSectionStyle(),
+  });
 
   @override
   State<_Section> createState() => _SectionState();
@@ -388,6 +419,8 @@ class _SectionState extends State<_Section> {
   Widget build(BuildContext context) {
     // Title like a TLT tab: blue and bold while open, black when closed; grey line under it
     final color = _open ? Colors.blueAccent : Colors.black;
+    final style = widget.style;
+    final icon = _open ? style.openIcon : style.closedIcon;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -397,8 +430,8 @@ class _SectionState extends State<_Section> {
             decoration: const BoxDecoration(
               border: Border(bottom: BorderSide(color: Color(0xFFDDDDDD))),
             ),
-            padding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
-            constraints: const BoxConstraints(minHeight: 40),
+            padding: style.padding,
+            constraints: BoxConstraints(minHeight: style.minHeight),
             child: Row(
               children: [
                 Expanded(
@@ -407,23 +440,25 @@ class _SectionState extends State<_Section> {
                       children: [
                         TextSpan(
                           text: widget.title,
-                          style: TextStyle(fontSize: 16, color: color, fontWeight: _open ? FontWeight.bold : FontWeight.normal),
+                          style: style.title ?? TextStyle(fontSize: 16, color: color, fontWeight: _open ? FontWeight.bold : FontWeight.normal),
                         ),
                         TextSpan(
                           text: ' (${widget.count})',
-                          style: const TextStyle(fontSize: 13, color: Colors.grey),
+                          style: style.count ?? const TextStyle(fontSize: 13, color: Colors.grey, fontWeight: FontWeight.normal),
                         ),
                       ],
                     ),
+                    style: style.title,
                   ),
                 ),
                 ...widget.actions,
                 const SizedBox(width: 4),
-                AnimatedRotation(
-                  turns: _open ? .5 : 0,
-                  duration: const Duration(milliseconds: 200),
-                  child: Icon(Icons.expand_more, size: 24, color: _open ? Colors.blueAccent : Colors.grey),
-                ),
+                icon ??
+                    AnimatedRotation(
+                      turns: _open ? .5 : 0,
+                      duration: const Duration(milliseconds: 200),
+                      child: Icon(Icons.expand_more, size: 24, color: _open ? Colors.blueAccent : Colors.grey),
+                    ),
               ],
             ),
           ),
@@ -437,8 +472,9 @@ class _SectionState extends State<_Section> {
 class _UnitsSection extends StatelessWidget {
   final VoidCallback? onRun;
   final BistLocalizations? localizations;
+  final BistSectionStyle style;
 
-  const _UnitsSection({required this.onRun, required this.localizations});
+  const _UnitsSection({required this.onRun, required this.localizations, required this.style});
 
   @override
   Widget build(BuildContext context) {
@@ -450,14 +486,9 @@ class _UnitsSection extends StatelessWidget {
         final roots = bist.scripts;
         return _Section(
           title: text.units,
+          style: style,
           count: roots.length,
           actions: [
-            IconButton(
-              tooltip: text.checkScripts,
-              visualDensity: VisualDensity.compact,
-              onPressed: roots.isEmpty ? null : () => _CheckDialog.show(context, text),
-              icon: const Icon(Icons.fact_check_outlined, color: Colors.blueGrey, size: 22),
-            ),
             IconButton(
               tooltip: text.runAll,
               visualDensity: VisualDensity.compact,
@@ -466,10 +497,7 @@ class _UnitsSection extends StatelessWidget {
             ),
           ],
           builder: (_) => roots.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 4, 16, 8),
-                  child: Text(text.noScripts, style: _subText),
-                )
+              ? const SizedBox.shrink()
               : Padding(
                   padding: const EdgeInsets.only(left: 8, right: 4),
                   child: Column(
@@ -581,8 +609,9 @@ class _UnitRowState extends State<_UnitRow> {
 
 class _ResultsSection extends StatelessWidget {
   final BistLocalizations? localizations;
+  final BistSectionStyle style;
 
-  const _ResultsSection({required this.localizations});
+  const _ResultsSection({required this.localizations, required this.style});
 
   @override
   Widget build(BuildContext context) {
@@ -592,12 +621,10 @@ class _ResultsSection extends StatelessWidget {
       listenable: bist,
       builder: (context, _) => _Section(
         title: text.results,
+        style: style,
         count: bist.results.length,
         builder: (_) => bist.results.isEmpty
-            ? Padding(
-                padding: const EdgeInsets.fromLTRB(12, 4, 16, 8),
-                child: Text(text.noResults, style: _subText),
-              )
+            ? const SizedBox.shrink()
             : Padding(
                 padding: const EdgeInsets.only(left: 8),
                 child: Column(
@@ -1175,19 +1202,37 @@ class _RunDialogState extends State<_RunDialog> {
                           const SizedBox(height: 4),
                           Text(info.join(' · '), style: _subText),
                           const SizedBox(height: 6),
-                          Wrap(
-                            spacing: 6,
-                            children: [
-                              for (final m in BistRunMode.values)
-                                if (m != BistRunMode.quick || !_single)
-                                  ChoiceChip(
-                                    key: ValueKey('bist-mode-${m.name}'),
-                                    label: Text(text.mode(m), style: _rowText),
-                                    selected: _mode == m,
-                                    visualDensity: VisualDensity.compact,
-                                    onSelected: (_) => setState(() => _mode = m),
-                                  ),
-                            ],
+                          // One row, also on a small phone: shrinks when it does not fit
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Row(
+                              spacing: 6,
+                              children: [
+                                for (final m in BistRunMode.values)
+                                  if (m != BistRunMode.quick || !_single)
+                                    ChoiceChip(
+                                      key: ValueKey('bist-mode-${m.name}'),
+                                      label: Text(text.mode(m), style: _rowText),
+                                      selected: _mode == m,
+                                      // No tick, the colour tells
+                                      showCheckmark: false,
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                                      labelPadding: EdgeInsets.zero,
+                                      visualDensity: VisualDensity.compact,
+                                      onSelected: (_) => setState(() => _mode = m),
+                                    ),
+                                // Not a way to run: opens the report over this dialog
+                                ActionChip(
+                                  key: const ValueKey('bist-check'),
+                                  label: Text(text.checkScripts, style: _rowText.copyWith(color: Colors.blueAccent)),
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                                  labelPadding: EdgeInsets.zero,
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: () => _CheckDialog.show(context, text),
+                                ),
+                              ],
+                            ),
                           ),
                           Text(switch (_mode) {
                             BistRunMode.quick => mains.isEmpty ? '' : text.quickInfo([for (final m in mains) m.name]),
@@ -1445,7 +1490,7 @@ class _BistButton extends StatelessWidget {
   );
 }
 
-/// "Check scripts" (☑ in Scripts): the report of [Bist.checkScripts] for the screen under the box, like MCP `check_scripts`
+/// "Check scripts" (in the Run dialog): the report of [Bist.checkScripts] for the screen under the box, like MCP `check_scripts`
 class _CheckDialog extends StatelessWidget {
   final List<String> lines;
   final VoidCallback onClose;
