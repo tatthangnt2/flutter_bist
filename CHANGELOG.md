@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- A paused run shows at the foot of the box: its name, how many tests have ended, **Cancel** (ends the run, its cleanup still runs,
+  nothing runs again) and **Continue**. In a box of your own: `BistView.pausedBar(onRun:)` ([guide](docs/references/install.md)).
+- `BistLocalizationVi`: the ways to run (**Chạy nhanh**, **Chạy đủ**, **Chạy sâu**), the statuses, "Hôm nay" and a few more words are no
+  longer in English.
+
 ## 0.7.0 – 2026-12-30
 
 With BIST Editor 0.8.0.

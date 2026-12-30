@@ -140,6 +140,82 @@ void main() {
     expect(taps, ['A', 'A', 'B']);
   });
 
+  testWidgets('Cancel at the foot of the box: ends the paused run, its cleanup runs, nothing runs again', (tester) async {
+    await show(tester);
+    bist.add(script([b.wait(1500)], after: [b.tap(b.BistFinder(label: 'A'))]));
+    List<BistResult>? rs;
+    bist.runVariants(bist.scripts.single).then((r) => rs = r).ignore();
+    await until(tester, () => on('p.2'));
+    await tester.tap(button);
+    await until(tester, isOpen);
+    expect(find.descendant(of: find.byKey(const ValueKey('bist-paused-bar')), matching: find.text(' (1/2)')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('bist-paused-cancel')));
+    await until(tester, () => rs != null && !bist.isRunning);
+    expect(isOpen(), isFalse);
+    expect(rs!.single.stopped, isTrue);
+    expect([for (final c in rs!.single.cases) c.status], [BistStatus.passed, BistStatus.skipped]);
+    await forAWhile(tester, 500);
+    expect(bist.results, hasLength(1));
+    expect(bist.isPaused, isFalse);
+    expect(taps, ['A', 'A'], reason: 'the second one is the cleanup: the box was off the screen');
+  });
+
+  testWidgets('Continue at the foot of the box goes on; no bar while nothing is paused', (tester) async {
+    await show(tester);
+    bist.add(script([b.wait(800)]));
+    await tester.tap(button);
+    await until(tester, isOpen);
+    expect(find.byKey(const ValueKey('bist-paused-bar')), findsNothing);
+    List<BistResult>? rs;
+    bist.runVariants(bist.scripts.single).then((r) => rs = r).ignore();
+    await until(tester, () => on('p.2'));
+    await tester.tap(button);
+    await until(tester, isOpen);
+    await tester.tap(find.byKey(const ValueKey('bist-paused-resume')));
+    await until(tester, () => rs != null);
+    expect(isOpen(), isFalse);
+    expect(rs!.single.status, BistStatus.passed);
+    expect(taps, ['A', 'B']);
+  });
+
+  testWidgets('pausedBar in a box of your own: a long name takes two lines at most, the count stays', (tester) async {
+    await show(tester);
+    bist.add(
+      BistScript(
+        id: 'long',
+        name: 'A very long name ' * 12,
+        units: [
+          BistCase(name: 'One', steps: [b.wait(60000)]),
+        ],
+      ),
+    );
+    var done = false, closed = 0;
+    bist.runVariants(bist.scripts.single).then((_) => done = true).ignore();
+    await until(tester, () => bist.currentCase.value != null);
+    bist.pause().ignore();
+    await until(tester, () => bist.isPaused);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              const Spacer(),
+              SizedBox(width: 320, child: BistView.pausedBar(onRun: () => closed++)),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text(' (0/1)'), findsOneWidget);
+    expect(tester.getSize(find.textContaining('A very long')).height, lessThan(50));
+    await tester.tap(find.byKey(const ValueKey('bist-paused-cancel')));
+    await until(tester, () => done);
+    expect(closed, 1);
+    await forAWhile(tester, 200);
+    expect(find.byKey(const ValueKey('bist-paused-bar')), findsNothing);
+  });
+
   testWidgets('paused while a step looks for something: its time stands still, it finds it after Continue', (tester) async {
     await show(tester);
     bist.add(script([b.expect(b.BistFinder(label: 'Late'), timeout: 1500)]));

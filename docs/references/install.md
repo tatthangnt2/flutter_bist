@@ -104,7 +104,7 @@ app: a title bar (‹ · "BIST v…" with the script source and server under it 
 | The button in debug / profile builds (default) | Nothing |
 | The button in a release build for testers | `Bist.init(..., showBistOverlay: true)` or `flutter build … --dart-define=SHOW_BIST_OVERLAY=true` |
 | Never the button (e.g. a store build that still runs `BIST_RUN_IDS`) | `showBistOverlay: false`, or `BistView.overlay(context, child, enabled: false)` |
-| The sections inside your own debug screen | `BistView.units()` (Test script) and `BistView.results()` (Test result), or the whole `BistView()`. `style: BistSectionStyle(...)` gives the title row (text, count, arrow) the look of your screen |
+| The sections inside your own debug screen | `BistView.units()` (Test script) and `BistView.results()` (Test result), or the whole `BistView()`. `style: BistSectionStyle(...)` gives the title row (text, count, arrow) the look of your screen. `BistView.pausedBar(onRun:)` under your list: the paused run, **Cancel**, **Continue**; `onRun` closes your box |
 | Vietnamese texts | `BistView.overlay(context, child, localizations: const BistLocalizationVi())`, or by the app locale: `localizationsDelegates: [const BistLocalizationsDelegate({'vi': BistLocalizationVi()}), ...]` |
 
 Never ship the button in a store build: anyone could run scripts on a real account.
@@ -139,7 +139,7 @@ The same from code:
 | `Bist.isUrl(text)` | How the Add box tells a URL from JSON |
 | `Bist.instance.checkScripts()` | The **Check scripts** report: steps of the loaded scripts whose element is not on this screen, text-without-locale warnings, and scripts in the old format or for another app / version |
 | `Bist.instance.stop()` | Stops the run in progress as soon as it can; `false` when nothing runs. The step running gives up, cleanup (`after`) still runs. Tests that ended keep their result, the one cut short is `skipped`, the others are not run; the result has `stopped` |
-| `Bist.instance.pause()` / `resume()` | Holds the run in progress still, and goes on from there. The tester's tap on the **BIST** button does it: the box opens, ▶ then offers **Continue** and **Run from the start**. Time spent paused counts for no timeout. Your own floating debug button: wrap it in `BistTouchThrough` (the touches of a script go through it), and call `await pause()` before you open your box |
+| `Bist.instance.pause()` / `resume()` | Holds the run in progress still, and goes on from there. The tester's tap on the **BIST** button does it: the box opens, with **Cancel** (ends the run, cleanup still runs) and **Continue** at its foot; ▶ also offers **Run from the start**. Time spent paused counts for no timeout. Your own floating debug button: wrap it in `BistTouchThrough` (the touches of a script go through it), and call `await pause()` before you open your box |
 
 The Settings screen also shows the app's **test toggles** – switches for features being tried, declared in
 `BistProvider.toggles` ([below](#test-toggles-toggle--settings)).
