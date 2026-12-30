@@ -605,7 +605,7 @@ void main() {
     const vi = BistLocalizationVi();
     expect(vi.run, 'Chạy');
     expect(vi.tests(3), '3 bài');
-    expect(vi.stats(5, 2), '5 bài · 2 bài cần tester');
+    expect(vi.stats(5, 2), '5 bài · 2 bài cần kiểm thử viên');
     expect(
       vi.scriptInfo(
         BistScript(
@@ -622,6 +622,15 @@ void main() {
     );
     expect([vi.data, vi.units, vi.results], ['Dữ liệu thử', 'Kịch bản', 'Kết quả']);
     expect(vi.title, const BistLocalizations().title);
+    // The ways to run and the statuses are not left in English
+    const en = BistLocalizations();
+    for (final m in BistRunMode.values) {
+      expect(vi.mode(m), isNot(en.mode(m)));
+    }
+    for (final s in BistStatus.values) {
+      expect(vi.status(s), isNot(en.status(s)));
+    }
+    expect([vi.today, vi.set], ['Hôm nay', 'ĐẶT']);
     expect(const BistLocalizationsDelegate({'vi': BistLocalizationVi()}).translations['vi'], isA<BistLocalizationVi>());
   });
 }
