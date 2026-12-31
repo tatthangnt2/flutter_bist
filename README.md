@@ -128,7 +128,8 @@ sources, and a URL keeps working offline from its saved copy.
 - The title bar shows the `flutter_bist` version, the script source in use and the server. Tap **‹**, or above or
   below the box, to close it.
 - ☑ **Check scripts** lists steps whose element is not on the current screen, useful on a new build.
-- **Test data** is for data and files that come with the scripts (coming soon).
+- **Test data** lists the `data` of the scripts: the values their steps use.
+- Settings shows or hides the BIST button, and lets you choose the server (if the app lists them) and the script source.
 - Settings also has the switches the developer added for features being tried.
 
 The same run is also printed as `BIST|{...}` lines in the console and saved in a result folder on the device, so a
