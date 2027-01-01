@@ -4,6 +4,7 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'platform/platform.dart';
 
@@ -104,7 +105,7 @@ const _subText = TextStyle(fontSize: 11, color: Color(0xFF777777));
 /// Scripts and run results of [Bist.instance], laid out like the TLT test popup:
 ///
 /// - Title bar: ‹ (close; back to the list from Settings), "BIST v…" with the script source and server under it, ⚙ Settings.
-/// - Test data (closed while empty): data and files that come with the scripts (coming soon).
+/// - Test data (closed at first): the `data` of the scripts.
 /// - Test script: the script tree (name, tags) without the script's `pre` / `after`. Tap a suite to open / close it, **long-press** a node for the run dialog
 ///   (what it is, "Screenshot on failure", "Check scripts" against the screen now, Run); ▶ runs everything.
 /// - Test result: one row per run (time · duration · counts, red when something failed); open it for the tree of what
@@ -451,20 +452,97 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// Test data: data and files that come with the scripts (coming soon)
+/// Test data: the `data` of the scripts, one group per node that has some, one row per value, named the way a step reads it
+/// (`user.name` for `{{data.user.name}}`)
 class _DataSection extends StatelessWidget {
   final BistLocalizations text;
 
   const _DataSection({required this.text});
 
+  static Iterable<BistUnit> _withData(BistUnit c) sync* {
+    if (c.data.isNotEmpty) yield c;
+    if (c is BistSuite) {
+      for (final child in c.units) {
+        yield* _withData(child);
+      }
+    }
+  }
+
+  /// `data` is plain text, but a value named like a password still stays off the screen
+  static Iterable<(String, String)> _rows(Map<Object?, Object?> data, [String prefix = '']) sync* {
+    for (final MapEntry(:key, :value) in data.entries) {
+      final name = '$prefix$key';
+      if (kSecretPattern.hasMatch(name)) {
+        yield (name, '••••');
+      } else if (value is Map && value.isNotEmpty) {
+        yield* _rows(value, '$name.');
+      } else {
+        yield (name, value is String ? value : jsonEncode(value));
+      }
+    }
+  }
+
   @override
-  Widget build(BuildContext context) => _Section(
-    title: text.data,
-    count: 0,
-    initiallyOpen: false,
-    builder: (_) => Padding(
-      padding: const EdgeInsets.fromLTRB(12, 0, 16, 8),
-      child: Text(text.noData, style: _subText),
+  Widget build(BuildContext context) {
+    final bist = Bist.instance;
+    return ListenableBuilder(
+      listenable: bist,
+      builder: (context, _) {
+        final groups = [
+          for (final script in bist.scripts)
+            for (final c in _withData(script)) (c, _rows(c.data).toList()),
+        ];
+        return _Section(
+          title: text.data,
+          count: groups.fold(0, (n, g) => n + g.$2.length),
+          initiallyOpen: false,
+          builder: (_) => groups.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 0, 16, 0),
+                  child: Text(text.noData, style: _subText),
+                )
+              : Padding(
+                  padding: const EdgeInsets.only(left: 8, right: 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final (c, rows) in groups)
+                        _Fold(
+                          key: ValueKey('bist-data-${bist.numberOf(c)}'),
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          initiallyOpen: groups.length == 1,
+                          header: Padding(
+                            padding: const EdgeInsets.only(left: 4),
+                            child: Text.rich(
+                              TextSpan(
+                                text: '${bist.numberOf(c)}. ${c.name}',
+                                style: _rowText,
+                                children: [TextSpan(text: ' (${rows.length})', style: _subText)],
+                              ),
+                            ),
+                          ),
+                          children: [for (final (name, value) in rows) _row(name, value)],
+                        ),
+                    ],
+                  ),
+                ),
+        );
+      },
+    );
+  }
+
+  Widget _row(String name, String value) => Padding(
+    padding: const EdgeInsets.only(left: _Fold.chevron + 4, top: 4, bottom: 4),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          flex: 2,
+          child: Text(name, style: _rowText.copyWith(color: const Color(0xFF777777))),
+        ),
+        const SizedBox(width: 8),
+        Expanded(flex: 3, child: SelectableText(value, style: _rowText)),
+      ],
     ),
   );
 }
@@ -490,12 +568,18 @@ class BistSectionStyle {
   const BistSectionStyle({this.title, this.count, this.openIcon, this.closedIcon, this.padding = const EdgeInsets.fromLTRB(12, 4, 8, 4), this.minHeight = 40});
 }
 
-/// Section header like an ExpansionTile: "Title (n)", optional actions, then the expand arrow on the right
+/// Section like an ExpansionTile: "Title (n)", optional actions, then the expand arrow on the right; title and content are
+/// one block, the line is under both
 class _Section extends StatefulWidget {
   final String title;
   final int count;
   final List<Widget> actions;
-  final WidgetBuilder builder;
+
+  /// Under the title, open or closed
+  final Widget? note;
+
+  /// What shows while open; `null`: nothing under the title
+  final Widget? Function(BuildContext context) builder;
 
   final bool initiallyOpen;
   final BistSectionStyle style;
@@ -505,6 +589,7 @@ class _Section extends StatefulWidget {
     required this.count,
     required this.builder,
     this.actions = const [],
+    this.note,
     this.initiallyOpen = true,
     this.style = const BistSectionStyle(),
   });
@@ -518,59 +603,61 @@ class _SectionState extends State<_Section> {
 
   @override
   Widget build(BuildContext context) {
-    // Title like a TLT tab: blue and bold while open, black when closed; grey line under it
-    final color = _open ? Colors.blueAccent : Colors.black;
     final style = widget.style;
     final icon = _open ? style.openIcon : style.closedIcon;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        InkWell(
-          onTap: () => setState(() => _open = !_open),
-          child: Container(
-            decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: Color(0xFFDDDDDD))),
-            ),
-            padding: style.padding,
-            constraints: BoxConstraints(minHeight: style.minHeight),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: widget.title,
-                          style: style.title ?? TextStyle(fontSize: 16, color: color, fontWeight: _open ? FontWeight.bold : FontWeight.normal),
-                        ),
-                        TextSpan(
-                          text: ' (${widget.count})',
-                          style: style.count ?? const TextStyle(fontSize: 13, color: Colors.grey, fontWeight: FontWeight.normal),
-                        ),
-                      ],
+    final content = _open ? widget.builder(context) : null;
+    return Container(
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: Color(0xFFDDDDDD))),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            onTap: () => setState(() => _open = !_open),
+            child: Container(
+              padding: style.padding,
+              constraints: BoxConstraints(minHeight: style.minHeight),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: widget.title,
+                            style: style.title ?? const TextStyle(fontSize: 16, color: Colors.black, fontWeight: FontWeight.bold),
+                          ),
+                          TextSpan(
+                            text: ' (${widget.count})',
+                            style: style.count ?? const TextStyle(fontSize: 13, color: Colors.grey, fontWeight: FontWeight.normal),
+                          ),
+                        ],
+                      ),
+                      style: style.title,
                     ),
-                    style: style.title,
                   ),
-                ),
-                ...widget.actions,
-                const SizedBox(width: 4),
-                icon ??
-                    AnimatedRotation(
-                      turns: _open ? .5 : 0,
-                      duration: const Duration(milliseconds: 200),
-                      child: Icon(Icons.expand_more, size: 24, color: _open ? Colors.blueAccent : Colors.grey),
-                    ),
-              ],
+                  ...widget.actions,
+                  const SizedBox(width: 4),
+                  icon ??
+                      AnimatedRotation(
+                        turns: _open ? .5 : 0,
+                        duration: const Duration(milliseconds: 200),
+                        child: const Icon(Icons.expand_more, size: 24, color: Colors.grey),
+                      ),
+                ],
+              ),
             ),
           ),
-        ),
-        if (_open) widget.builder(context),
-      ],
+          ?widget.note,
+          if (content != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: content),
+        ],
+      ),
     );
   }
 }
 
-class _UnitsSection extends StatelessWidget {
+class _UnitsSection extends StatefulWidget {
   final VoidCallback? onRun;
   final BistLocalizations? localizations;
   final BistSectionStyle style;
@@ -578,18 +665,78 @@ class _UnitsSection extends StatelessWidget {
   const _UnitsSection({required this.onRun, required this.localizations, required this.style});
 
   @override
+  State<_UnitsSection> createState() => _UnitsSectionState();
+}
+
+class _UnitsSectionState extends State<_UnitsSection> {
+  bool _refreshing = false;
+
+  /// ✓ in place of ↻ for a moment: the scripts were fetched, whether or not they changed
+  Timer? _done;
+  String? _error;
+
+  @override
+  void dispose() {
+    _done?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _refresh(BistRefresh refresh) async {
+    if (_refreshing) return;
+    _done?.cancel();
+    setState(() {
+      _refreshing = true;
+      _done = null;
+      _error = null;
+    });
+    String? error;
+    try {
+      error = await refresh();
+    } catch (e) {
+      error = '$e';
+    }
+    if (!mounted) return;
+    setState(() {
+      _refreshing = false;
+      _error = error;
+      if (error == null) _done = Timer(const Duration(seconds: 2), () => setState(() => _done = null));
+    });
+  }
+
+  Widget _refreshButton(BistRefresh refresh, BistLocalizations text) => IconButton(
+    key: const ValueKey('bist-refresh'),
+    tooltip: text.refreshScripts,
+    visualDensity: VisualDensity.compact,
+    onPressed: _isBusy || _refreshing ? null : () => unawaited(_refresh(refresh)),
+    icon: _refreshing
+        ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
+        : _done != null
+        ? const Icon(Icons.check_rounded, color: Colors.green, size: 20)
+        : Icon(Icons.refresh_rounded, color: _isBusy ? Colors.grey : Colors.blueAccent, size: 20),
+  );
+
+  @override
   Widget build(BuildContext context) {
-    final text = localizations ?? BistLocalizations.of(context);
+    final text = widget.localizations ?? BistLocalizations.of(context);
+    final onRun = widget.onRun;
     final bist = Bist.instance;
     return ListenableBuilder(
       listenable: bist,
       builder: (context, _) {
         final roots = bist.scripts;
+        final refresh = bist.provider.refreshScripts;
         return _Section(
           title: text.units,
-          style: style,
+          style: widget.style,
           count: roots.length,
+          note: _error == null
+              ? null
+              : Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                  child: SelectableText('${text.loadFailed}: $_error', style: _subText.copyWith(color: Colors.red)),
+                ),
           actions: [
+            if (refresh != null) _refreshButton(refresh, text),
             IconButton(
               tooltip: text.runAll,
               visualDensity: VisualDensity.compact,
@@ -598,7 +745,7 @@ class _UnitsSection extends StatelessWidget {
             ),
           ],
           builder: (_) => roots.isEmpty
-              ? const SizedBox.shrink()
+              ? null
               : Padding(
                   padding: const EdgeInsets.only(left: 8, right: 4),
                   child: Column(
@@ -725,7 +872,7 @@ class _ResultsSection extends StatelessWidget {
         style: style,
         count: bist.results.length,
         builder: (_) => bist.results.isEmpty
-            ? const SizedBox.shrink()
+            ? null
             : Padding(
                 padding: const EdgeInsets.only(left: 8),
                 child: Column(
@@ -969,7 +1116,7 @@ class _Fold extends StatefulWidget {
   final bool initiallyOpen;
   final bool canExpand;
 
-  const _Fold({required this.header, required this.children, required this.padding, this.initiallyOpen = false, this.canExpand = true});
+  const _Fold({super.key, required this.header, required this.children, required this.padding, this.initiallyOpen = false, this.canExpand = true});
 
   @override
   State<_Fold> createState() => _FoldState();
@@ -1718,8 +1865,9 @@ class _CheckDialog extends StatelessWidget {
 
 BistLocalizations _textOf(BuildContext context) => _BistPages._of(context)?.text ?? BistLocalizations.of(context);
 
-/// ⚙ Settings, inside the same box, like the TLT settings: one [BistSettingItem] per row – "BIST v…" with the script
-/// source in use (tap: the list of sources), the app's own rows ([BistProvider.settingItems]), then its test toggles. Rows lead to sub-screens ([BistView.open]).
+/// ⚙ Settings, inside the same box, like the TLT settings: one [BistSettingItem] per row – "BIST v…" with the
+/// switch of the BIST button, the server in use (tap: the list of servers), the script source in use (tap: the list of
+/// sources), the app's own rows ([BistProvider.settingItems]), then its test toggles.
 class _SettingsPage extends StatefulWidget {
   const _SettingsPage();
 
@@ -1728,6 +1876,20 @@ class _SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<_SettingsPage> {
+  /// Like the switches of the TLT settings; off while a script runs
+  Widget _switch(bool value, FutureOr<void> Function(bool) write) => Padding(
+    padding: const EdgeInsets.only(right: 10),
+    child: CupertinoSwitch(
+      value: value,
+      onChanged: Bist.instance.isRunning
+          ? null
+          : (v) async {
+              await write(v);
+              if (mounted) setState(() {});
+            },
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final text = _textOf(context);
@@ -1735,47 +1897,203 @@ class _SettingsPageState extends State<_SettingsPage> {
     return ListenableBuilder(
       listenable: bist,
       builder: (context, _) {
-        final toggles = bist.provider.toggles;
-        final items = bist.provider.settingItems(context);
+        final p = bist.provider;
+        final toggles = p.toggles, servers = p.servers;
+        final items = p.settingItems(context);
         return ListView(
           padding: EdgeInsets.zero,
           children: [
             BistSettingItem(
-              key: const ValueKey('bist-setting-source'),
+              key: const ValueKey('bist-setting-button'),
               '${text.title} v$kBistVersion',
+              subtitle: p.showOverlayInfo ?? text.showButton,
+              trailing: _switch(bist.showOverlay, (on) async {
+                bist.showOverlay = on;
+                await p.saveShowOverlay(on);
+              }),
+            ),
+            if (servers.isNotEmpty)
+              BistSettingItem(
+                key: const ValueKey('bist-setting-server'),
+                '${text.server} {${servers.length}}',
+                subtitle: p.serverName ?? '',
+                onPressed: () => BistView.open(context, (_) => const _ServersPage()),
+              ),
+            BistSettingItem(
+              key: const ValueKey('bist-setting-source'),
+              '${text.source} {${bist.sources.length}}',
               subtitle: text.sourceLine(bist.source),
               onPressed: () => BistView.open(context, (_) => const _SourcesPage()),
-              trailing: const Padding(
-                padding: EdgeInsets.only(right: 8),
-                child: Icon(Icons.chevron_right, color: Colors.grey),
-              ),
             ),
             ...items,
             if (toggles.isEmpty && items.isEmpty) BistSettingItem(text.togglesTitle, subtitle: text.noToggles),
-            for (final t in toggles)
-              BistSettingItem(
-                key: ValueKey('bist-toggle-${t.id}'),
-                t.label,
-                subtitle: t.id,
-                trailing: Padding(
-                  padding: const EdgeInsets.only(right: 10),
-                  child: CupertinoSwitch(
-                    activeTrackColor: Colors.blueAccent,
-                    value: t.read(),
-                    onChanged: bist.isRunning
-                        ? null
-                        : (v) async {
-                            await t.write(v);
-                            if (mounted) setState(() {});
-                          },
-                  ),
-                ),
-              ),
+            for (final t in toggles) BistSettingItem(key: ValueKey('bist-toggle-${t.id}'), t.label, subtitle: t.id, trailing: _switch(t.read(), t.write)),
           ],
         );
       },
     );
   }
+}
+
+/// List of the servers, like the TLT one: name (bold), where it comes from, its address, SET on the ones not in use
+class _ServersPage extends StatefulWidget {
+  const _ServersPage();
+
+  @override
+  State<_ServersPage> createState() => _ServersPageState();
+}
+
+class _ServersPageState extends State<_ServersPage> {
+  String? _busy;
+  String? _error;
+
+  Future<void> _set(String name) async {
+    setState(() {
+      _busy = name;
+      _error = null;
+    });
+    String? error;
+    try {
+      error = await Bist.instance.provider.selectServer(name);
+    } catch (e) {
+      error = '$e';
+    }
+    if (!mounted) return;
+    setState(() {
+      _busy = null;
+      _error = error;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = _textOf(context);
+    final bist = Bist.instance;
+    return ListenableBuilder(
+      listenable: bist,
+      builder: (context, _) => Column(
+        children: [
+          if (_error != null) _ErrorBar(_error!),
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.zero,
+              children: [
+                for (final s in bist.provider.servers)
+                  _ChoiceRow(
+                    key: ValueKey('bist-server-${s.name}'),
+                    name: s.name,
+                    note: s.note.isEmpty ? '' : '(${s.note})',
+                    subtitle: s.url,
+                    busy: _busy == s.name,
+                    inUse: bist.provider.serverName == s.name,
+                    onSet: _busy != null || bist.isRunning ? null : () => unawaited(_set(s.name)),
+                    text: text,
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// What went wrong, in red over a list of ⚙ Settings
+class _ErrorBar extends StatelessWidget {
+  final String error;
+
+  const _ErrorBar(this.error);
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+    color: const Color(0xFFFFEBEE),
+    child: SelectableText(error, style: _subText.copyWith(color: Colors.red)),
+  );
+}
+
+/// One row of the servers or of the script sources: name, [note] in grey, [subtitle]; ✓ when [inUse], else SET
+class _ChoiceRow extends StatelessWidget {
+  final String name, note, subtitle;
+  final bool busy, inUse;
+  final VoidCallback? onSet, onLongPress;
+  final BistLocalizations text;
+
+  const _ChoiceRow({
+    super.key,
+    required this.name,
+    required this.note,
+    required this.subtitle,
+    required this.busy,
+    required this.inUse,
+    required this.onSet,
+    this.onLongPress,
+    required this.text,
+  });
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onLongPress: onLongPress,
+    child: Container(
+      padding: const EdgeInsets.fromLTRB(10, 10, 0, 10),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: Color(0xFFDDDDDD))),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: name,
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF222222)),
+                      ),
+                      TextSpan(
+                        text: note.isEmpty ? '' : ' $note',
+                        style: const TextStyle(fontSize: 13, color: Colors.grey),
+                      ),
+                    ],
+                  ),
+                ),
+                if (subtitle.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: BistSettingItem.subtitleStyle),
+                  ),
+              ],
+            ),
+          ),
+          if (busy)
+            const Padding(
+              padding: EdgeInsets.only(right: 12),
+              child: SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+            )
+          else if (inUse)
+            const Padding(
+              padding: EdgeInsets.only(right: 12),
+              child: Icon(Icons.check_circle, size: 18, color: Colors.green),
+            )
+          else
+            InkWell(
+              onTap: onSet,
+              child: Container(
+                margin: const EdgeInsets.only(right: 12),
+                padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+                child: Text(
+                  text.set,
+                  style: const TextStyle(fontWeight: FontWeight.w500, color: Colors.blueAccent),
+                ),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// List of script sources, like the TLT server list: name (bold) with "(default)" / "(URL)" / "(Paste)", the URL or the
@@ -1817,67 +2135,16 @@ class _SourcesPageState extends State<_SourcesPage> {
       BistSourceKind.paste when s.time != null => '${text.suitesCount(s.suites)} · ${BistLocalizations.hhmm(s.time!)}',
       _ => text.suitesCount(s.suites),
     };
-    return InkWell(
+    return _ChoiceRow(
       key: ValueKey('bist-source-${s.id}'),
+      name: s.kind == BistSourceKind.app ? text.sourceKind(BistSourceKind.app) : s.name,
+      note: tag,
+      subtitle: sub,
+      busy: _busy == s.id,
+      inUse: inUse,
+      onSet: _busy != null || bist.isRunning ? null : () => _set(s),
       onLongPress: s.kind == BistSourceKind.app ? null : () => _menu(s, text),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(10, 10, 0, 10),
-        decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: Color(0xFFDDDDDD))),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: s.kind == BistSourceKind.app ? text.sourceKind(BistSourceKind.app) : s.name,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF222222)),
-                        ),
-                        TextSpan(
-                          text: ' $tag',
-                          style: const TextStyle(fontSize: 13, color: Colors.grey),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (sub.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: BistSettingItem.subtitleStyle),
-                    ),
-                ],
-              ),
-            ),
-            if (_busy == s.id)
-              const Padding(
-                padding: EdgeInsets.only(right: 12),
-                child: SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
-              )
-            else if (inUse)
-              const Padding(
-                padding: EdgeInsets.only(right: 12),
-                child: Icon(Icons.check_circle, size: 18, color: Colors.green),
-              )
-            else
-              InkWell(
-                onTap: _busy != null || bist.isRunning ? null : () => _set(s),
-                child: Container(
-                  margin: const EdgeInsets.only(right: 12),
-                  padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-                  child: Text(
-                    text.set,
-                    style: const TextStyle(fontWeight: FontWeight.w500, color: Colors.blueAccent),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
+      text: text,
     );
   }
 
@@ -1889,13 +2156,7 @@ class _SourcesPageState extends State<_SourcesPage> {
       listenable: bist,
       builder: (context, _) => Column(
         children: [
-          if (_error != null)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-              color: const Color(0xFFFFEBEE),
-              child: SelectableText('${text.loadFailed}: $_error', style: _subText.copyWith(color: Colors.red)),
-            ),
+          if (_error != null) _ErrorBar('${text.loadFailed}: $_error'),
           Expanded(
             child: ListView(padding: EdgeInsets.zero, children: [for (final s in bist.sources) _row(s, text)]),
           ),

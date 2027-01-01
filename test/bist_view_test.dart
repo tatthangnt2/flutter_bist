@@ -30,6 +30,36 @@ class _RowsProvider extends _SettingsProvider {
   List<Widget> settingItems(BuildContext context) => [BistSettingItem('Server', onPressed: () => taps++)];
 }
 
+class _ServersProvider extends _SettingsProvider {
+  String current = 'Production';
+  bool? saved;
+  String? error;
+
+  /// What ↻ waits for; `null`: no button
+  Completer<String?>? refresh;
+
+  @override
+  String? get serverName => current;
+
+  @override
+  List<BistServer> get servers => const [
+    BistServer('Production', url: 'https://api.example.com', note: 'default'),
+    BistServer('LAN', url: 'http://192.168.1.10', note: 'RemoteConfig'),
+  ];
+
+  @override
+  Future<String?> switchServer(String name, Duration timeout) async {
+    if (error == null) current = name;
+    return error;
+  }
+
+  @override
+  Future<void> saveShowOverlay(bool on) async => saved = on;
+
+  @override
+  BistRefresh? get refreshScripts => refresh == null ? null : () => refresh!.future;
+}
+
 void main() {
   var gid = 0;
 
@@ -333,11 +363,11 @@ void main() {
     final results = tester.getTopLeft(find.textContaining('Test result (0)')).dy;
     expect(data, lessThan(scripts));
     expect(scripts, lessThan(results));
-    expect(find.text('Data and files that come with the scripts – coming soon'), findsNothing); // closed
+    expect(find.text('The scripts have no data'), findsNothing); // closed
     expect(find.text('1. Login'), findsOneWidget); // Test script open
     await tester.tap(find.textContaining('Test data ('));
     await tester.pumpAndSettle();
-    expect(find.text('Data and files that come with the scripts – coming soon'), findsOneWidget);
+    expect(find.text('The scripts have no data'), findsOneWidget);
 
     await tester.pumpWidget(
       const MaterialApp(
@@ -632,5 +662,145 @@ void main() {
     }
     expect([vi.today, vi.set], ['Hôm nay', 'ĐẶT']);
     expect(const BistLocalizationsDelegate({'vi': BistLocalizationVi()}).translations['vi'], isA<BistLocalizationVi>());
+  });
+
+  Future<void> openSettings(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('⚙ Settings, like TLT: switch of the button, then the server, then the script source', (tester) async {
+    final p = _ServersProvider();
+    await Bist.init(provider: p, dartDefine: false);
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: BistView())));
+    await openSettings(tester);
+    final rows = [
+      for (final k in ['button', 'server', 'source']) find.byKey(ValueKey('bist-setting-$k')),
+    ];
+    expect(tester.getTopLeft(rows[0]).dy, lessThan(tester.getTopLeft(rows[1]).dy));
+    expect(tester.getTopLeft(rows[1]).dy, lessThan(tester.getTopLeft(rows[2]).dy));
+    expect(find.descendant(of: rows[1], matching: find.text('Production')), findsOneWidget);
+
+    addTearDown(() => Bist.instance.showOverlay = true);
+    final sw = find.descendant(of: rows[0], matching: find.byType(CupertinoSwitch));
+    expect(tester.widget<CupertinoSwitch>(sw).value, isTrue);
+    await tester.tap(sw);
+    await tester.pumpAndSettle();
+    expect(Bist.instance.showOverlay, isFalse);
+    expect(p.saved, isFalse);
+    expect(tester.widget<CupertinoSwitch>(sw).value, isFalse);
+  });
+
+  testWidgets('list of servers: where each comes from, SET switches, the error of a switch shows and the server stays', (tester) async {
+    final p = _ServersProvider();
+    await Bist.init(provider: p, dartDefine: false);
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: BistView())));
+    await openSettings(tester);
+    await tester.tap(find.byKey(const ValueKey('bist-setting-server')));
+    await tester.pumpAndSettle();
+    Finder inRow(String name, Finder f) => find.descendant(of: find.byKey(ValueKey('bist-server-$name')), matching: f);
+    expect(inRow('Production', find.text('Production (default)')), findsOneWidget);
+    expect(inRow('LAN', find.text('LAN (RemoteConfig)')), findsOneWidget);
+    expect(inRow('LAN', find.text('http://192.168.1.10')), findsOneWidget);
+    expect(inRow('Production', find.text('SET')), findsNothing, reason: 'in use');
+
+    p.error = 'cannot reach LAN';
+    await tester.tap(inRow('LAN', find.text('SET')));
+    await tester.pumpAndSettle();
+    expect(find.text('cannot reach LAN'), findsOneWidget);
+    expect(p.current, 'Production');
+
+    p.error = null;
+    await tester.tap(inRow('LAN', find.text('SET')));
+    await tester.pumpAndSettle();
+    expect(p.current, 'LAN');
+    expect(find.text('cannot reach LAN'), findsNothing);
+    expect(inRow('LAN', find.text('SET')), findsNothing);
+    expect(inRow('Production', find.text('SET')), findsOneWidget);
+  });
+
+  testWidgets('an app without servers has no Server row', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: BistView())));
+    await openSettings(tester);
+    expect(find.byKey(const ValueKey('bist-setting-server')), findsNothing);
+    expect(find.byKey(const ValueKey('bist-setting-source')), findsOneWidget);
+  });
+
+  testWidgets('↻ next to ▶ only with refreshScripts: busy until it ends, then ✓, or the error under the title', (tester) async {
+    final p = _ServersProvider();
+    await Bist.init(provider: p, dartDefine: false);
+    Bist.instance.add(script());
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: BistView())));
+    final refresh = find.byKey(const ValueKey('bist-refresh'));
+    expect(refresh, findsNothing);
+
+    p.refresh = Completer();
+    Bist.instance.add(script());
+    await tester.pumpAndSettle();
+    await tester.tap(refresh);
+    await tester.pump();
+    expect(find.descendant(of: refresh, matching: find.byType(CircularProgressIndicator)), findsOneWidget);
+    p.refresh!.complete('no connection');
+    await tester.pumpAndSettle();
+    final error = find.widgetWithText(SelectableText, 'Not loaded, the scripts stay as they were: no connection');
+    expect(tester.widget<SelectableText>(error).style?.color, Colors.red);
+    expect(find.text('1. Login'), findsOneWidget, reason: 'the scripts stay');
+
+    p.refresh = Completer()..complete(null);
+    await tester.tap(refresh);
+    await tester.pump();
+    await tester.pump();
+    expect(error, findsNothing);
+    expect(find.descendant(of: refresh, matching: find.byIcon(Icons.check_rounded)), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    expect(find.descendant(of: refresh, matching: find.byIcon(Icons.refresh_rounded)), findsOneWidget);
+  });
+
+  testWidgets('Test data lists the data of the scripts, named as in a step; a password stays hidden', (tester) async {
+    Bist.instance.add(
+      BistScript(
+        id: 'ui${gid++}',
+        name: 'Login',
+        data: const {
+          'user': {'name': 'An', 'password': 'abc123'},
+          'tags': ['vip', 'new'],
+        },
+        units: [
+          BistCase(name: 'One', steps: [b.wait(1)]),
+        ],
+      ),
+    );
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: BistView())));
+    await tester.tap(find.text('Test data (3)'));
+    await tester.pumpAndSettle();
+    for (final t in ['user.name', 'An', 'user.password', '••••', 'tags', '["vip","new"]']) {
+      expect(find.text(t), findsOneWidget, reason: t);
+    }
+    expect(find.text('abc123'), findsNothing);
+  });
+
+  testWidgets('section titles stay black, open or closed; no line between a title and its rows', (tester) async {
+    Bist.instance.add(script());
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: BistView())));
+    final title = find.text('Test script (1)');
+    Color? color() => ((tester.widget<Text>(title).textSpan! as TextSpan).children!.first as TextSpan).style?.color;
+    // the box with the line under it holds the title and the rows
+    Finder block() => find.ancestor(
+      of: title,
+      matching: find.byWidgetPredicate(
+        (w) =>
+            w is Container &&
+            w.decoration is BoxDecoration &&
+            (w.decoration! as BoxDecoration).border?.bottom != BorderSide.none &&
+            (w.decoration! as BoxDecoration).border != null,
+      ),
+    );
+    expect(color(), Colors.black);
+    expect(block(), findsOneWidget);
+    expect(find.descendant(of: block(), matching: find.text('1. Login')), findsOneWidget);
+    await tester.tap(title);
+    await tester.pumpAndSettle();
+    expect(find.text('1. Login'), findsNothing);
+    expect(color(), Colors.black);
   });
 }

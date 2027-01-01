@@ -97,6 +97,7 @@ Kiểm một lần trên tệp thật: `unzip -p app.aab | grep -c '<id một b�
 `builder: BistView.overlay` đặt một nút tròn **BIST** kéo được lên trên ứng dụng. Chạm vào nút thì bảng BIST mở ra trên
 nền ứng dụng làm mờ: thanh tiêu đề (‹ · "BIST v…" kèm nguồn kịch bản và máy chủ ở dòng dưới · ⚙), rồi tới các mục
 **Test data**, **Test script** và **Test result** (tiếng Việt: Dữ liệu thử, Kịch bản, Kết quả). Cách kiểm thử viên dùng: [Tổng quan, Bước 3](../README.md#bước-3-chạy-trên-ứng-dụng).
+**Dữ liệu thử** liệt kê [`data`](scripts.md#data) của các kịch bản, mỗi giá trị một dòng, tên viết như trong bước (`user.name` cho `{{data.user.name}}`); giá trị có tên giống mật khẩu hiện là `••••`.
 
 | Muốn | Làm |
 |---|---|
@@ -114,7 +115,10 @@ chữ đen 80 %, viền ô nhập xám), nên theme tối hoặc màu khác củ
 
 ## 5. Nguồn kịch bản (⚙ Cài đặt)
 
-Màn ⚙ Cài đặt của bảng liệt kê các nguồn kịch bản, giống danh sách máy chủ: kịch bản của ứng dụng **In the app (default)**,
+Màn ⚙ Cài đặt của bảng có, từ trên xuống: **BIST v…** kèm công tắc hiện hoặc ẩn nút BIST, **Máy chủ** khi ứng dụng khai danh sách
+([cả hai ở bên dưới](#công-tắc-nút-bist-và-máy-chủ--cài-đặt)), rồi **Nguồn BIST**.
+
+**Nguồn BIST** mở danh sách các nguồn kịch bản: kịch bản của ứng dụng **In the app (default)**,
 rồi các nguồn kiểm thử viên thêm – một URL "(URL)" hoặc JSON dán vào "(Paste)". Mỗi lúc chỉ dùng một nguồn; **SET** để
 chuyển, giữ lâu để xoá nguồn đã thêm, **Add** mở popup gồm tên và một ô nhập: một dòng `http(s)://…` được hiểu là URL,
 còn lại là JSON kịch bản. Nguồn được kiểm như asset trước khi thêm (lỗi thì popup vẫn mở). Danh sách nguồn và nguồn
@@ -142,8 +146,8 @@ Làm bằng mã:
 Màn Cài đặt còn hiện các **công tắc tính năng thử** của ứng dụng, khai báo trong `BistProvider.toggles`
 ([bên dưới](#công-tắc-tính-năng-thử-toggle--cài-đặt)).
 
-Và **mục riêng** của ứng dụng (`BistProvider.settingItems`), nằm trên các công tắc: ví dụ chọn máy chủ, hay công tắc ẩn nút
-BIST ([bên dưới](#mục-riêng-trong--cài-đặt)).
+Và **mục riêng** của ứng dụng (`BistProvider.settingItems`), nằm trên các công tắc: ví dụ tài khoản đang đăng nhập
+([bên dưới](#mục-riêng-trong--cài-đặt)).
 
 ## 6. Chạy từ dòng lệnh hoặc AI Agent
 
@@ -270,6 +274,19 @@ Future<String?> switchLocale(String code) async {
 ```
  Chưa cài thì kịch bản có `locale` vẫn chạy khi ứng dụng đang đúng ngôn ngữ; khác ngôn ngữ thì báo lỗi trước bước đầu.
 
+### Nút tải lại kịch bản (`refreshScripts`)
+
+| Phương thức | Mặc định |
+|---|---|
+| `refreshScripts` | `null`: không có nút. |
+
+Dành cho ứng dụng lấy kịch bản từ máy chủ. Trả về một `BistRefresh` (`Future<String?> Function()`) thì mục **Kịch bản** có nút ↻ cạnh ▶: bấm nút thì BIST gọi hàm này, hiện vòng quay tới khi xong rồi hiện ✓. Hàm trả về `null` khi kịch bản đã là bản mới nhất, hoặc lỗi gặp phải; lỗi hiện chữ đỏ dưới tiêu đề và kịch bản đang có vẫn giữ nguyên. Ứng dụng tự nạp bản mới (`Bist.add`). Getter được đọc mỗi lần vẽ mục: trả về `null` khi chưa có nơi để tải, ví dụ khi chưa đăng nhập. Đang chạy kịch bản thì nút ↻ bị khoá.
+
+```dart
+@override
+BistRefresh? get refreshScripts => account == null ? null : () async => (await loadScripts()) ? null : 'mất kết nối';
+```
+
 ### Công tắc tính năng thử (`toggle`, ⚙ Cài đặt)
 
 | Phương thức | Mặc định |
@@ -285,24 +302,43 @@ List<BistToggle> get toggles => [
 ];
 ```
 
+### Công tắc nút BIST và máy chủ (⚙ Cài đặt)
+
+| Phương thức | Mặc định |
+|---|---|
+| `saveShowOverlay(on)` | Không làm gì: lần mở sau nút hiện theo `Bist.init(showBistOverlay:)`. |
+| `showOverlayInfo` | `null`: "Hiện nút BIST trên app". |
+| `servers` | Rỗng: không có dòng **Máy chủ**. |
+| `selectServer(name)` | `switchServer(name, 30 giây)`. |
+
+Công tắc cạnh **BIST v…** đổi `Bist.instance.showOverlay` ngay. Ứng dụng lưu lựa chọn trong `saveShowOverlay` rồi truyền lại vào `Bist.init(showBistOverlay:)`; `showOverlayInfo` là dòng chữ dưới tiêu đề, ví dụ cách mở lại nút.
+
+`servers` liệt kê các máy chủ kiểm thử viên được chọn, lấy từ đâu cũng được (bản build, cấu hình từ xa): `BistServer(name, url:, note:)`, `note` là chữ xám sau tên. Máy chủ trùng tên với `serverName` có dấu ✓, các máy chủ khác có nút **ĐẶT**; nút này gọi `selectServer` và hiện lỗi mà hàm trả về. Ứng dụng cần hỏi trước, hoặc phải mở lại, thì tự viết `selectServer` và gọi `BistOwnUi.closeAll()` trước khi mở hộp thoại của mình.
+
+```dart
+@override
+List<BistServer> get servers => [
+  for (final s in config.servers) BistServer(s.name, url: s.url, note: s.isRemote ? 'RemoteConfig' : ''),
+];
+
+@override
+Future<void> saveShowOverlay(bool on) => prefs.setBool('bist-button', on); // Bist.init(showBistOverlay: prefs.getBool('bist-button'))
+```
+
 ### Mục riêng trong ⚙ Cài đặt
 
 | Phương thức | Mặc định |
 |---|---|
 | `settingItems(context)` | Không có. |
 
-Ứng dụng tự thêm dòng vào màn ⚙ Cài đặt của BIST, thường là `BistSettingItem`. Bảng BIST che ứng dụng, nên dòng nào mở hộp thoại hay màn hình của ứng dụng thì gọi `BistOwnUi.closeAll()` trước và dùng `context` của ứng dụng. Đặt `Bist.instance.showOverlay` thì nút BIST hiện hoặc ẩn ngay; muốn nhớ lựa chọn qua lần mở sau thì ứng dụng tự lưu rồi truyền lại vào `Bist.init(showBistOverlay:)`:
+Ứng dụng tự thêm dòng vào màn ⚙ Cài đặt của BIST, thường là `BistSettingItem`. Bảng BIST che ứng dụng, nên dòng nào mở hộp thoại hay màn hình của ứng dụng thì gọi `BistOwnUi.closeAll()` trước và dùng `context` của ứng dụng:
 
 ```dart
 @override
 List<Widget> settingItems(BuildContext context) => [
-  BistSettingItem(
-    'BIST button',
-    trailing: Switch(value: Bist.instance.showOverlay, onChanged: (on) => Bist.instance.showOverlay = on),
-  ),
-  BistSettingItem('Server', subtitle: serverName ?? '', onPressed: () {
+  BistSettingItem('Account', subtitle: account.email, onPressed: () {
     BistOwnUi.closeAll(); // the BIST box covers the app
-    showServerDialog(navigatorKey.currentContext!);
+    showAccountDialog(navigatorKey.currentContext!);
   }),
 ];
 ```

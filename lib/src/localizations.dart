@@ -18,7 +18,7 @@ class BistLocalizations {
     this.units = 'Test script',
     this.results = 'Test result',
     this.data = 'Test data',
-    this.noData = 'Data and files that come with the scripts – coming soon',
+    this.noData = 'The scripts have no data',
     this.sequential = 'sequential',
     this.writes = '✎ writes data',
     this.needsTester = 'needs a tester',
@@ -40,6 +40,7 @@ class BistLocalizations {
     this.cancel = 'Cancel',
     this.run = 'Run',
     this.runAll = 'Run all',
+    this.refreshScripts = 'Get the scripts again',
     this.busy = 'Another run in progress',
     this.resume = 'Continue',
     this.restart = 'Run from the start',
@@ -60,6 +61,9 @@ class BistLocalizations {
     this.loadFailed = 'Not loaded, the scripts stay as they were',
     this.urlOrJson = 'URL or script JSON',
     this.urlOrJsonHint = 'https://…/scripts.json, or the JSON: one script or a list of scripts',
+    this.showButton = 'Shows the BIST button over the app',
+    this.server = 'Server',
+    this.source = 'BIST source',
     this.togglesTitle = 'Test toggles',
     this.noToggles = 'The app declares no toggles (BistProvider.toggles)',
     this.add = 'Add',
@@ -118,6 +122,9 @@ class BistLocalizations {
 
   final String title, units, results, data, noData;
 
+  /// Rows of ⚙ Settings: under "BIST v…" (its switch), then the lists of servers and of script sources
+  final String showButton, server, source;
+
   /// Tags after a script name
   final String sequential, writes, needsTester, notApplicable, hasSettings, oldFormat;
 
@@ -126,7 +133,7 @@ class BistLocalizations {
   final String Function(BistScript script) scriptInfo;
 
   /// Run dialog
-  final String script, runSettings, suite, sequence, test, writesInfo, screenshotOnFailure, skipTester, cancel, run, runAll, busy, close;
+  final String script, runSettings, suite, sequence, test, writesInfo, screenshotOnFailure, skipTester, cancel, run, runAll, refreshScripts, busy, close;
 
   /// Run dialog while a run is paused: go on with it, or end it and run what the dialog says from the start; what is paused, how
   /// many of its tests have ended
@@ -226,7 +233,7 @@ class BistLocalizationVi extends BistLocalizations {
         units: 'Kịch bản',
         results: 'Kết quả',
         data: 'Dữ liệu thử',
-        noData: 'Dữ liệu, tệp đi kèm kịch bản – sẽ có sau',
+        noData: 'Kịch bản không có dữ liệu',
         sequential: 'tuần tự',
         writes: '✎ ghi DEV',
         needsTester: 'cần kiểm thử viên',
@@ -248,6 +255,7 @@ class BistLocalizationVi extends BistLocalizations {
         cancel: 'Huỷ',
         run: 'Chạy',
         runAll: 'Chạy tất cả',
+        refreshScripts: 'Tải lại kịch bản',
         busy: 'Đang chạy mục khác',
         resume: 'Tiếp tục',
         restart: 'Chạy lại từ đầu',
@@ -268,6 +276,9 @@ class BistLocalizationVi extends BistLocalizations {
         loadFailed: 'Không nạp được, giữ kịch bản cũ',
         urlOrJson: 'URL hoặc JSON kịch bản',
         urlOrJsonHint: 'https://…/scripts.json, hoặc JSON: một kịch bản hoặc danh sách kịch bản',
+        showButton: 'Hiện nút BIST trên app',
+        server: 'Máy chủ',
+        source: 'Nguồn BIST',
         togglesTitle: 'Tính năng thử',
         noToggles: 'App chưa khai báo công tắc nào (BistProvider.toggles)',
         add: 'Thêm',

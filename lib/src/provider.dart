@@ -81,6 +81,10 @@ class BistToggle {
 /// Called by the app's HTTP layer for every request while mocking is on: a fake result, or `null` to send it for real
 typedef BistNetworkHook = Future<BistMockResult?> Function(String method, Uri uri);
 
+/// Fetches the app's scripts again ([BistProvider.refreshScripts]): `null` when done, changed or not, else what went wrong,
+/// in words for the tester
+typedef BistRefresh = Future<String?> Function();
+
 /// Connects BIST to an app: screen, navigation, servers, test data, logs, network mocking, file picking and custom widgets.
 ///
 /// Every method has a default that works with any Flutter app (or throws [BistUnsupportedError] / returns `null` = not
@@ -95,6 +99,20 @@ typedef BistNetworkHook = Future<BistMockResult?> Function(String method, Uri ur
 ///   List<String?>? textsOf(Widget w) => w is MyButton ? [w.label] : null;
 /// }
 ///
+/// A server the tester can choose in ⚙ Settings ([BistProvider.servers])
+class BistServer {
+  /// Also what the `server` command and [BistProvider.serverName] call it
+  final String name;
+
+  /// Its address, under the name
+  final String url;
+
+  /// Grey after the name, where it comes from: `default`, `RemoteConfig`
+  final String note;
+
+  const BistServer(this.name, {this.url = '', this.note = ''});
+}
+
 /// await Bist.init(provider: MyBistProvider(), scriptAssets: 'assets/bist/');
 /// ```
 class BistProvider {
@@ -160,12 +178,29 @@ class BistProvider {
   /// Test toggles the app declares ([BistToggle]): a switch each in the BIST Settings screen, the `toggle` command
   List<BistToggle> get toggles => const [];
 
+  /// The tester turned the switch of the BIST button in ⚙ Settings ([Bist.showOverlay] already changed): save it and give it
+  /// back to `Bist.init(showBistOverlay:)`, else the next start shows the button as the build says
+  Future<void> saveShowOverlay(bool on) async {}
+
+  /// Under "BIST v…" in ⚙ Settings: how to get the button back once it is hidden. `null`: BIST's own words
+  String? get showOverlayInfo => null;
+
   /// The app's own rows in the BIST ⚙ Settings screen, above the [toggles]: usually [BistSettingItem]s, e.g. the server
   /// to use, or a switch for [Bist.showOverlay]. Asked again on every change of [Bist.instance].
   ///
   /// The BIST box covers the app: a row that opens a dialog or a screen of the app calls [BistOwnUi.closeAll] first and
   /// uses a context of the app (its navigator), [context] is gone once the box is closed.
   List<Widget> settingItems(BuildContext context) => const [];
+
+  /// For an app that gets its scripts from a server: ↻ shows next to ▶ in the title row of Test script and calls this, which
+  /// downloads the scripts and puts them in ([Bist.add]); the scripts stay as they were when it returns an error. `null`
+  /// (default): no button. Asked again on every change of [Bist.instance], e.g. `null` while the tester is signed out.
+  ///
+  /// ```dart
+  /// @override
+  /// BistRefresh? get refreshScripts => session.isSignedIn ? () => session.downloadScripts() : null;
+  /// ```
+  BistRefresh? get refreshScripts => null;
 
   // ── Navigation ──
 
@@ -192,6 +227,14 @@ class BistProvider {
 
   /// Name of the current server (shown in Test results and the [BistView] header)
   String? get serverName => null;
+
+  /// Servers the tester can choose in ⚙ Settings, for example those of the build and those of a remote config; empty: no
+  /// such row. The one in use is the one named [serverName].
+  List<BistServer> get servers => const [];
+
+  /// SET of a server in ⚙ Settings; returns an error message or `null`. An app that asks the tester first, or restarts,
+  /// overrides it and calls [BistOwnUi.closeAll] before its own dialog.
+  Future<String?> selectServer(String name) => switchServer(name, const Duration(seconds: 30));
 
   /// Switches to server [name] and waits until the app uses it; returns an error message or `null`
   Future<String?> switchServer(String name, Duration timeout) async => throw BistUnsupportedError('server');
