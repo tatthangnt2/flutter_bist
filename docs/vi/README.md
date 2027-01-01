@@ -129,7 +129,8 @@ nguồn URL vẫn dùng được khi mất mạng nhờ bản đã lưu.
 - Thanh tiêu đề ghi phiên bản `flutter_bist`, nguồn kịch bản đang dùng và máy chủ. Chạm **‹**, hoặc vùng phía trên hay
   phía dưới bảng, để đóng.
 - ☑ **Check scripts** (Kiểm kịch bản) liệt kê các bước mà phần tử không có trên màn hiện tại, hữu ích khi có bản build mới.
-- **Test data** (Dữ liệu thử) dành cho dữ liệu, tệp đi kèm kịch bản, sẽ có sau.
+- **Test data** (Dữ liệu thử) liệt kê `data` của các kịch bản: những giá trị mà các bước dùng.
+- Cài đặt ẩn hoặc hiện nút BIST, chọn máy chủ (nếu ứng dụng có khai) và nguồn kịch bản.
 - Cài đặt còn có các công tắc lập trình viên thêm cho tính năng đang thử.
 
 Mỗi lần chạy cũng được in ra console thành các dòng `BIST|{...}` và lưu vào thư mục kết quả trên thiết bị, để lập trình

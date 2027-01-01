@@ -97,7 +97,8 @@ Check it once on the real file: `unzip -p app.aab | grep -c '<id of one of your 
 
 `builder: BistView.overlay` puts a draggable round **BIST** button above the app. A tap opens the BIST box over the dimmed
 app: a title bar (‹ · "BIST v…" with the script source and server under it · ⚙), then **Test data**, **Test script** and
-**Test result**. How testers use it: [Overview, Step 3](../../README.md#step-3-run-on-the-app).
+**Test result**. How testers use it: [Overview, Step 3](../../README.md#step-3-run-on-the-app). **Test data** lists the [`data`](scripts.md#data) of
+the scripts, one row per value, named as in a step (`user.name` for `{{data.user.name}}`); a value named like a password shows as `••••`.
 
 | You want | Do |
 |---|---|
@@ -115,7 +116,10 @@ Never ship the button in a store build: anyone could run scripts on a real accou
 
 ## 5. Script sources (⚙ Settings)
 
-The box's ⚙ Settings screen lists the script sources, like a server list: the app's scripts **In the app (default)**,
+The box's ⚙ Settings screen has, from the top: **BIST v…** with a switch that shows or hides the BIST button, **Server** when the app
+gives a list of them ([both below](#button-switch-and-servers--settings)), and **BIST source**.
+
+**BIST source** opens the list of script sources: the app's scripts **In the app (default)**,
 then sources the tester added – a URL "(URL)" or pasted JSON "(Paste)". One source is in use at a time; **SET** switches,
 a long press deletes an added one, **Add** opens a popup with a name and one box: a one-line `http(s)://…` is taken as a
 URL, anything else as script JSON. A source is checked like the assets before it is added (an error keeps the popup
@@ -144,8 +148,8 @@ The same from code:
 The Settings screen also shows the app's **test toggles** – switches for features being tried, declared in
 `BistProvider.toggles` ([below](#test-toggles-toggle--settings)).
 
-And the app's **own rows** (`BistProvider.settingItems`), above the toggles: for example the server to use, or a switch
-that hides the BIST button ([below](#own-rows-in--settings)).
+And the app's **own rows** (`BistProvider.settingItems`), above the toggles: for example the account signed in
+([below](#own-rows-in--settings)).
 
 ## 6. Run from the command line or an agent
 
@@ -269,6 +273,23 @@ Future<String?> switchLocale(String code) async {
 Without it, a script with `locale` still runs when the app is already in that language; otherwise it fails before its
 first step with `The script is written for locale "vi" but the app is in "en" and cannot switch`.
 
+### Refresh button (`refreshScripts`)
+
+| Method | Default |
+|---|---|
+| `refreshScripts` | `null`: no button |
+
+For an app that gets its scripts from a server. Give a `BistRefresh` (`Future<String?> Function()`) and **Test script** shows ↻
+next to ▶: a tap calls it, a spinner shows until it ends, then ✓. It returns `null` when the scripts are the latest, or what went
+wrong, shown in red under the title; the scripts already loaded stay. The app loads the new ones itself (`Bist.add`). The getter is
+read each time the section is drawn: return `null` while there is nothing to fetch from, for example before signing in. ↻ is off while
+a script runs.
+
+```dart
+@override
+BistRefresh? get refreshScripts => account == null ? null : () async => (await loadScripts()) ? null : 'no connection';
+```
+
 ### Test toggles (`toggle`, ⚙ Settings)
 
 | Method | Default |
@@ -287,6 +308,32 @@ List<BistToggle> get toggles => [
 
 `write` may be async (the step waits for it); the step fails when `read()` still differs afterwards.
 
+### Button switch and servers (⚙ Settings)
+
+| Method | Default |
+|---|---|
+| `saveShowOverlay(on)` | nothing: the next start shows the button as `Bist.init(showBistOverlay:)` says |
+| `showOverlayInfo` | `null`: "Shows the BIST button over the app" |
+| `servers` | empty: no **Server** row |
+| `selectServer(name)` | `switchServer(name, 30 s)` |
+
+The switch next to **BIST v…** changes `Bist.instance.showOverlay` at once. The app saves the choice in `saveShowOverlay` and gives it
+back to `Bist.init(showBistOverlay:)`; `showOverlayInfo` is the line under the title, for example how to get the button back.
+
+`servers` lists what the tester can choose, whatever it comes from (the build, a remote config): `BistServer(name, url:, note:)`, the
+`note` in grey after the name. The one named `serverName` has ✓, the others **SET**, which calls `selectServer` and shows the error it
+returns. An app that asks first, or restarts, overrides `selectServer` and calls `BistOwnUi.closeAll()` before its own dialog.
+
+```dart
+@override
+List<BistServer> get servers => [
+  for (final s in config.servers) BistServer(s.name, url: s.url, note: s.isRemote ? 'RemoteConfig' : ''),
+];
+
+@override
+Future<void> saveShowOverlay(bool on) => prefs.setBool('bist-button', on); // Bist.init(showBistOverlay: prefs.getBool('bist-button'))
+```
+
 ### Own rows in ⚙ Settings
 
 | Method | Default |
@@ -294,20 +341,14 @@ List<BistToggle> get toggles => [
 | `settingItems(context)` | none |
 
 Rows the app adds to the BIST ⚙ Settings screen, usually `BistSettingItem`. The BIST box covers the app, so a row that
-opens a dialog or a screen of the app calls `BistOwnUi.closeAll()` first and uses a context of the app. Setting
-`Bist.instance.showOverlay` shows or hides the BIST button at once; to remember it for the next start, the app saves it and
-gives it back to `Bist.init(showBistOverlay:)`:
+opens a dialog or a screen of the app calls `BistOwnUi.closeAll()` first and uses a context of the app:
 
 ```dart
 @override
 List<Widget> settingItems(BuildContext context) => [
-  BistSettingItem(
-    'BIST button',
-    trailing: Switch(value: Bist.instance.showOverlay, onChanged: (on) => Bist.instance.showOverlay = on),
-  ),
-  BistSettingItem('Server', subtitle: serverName ?? '', onPressed: () {
+  BistSettingItem('Account', subtitle: account.email, onPressed: () {
     BistOwnUi.closeAll(); // the BIST box covers the app
-    showServerDialog(navigatorKey.currentContext!);
+    showAccountDialog(navigatorKey.currentContext!);
   }),
 ];
 ```

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.9.0 – 2027-01-01
+
+With BIST Editor 0.8.0.
+
+- **Test data** lists the `data` of the scripts, one row per value, named the way a step reads it (`user.name`). A value named like a
+  password shows as `••••`.
+- `BistProvider.refreshScripts`: ↻ next to ▶ in **Test script**, for an app that gets its scripts from a server
+  ([guide](docs/references/install.md)). Without it there is no button, as before.
+- **⚙ Settings**: "BIST v…" has a switch that shows or hides the BIST button (`BistProvider.saveShowOverlay`, `showOverlayInfo`), then
+  **Server**, a list to choose from (`BistProvider.servers`, `selectServer`; no row without servers), then **BIST source**, which
+  opened from "BIST v…" before. An app with its own rows for the button or the server can remove them.
+- **Test script** and **Test result**: the line is under the whole section, no longer between the title and its rows. Section titles are always
+  black and bold, no longer blue while open.
+
 ## 0.8.0 – 2026-12-30
 
 With BIST Editor 0.8.0.
