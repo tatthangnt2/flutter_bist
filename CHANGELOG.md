@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.9.0 – 2027-01-01
+
+With BIST Editor 0.8.0.
 
 - **Test data** lists the `data` of the scripts, one row per value, named the way a step reads it (`user.name`). A value named like a
   password shows as `••••`.
